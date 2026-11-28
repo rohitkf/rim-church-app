@@ -526,7 +526,10 @@ export function serviceSheetPage(
     const trs = apart(session.translators)
     // And what its note says, under its own label: wrapped to the row,
     // every word of it, the way a name is.
-    const noteLines = session.note?.trim() ? wrapText(session.note.trim(), NOTE_SIZE, innerW, false) : null
+    // Line by line: a note keeps its line breaks, and a blank one stays a gap.
+    const noteLines = session.note?.trim()
+      ? session.note.trim().split('\n').flatMap((line) => (line.trim() ? wrapText(line.trim(), NOTE_SIZE, innerW, false) : ['']))
+      : null
     const pillsH =
       leads.total +
       (subs ? SUB_GAP + SUB_LABEL_H + subs.total : 0) +

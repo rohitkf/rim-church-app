@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabaseClient'
 import { celebrationDate, fetchBirthDates } from '../lib/birthDates'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
+import { FloatingCelebration } from './FloatingCelebration'
 import { SectionPanel } from './SectionPanel'
 import { CakeIcon, HeartIcon } from './icons'
 import { todayIso } from '../lib/monthGrid'
@@ -175,13 +176,17 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
     <SectionPanel
       title={title}
       icon={CakeIcon}
-      className={className}
+      // A box of its own, so what rises behind the names stays behind them and inside the card's corners.
+      className={`${settings.float ? 'relative isolate overflow-hidden' : ''} ${className}`}
       aside={
         <span className="font-mono text-label-sm text-on-surface-variant">
           {days === 0 ? 'Today' : days === settings.days ? `Next ${days} ${days === 1 ? 'day' : 'days'}` : 'This week'}
         </span>
       }
     >
+      {settings.float && (
+        <FloatingCelebration birthdays={shown.some((o) => o.kind === 'birthday')} anniversaries={shown.some((o) => o.kind === 'anniversary')} />
+      )}
       <ul aria-label={title} className="-mx-2 flex flex-col">
         {shown.map((o) => (
           <OccasionRow

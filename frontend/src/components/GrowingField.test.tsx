@@ -93,4 +93,32 @@ describe('GrowingField', () => {
       expect(onCommit).toHaveBeenCalledWith('Reading first')
     })
   })
+
+  describe('a field of several lines (a session’s note)', () => {
+    function lines(value: string) {
+      const onCommit = vi.fn()
+      render(<GrowingField value={value} label="Note" onCommit={onCommit} allowEmpty lines />)
+      return { onCommit, user: userEvent.setup(), field: screen.getByLabelText('Note') as HTMLTextAreaElement }
+    }
+
+    it('adds a line on Enter, and saves every line when it is left', async () => {
+      const { onCommit, user, field } = lines('')
+      await user.click(field)
+      await user.type(field, 'Communion follows.{Enter}Elements by 10:40.')
+      expect(field).toHaveFocus()
+      expect(onCommit).not.toHaveBeenCalled()
+      expect(field.value).toBe('Communion follows.\nElements by 10:40.')
+      await user.tab()
+      expect(onCommit).toHaveBeenCalledWith('Communion follows.\nElements by 10:40.')
+    })
+
+    it('puts back what was there on Escape, and saves nothing', async () => {
+      const { onCommit, user, field } = lines('Two songs only.')
+      await user.click(field)
+      await user.type(field, '{Enter}Something else')
+      await user.keyboard('{Escape}')
+      expect(field.value).toBe('Two songs only.')
+      expect(onCommit).not.toHaveBeenCalled()
+    })
+  })
 })

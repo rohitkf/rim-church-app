@@ -6,8 +6,12 @@ describe('tidyNote', () => {
     expect(tidyNote('Communion follows. Elements on the table by 10:40.')).toBe('Communion follows. Elements on the table by 10:40.')
   })
 
-  it('takes the space off either end and makes one line of it', () => {
-    expect(tidyNote('  Two songs only \n\n mic 3 for the lead  ')).toBe('Two songs only mic 3 for the lead')
+  it('keeps its lines: Enter starts a new one', () => {
+    expect(tidyNote('Communion follows.\nElements on the table by 10:40.')).toBe('Communion follows.\nElements on the table by 10:40.')
+  })
+
+  it('tidies each line, keeps one blank line at most, and takes the space off either end', () => {
+    expect(tidyNote('  Two songs only   \r\n\n\n\n mic 3   for the lead  \n\n')).toBe('Two songs only\n\nmic 3 for the lead')
   })
 
   it('is nothing when nothing is left, which takes the note off', () => {

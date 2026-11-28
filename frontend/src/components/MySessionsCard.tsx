@@ -59,7 +59,10 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
   const { session } = useAuth()
   const myId = session?.user.id
   const settings = useAppSettings()
-  const look = LOOKS[useDisplay().sessions.colour]
+  const shown = useDisplay().sessions
+  const look = LOOKS[shown.colour]
+  // What the church chose to say about each session (Settings › Page by Page › Dashboard).
+  const show = shown.show
   const { canOpen } = usePageAccess()
 
   const query = useQuery({
@@ -72,7 +75,7 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
   if (sessions.length === 0) return null
 
   const today = todayIso()
-  const planner = canOpen('/service-planner')
+  const planner = show.link && canOpen('/service-planner')
   const services = groupByService(sessions)
   const coloured = look.accent !== ''
 
@@ -102,8 +105,9 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
                   <ul className="divide-y divide-border-subtle">
                     {mine.map((s) => {
                       const part = PART_WORDS[s.part]
-                      const others = withWords(s)
-                      const detail = [lengthWords(s.minutes), others].filter(Boolean)
+                      const others = show.others ? withWords(s) : null
+                      const length = show.length ? lengthWords(s.minutes) : null
+                      const detail = [length, others].filter(Boolean)
                       return (
                         <li key={s.assignee_id} aria-label={`${part.says} ${s.session_name}`} className="min-w-0 px-4 py-3.5">
                           <div className="flex items-start gap-3">
@@ -119,13 +123,13 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
                               {detail.map((d, i) => (
                                 <span key={d}>
                                   {i > 0 && ' · '}
-                                  <span className={i === 0 && lengthWords(s.minutes) ? 'whitespace-nowrap' : undefined}>{d}</span>
+                                  <span className={i === 0 && length ? 'whitespace-nowrap' : undefined}>{d}</span>
                                 </span>
                               ))}
                             </p>
                           )}
 
-                          {s.my_note && (
+                          {show.whatToDo && s.my_note && (
                             <div role="note" aria-label={`What to do in ${s.session_name}`} className="mt-3 rounded-[var(--radius-chip)] bg-surface-container px-3.5 py-3">
                               <p className="font-mono text-label-sm text-accent-blue-soft">What to do</p>
                               <p className="mt-1 whitespace-pre-line text-body-md text-on-surface [overflow-wrap:anywhere]">{s.my_note}</p>
@@ -136,10 +140,14 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
                               </p>
                             </div>
                           )}
-                          {s.note && (
-                            <p className="mt-2.5 text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
-                              <span className="font-mono text-label-sm text-accent-teal-soft">Note for everyone</span> {s.note}
-                            </p>
+                          {/* The session's own note (0316), as the running order labels it, its lines kept. */}
+                          {show.note && s.note && (
+                            <div role="note" aria-label={`Note on ${s.session_name}`} className="mt-2.5 min-w-0">
+                              <p className="font-mono text-label-sm text-accent-teal-soft">
+                                Note <span className="text-on-surface-faint">· for everyone on the running order</span>
+                              </p>
+                              <p className="mt-0.5 whitespace-pre-line text-body-sm text-on-surface [overflow-wrap:anywhere]">{s.note}</p>
+                            </div>
                           )}
                         </li>
                       )

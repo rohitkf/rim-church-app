@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, WEEKDAY_NAMES, type AppSettings } from './appSettings'
-import { DASHBOARD_PANELS, DISPLAY_DEFAULTS, SESSIONS_COLOURS, readDisplay, type Display, type SessionsColour } from './display'
+import { DASHBOARD_PANELS, DISPLAY_DEFAULTS, SESSIONS_COLOURS, SESSIONS_PARTS, readDisplay, type Display, type SessionsColour } from './display'
 import { NAV_ITEMS } from './navItems'
 
 /**
@@ -534,6 +534,23 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
     ariaLabel: 'Colour of the Your sessions card',
     options: SESSIONS_COLOURS.map((c) => ({ value: c.value, label: c.label })),
   },
+  ...SESSIONS_PARTS.map(
+    (part): SettingEntry => ({
+      ...display(
+        `display.sessions.show.${part.key}`,
+        (v) => v.sessions.show[part.key],
+        (v, on) => ({ ...v, sessions: { ...v.sessions, show: { ...v.sessions.show, [part.key]: on } } }),
+        true,
+      ),
+      kind: 'switch',
+      compact: true,
+      label: part.label,
+      controlLabel: `Show ${part.label.toLowerCase()} on Your sessions`,
+      summary: part.hint,
+      help: 'On each session in “Your sessions”, first on the Dashboard of whoever is on it. Off only leaves it off the card; the running order still has it.',
+      affects: ['/'],
+    }),
+  ),
 
   /* ---- Each person's own call times on the Dashboard ---- */
   {
@@ -746,6 +763,22 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
     controlLabel: 'Show ages and years married',
     summary: '“Turns 40” to the Owner and Admins; “25 years” to everybody.',
     help: 'Off, the card gives the name and the day and nothing about how many years. On, everybody sees how long a couple has been married, and only the Owner and Admins see how old somebody is turning. Only where the year was filled in; a date saved without one never shows a number.',
+    affects: ['/'],
+    when: (d) => readDisplay(d.display).celebrations.show,
+  },
+  {
+    ...display(
+      'display.celebrations.float',
+      (v) => v.celebrations.float,
+      (v, on) => ({ ...v, celebrations: { ...v.celebrations, float: on } }),
+      DISPLAY_DEFAULTS.celebrations.float,
+    ),
+    kind: 'switch',
+    compact: true,
+    label: 'Balloons and hearts',
+    controlLabel: 'Show balloons and hearts rising behind birthdays and anniversaries',
+    summary: '🎈 and 🎂 rising behind the birthdays, ❣️ behind the anniversaries.',
+    help: 'Faint, behind the names, for as long as the card is on the Dashboard. Nobody whose phone is set to reduce motion sees them move. Off, the card is as it was.',
     affects: ['/'],
     when: (d) => readDisplay(d.display).celebrations.show,
   },

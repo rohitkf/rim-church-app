@@ -2025,6 +2025,7 @@ export function ServicePlannerPage() {
                                     value={note ?? ''}
                                     label={`Note for ${session.session_name}`}
                                     allowEmpty
+                                    lines
                                     autoFocus={!note}
                                     maxLength={NOTE_MAX}
                                     placeholder="For everyone who reads the running order"
@@ -2049,7 +2050,7 @@ export function ServicePlannerPage() {
                                     className="min-w-0 rounded-[var(--radius-chip)] bg-transparent px-2 py-1 -ml-2 text-body-sm text-on-surface transition-shadow sm:flex-1 duration-200 ease-[var(--ease-glide)] placeholder:text-on-surface-faint hover:bg-raised focus:bg-raised focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_color-mix(in_oklab,var(--color-primary)_60%,transparent)]"
                                   />
                                 ) : (
-                                  <p className="min-w-0 text-body-sm text-on-surface [overflow-wrap:anywhere] sm:flex-1 sm:py-1">
+                                  <p className="min-w-0 whitespace-pre-line text-body-sm text-on-surface [overflow-wrap:anywhere] sm:flex-1 sm:py-1">
                                     {note}
                                   </p>
                                 )}

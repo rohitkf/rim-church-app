@@ -39,6 +39,8 @@ export type Celebrations = {
   ages: boolean
   /** How many are listed before the rest is a count. */
   limit: number
+  /** Balloons and cakes rising behind the birthdays, hearts behind the anniversaries. */
+  float: boolean
 }
 
 /** Each person's own call times on the Dashboard: whether, from when, until when, and for whom. */
@@ -73,12 +75,26 @@ export const SESSIONS_COLOURS = [
 ] as const
 export type SessionsColour = (typeof SESSIONS_COLOURS)[number]['value']
 
+/**
+ * What "Your sessions" says about each session, beyond what it is and when.
+ * The Owner: "Can be configured in settings what all we can show or hide"
+ * (28 November 2026). Each is on out of the box.
+ */
+export const SESSIONS_PARTS = [
+  { key: 'whatToDo', label: 'What to do', hint: 'Written for the person, or said in the service’s template.' },
+  { key: 'note', label: 'The session’s note', hint: 'The note on the running order, for everyone who reads it.' },
+  { key: 'others', label: 'Who else is on it', hint: 'Whoever else leads it, stands in or translates.' },
+  { key: 'length', label: 'How long it runs', hint: 'The session’s length, beside its day.' },
+  { key: 'link', label: 'Open the running order', hint: 'A link to the service, for whoever may open the planner.' },
+] as const
+export type SessionsPart = (typeof SESSIONS_PARTS)[number]['key']
+
 export type Display = {
   dashboard: { serviceDays: number; openNext: 'auto' | 'always' | 'never'; show: Record<DashboardPanel, boolean> }
   callTimes: CallTimesCard
   celebrations: Celebrations
   /** "Your sessions", the first card on a Dashboard: the colour behind it. */
-  sessions: { colour: SessionsColour }
+  sessions: { colour: SessionsColour; show: Record<SessionsPart, boolean> }
   lists: { upcomingOpen: boolean; finishedOpen: boolean }
   windows: {
     setListDays: number
@@ -104,8 +120,9 @@ export const DISPLAY_DEFAULTS: Display = {
     anniversaries: true,
     ages: true,
     limit: 6,
+    float: true,
   },
-  sessions: { colour: 'blue' },
+  sessions: { colour: 'blue', show: Object.fromEntries(SESSIONS_PARTS.map((p) => [p.key, true])) as Record<SessionsPart, boolean> },
   lists: { upcomingOpen: false, finishedOpen: false },
   windows: {
     setListDays: 21,
@@ -166,9 +183,13 @@ export function readDisplay(stored: unknown): Display {
       anniversaries: pick(z.boolean(), cel.anniversaries, d.celebrations.anniversaries),
       ages: pick(z.boolean(), cel.ages, d.celebrations.ages),
       limit: pick(num(20), cel.limit, d.celebrations.limit),
+      float: pick(z.boolean(), cel.float, d.celebrations.float),
     },
     sessions: {
       colour: pick(z.enum(SESSIONS_COLOURS.map((c) => c.value) as [SessionsColour, ...SessionsColour[]]), sess.colour, d.sessions.colour),
+      show: Object.fromEntries(
+        SESSIONS_PARTS.map((p) => [p.key, pick(z.boolean(), isObject(sess.show) ? sess.show[p.key] : undefined, true)]),
+      ) as Record<SessionsPart, boolean>,
     },
     lists: {
       upcomingOpen: pick(z.boolean(), lists.upcomingOpen, d.lists.upcomingOpen),
