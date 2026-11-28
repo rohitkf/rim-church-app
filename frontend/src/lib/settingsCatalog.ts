@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, WEEKDAY_NAMES, type AppSettings } from './appSettings'
-import { DASHBOARD_PANELS, DISPLAY_DEFAULTS, readDisplay, type Display } from './display'
+import { DASHBOARD_PANELS, DISPLAY_DEFAULTS, SESSIONS_COLOURS, readDisplay, type Display, type SessionsColour } from './display'
 import { NAV_ITEMS } from './navItems'
 
 /**
@@ -121,7 +121,8 @@ interface Toggle extends Base {
 
 interface Choice extends Base {
   kind: 'choice'
-  style: 'select' | 'segmented'
+  /** `swatch` is a choice of colour, drawn as the colours themselves: each option's value names the colour. */
+  style: 'select' | 'segmented' | 'swatch'
   options: { value: string; label: string }[]
   ariaLabel: string
   get: (d: Draft) => string
@@ -515,6 +516,24 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
       affects: ['/'],
     }),
   ),
+
+  /* ---- "Your sessions", first on a Dashboard ---- */
+  {
+    ...display<string>(
+      'display.sessions.colour',
+      (v) => v.sessions.colour,
+      (v, colour) => ({ ...v, sessions: { ...v.sessions, colour: colour as SessionsColour } }),
+      DISPLAY_DEFAULTS.sessions.colour,
+    ),
+    kind: 'choice',
+    style: 'swatch',
+    label: 'Colour of “Your sessions”',
+    summary: 'The colour behind the card that tells somebody which sessions they are on.',
+    help: 'Somebody put on a session sees “Your sessions” first on their Dashboard, service by service. This is the colour behind that card and behind each service’s heading in it, for everybody. Plain is no colour at all. It changes nothing about who sees the card or what it says.',
+    affects: ['/'],
+    ariaLabel: 'Colour of the Your sessions card',
+    options: SESSIONS_COLOURS.map((c) => ({ value: c.value, label: c.label })),
+  },
 
   /* ---- Each person's own call times on the Dashboard ---- */
   {

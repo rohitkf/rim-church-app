@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DISPLAY_DEFAULTS, readDisplay } from './display'
+import { DISPLAY_DEFAULTS, readDisplay, SESSIONS_COLOURS } from './display'
 
 describe('readDisplay', () => {
   it('is the app’s own defaults when nothing is stored', () => {
@@ -65,5 +65,15 @@ describe('readDisplay', () => {
     // A month and a half ahead, a negative wait or an audience nobody offered are not choices.
     const odd = readDisplay({ callTimes: { days: 45, stayMinutes: -5, who: 'everyone', countdown: 'yes', next: 'never' } }).callTimes
     expect(odd).toEqual({ show: true, days: 7, stayMinutes: 0, who: 'team', countdown: true, next: 'after' })
+  })
+
+  it('reads the colour behind “Your sessions”: one of the few on offer, blue when it is anything else', () => {
+    expect(readDisplay({}).sessions.colour).toBe('blue')
+    for (const c of SESSIONS_COLOURS) expect(readDisplay({ sessions: { colour: c.value } }).sessions.colour).toBe(c.value)
+    expect(readDisplay({ sessions: { colour: '#ff00ff' } }).sessions.colour).toBe('blue')
+    expect(readDisplay({ sessions: { colour: 'red' } }).sessions.colour).toBe('blue')
+    expect(readDisplay({ sessions: 'teal' }).sessions.colour).toBe('blue')
+    // Red means refused or missing here, and is not on offer; Plain is no colour.
+    expect(SESSIONS_COLOURS.map((c) => c.value)).toEqual(['blue', 'indigo', 'teal', 'green', 'orange', 'plain'])
   })
 })

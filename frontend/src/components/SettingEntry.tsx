@@ -197,7 +197,9 @@ export function SettingEntryRow({
     const value = entry.get(draft)
     const labelOf = (v: string) => entry.options.find((o) => o.value === v)?.label ?? v
     const control: ReactNode =
-      entry.style === 'segmented' ? (
+      entry.style === 'swatch' ? (
+        <Swatches label={entry.ariaLabel} value={value} options={entry.options} onChange={(v) => set(entry.put(draft, v))} />
+      ) : entry.style === 'segmented' ? (
         <Segmented label={entry.ariaLabel} value={value} options={entry.options} onChange={(v) => set(entry.put(draft, v))} />
       ) : (
         <Select
@@ -268,6 +270,68 @@ export function SettingEntryRow({
         ))}
       </datalist>
     </InlineRow>
+  )
+}
+
+/**
+ * The fill of each colour a `swatch` choice can offer. Written out in
+ * full so Tailwind makes them; a value with no fill here is drawn as no
+ * colour at all, which is what Plain is.
+ */
+const SWATCH_FILLS: Record<string, string> = {
+  blue: 'bg-accent-blue',
+  indigo: 'bg-accent-indigo',
+  teal: 'bg-accent-teal',
+  green: 'bg-accent-green',
+  orange: 'bg-accent-orange',
+}
+
+/**
+ * A choice of colour, as the colours: a curated few, never the device's
+ * own picker (DESIGN.md). The chosen one wears a ring and its name is
+ * said beside the row, so the choice is not made by colour alone.
+ */
+export function Swatches({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: { value: string; label: string }[]
+  onChange: (value: string) => void
+}) {
+  const chosen = options.find((o) => o.value === value)
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+      <span className="font-mono text-label-md text-on-surface-variant">{chosen?.label ?? value}</span>
+      <div role="radiogroup" aria-label={label} className="flex items-center gap-1">
+        {options.map((o) => {
+          const on = o.value === value
+          const fill = SWATCH_FILLS[o.value]
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={o.label}
+              title={o.label}
+              onClick={() => onChange(o.value)}
+              className="tap-square inline-flex items-center justify-center rounded-full"
+            >
+              <span
+                aria-hidden="true"
+                className={`block h-6 w-6 rounded-full transition-shadow duration-200 ${fill ?? 'bg-surface-container hairline-strong'} ${
+                  on ? 'shadow-[0_0_0_2px_var(--color-surface-lowest),0_0_0_4px_var(--color-on-surface)]' : ''
+                }`}
+              />
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 

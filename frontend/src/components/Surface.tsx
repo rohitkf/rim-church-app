@@ -33,8 +33,10 @@ const TILE_TONES: Record<TileTone, string> = {
   // The faintest ink drops under 4.5:1 on that blue in light, so inside it
   // faint text is drawn a step stronger: the token is overridden here and
   // every `text-on-surface-faint` below follows.
+  // Blue, unless whoever draws it sets `--tile-accent` to another accent
+  // (the Dashboard's "Your sessions", whose colour the church chooses).
   accent:
-    'bg-[linear-gradient(155deg,color-mix(in_oklab,var(--color-accent-blue)_22%,transparent),var(--color-surface-lowest)_58%)] hairline-strong [--color-on-surface-faint:var(--color-on-surface-variant)]',
+    'bg-[linear-gradient(155deg,color-mix(in_oklab,var(--tile-accent,var(--color-accent-blue))_22%,transparent),var(--color-surface-lowest)_58%)] hairline-strong [--color-on-surface-faint:var(--color-on-surface-variant)]',
   warning: 'bg-[color-mix(in_oklab,var(--color-accent-orange)_9%,var(--color-surface-lowest))] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-accent-orange)_26%,transparent)]',
   danger: 'bg-[color-mix(in_oklab,var(--color-accent-red)_9%,var(--color-surface-lowest))] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-accent-red)_26%,transparent)]',
   success: 'bg-[color-mix(in_oklab,var(--color-accent-green)_9%,var(--color-surface-lowest))] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-accent-green)_26%,transparent)]',
@@ -615,7 +617,7 @@ export function TableScroll({
  * Icon badges
  * ------------------------------------------------------------------ */
 
-export type BadgeTone = 'blue' | 'green' | 'orange' | 'red' | 'indigo' | 'neutral'
+export type BadgeTone = 'blue' | 'green' | 'orange' | 'red' | 'indigo' | 'teal' | 'neutral'
 
 const BADGE_TONES: Record<BadgeTone, string> = {
   blue: 'bg-[linear-gradient(145deg,color-mix(in_oklab,var(--color-accent-blue)_34%,transparent),color-mix(in_oklab,var(--color-accent-blue)_12%,transparent))] text-accent-blue-soft',
@@ -623,6 +625,7 @@ const BADGE_TONES: Record<BadgeTone, string> = {
   orange: 'bg-[linear-gradient(145deg,color-mix(in_oklab,var(--color-accent-orange)_32%,transparent),color-mix(in_oklab,var(--color-accent-orange)_10%,transparent))] text-accent-orange-soft',
   red: 'bg-[linear-gradient(145deg,color-mix(in_oklab,var(--color-accent-red)_32%,transparent),color-mix(in_oklab,var(--color-accent-red)_10%,transparent))] text-accent-red-soft',
   indigo: 'bg-[linear-gradient(145deg,color-mix(in_oklab,var(--color-accent-indigo)_36%,transparent),color-mix(in_oklab,var(--color-accent-indigo)_12%,transparent))] text-accent-indigo-soft',
+  teal: 'bg-[linear-gradient(145deg,color-mix(in_oklab,var(--color-accent-teal)_32%,transparent),color-mix(in_oklab,var(--color-accent-teal)_10%,transparent))] text-accent-teal-soft',
   // For the thing that is none of the above: present, and saying nothing.
   neutral: 'bg-raised-strong text-on-surface-variant',
 }

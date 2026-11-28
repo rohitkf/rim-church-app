@@ -4,10 +4,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import type { MySession } from '../lib/mySessions'
 
-const state = vi.hoisted(() => ({ sessions: [] as unknown[], planner: true }))
+const state = vi.hoisted(() => ({ sessions: [] as unknown[], planner: true, colour: 'blue' }))
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } } }) }))
-vi.mock('../lib/appSettings', () => ({ useAppSettings: () => ({ timezone: 'Europe/London' }) }))
+vi.mock('../lib/appSettings', () => ({
+  useAppSettings: () => ({ timezone: 'Europe/London' }),
+  useDisplay: () => ({ sessions: { colour: state.colour } }),
+}))
 vi.mock('../lib/usePageAccess', () => ({ usePageAccess: () => ({ canOpen: (path: string) => path === '/service-planner' && state.planner, settled: true }) }))
 vi.mock('../lib/monthGrid', async (original) => ({ ...(await original<typeof import('../lib/monthGrid')>()), todayIso: () => '2026-11-28' }))
 vi.mock('../lib/mySessions', async (original) => ({
@@ -47,17 +50,77 @@ function show() {
 beforeEach(() => {
   state.sessions = [session()]
   state.planner = true
+  state.colour = 'blue'
 })
 
 describe('your sessions, at the top of the Dashboard', () => {
-  it('says it as a sentence would: you are leading this, on this day, at this time, in this service', async () => {
+  it('says the service once, its day and its name, and under it: you are leading this, at this time', async () => {
     show()
     const card = await screen.findByRole('region', { name: 'Your sessions' })
     expect(within(card).getByRole('heading', { level: 2, name: 'Your session' })).toBeInTheDocument()
-    const row = within(card).getByRole('listitem', { name: 'You are leading Worship' })
-    expect(row.textContent).toMatch(/^You are leadingWorship10:30Tomorrow · English Service · 30 min/)
-    expect(within(row).getByRole('heading', { level: 3, name: 'Worship' })).toBeInTheDocument()
-    expect(within(row).getByRole('link', { name: 'Open the running order' })).toHaveAttribute('href', '/service-planner/v1')
+    const service = within(card).getByRole('region', { name: 'English Service, Tomorrow' })
+    expect(within(service).getByRole('heading', { level: 3, name: 'English Service' })).toBeInTheDocument()
+    // One session of it: the day, and no count.
+    expect(service.textContent).toMatch(/^TomorrowEnglish Service/)
+    const row = within(service).getByRole('listitem', { name: 'You are leading Worship' })
+    expect(row.textContent).toMatch(/^You are leadingWorship10:3030 min/)
+    expect(within(service).getByRole('link', { name: 'Open the running order of English Service, Tomorrow' })).toHaveAttribute('href', '/service-planner/v1')
+  })
+
+  it('groups several sessions of one service under it: the day and the service are not said again on each', async () => {
+    state.sessions = [
+      session({ assignee_id: 'a2', session_id: 's2', session_name: 'Closing song', starts_at: '2026-11-29T11:40:00Z', minutes: 5 }),
+      session(),
+      session({ assignee_id: 'a3', session_id: 's3', session_name: 'Sermon', starts_at: '2026-11-29T11:00:00Z', minutes: 40, part: 'translator' }),
+    ]
+    show()
+    const card = await screen.findByRole('region', { name: 'Your sessions' })
+    const services = within(card).getAllByRole('region')
+    expect(services).toHaveLength(1)
+    expect(services[0]).toHaveTextContent('Tomorrow · 3 sessions')
+    expect(within(services[0]).getAllByText('English Service')).toHaveLength(1)
+    expect(within(services[0]).getAllByText(/Tomorrow/)).toHaveLength(1)
+    // In the order they come, whatever order they were handed in.
+    expect(within(services[0]).getAllByRole('listitem').map((r) => r.getAttribute('aria-label'))).toEqual([
+      'You are leading Worship',
+      'You are translating Sermon',
+      'You are leading Closing song',
+    ])
+    expect(within(services[0]).getAllByRole('link')).toHaveLength(1)
+  })
+
+  it('gives two services on one day a block each, so one is told from the other', async () => {
+    state.sessions = [
+      session({ assignee_id: 'a4', session_id: 's4', session_name: 'Worship', starts_at: '2026-11-29T13:30:00Z', service: { id: 'v2', date: '2026-11-29', service_type: 'Malayalam Service' } }),
+      session(),
+      session({ assignee_id: 'a5', session_id: 's5', session_name: 'Announcements', starts_at: '2026-11-29T11:40:00Z', minutes: 5 }),
+    ]
+    show()
+    const card = await screen.findByRole('region', { name: 'Your sessions' })
+    expect(within(card).getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['English Service, Tomorrow', 'Malayalam Service, Tomorrow'])
+    const english = within(card).getByRole('region', { name: 'English Service, Tomorrow' })
+    const malayalam = within(card).getByRole('region', { name: 'Malayalam Service, Tomorrow' })
+    expect(within(english).getAllByRole('listitem')).toHaveLength(2)
+    expect(english).toHaveTextContent('Tomorrow · 2 sessions')
+    expect(within(malayalam).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(malayalam).getByRole('link')).toHaveAttribute('href', '/service-planner/v2')
+  })
+
+  it('wears the colour the church chose, behind the card and behind each service’s heading', async () => {
+    state.colour = 'teal'
+    show()
+    const card = await screen.findByRole('region', { name: 'Your sessions' })
+    expect(card.firstElementChild?.className).toContain('[--tile-accent:var(--color-accent-teal)]')
+    expect(within(card).getByRole('heading', { level: 3 }).parentElement!.className).toContain('var(--tile-accent)')
+  })
+
+  it('is the plain tile when the church chose no colour', async () => {
+    state.colour = 'plain'
+    show()
+    const card = await screen.findByRole('region', { name: 'Your sessions' })
+    expect(card.firstElementChild?.className).not.toContain('--tile-accent:')
+    expect(card.firstElementChild?.className).toContain('bg-surface-lowest')
+    expect(within(card).getByRole('heading', { level: 3 }).parentElement!.className).toContain('bg-surface-container')
   })
 
   it('shows what they should do, with its lines kept, and says who else can read it', async () => {
@@ -113,16 +176,16 @@ describe('your sessions, at the top of the Dashboard', () => {
     ]
     show()
     const card = await screen.findByRole('region', { name: 'Your sessions' })
-    const rows = within(card).getAllByRole('listitem')
+    expect(within(card).getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['English Service, Tomorrow', 'Malayalam Service, Sun, Dec 6'])
+    const rows = within(card).getAllByRole('listitem').filter((r) => r.getAttribute('aria-label'))
     expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual(['You are leading Worship', 'You are leading Sermon'])
-    expect(rows[1]).toHaveTextContent('Malayalam Service')
   })
 
   it('has no link to the running order for somebody the planner is closed to', async () => {
     state.planner = false
     show()
     const card = await screen.findByRole('region', { name: 'Your sessions' })
-    expect(within(card).queryByRole('link', { name: 'Open the running order' })).toBeNull()
+    expect(within(card).queryByRole('link')).toBeNull()
   })
 
   it('asks nothing about teams: whoever is signed in and on a session is shown it', async () => {
