@@ -305,7 +305,12 @@ native colour or date picker arrives with its own chrome, its own palette
 and its own idea of what is legible. Where one is needed, build the choice
 from `TEAM_COLORS`-style curated options instead — see
 `components/TeamColorSheet.tsx`, which offers twelve named colours, each
-one legible as a tint, as text and as a dot.
+one legible as a tint, as text and as a dot. The Dashboard's "Your
+sessions" card is the other place a colour is chosen: the church picks
+the tint behind it from six of the app's own accents (`SESSIONS_COLOURS`,
+drawn as `Swatches` in Settings), at the Owner's word. It is a tint
+behind the card and its service headings only; text on it stays ink, and
+red, which means refused or missing, is not on the list.
 
 And one rule about states: **the thing that needs a person is the thing
 that gets the colour.** A session with nobody on it, a team that hasn't

@@ -78,3 +78,32 @@ export function withWords(session: Pick<MySession, 'with' | 'part'>): string | n
   if (translators.length > 0) parts.push(`${list(translators)} translating`)
   return parts.length > 0 ? parts.join(' · ') : null
 }
+
+/** One service, and the sessions this person is on in it, in the order they come. */
+export interface ServiceGroup {
+  service: MySession['service']
+  sessions: MySession[]
+}
+
+/**
+ * Their sessions, service by service. Somebody on three sessions of one
+ * service, or on two services in a day, reads each service as one thing
+ * with its sessions under it, and not the same day and service name said
+ * again on every row. The Owner: "If person is assigned for multiple
+ * sessions or services in a day, group by this leading thing based on
+ * services."
+ *
+ * Services in the order their first session comes; sessions inside in the
+ * order they come.
+ */
+export function groupByService(sessions: readonly MySession[]): ServiceGroup[] {
+  const inOrder = [...sessions].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
+  const groups = new Map<string, ServiceGroup>()
+  for (const s of inOrder) {
+    const group = groups.get(s.service.id)
+    if (group) group.sessions.push(s)
+    else groups.set(s.service.id, { service: s.service, sessions: [s] })
+  }
+  return [...groups.values()]
+}
+

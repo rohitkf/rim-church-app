@@ -46,6 +46,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'your-sessions-by-service',
+    date: '2026-11-28',
+    title: 'Your sessions, service by service',
+    lead: 'On more than one session, or more than one service in a day? Your Dashboard now groups them by service.',
+    points: [
+      'Each service is a block of its own, headed by its day and its name. Your sessions in it are listed under one another, each with its time.',
+      'Two services on the same day are two blocks, so one is easy to tell from the other.',
+      'The colour behind the card can be chosen: Settings, Page by Page, Dashboard, “Colour of Your sessions”. Blue, indigo, teal, green, orange, or plain.',
+    ],
+    link: { to: '/', label: 'Open the Dashboard' },
+  },
+  {
     key: 'what-to-do-in-the-template',
     date: '2026-11-28',
     title: 'Say what to do once, in the template',

@@ -105,6 +105,21 @@ describe('the settings catalog', () => {
     }
   })
 
+  it('lets the church choose the colour behind “Your sessions”, as swatches, on the Dashboard', () => {
+    const entry = SETTINGS_CATALOG.find((e) => e.id === 'display.sessions.colour')!
+    expect(entry).toBeTruthy()
+    expect(settingsForPage('/').map((e) => e.id)).toContain(entry.id)
+    if (entry.kind !== 'choice') throw new Error('a choice')
+    expect(entry.style).toBe('swatch')
+    expect(entry.options.map((o) => o.label)).toEqual(['Blue', 'Indigo', 'Teal', 'Green', 'Orange', 'Plain'])
+    expect(entry.fallback).toBe('blue')
+    // It writes its own key and leaves the rest of the display as it was.
+    const next = entry.put({ display: { callTimes: { who: 'rota' } } }, 'teal')
+    expect(readDisplay(next.display).sessions.colour).toBe('teal')
+    expect(readDisplay(next.display).callTimes.who).toBe('rota')
+    expect(entry.get(next)).toBe('teal')
+  })
+
   it('gives each page the settings that move it', () => {
     // Each setting has one home. The rota keeps what is only the rota's…
     const rota = settingsForPage('/rota').map((e) => e.id)

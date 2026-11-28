@@ -56,10 +56,29 @@ export type CallTimesCard = {
   next: 'after' | 'day'
 }
 
+/**
+ * The colour behind "Your sessions" on the Dashboard. The Owner asked for
+ * "a setting to control colors for the background for this leading card"
+ * (28 November 2026). A short list of the app's own accents, each legible
+ * behind the card in both themes, and Plain for none: the choice is
+ * curated, never a native colour picker (DESIGN.md).
+ */
+export const SESSIONS_COLOURS = [
+  { value: 'blue', label: 'Blue' },
+  { value: 'indigo', label: 'Indigo' },
+  { value: 'teal', label: 'Teal' },
+  { value: 'green', label: 'Green' },
+  { value: 'orange', label: 'Orange' },
+  { value: 'plain', label: 'Plain' },
+] as const
+export type SessionsColour = (typeof SESSIONS_COLOURS)[number]['value']
+
 export type Display = {
   dashboard: { serviceDays: number; openNext: 'auto' | 'always' | 'never'; show: Record<DashboardPanel, boolean> }
   callTimes: CallTimesCard
   celebrations: Celebrations
+  /** "Your sessions", the first card on a Dashboard: the colour behind it. */
+  sessions: { colour: SessionsColour }
   lists: { upcomingOpen: boolean; finishedOpen: boolean }
   windows: {
     setListDays: number
@@ -86,6 +105,7 @@ export const DISPLAY_DEFAULTS: Display = {
     ages: true,
     limit: 6,
   },
+  sessions: { colour: 'blue' },
   lists: { upcomingOpen: false, finishedOpen: false },
   windows: {
     setListDays: 21,
@@ -119,6 +139,7 @@ export function readDisplay(stored: unknown): Display {
   const windows = section('windows')
   const cel = section('celebrations')
   const call = section('callTimes')
+  const sess = section('sessions')
   const num = (max: number) => z.number().int().min(1).max(max)
 
   return {
@@ -145,6 +166,9 @@ export function readDisplay(stored: unknown): Display {
       anniversaries: pick(z.boolean(), cel.anniversaries, d.celebrations.anniversaries),
       ages: pick(z.boolean(), cel.ages, d.celebrations.ages),
       limit: pick(num(20), cel.limit, d.celebrations.limit),
+    },
+    sessions: {
+      colour: pick(z.enum(SESSIONS_COLOURS.map((c) => c.value) as [SessionsColour, ...SessionsColour[]]), sess.colour, d.sessions.colour),
     },
     lists: {
       upcomingOpen: pick(z.boolean(), lists.upcomingOpen, d.lists.upcomingOpen),

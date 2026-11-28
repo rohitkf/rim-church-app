@@ -4,7 +4,7 @@ const rpc = vi.fn()
 const from = vi.fn()
 vi.mock('./supabaseClient', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a), from: (...a: unknown[]) => from(...a) } }))
 
-import { PART_WORDS, fetchMySessions, lengthWords, withWords, type MySession } from './mySessions'
+import { PART_WORDS, fetchMySessions, lengthWords, withWords, type MySession, groupByService } from './mySessions'
 import { PERSON_NOTE_MAX, fetchSessionPersonNotes, setSessionPersonNote, tidyPersonNote } from './sessionPersonNotes'
 import migration from '../../../supabase/migrations/0339_your_sessions_and_a_note_for_you.sql?raw'
 import told from '../../../supabase/migrations/0340_a_description_and_a_word_to_the_person.sql?raw'
@@ -161,5 +161,40 @@ describe('telling the person (0340)', () => {
     expect(told).toContain('revoke all on function public.session_assignee_is_told() from public, anon, authenticated;')
     expect(setter).toContain('security definer')
     expect(setter).toContain('set search_path = public')
+  })
+})
+
+describe('their sessions, service by service', () => {
+  const english = { id: 'v1', date: '2026-11-29', service_type: 'English Service' }
+  const malayalam = { id: 'v2', date: '2026-11-29', service_type: 'Malayalam Service' }
+  const next = { id: 'v3', date: '2026-12-06', service_type: 'English Service' }
+  const at = (id: string, starts_at: string, service: typeof english) => session({ assignee_id: id, session_id: id, starts_at, service })
+
+  it('puts the sessions of one service together, in the order they come', () => {
+    const groups = groupByService([at('c', '2026-11-29T11:40:00Z', english), at('a', '2026-11-29T10:30:00Z', english), at('b', '2026-11-29T11:00:00Z', english)])
+    expect(groups).toHaveLength(1)
+    expect(groups[0].service).toEqual(english)
+    expect(groups[0].sessions.map((s) => s.assignee_id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('keeps two services on one day apart, the earlier first, and the same service on another day as its own', () => {
+    const groups = groupByService([
+      at('n', '2026-12-06T10:30:00Z', next),
+      at('m', '2026-11-29T13:30:00Z', malayalam),
+      at('e2', '2026-11-29T11:40:00Z', english),
+      at('e1', '2026-11-29T10:30:00Z', english),
+    ])
+    expect(groups.map((g) => [g.service.id, g.sessions.map((s) => s.assignee_id)])).toEqual([
+      ['v1', ['e1', 'e2']],
+      ['v2', ['m']],
+      ['v3', ['n']],
+    ])
+  })
+
+  it('is nothing for somebody on no session, and changes nothing it was handed', () => {
+    expect(groupByService([])).toEqual([])
+    const handed = [at('b', '2026-11-29T11:00:00Z', english), at('a', '2026-11-29T10:30:00Z', english)]
+    groupByService(handed)
+    expect(handed.map((s) => s.assignee_id)).toEqual(['b', 'a'])
   })
 })
