@@ -4,9 +4,10 @@ const rpc = vi.fn()
 const from = vi.fn()
 vi.mock('./supabaseClient', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a), from: (...a: unknown[]) => from(...a) } }))
 
-import { PART_WORDS, byService, fetchMySessions, lengthWords, withWords, type MySession } from './mySessions'
-import { fetchSessionPersonNotes, setSessionPersonNote } from './sessionPersonNotes'
+import { PART_WORDS, fetchMySessions, lengthWords, withWords, type MySession } from './mySessions'
+import { PERSON_NOTE_MAX, fetchSessionPersonNotes, setSessionPersonNote, tidyPersonNote } from './sessionPersonNotes'
 import migration from '../../../supabase/migrations/0339_your_sessions_and_a_note_for_you.sql?raw'
+import told from '../../../supabase/migrations/0340_a_description_and_a_word_to_the_person.sql?raw'
 
 beforeEach(() => {
   rpc.mockReset()
@@ -42,19 +43,6 @@ describe('the sessions somebody is on', () => {
     expect(await fetchMySessions()).toEqual([session({ minutes: 0 })])
   })
 
-  it('files them service by service, in the order they come', () => {
-    const later = { id: 'v2', date: '2026-12-06', service_type: 'English Service' }
-    const days = byService([
-      session({ assignee_id: 'c', session_name: 'Sermon', starts_at: '2026-12-06T11:00:00Z', service: later }),
-      session({ assignee_id: 'b', session_name: 'Notices', starts_at: '2026-11-29T11:10:00Z' }),
-      session({ assignee_id: 'a', session_name: 'Worship', starts_at: '2026-11-29T10:30:00Z' }),
-    ])
-    expect(days.map((d) => [d.service.id, d.sessions.map((s) => s.session_name)])).toEqual([
-      ['v1', ['Worship', 'Notices']],
-      ['v2', ['Sermon']],
-    ])
-  })
-
   it('says how long in the words a card has room for', () => {
     expect(lengthWords(30)).toBe('30 min')
     expect(lengthWords(60)).toBe('1 hr')
@@ -72,10 +60,10 @@ describe('the sessions somebody is on', () => {
     expect(withWords(session({ part: 'translator', with: [{ name: 'Grace Mensah', part: 'lead' }, { name: 'Sam Varghese', part: 'lead' }] }))).toBe('Grace Mensah and Sam Varghese are taking it')
   })
 
-  it('tags standing in and translating, and leaves taking it to the heading', () => {
-    expect(PART_WORDS.lead.tag).toBeNull()
-    expect(PART_WORDS.substitute.tag).toBe('Standing in')
-    expect(PART_WORDS.translator.tag).toBe('Translating')
+  it('says each part to the person as a sentence begins', () => {
+    expect(PART_WORDS.lead.says).toBe('You are leading')
+    expect(PART_WORDS.substitute.says).toBe('You are standing in')
+    expect(PART_WORDS.translator.says).toBe('You are translating')
   })
 })
 
@@ -94,13 +82,28 @@ describe('a note for one person on a session', () => {
     expect(from).not.toHaveBeenCalled()
   })
 
-  it('sends the note tidied, and nothing at all to take it off', async () => {
+  it('sends the description tidied, and nothing at all to take it off', async () => {
     rpc.mockResolvedValue({ data: 'Start with the new song.', error: null })
     expect(await setSessionPersonNote('a1', '  Start with   the new song.\n')).toBe('Start with the new song.')
     expect(rpc).toHaveBeenCalledWith('session_person_note_set', { p_assignee: 'a1', p_note: 'Start with the new song.' })
     rpc.mockResolvedValue({ data: null, error: null })
     expect(await setSessionPersonNote('a1', '   ')).toBeNull()
     expect(rpc).toHaveBeenLastCalledWith('session_person_note_set', { p_assignee: 'a1', p_note: '' })
+  })
+
+  it('is a description: its lines are kept, each tidied, with no run of blank ones (0340)', () => {
+    expect(tidyPersonNote('  Three songs:  \r\n1. The new one   \n2. Offering song\n\n\n\n\nHand over to   the Pastor.  \n\n')).toBe(
+      'Three songs:\n1. The new one\n2. Offering song\n\nHand over to the Pastor.',
+    )
+    expect(tidyPersonNote(' \n \n ')).toBeNull()
+    expect(tidyPersonNote(null)).toBeNull()
+  })
+
+  it('runs to 2,000 characters, the line the database holds', () => {
+    expect(PERSON_NOTE_MAX).toBe(2000)
+    expect(tidyPersonNote('word '.repeat(1000))).toHaveLength(1999)
+    expect(told).toContain('check (char_length(note) between 1 and 2000 and note = btrim(note))')
+    expect(told).toContain("2000), E' \\n'), '');")
   })
 })
 
@@ -124,5 +127,38 @@ describe('what the database holds it to (0339)', () => {
   })
   it('takes the note with the person when they come off the session', () => {
     expect(migration).toContain('assignee_id uuid primary key references public.service_session_assignees(id) on delete cascade')
+  })
+})
+
+describe('telling the person (0340)', () => {
+  const assigned = told.slice(told.indexOf('create or replace function public.session_assignee_is_told()'), told.indexOf('drop trigger if exists session_assignee_told'))
+  const setter = told.slice(told.indexOf('create or replace function public.session_person_note_set'), told.indexOf('-- 4 --'))
+
+  it('tells somebody once when they are put on a session, in words that say what they are on it as', () => {
+    expect(told).toContain('after insert or delete on public.service_session_assignees')
+    expect(assigned).toContain("'You are standing in for '")
+    expect(assigned).toContain("'You are translating '")
+    expect(assigned).toContain("'You are leading '")
+    expect(assigned).toContain("n.created_at > now() - interval '30 minutes'")
+  })
+
+  it('tells nobody of what they did themselves, of a guest, a skipped session or a service that is over', () => {
+    expect(assigned).toContain('if new.user_id is null or new.user_id is not distinct from auth.uid() then')
+    expect(assigned).toContain('s.skipped_at is not null')
+    expect(assigned).toContain('v.date < public.church_today() or public.service_has_finished(v.id)')
+  })
+
+  it('never puts what the description says into the message', () => {
+    const from = setter.indexOf("values (a.user_id, 'session_description'")
+    const body = setter.slice(from, setter.indexOf(';', from))
+    expect(body).toContain("' wrote what to do in '")
+    expect(body).not.toMatch(/\btidy\b|p_note|\bnote\b/)
+  })
+
+  it('keeps the helpers off the API and restates the setter’s own settings', () => {
+    expect(told).toContain('revoke all on function public.session_when_words(uuid) from public, anon, authenticated;')
+    expect(told).toContain('revoke all on function public.session_assignee_is_told() from public, anon, authenticated;')
+    expect(setter).toContain('security definer')
+    expect(setter).toContain('set search_path = public')
   })
 })

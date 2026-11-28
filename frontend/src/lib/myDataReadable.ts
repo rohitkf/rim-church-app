@@ -67,7 +67,7 @@ const TABLES: Record<string, { title: string; about?: string }> = {
   rota_assignments: { title: 'Your places on the rota' },
   rota_release_requests: { title: 'Times you asked to be released from the rota' },
   service_session_assignees: { title: 'Parts of a service you are named on' },
-  session_person_notes: { title: 'Notes written for you about a session', about: 'What whoever plans the service wrote for you about a session you are on. Only you and they can read it.' },
+  session_person_notes: { title: 'What you were asked to do in a session', about: 'The description whoever plans the service wrote for you about a session you are on. Only you and they can read it.' },
   availability: { title: 'Whether you could serve', about: 'Your answer for each service still kept.' },
   availability_history: { title: 'Changes to those answers' },
   availability_change_requests: { title: 'Changes you asked for after answers closed' },

@@ -503,11 +503,12 @@ export function DashboardPage() {
           )
         }
       />
-      <FamilyRequests />
-      {/* The sessions this person is on in the services to come, and the
-          note written for them (0339): the first thing somebody put down
-          to lead wants to know. */}
+      {/* The sessions this person is on in the services to come, and what
+          they should do in them (0339, 0340). The very first thing on the
+          page, above everything else, for anybody with an account: on a
+          team or not. */}
       <MySessionsCard className="mb-6" />
+      <FamilyRequests />
       {/* When this person is due in, for their own teams, until the call
           time is reached (Settings › Page by Page › Dashboard). Above the
           Clock in button, which takes over from it. */}

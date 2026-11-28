@@ -43,27 +43,11 @@ export async function fetchMySessions(): Promise<MySession[]> {
   return z.array(mySessionSchema).parse(data ?? [])
 }
 
-/** What they are on it as, in the words a card says. Taking it is the plain case and is said by the heading. */
-export const PART_WORDS: Record<MySessionPart, { tag: string | null; tone: 'orange' | 'indigo' }> = {
-  lead: { tag: null, tone: 'indigo' },
-  substitute: { tag: 'Standing in', tone: 'orange' },
-  translator: { tag: 'Translating', tone: 'indigo' },
-}
-
-export interface MyServiceDay {
-  service: MySession['service']
-  sessions: MySession[]
-}
-
-/** The sessions, service by service, in the order they come. */
-export function byService(sessions: readonly MySession[]): MyServiceDay[] {
-  const days: MyServiceDay[] = []
-  for (const session of [...sessions].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))) {
-    const day = days.find((d) => d.service.id === session.service.id)
-    if (day) day.sessions.push(session)
-    else days.push({ service: session.service, sessions: [session] })
-  }
-  return days
+/** What they are on it as, said to them: the first line of each session on the card. */
+export const PART_WORDS: Record<MySessionPart, { says: string; tone: 'blue' | 'orange' | 'indigo' }> = {
+  lead: { says: 'You are leading', tone: 'blue' },
+  substitute: { says: 'You are standing in', tone: 'orange' },
+  translator: { says: 'You are translating', tone: 'indigo' },
 }
 
 /** "30 min", "1 hr", "1 hr 15 min"; nothing for a session with no length. */

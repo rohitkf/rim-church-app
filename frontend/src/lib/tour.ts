@@ -255,7 +255,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/',
         target: 'page-title',
         title: 'Your sessions',
-        body: 'If you are put on a session of a service, to lead it, stand in or translate, it is at the top of your Dashboard from that moment: the service, the session, when it starts and how long it runs, and who else is on it. Whoever plans the service can leave a note there for you alone.',
+        body: 'If you are put on a session of a service, to lead it, stand in or translate, it is the first thing on your Dashboard from that moment, and your phone tells you: the session, the day and time, the service, and who else is on it. Whoever plans the service can write what you should do in it, for you alone.',
       },
       {
         path: '/',
