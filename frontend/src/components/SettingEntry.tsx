@@ -303,10 +303,14 @@ export function Swatches({
   onChange: (value: string) => void
 }) {
   const chosen = options.find((o) => o.value === value)
+  // Six at 36px fit beside the name on a phone and wrap on the narrowest;
+  // each still reaches 44 under a finger with the unseen square every
+  // button has (index.css), so none is given the touch floor, which would
+  // draw it 44 tall.
   return (
-    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1.5">
       <span className="font-mono text-label-md text-on-surface-variant">{chosen?.label ?? value}</span>
-      <div role="radiogroup" aria-label={label} className="flex items-center gap-1">
+      <div role="radiogroup" aria-label={label} className="flex min-w-0 flex-wrap items-center gap-1">
         {options.map((o) => {
           const on = o.value === value
           const fill = SWATCH_FILLS[o.value]
@@ -319,7 +323,7 @@ export function Swatches({
               aria-label={o.label}
               title={o.label}
               onClick={() => onChange(o.value)}
-              className="tap-square inline-flex items-center justify-center rounded-full"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full"
             >
               <span
                 aria-hidden="true"

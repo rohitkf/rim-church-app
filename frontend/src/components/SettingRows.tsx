@@ -190,6 +190,11 @@ export function Switch({
   return (
     // A switch is 31 tall, as the system's is; the label reaches 44 with
     // an unseen strip above and below it, so a thumb need not be exact.
+    // On a touch screen the label itself is held to 44 as well (index.css,
+    // every label round a tick box), with the track centred in it: so the
+    // knob is centred too, and never placed from the label's top, or it
+    // rides 6.5px above its track on a phone (the Owner's screenshot,
+    // 28 November 2026).
     <label className="relative inline-flex cursor-pointer items-center before:absolute before:inset-x-0 before:-inset-y-[7px] before:content-['']">
       <input
         type="checkbox"
@@ -205,7 +210,7 @@ export function Switch({
       />
       <span
         aria-hidden="true"
-        className="absolute left-0.5 top-0.5 h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.15),0_3px_1px_rgb(0_0_0/0.06)] transition-transform duration-200 ease-[var(--ease-glide)] peer-checked:translate-x-5"
+        className="absolute left-0.5 top-1/2 h-[27px] w-[27px] -translate-y-1/2 rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.15),0_3px_1px_rgb(0_0_0/0.06)] transition-transform duration-200 ease-[var(--ease-glide)] peer-checked:translate-x-5"
       />
     </label>
   )

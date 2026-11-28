@@ -9,9 +9,11 @@ import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
  * Notices & Chu" and a service called "Sunday Morning Celebration &
  * Communion" lost its last two words.
  *
- * A textarea sized to its own content wraps and shows all of it. It is still
+ * A textarea sized to its own content wraps and shows all of it. A name is
  * one value, not a paragraph, so Enter commits rather than adding a line —
- * which is what the input it replaces did.
+ * which is what the input it replaces did. A field of several lines says so
+ * (`lines`, a session's note): there Enter adds a line, Escape puts back
+ * what was there, and leaving the box saves it.
  *
  * A name cannot be nothing, so emptying the box puts back what it held. A
  * field that may be left empty says so (`allowEmpty`): a session's note is
@@ -27,6 +29,7 @@ export function GrowingField({
   maxLength,
   autoFocus = false,
   onRest,
+  lines = false,
 }: {
   /** Uncontrolled: this seeds the box and re-seeds it when the row changes. */
   value: string
@@ -41,6 +44,8 @@ export function GrowingField({
   autoFocus?: boolean
   /** Left with nothing to save: what was there is still there. */
   onRest?: () => void
+  /** Several lines, not one value: Enter adds a line rather than committing. */
+  lines?: boolean
 }) {
   const ref = useRef<HTMLTextAreaElement>(null)
 
@@ -65,6 +70,14 @@ export function GrowingField({
       autoFocus={autoFocus}
       onInput={fit}
       onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
+        if (lines) {
+          if (e.key === 'Escape') {
+            e.currentTarget.value = value
+            fit()
+            e.currentTarget.blur()
+          }
+          return
+        }
         if (e.key === 'Enter') {
           e.preventDefault()
           e.currentTarget.blur()

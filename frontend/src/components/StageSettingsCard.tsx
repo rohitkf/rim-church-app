@@ -409,7 +409,7 @@ function NewArea({ busy, onAdd }: { busy: boolean; onAdd: (area: AreaDraft) => v
         onAdd({ name: name.trim(), width: 1200, height: 700, top_label: 'Back', bottom_label: 'Front' })
         setName('')
       }}
-      className="mt-3 flex gap-2"
+      className="mt-3 flex flex-wrap gap-2"
     >
       <input
         value={name}
@@ -417,7 +417,7 @@ function NewArea({ busy, onAdd }: { busy: boolean; onAdd: (area: AreaDraft) => v
         maxLength={40}
         placeholder="New area, e.g. Foyer"
         aria-label="New area name"
-        className={`${inputClasses} min-w-0 flex-1`}
+        className={`${inputClasses} min-w-[10rem] flex-1`}
       />
       <ActionButton type="submit" disabled={busy || !name.trim()}>
         Add area

@@ -4,12 +4,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import type { MySession } from '../lib/mySessions'
 
-const state = vi.hoisted(() => ({ sessions: [] as unknown[], planner: true, colour: 'blue' }))
+const state = vi.hoisted(() => ({
+  sessions: [] as unknown[],
+  planner: true,
+  colour: 'blue',
+  show: { whatToDo: true, note: true, others: true, length: true, link: true } as Record<string, boolean>,
+}))
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } } }) }))
 vi.mock('../lib/appSettings', () => ({
   useAppSettings: () => ({ timezone: 'Europe/London' }),
-  useDisplay: () => ({ sessions: { colour: state.colour } }),
+  useDisplay: () => ({ sessions: { colour: state.colour, show: state.show } }),
 }))
 vi.mock('../lib/usePageAccess', () => ({ usePageAccess: () => ({ canOpen: (path: string) => path === '/service-planner' && state.planner, settled: true }) }))
 vi.mock('../lib/monthGrid', async (original) => ({ ...(await original<typeof import('../lib/monthGrid')>()), todayIso: () => '2026-11-28' }))
@@ -51,6 +56,7 @@ beforeEach(() => {
   state.sessions = [session()]
   state.planner = true
   state.colour = 'blue'
+  state.show = { whatToDo: true, note: true, others: true, length: true, link: true }
 })
 
 describe('your sessions, at the top of the Dashboard', () => {
@@ -153,8 +159,32 @@ describe('your sessions, at the top of the Dashboard', () => {
     state.sessions = [session({ note: 'Communion follows.', my_note: 'Keep it to three songs.' })]
     show()
     const card = await screen.findByRole('region', { name: 'Your sessions' })
-    expect(card).toHaveTextContent('Note for everyone Communion follows.')
-    expect(within(card).getByRole('note')).not.toHaveTextContent('Communion follows.')
+    const said = within(card).getByRole('note', { name: 'Note on Worship' })
+    expect(said).toHaveTextContent('Note · for everyone on the running order')
+    expect(said).toHaveTextContent('Communion follows.')
+    expect(within(card).getByRole('note', { name: 'What to do in Worship' })).not.toHaveTextContent('Communion follows.')
+  })
+
+  it('keeps the note’s lines', async () => {
+    state.sessions = [session({ note: 'Communion follows.\nElements on the table by 10:40.' })]
+    show()
+    const words = within(await screen.findByRole('note', { name: 'Note on Worship' })).getByText(/Communion follows/)
+    expect(words.textContent).toBe('Communion follows.\nElements on the table by 10:40.')
+    expect(words.className).toContain('whitespace-pre-line')
+  })
+
+  it('leaves off whatever the church switched off, and nothing else', async () => {
+    state.sessions = [session({ note: 'Communion follows.', my_note: 'Three songs.', with: [{ name: 'Grace Mensah', part: 'substitute' }] })]
+    state.show = { whatToDo: false, note: false, others: false, length: false, link: false }
+    show()
+    const card = await screen.findByRole('region', { name: 'Your sessions' })
+    expect(within(card).queryByRole('note')).toBeNull()
+    expect(card).not.toHaveTextContent('Grace Mensah')
+    expect(card).not.toHaveTextContent('30 min')
+    expect(within(card).queryByRole('link')).toBeNull()
+    // What it is, when, and what they are on it as, always.
+    expect(within(card).getByRole('listitem', { name: 'You are leading Worship' })).toHaveTextContent('10:30')
+    expect(within(card).getByRole('region', { name: 'English Service, Tomorrow' })).toBeInTheDocument()
   })
 
   it('says when they are standing in or translating, and whose session it is', async () => {

@@ -12,12 +12,24 @@
 export const NOTE_MAX = 500
 
 /**
- * What was typed, as it is kept: one run of text, no line breaks, nothing
- * either end, no longer than the most. Null when that leaves nothing —
- * which is how a note is taken off.
+ * What was typed, as it is kept: its lines, each tidied, no run of blank
+ * ones, nothing either end, no longer than the most. Null when that leaves
+ * nothing — which is how a note is taken off.
+ *
+ * It was one line until the Owner found Enter did nothing in it
+ * (28 November 2026): a note says a few things ("Communion follows.",
+ * "Elements on the table by 10:40."), and a line each is how they read.
+ * The same tidying as a person's description (lib/sessionPersonNotes).
  */
 export function tidyNote(typed: string | null | undefined): string | null {
-  const text = (typed ?? '').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX).trim()
+  const text = (typed ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^[ \n]+|[ \n]+$/g, '')
+    .slice(0, NOTE_MAX)
+    .replace(/[ \n]+$/g, '')
   return text || null
 }
 

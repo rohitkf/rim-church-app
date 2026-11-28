@@ -88,8 +88,9 @@ export function ManageTeamsCard({ departments }: ManageTeamsCardProps) {
       )}
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <form onSubmit={handleCreate} className="flex items-end gap-2">
-          <Field label="New team" className="flex-1">
+        {/* The button goes under the name before the name is squeezed to "e.g. Se" on a small phone. */}
+        <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-2">
+          <Field label="New team" className="min-w-[11rem] flex-1">
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}

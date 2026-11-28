@@ -653,7 +653,7 @@ function ZoomButton({ label, onClick, children }: { label: string; onClick: () =
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="tap flex h-9 w-9 items-center justify-center rounded-full text-headline-sm leading-none text-on-surface hover:bg-surface-low"
+      className="flex h-9 w-9 items-center justify-center rounded-full text-headline-sm leading-none text-on-surface hover:bg-surface-low"
     >
       {children}
     </button>

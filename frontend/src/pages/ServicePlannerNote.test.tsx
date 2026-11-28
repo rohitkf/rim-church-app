@@ -172,8 +172,11 @@ describe('whoever plans the running order', () => {
     expect((await menuOf(user, 'Sermon')).queryByRole('menuitem', { name: /Add a note/ })).toBeNull()
     await user.keyboard('{Escape}')
     await user.clear(box)
-    await user.type(box, 'Reading first{Enter}')
-    await waitFor(() => expect(db.updates).toEqual([{ table: 'service_sessions', id: 's2', patch: { note: 'Reading first' } }]))
+    // Enter starts a new line (28 November 2026); leaving the box saves both.
+    await user.type(box, 'Reading first{Enter}Then the sermon')
+    expect(db.updates).toEqual([])
+    await user.tab()
+    await waitFor(() => expect(db.updates).toEqual([{ table: 'service_sessions', id: 's2', patch: { note: 'Reading first\nThen the sermon' } }]))
   })
 
   it('takes a note off by clearing it, and the row goes', async () => {

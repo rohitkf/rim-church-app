@@ -51,7 +51,9 @@ describe('readDisplay', () => {
       anniversaries: true,
       ages: true,
       limit: 6,
+      float: true,
     })
+    expect(readDisplay({ celebrations: { float: false } }).celebrations.float).toBe(false)
     const chosen = readDisplay({ celebrations: { place: 'below', days: 0, ages: false, limit: 3 } }).celebrations
     expect(chosen).toMatchObject({ place: 'below', days: 0, ages: false, limit: 3, birthdays: true })
     // A window past two months, or a list of none, is not one of the choices.
@@ -75,5 +77,13 @@ describe('readDisplay', () => {
     expect(readDisplay({ sessions: 'teal' }).sessions.colour).toBe('blue')
     // Red means refused or missing here, and is not on offer; Plain is no colour.
     expect(SESSIONS_COLOURS.map((c) => c.value)).toEqual(['blue', 'indigo', 'teal', 'green', 'orange', 'plain'])
+  })
+
+  it('reads what “Your sessions” shows: each part on unless the church switched it off', () => {
+    expect(readDisplay({}).sessions.show).toEqual({ whatToDo: true, note: true, others: true, length: true, link: true })
+    const read = readDisplay({ sessions: { colour: 'teal', show: { note: false, link: false, others: 'no' } } }).sessions
+    expect(read.colour).toBe('teal')
+    expect(read.show).toEqual({ whatToDo: true, note: false, others: true, length: true, link: false })
+    expect(readDisplay({ sessions: { show: 'none' } }).sessions.show.note).toBe(true)
   })
 })

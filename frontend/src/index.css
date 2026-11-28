@@ -387,6 +387,13 @@ textarea,
  * `tap` is for a control whose width already comes from its label;
  * `tap-square` is for the icon-only ones, which need the floor on both
  * axes.
+ *
+ * Never on a control drawn at a fixed size below 44 (`h-8 w-8`, a 36px
+ * swatch): the floor does not grow the place to press, it stretches the
+ * drawing, and a circle is drawn 32 wide and 44 tall on every phone. A
+ * button or link already reaches 44 there with the unseen square below.
+ * lib/touchFloor.test.ts fails on one (the Owner's screenshot, 28
+ * November 2026).
  */
 @media (pointer: coarse) {
   .tap {
@@ -444,6 +451,10 @@ textarea,
  * least that tall, and the label round a tick box or a radio is too, so
  * the words beside the box are part of what can be pressed. A desktop
  * keeps the denser rows it had.
+ *
+ * So anything drawn inside such a label is placed from its middle, never
+ * its top: the label is 44 on a phone and the size of its contents with
+ * a mouse (components/SettingRows Switch).
  */
 @layer base {
   @media (pointer: coarse) {
@@ -1122,6 +1133,57 @@ body::before {
   }
   50% {
     opacity: 0.75;
+  }
+}
+
+/*
+ * Balloons, cakes and hearts rising behind the birthdays and anniversaries
+ * on the Dashboard (components/FloatingCelebration), the galaxy's cousin.
+ *
+ * Each one is a column the height of the card, slid up by its own height
+ * plus a little, so the glyph at its top climbs from just under the card's
+ * bottom edge to just past its top and is clipped at both, whatever the
+ * card's height. A second, inner motion sways it side to side on a
+ * quarter of its climb, which is what keeps it a balloon rather than a
+ * lift. Faint, so the names in front are what is read.
+ */
+.celebration-rise {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 2.5rem;
+  margin-left: -1.25rem;
+  animation-name: rim-celebration-rise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.celebration-sway {
+  display: inline-block;
+  line-height: 1;
+  opacity: 0.36;
+  animation-name: rim-celebration-sway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+@keyframes rim-celebration-rise {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, -2.5rem, 0);
+  }
+}
+
+@keyframes rim-celebration-sway {
+  from {
+    transform: translate3d(calc(var(--sway, 8px) * -1), 0, 0) rotate(-6deg);
+  }
+  to {
+    transform: translate3d(var(--sway, 8px), 0, 0) rotate(6deg);
   }
 }
 

@@ -46,6 +46,30 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'balloons-and-a-note-of-several-lines',
+    date: '2026-11-28',
+    title: 'Balloons, hearts, and a note of several lines',
+    lead: 'Birthdays on the Dashboard have balloons and cakes rising behind them, and anniversaries have hearts.',
+    points: [
+      'They rise slowly and faintly behind the names, for as long as the card is there. Nobody whose phone is set to reduce motion sees them move. Settings › Page by Page › Dashboard can switch them off.',
+      'A session’s note in the Service Planner takes Enter for a new line, and keeps its lines on the running order, the Dashboard and the exported sheet.',
+      'Your sessions shows the session’s note too. What the card shows (what to do, the note, who else is on it, how long, the link to the running order) can each be switched off in the same place as its colour.',
+    ],
+    link: { to: '/', label: 'Open the Dashboard' },
+  },
+  {
+    key: 'tidier-on-phones',
+    date: '2026-11-28',
+    title: 'Tidier on every phone',
+    lead: 'Switches, buttons and boxes now look right on a touch screen, down to the smallest phones.',
+    points: [
+      'A switch’s knob sits in the middle of its track. On a phone it sat above it.',
+      'Round buttons and colour choices stay round instead of being drawn as ovals.',
+      'A session’s name in the running order keeps its words whole on a small phone, and a long choice in Settings is shown in full.',
+      'Choices like “Everyone”, “Hours before the service” and the colour swatches never run out of their card.',
+    ],
+  },
+  {
     key: 'your-sessions-by-service',
     date: '2026-11-28',
     title: 'Your sessions, service by service',

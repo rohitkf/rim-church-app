@@ -11,12 +11,28 @@
  * Needs the preview from SKILL.md running on :4411. Then:
  *   S=<scratch dir> node .claude/skills/verify/sweep.mjs
  * Screenshots land in $S as sweep_<route>.png. Exit code 1 on any problem.
+ *
+ * And it looks at each page as well as loading it (defects.mjs): a switch
+ * knob off its track, text cut off or over other text, a circle drawn as
+ * an oval. Up to 1024px wide it is a touch screen, as a phone or tablet
+ * is, so the rules that size things for a finger apply — the Owner's
+ * phone showed a defect a mouse never would. Set:
+ *   WIDTH=412        the screen's width (360 unless set)
+ *   SCHEME=dark      light unless set
+ *   TOUCH=0 or 1     a mouse or a finger (a finger up to 1024px unless set)
+ *   ONLY=/,/rota     these pages only
+ *   SHOTS=0          no screenshots (faster)
  */
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs'
+import { detect } from './defects.mjs'
 
 const S = process.env.S ?? '.'
-const BASE = 'http://localhost:4411'
+const BASE = process.env.BASE ?? 'http://localhost:4411'
 const WIDTH = Number(process.env.WIDTH ?? 360)
+const SCHEME = process.env.SCHEME === 'dark' ? 'dark' : 'light'
+const TOUCH = process.env.TOUCH ? process.env.TOUCH === '1' : WIDTH <= 1024
+const SHOTS = process.env.SHOTS !== '0'
+const TAG = `${WIDTH}${SCHEME === 'dark' ? '_dark' : ''}${TOUCH ? '' : '_mouse'}`
 const now = new Date().toISOString()
 const day = (n) => {
   const d = new Date()
@@ -120,11 +136,23 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
   '/service-planner/templates', '/service-planner/n1', '/checklists/d1/n1', '/inventory/d1', '/stage/n1',
   '/countdown', '/songs', '/clock-in', '/on-my-way', '/registrations', '/registrations/new', '/door', '/prayer', '/serving',
   '/location', '/settings/notices', '/settings/health', '/settings/onboarding', '/settings/reception',
-  '/settings/overwatch', '/settings/clock-in', '/settings/prayer', '/settings/video', '/settings/church']
+  '/settings/overwatch', '/settings/clock-in', '/settings/prayer', '/settings/video', '/settings/church',
+  // Page by Page opens one page's settings at a time, by its anchor: each of them, so none goes unlooked-at.
+  '/settings/pages#dashboard', '/settings/pages#events', '/settings/pages#availability', '/settings/pages#rota',
+  '/settings/pages#checklists', '/settings/pages#clock-in', '/settings/pages#on-my-way',
+  '/settings/pages#service-planner', '/settings/pages#set-lists', '/settings/pages#songs', '/settings/pages#stage',
+  '/settings/pages#countdown', '/settings/pages#debriefs', '/settings/pages#issues', '/settings/pages#updates',
+  '/settings/pages#messages', '/settings/pages#team-chat', '/settings/pages#polls', '/settings/pages#feedback',
+  '/settings/pages#prayer', '/settings/pages#giving', '/settings/pages#registrations', '/settings/pages#door',
+  '/settings/pages#departments', '/settings/pages#volunteers', '/settings/pages#families', '/settings/pages#dbs',
+  '/settings/pages#inventory', '/settings/pages#service-pages', '/settings/pages#bell', '/settings/pages#alerts',
+  '/settings/pages#app']
 
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
-const ctx = await b.newContext({ viewport: { width: WIDTH, height: 1000 }, deviceScaleFactor: 2 })
+const ctx = await b.newContext({ viewport: { width: WIDTH, height: 1000 }, deviceScaleFactor: 2, colorScheme: SCHEME, hasTouch: TOUCH })
 await ctx.addInitScript(([u]) => {
+  // A blank page between two of Page by Page's sections has no storage of its own to sign in to.
+  if (location.protocol === 'about:') return
   localStorage.setItem('sb-supabase-auth-token', JSON.stringify({ access_token: 'x.eyJzdWIiOiJ1MSIsImV4cCI6OTk5OTk5OTk5OX0.x',
     refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: u }))
 }, [user])
@@ -166,8 +194,12 @@ p.on('console', (m) => {
 })
 
 let failed = 0
-for (const route of ROUTES) {
+const only = process.env.ONLY ? process.env.ONLY.split(',') : null
+const routes = only ? ROUTES.filter((r) => only.includes(r)) : ROUTES
+let found = 0
+for (const route of routes) {
   errors = []
+  if (route.includes('#')) await p.goto('about:blank')
   await p.goto(BASE + route)
   await p.waitForTimeout(2200)
   const { scroll, client } = await p.evaluate(() => ({
@@ -180,10 +212,17 @@ for (const route of ROUTES) {
   // is a page nobody could check.
   const shape = await p.getByText('not in the shape the app expects', { exact: false }).count()
   if (shape) problems.push(`${shape} answer(s) not in the shape the app expects`)
-  await p.screenshot({ path: `${S}/sweep${route.replace(/\//g, '_')}.png`, fullPage: true })
-  console.log(`${problems.length ? 'FAIL' : 'ok  '} ${route}${problems.length ? ' — ' + problems.join(' | ') : ''}`)
+  // Folded explanations open, so what they hold is looked at too.
+  await p.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
+  await p.waitForTimeout(150)
+  const defects = await p.evaluate(detect)
+  found += defects.length
+  for (const d of defects) problems.push(`${d.kind}: ${d.what} — ${d.detail}`)
+  if (SHOTS) await p.screenshot({ path: `${S}/sweep${route.replace(/\//g, '_')}_${TAG}.png`, fullPage: true })
+  console.log(`${problems.length ? 'FAIL' : 'ok  '} ${route}${problems.length ? '\n       ' + problems.join('\n       ') : ''}`)
   if (problems.length) failed += 1
 }
 await b.close()
-console.log(failed ? `\n${failed} page(s) with problems` : `\nAll ${ROUTES.length} pages clean at ${WIDTH}px`)
+const how = `${WIDTH}px, ${SCHEME}, ${TOUCH ? 'touch' : 'mouse'}`
+console.log(failed ? `\n${failed} page(s) with problems at ${how} (${found} visual defect(s))` : `\nAll ${routes.length} pages clean at ${how}`)
 process.exit(failed ? 1 : 0)

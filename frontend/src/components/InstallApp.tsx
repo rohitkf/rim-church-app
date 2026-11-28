@@ -119,7 +119,7 @@ export function InstallAppGuide({ onClose }: { onClose: () => void }) {
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="tap -mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
+              className="-mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
             >
               <CloseIcon width={17} height={17} aria-hidden="true" />
             </button>

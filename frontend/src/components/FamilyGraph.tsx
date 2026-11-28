@@ -61,7 +61,7 @@ const nameOf = (n: GraphNode) => `${n.first_name} ${n.last_name}`.trim() || 'No 
 const WASH = '[background:linear-gradient(var(--color-raised),var(--color-raised)),var(--color-background)]'
 
 const controlButton =
-  'tap flex h-9 min-w-9 items-center justify-center rounded-full bg-surface-lowest px-2.5 font-mono text-label-md text-on-surface hairline-strong disabled:opacity-40'
+  'flex h-9 min-w-9 items-center justify-center rounded-full bg-surface-lowest px-2.5 font-mono text-label-md text-on-surface hairline-strong disabled:opacity-40'
 
 export function FamilyGraph({
   graph,

@@ -469,7 +469,7 @@ function IconButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="tap flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hairline hover:text-on-surface disabled:opacity-30"
+      className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hairline hover:text-on-surface disabled:opacity-30"
     >
       {children}
     </button>
@@ -504,7 +504,7 @@ function ColorSwatches({
             aria-label={allowNone}
             title={allowNone}
             onClick={() => onChange(null)}
-            className={`galaxy tap h-9 w-9 rounded-full ${
+            className={`galaxy h-9 w-9 rounded-full ${
               current === null ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface-container' : ''
             }`}
           >
@@ -522,7 +522,7 @@ function ColorSwatches({
               aria-label={c.name}
               title={c.name}
               onClick={() => onChange(c.hex)}
-              className={`tap h-9 w-9 rounded-full ${
+              className={`h-9 w-9 rounded-full ${
                 on ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface-container' : ''
               }`}
               style={{ background: c.hex }}

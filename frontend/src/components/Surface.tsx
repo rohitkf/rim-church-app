@@ -456,6 +456,15 @@ export const segmentTrackClasses = `${segmentTrackBase} auto-cols-[minmax(0,1fr)
  * and half the choices were out of sight until somebody thought to drag.)
  */
 const segmentWrapTrackClasses = 'flex w-fit max-w-full flex-wrap gap-0.5 rounded-[9px] bg-track p-0.5'
+/**
+ * The segmented control's own track: equal shares while every label fits
+ * in one, and a second line before any label is cut. Each segment starts
+ * from nothing and grows, but never below its label's width (`min-w-max`),
+ * so on a wide screen they are as equal as the grid's columns, and on a
+ * 320px phone "Hours before the service" keeps every word where the grid
+ * cut it ("Hours before the se") and spilled out of the card.
+ */
+const segmentFlexTrackClasses = 'flex flex-wrap gap-0.5 rounded-[9px] bg-track p-0.5'
 
 /**
  * One segment. The chosen one is a raised plate — white on light, the
@@ -534,15 +543,11 @@ export function SegmentedControl<T extends string>({
   const groupRole = kind === 'radio' ? 'radiogroup' : kind === 'tab' ? 'tablist' : 'group'
   // Four or five segments share a phone's width: the labels keep their size
   // and give up some of their room instead.
-  const padding = wraps ? 'flex-none px-3' : options.length >= 4 ? 'px-1.5' : 'px-3'
-  // Five equal shares of a phone are narrower than "By person": there each
-  // segment takes what its label needs, and the short ones give up the room.
-  // Not a track that wraps: that one is as wide as its labels already, and
-  // squeezing it back into shares is what once cut every label on the
-  // registrations filter ("To pay", "Receipt:o verify").
-  const shares = !wraps && options.length >= 5 ? 'max-[420px]:w-full max-[420px]:auto-cols-[minmax(0,auto)]' : ''
+  // Each takes an equal share, and a label wider than its share takes what
+  // it needs and the short ones give up the room; past that, a second line.
+  const padding = wraps ? 'flex-none px-3' : `flex-[1_1_0%] min-w-max max-w-full ${options.length >= 4 ? 'px-1.5' : 'px-3'}`
   return (
-    <div role={groupRole} aria-label={label} className={`${wraps ? segmentWrapTrackClasses : segmentTrackClasses} ${shares} ${className}`}>
+    <div role={groupRole} aria-label={label} className={`${wraps ? segmentWrapTrackClasses : segmentFlexTrackClasses} ${className}`}>
       {options.map((o) => {
         const on = o.value === value
         const state =
@@ -1064,7 +1069,7 @@ export function Overlay({
           type="button"
           onClick={onDismiss}
           aria-label="Close"
-          className="tap glass fixed right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full text-on-surface shadow-[var(--shadow-lifted)] ring-1 ring-black/10 dark:ring-white/15"
+          className="glass fixed right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full text-on-surface shadow-[var(--shadow-lifted)] ring-1 ring-black/10 dark:ring-white/15"
           style={{ top: 'calc(0.75rem + env(safe-area-inset-top))' }}
         >
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
