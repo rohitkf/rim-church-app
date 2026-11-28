@@ -1,12 +1,15 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
 import { celebrationDate, fetchBirthDates } from '../lib/birthDates'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { FloatingCelebration } from './FloatingCelebration'
+import { WishBurst } from './WishBurst'
+import { ActionButton } from './Surface'
+import { WISHES_KEY, fetchWishesToday, mayWish, sendWish, wishCountWords, wishesFor, type WishRow } from '../lib/wishes'
 import { SectionPanel } from './SectionPanel'
 import { CakeIcon, HeartIcon } from './icons'
 import { todayIso } from '../lib/monthGrid'
@@ -67,15 +70,27 @@ function OccasionRow({
   isMe,
   ages,
   seesAges,
+  wishes,
+  canWish,
+  wishing,
+  onWish,
 }: {
   occasion: Occasion
   isMe: boolean
   ages: boolean
   /** Whether this viewer may see how old somebody is turning. */
   seesAges: boolean
+  /** Today's wishes for it (0342): how many, and whether you did. */
+  wishes: { count: number; mine: boolean }
+  /** On the day, and not yours. */
+  canWish: boolean
+  wishing: boolean
+  onWish: () => void
 }) {
   const kind = KIND[occasion.kind]
   const today = occasion.daysAway === 0
+  const counted = today ? wishCountWords(wishes.count, isMe) : null
+  const whom = occasion.couple ? occasion.couple.names.join(' and ') : occasion.name
 
   return (
     <li
@@ -103,11 +118,34 @@ function OccasionRow({
         </span>
       </span>
 
-      <span className="flex shrink-0 flex-col items-end">
-        <span className={`font-mono text-label-sm ${today ? 'text-accent-blue-soft' : 'text-on-surface'}`}>
-          {whenLabel(occasion.daysAway)}
+      <span className="flex shrink-0 items-center gap-3">
+        {/* On the day: wish them, once, and how many have. Never who: they are told that alone. */}
+        {today && (canWish || counted) && (
+          <span className="flex items-center gap-2">
+            {canWish && (
+              <ActionButton
+                size="sm"
+                tone={wishes.mine ? 'ghost' : 'quiet'}
+                disabled={wishes.mine || wishing}
+                onClick={onWish}
+                aria-label={
+                  wishes.mine
+                    ? `You wished ${whom}`
+                    : `Wish ${whom} a happy ${occasion.kind === 'birthday' ? 'birthday' : 'anniversary'}`
+                }
+              >
+                {wishes.mine ? 'Wished ✓' : occasion.kind === 'birthday' ? 'Wish 🎂' : 'Wish ❣️'}
+              </ActionButton>
+            )}
+            {counted && <span className="font-mono text-label-sm text-on-surface-variant">{counted}</span>}
+          </span>
+        )}
+        <span className="flex flex-col items-end">
+          <span className={`font-mono text-label-sm ${today ? 'text-accent-blue-soft' : 'text-on-surface'}`}>
+            {whenLabel(occasion.daysAway)}
+          </span>
+          <span className="font-mono text-label-sm text-on-surface-variant">{formatDay(occasion.nextIso)}</span>
         </span>
-        <span className="font-mono text-label-sm text-on-surface-variant">{formatDay(occasion.nextIso)}</span>
       </span>
     </li>
   )
@@ -161,43 +199,97 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
     [peopleQuery.data, couplesQuery.data, today, days, settings.birthdays, settings.anniversaries],
   )
 
+  const myId = session?.user.id
+  const queryClient = useQueryClient()
+  // Today's wishes (0342), asked only when something here is today.
+  const anyToday = occasions.some((o) => o.daysAway === 0)
+  const wishesQuery = useQuery({ queryKey: WISHES_KEY, queryFn: fetchWishesToday, enabled: anyToday && !!myId })
+  const wishRows: WishRow[] = wishesQuery.data ?? []
+  const [burst, setBurst] = useState<Occasion['kind'] | null>(null)
+  const endBurst = useCallback(() => setBurst(null), [])
+  const wish = useMutation({
+    mutationFn: (o: Occasion) => sendWish(o.kind, o.personId),
+    onMutate: (o) => {
+      // Said at once, and the page fills: the database answers the count after.
+      setBurst(o.kind)
+      queryClient.setQueryData<WishRow[]>(WISHES_KEY, (rows = []) => {
+        const them = o.couple ? [...o.couple.ids] : [o.personId]
+        const at = rows.findIndex((r) => r.kind === o.kind && (r.people ?? []).some((id) => them.includes(id)))
+        if (at < 0) return [...rows, { kind: o.kind, people: them, count: 1, mine: true }]
+        return rows.map((r, i) => (i === at ? { ...r, count: r.mine ? r.count : r.count + 1, mine: true } : r))
+      })
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: WISHES_KEY }),
+  })
+
   if (occasions.length === 0) return null
   const shown = occasions.slice(0, settings.limit)
   const more = occasions.length - shown.length
-  const myId = session?.user.id
   const title =
     settings.birthdays && settings.anniversaries
-      ? 'Birthdays & anniversaries'
+      ? 'Celebrations'
       : settings.birthdays
         ? 'Birthdays'
         : 'Anniversaries'
+  // A card each, so each rises with its own: balloons and cakes in one, hearts in the other.
+  const groups = (['birthday', 'anniversary'] as const)
+    .map((kind) => ({ kind, items: shown.filter((o) => o.kind === kind) }))
+    .filter((g) => g.items.length > 0)
 
   return (
     <SectionPanel
       title={title}
       icon={CakeIcon}
-      // A box of its own, so what rises behind the names stays behind them and inside the card's corners.
-      className={`${settings.float ? 'relative isolate overflow-hidden' : ''} ${className}`}
+      className={className}
       aside={
         <span className="font-mono text-label-sm text-on-surface-variant">
           {days === 0 ? 'Today' : days === settings.days ? `Next ${days} ${days === 1 ? 'day' : 'days'}` : 'This week'}
         </span>
       }
     >
-      {settings.float && (
-        <FloatingCelebration birthdays={shown.some((o) => o.kind === 'birthday')} anniversaries={shown.some((o) => o.kind === 'anniversary')} />
-      )}
-      <ul aria-label={title} className="-mx-2 flex flex-col">
-        {shown.map((o) => (
-          <OccasionRow
-            key={o.id}
-            occasion={o}
-            isMe={!!myId && (o.personId === myId || !!o.couple?.ids.includes(myId))}
-            ages={settings.ages}
-            seesAges={seesAges}
-          />
-        ))}
-      </ul>
+      <div className="flex flex-col gap-3">
+        {groups.map(({ kind, items }) => {
+          const label = kind === 'birthday' ? 'Birthdays' : 'Anniversaries'
+          // What rises behind a card stops once you have wished everybody in it today.
+          const toWish = items.filter((o) => mayWish(o, myId))
+          const allWished = toWish.length > 0 && toWish.every((o) => wishesFor(o, wishRows).mine)
+          const rises = settings.float && !allWished
+          return (
+            <section
+              key={kind}
+              aria-label={label}
+              className="relative isolate overflow-hidden rounded-[var(--radius-row)] bg-surface-lowest px-3 py-3 hairline sm:px-4"
+            >
+              {rises && <FloatingCelebration birthdays={kind === 'birthday'} anniversaries={kind === 'anniversary'} />}
+              {groups.length > 1 && (
+                <p className="flex items-center gap-2 px-1 font-mono text-label-sm text-on-surface-variant">
+                  {kind === 'birthday' ? (
+                    <CakeIcon aria-hidden="true" width={13} height={13} />
+                  ) : (
+                    <HeartIcon aria-hidden="true" width={13} height={13} />
+                  )}
+                  {label}
+                </p>
+              )}
+              <ul aria-label={label} className={`-mx-1 flex flex-col ${groups.length > 1 ? 'mt-1' : ''}`}>
+                {items.map((o) => (
+                  <OccasionRow
+                    key={o.id}
+                    occasion={o}
+                    isMe={!!myId && (o.personId === myId || !!o.couple?.ids.includes(myId))}
+                    ages={settings.ages}
+                    seesAges={seesAges}
+                    wishes={wishesFor(o, wishRows)}
+                    canWish={mayWish(o, myId)}
+                    wishing={wish.isPending}
+                    onWish={() => wish.mutate(o)}
+                  />
+                ))}
+              </ul>
+            </section>
+          )
+        })}
+      </div>
       {more > 0 &&
         (canOpen('/events') ? (
           <Link to="/events" className="mt-2 inline-block px-1 text-label-md text-accent-blue-soft hover:underline">
@@ -206,6 +298,7 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
         ) : (
           <p className="mt-2 px-1 font-mono text-label-sm text-on-surface-variant">+{more} more</p>
         ))}
+      {burst && <WishBurst kind={burst} onDone={endBurst} />}
     </SectionPanel>
   )
 }

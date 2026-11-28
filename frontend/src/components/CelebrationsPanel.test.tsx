@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CelebrationsPanel } from './CelebrationsPanel'
@@ -30,6 +31,8 @@ const state = vi.hoisted(() => ({
   eventsOpen: true,
   services: [] as { id: string; date: string }[],
   admin: true,
+  wishes: [] as unknown[],
+  sent: [] as { fn: string; args: unknown }[],
 }))
 
 vi.mock('../auth/AuthContext', () => ({
@@ -41,7 +44,17 @@ vi.mock('../lib/usePageAccess', () => ({ usePageAccess: () => ({ canOpen: () => 
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     from: () => ({ select: () => Promise.resolve({ data: state.people, error: null }) }),
-    rpc: () => Promise.resolve({ data: state.couples, error: null }),
+    rpc: (fn: string, args: unknown) => {
+      if (fn === 'celebration_wish') {
+        state.sent.push({ fn, args })
+        // As the database does: kept, and counted for whoever asks next.
+        const { p_kind, p_person } = args as { p_kind: string; p_person: string }
+        state.wishes = [...state.wishes, { kind: p_kind, people: [p_person], count: 1, mine: true }]
+        return Promise.resolve({ data: 1, error: null })
+      }
+      if (fn === 'celebration_wishes_today') return Promise.resolve({ data: state.wishes, error: null })
+      return Promise.resolve({ data: state.couples, error: null })
+    },
   },
 }))
 
@@ -75,23 +88,31 @@ beforeEach(() => {
   state.eventsOpen = true
   state.services = []
   state.admin = true
+  state.wishes = []
+  state.sent = []
 })
+
+/** Every row, birthdays' card then anniversaries'. */
+const allRows = () => [...screen.queryAllByRole('list')].flatMap((l) => within(l).queryAllByRole('listitem'))
 
 describe('birthdays and anniversaries on the Dashboard', () => {
   it('lists the week ahead, today first, with ages, and a couple once', async () => {
     show()
-    const list = await screen.findByRole('list', { name: 'Birthdays & anniversaries' })
-    const rows = within(list).getAllByRole('listitem')
+    // Two cards in one: birthdays, then anniversaries (28 November 2026).
+    expect(await screen.findByText('Celebrations')).toBeInTheDocument()
+    const birthdays = await screen.findByRole('list', { name: 'Birthdays' })
+    const anniversaries = screen.getByRole('list', { name: 'Anniversaries' })
+    const rows = within(birthdays).getAllByRole('listitem')
     expect(rows.map((r) => r.textContent)).toEqual([
       expect.stringContaining('Rohit Mathew'),
       expect.stringContaining('Asha Mathew'),
-      expect.stringContaining('Asha Mathew & Joel Mathew'),
       expect.stringContaining('Joel Mathew'),
     ])
+    expect(within(anniversaries).getAllByRole('listitem').map((r) => r.textContent)).toEqual([expect.stringContaining('Asha Mathew & Joel Mathew')])
     expect(rows[0]).toHaveTextContent('You')
     expect(rows[0]).toHaveTextContent('Today')
     expect(rows[0]).toHaveTextContent('Turns 36')
-    expect(rows[2]).toHaveTextContent('16 years')
+    expect(within(anniversaries).getByRole('listitem')).toHaveTextContent('16 years')
     // December is outside the week.
     expect(screen.queryByText(/Cal Mathew/)).not.toBeInTheDocument()
   })
@@ -101,9 +122,9 @@ describe('birthdays and anniversaries on the Dashboard', () => {
   it('keeps how old somebody is turning from everybody but Admins', async () => {
     state.admin = false
     show()
-    const list = await screen.findByRole('list', { name: 'Birthdays & anniversaries' })
+    const list = await screen.findByRole('list', { name: 'Birthdays' })
     expect(within(list).queryByText(/Turns/)).toBeNull()
-    expect(within(list).getByText('16 years')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Anniversaries' })).getByText('16 years')).toBeInTheDocument()
   })
 
   it('gives names and days alone with ages off', async () => {
@@ -122,22 +143,23 @@ describe('birthdays and anniversaries on the Dashboard', () => {
 
   it('shows only today’s at 0 days', async () => {
     show({ days: 0 })
-    const list = await screen.findByRole('list', { name: 'Birthdays & anniversaries' })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1)
+    await screen.findByRole('list', { name: 'Birthdays' })
+    expect(allRows()).toHaveLength(1)
+    expect(screen.queryByRole('list', { name: 'Anniversaries' })).toBeNull()
     expect(screen.getByText('Today', { selector: 'span.font-mono.text-label-sm.text-on-surface-variant' })).toBeInTheDocument()
   })
 
   it('stops at its limit and points to the Calendar for the rest', async () => {
     show({ limit: 2 })
-    const list = await screen.findByRole('list', { name: 'Birthdays & anniversaries' })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    await screen.findByRole('list', { name: 'Birthdays' })
+    expect(allRows()).toHaveLength(2)
     expect(screen.getByRole('link', { name: '+2 more on the Calendar' })).toHaveAttribute('href', '/events')
   })
 
   it('counts the rest without a link for somebody Events is closed to', async () => {
     state.eventsOpen = false
     show({ limit: 2 })
-    await screen.findByRole('list', { name: 'Birthdays & anniversaries' })
+    await screen.findByRole('list', { name: 'Birthdays' })
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
     expect(screen.getByText('+2 more')).toBeInTheDocument()
   })
@@ -158,10 +180,65 @@ describe('birthdays and anniversaries on the Dashboard', () => {
     ]
     state.people = [person('a', 'Asha', '1985-10-31'), person('b', 'Joel', '1979-11-01'), person('me', 'Rohit', '1990-10-25')]
     show()
-    const list = await screen.findByRole('list', { name: 'Birthdays & anniversaries' })
+    const list = await screen.findByRole('list', { name: 'Birthdays' })
     await within(list).findByText(/Asha Mathew/)
     expect(within(list).queryByText(/Joel Mathew/)).toBeNull()
     expect(within(list).getByText(/Rohit Mathew/)).toBeInTheDocument()
     expect(screen.getByText('This week')).toBeInTheDocument()
   })
 })
+
+describe('a wish on the day (0342)', () => {
+  beforeEach(() => {
+    state.people = [person('me', 'Rohit', '1990-11-30'), person('g', 'Grace', '1991-10-25'), person('a', 'Asha', '1985-10-28', '2010-10-25'), person('b', 'Joel', '1979-12-30', '2010-10-25')]
+    state.couples = [{ a: 'a', b: 'b' }]
+  })
+
+  it('offers a wish on the day only, and never for your own', async () => {
+    state.people.push(person('me2', 'Rohit', '1990-10-25'))
+    show()
+    await screen.findByRole('list', { name: 'Birthdays' })
+    expect(screen.getByRole('button', { name: 'Wish Grace Mathew a happy birthday' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Wish Asha Mathew and Joel Mathew a happy anniversary' })).toBeInTheDocument()
+    // Asha's birthday is in three days: nothing to press yet.
+    expect(screen.queryByRole('button', { name: /Wish Asha Mathew a happy birthday/ })).toBeNull()
+  })
+
+  it('sends it once, fills the page once, and says how many have', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.click(await screen.findByRole('button', { name: 'Wish Grace Mathew a happy birthday' }))
+    expect(state.sent).toEqual([{ fn: 'celebration_wish', args: { p_kind: 'birthday', p_person: 'g' } }])
+    // The page fills: a layer over everything that nobody can press or hear.
+    const burst = document.body.querySelector('.wish-burst')?.parentElement
+    expect(burst).toBeTruthy()
+    expect(burst).toHaveAttribute('aria-hidden', 'true')
+    expect(burst?.className).toContain('pointer-events-none')
+    expect(burst?.className).toContain('fixed inset-0')
+    const done = screen.getByRole('button', { name: 'You wished Grace Mathew' })
+    expect(done).toBeDisabled()
+    expect(done).toHaveTextContent('Wished')
+    expect(within(screen.getByRole('list', { name: 'Birthdays' })).getByText('1 wished')).toBeInTheDocument()
+  })
+
+  it('says how many wished you on your own day, and never who', async () => {
+    state.people = [person('me', 'Rohit', '1990-10-25')]
+    state.wishes = [{ kind: 'birthday', people: ['me'], count: 3, mine: false }]
+    show()
+    expect(await screen.findByText('3 people wished you')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Wish/ })).toBeNull()
+  })
+
+  it('stops what rises behind a card once you have wished everybody in it, and only that card', async () => {
+    state.wishes = [{ kind: 'birthday', people: ['g'], count: 2, mine: true }]
+    show()
+    const birthdays = await screen.findByRole('region', { name: 'Birthdays' })
+    const anniversaries = screen.getByRole('region', { name: 'Anniversaries' })
+    await waitFor(() => expect(within(birthdays).getByText('2 wished')).toBeInTheDocument())
+    expect(birthdays.querySelector('.celebration-sky')).toBeNull()
+    expect(anniversaries.querySelector('.celebration-sky')).not.toBeNull()
+    // Each card rises with its own: hearts in the anniversaries' card, not balloons.
+    expect(anniversaries.querySelector('.celebration-sky')?.textContent).not.toMatch(/🎈|🎂/)
+  })
+})
+

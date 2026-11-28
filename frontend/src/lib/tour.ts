@@ -143,7 +143,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/',
         target: 'page-title',
         title: 'The dashboard',
-        body: 'The next service and the countdown to it, what is coming up, this week’s birthdays and anniversaries, with balloons and hearts rising behind them, and whatever is waiting on you. While a service is running, its card says what is on now, who is taking it and how long it has left.',
+        body: 'The next service and the countdown to it, what is coming up, this week’s birthdays and anniversaries, in a card each inside Celebrations, with balloons and hearts rising behind them — on the day, press Wish and the whole page fills; the person is told who wished them, and everybody sees how many — and whatever is waiting on you. While a service is running, its card says what is on now, who is taking it and how long it has left.',
       },
       {
         path: '/',

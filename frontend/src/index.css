@@ -1178,6 +1178,36 @@ body::before {
   }
 }
 
+/* The burst when somebody wishes (components/WishBurst): from below the screen to past its top, once. */
+.wish-burst {
+  position: absolute;
+  bottom: 0;
+  line-height: 1;
+  margin-left: -0.75em;
+  opacity: 0;
+  animation-name: rim-wish-burst;
+  animation-timing-function: cubic-bezier(0.22, 0.6, 0.36, 1);
+  animation-fill-mode: both;
+  will-change: transform, opacity;
+}
+
+@keyframes rim-wish-burst {
+  0% {
+    transform: translate3d(0, 110%, 0) scale(0.7) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift, 0), -110vh, 0) scale(1.1) rotate(12deg);
+    opacity: 0;
+  }
+}
+
 @keyframes rim-celebration-sway {
   from {
     transform: translate3d(calc(var(--sway, 8px) * -1), 0, 0) rotate(-6deg);

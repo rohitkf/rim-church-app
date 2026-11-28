@@ -44,6 +44,7 @@ export const NOTIFICATION_TYPES = [
   'on_my_way_change',
   'session_assigned',
   'session_description',
+  'celebration_wish',
   'prayer_private',
   'prayer_assigned',
   'prayer_listed',
@@ -122,6 +123,8 @@ const NOTIFICATIONS: Record<NotificationType, { label: string; href: string }> =
   // Put on a session, or given what to do in it (0340). Each carries its own sentence; the card is on the Dashboard.
   session_assigned: { label: 'You are on a session of a service', href: '/' },
   session_description: { label: 'There is a description for you about your session', href: '/' },
+  // Somebody wished you a happy birthday or anniversary (0342). The sentence says who; only here, never on the Dashboard.
+  celebration_wish: { label: 'Somebody wished you a happy day', href: '/' },
   // Each carries its own sentence (0198).
   prayer_private: { label: 'A private prayer request has come in', href: '/prayer?tab=inbox' },
   prayer_assigned: { label: 'You have been asked to pray for somebody', href: '/prayer?tab=assigned' },
