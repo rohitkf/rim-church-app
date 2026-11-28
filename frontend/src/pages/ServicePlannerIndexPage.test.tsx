@@ -148,7 +148,8 @@ describe('a service that repeats', () => {
     await user.click(within(dialog).getByRole('button', { name: /^\W*Create service$/ }))
 
     await screen.findByText('Opened service')
-    expect(db.inserted).toEqual([{ date: '2026-10-04', service_type: 'English Service' }])
+    // With no template picked it says so (0341): what a template says to do in a session is found through this.
+    expect(db.inserted).toEqual([{ date: '2026-10-04', service_type: 'English Service', template_id: null }])
     expect(db.rpc).toEqual([])
   })
 

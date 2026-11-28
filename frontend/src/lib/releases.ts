@@ -46,6 +46,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'what-to-do-in-the-template',
+    date: '2026-11-28',
+    title: 'Say what to do once, in the template',
+    lead: 'A service template can say what to do in each session, so it is not written again every week.',
+    points: [
+      'In Service Templates, open a template and choose “+ What to do” under a session. Whoever is put on that session reads it on their Dashboard, in every service made from the template.',
+      'Change it in the template and it changes for every service still to come. People already on those sessions are told there is something new to read.',
+      'The running order shows what the template says. To say something different to one person, open the session’s menu and choose “Describe what … should do”: they read that instead.',
+      'A session with nothing written shows no “What to do” box at all.',
+    ],
+    link: { to: '/service-planner/templates', label: 'Open Service Templates' },
+  },
+  {
     key: 'your-sessions',
     date: '2026-11-28',
     title: 'Your sessions, first on your Dashboard',

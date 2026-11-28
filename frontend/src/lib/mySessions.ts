@@ -8,7 +8,8 @@ import { supabase } from './supabaseClient'
  * order and reading down it for their name. This is the answer brought to
  * them: the sessions they are on in services still to come — taking it,
  * standing in, or translating — with when, how long, who else is on it,
- * the session's own note, and the note written for them alone.
+ * the session's own note, and what they should do: written for them alone,
+ * or else said once in the template the service was made from (0341).
  *
  * The database answers for whoever asks and nobody else (`my_sessions()`),
  * so there is nothing here to narrow.
@@ -28,8 +29,10 @@ export const mySessionSchema = z.object({
   minutes: z.number().default(0),
   /** The session's own note (0316): for everybody who reads the running order. */
   note: z.string().nullable().default(null),
-  /** The note written for this person: theirs, and whoever wrote it. */
+  /** What they should do: written for this person, or else said in the service's template (0341). */
   my_note: z.string().nullable().default(null),
+  /** Which of the two it is, so the card can say who else reads it. */
+  my_note_from: z.enum(['person', 'template']).nullable().catch(null).default(null),
   service: z.object({ id: z.string(), date: z.string(), service_type: z.string() }),
   with: z.array(withSchema).default([]),
 })

@@ -23,6 +23,7 @@ const session = (over: Partial<MySession> = {}): MySession => ({
   minutes: 30,
   note: null,
   my_note: null,
+  my_note_from: null,
   service: { id: 'v1', date: '2026-11-29', service_type: 'English Service' },
   with: [],
   ...over,

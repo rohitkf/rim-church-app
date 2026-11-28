@@ -39,6 +39,31 @@ describe('the planner’s description for each person on a session', () => {
     expect(onSave).toHaveBeenCalledWith('a1', 'Three songs:\n1. The new one\n\nHand over to the Pastor.')
   })
 
+  it('shows what the template already says, so nobody writes it again (0341)', () => {
+    show({ templateNote: 'Three songs.\nHand over to the MC.' })
+    const said = screen.getByRole('note', { name: 'What the template says to do in Worship' })
+    expect(said).toHaveTextContent('From the template · whoever takes it reads this')
+    expect(within(said).getByText(/Three songs/).textContent).toBe('Three songs.\nHand over to the MC.')
+    // Shown as it is read: nothing to type in until the row is opened.
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('says a box filled in for one person is read instead of the template’s, but not to a translator', () => {
+    show({
+      open: true,
+      templateNote: 'Three songs.',
+      people: [
+        { assigneeId: 'a1', name: 'Grace Mensah', firstName: 'Grace', readsTemplate: true },
+        { assigneeId: 'a3', name: 'Kit Thomas', firstName: 'Kit', readsTemplate: false },
+      ],
+    })
+    expect(screen.getByRole('textbox', { name: 'What Grace Mensah should do in Worship' })).toHaveAttribute(
+      'placeholder',
+      'Only if Grace should do something different',
+    )
+    expect(screen.getByRole('textbox', { name: 'What Kit Thomas should do in Worship' })).toHaveAttribute('placeholder', 'What Kit should do in this session')
+  })
+
   it('shows a person’s description where it stands, and only theirs when shut', () => {
     show({ notes: new Map([['a2', 'Be ready from 10:30.\nBring your own mic.']]) })
     const group = screen.getByRole('group', { name: GROUP })

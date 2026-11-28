@@ -182,7 +182,8 @@ export function ServicesView({
       }
       const { data, error } = await supabase
         .from('services')
-        .insert({ date: newDate, service_type: newType.trim() })
+        // Which template it was made from (0341): what the template says to do in a session is found through it.
+        .insert({ date: newDate, service_type: newType.trim(), template_id: templateId || null })
         .select()
         .single()
       if (error) throw error

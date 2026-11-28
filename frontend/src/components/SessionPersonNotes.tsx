@@ -7,6 +7,8 @@ export interface NotablePerson {
   assigneeId: string
   name: string
   firstName: string
+  /** Whether what the template says is theirs to read: whoever takes it or stands in, not a translator (0341). */
+  readsTemplate?: boolean
 }
 
 /**
@@ -74,11 +76,16 @@ function DescriptionField({
  *
  * Only people with an account are handed in: a description is read on a
  * Dashboard, and a guest has none yet.
+ *
+ * A service made from a template may already say what to do in this
+ * session (0341). That is shown first, as it is read, so nobody writes it
+ * again; a box filled in for one person is what that person reads instead.
  */
 export function SessionPersonNotes({
   sessionName,
   people,
   notes,
+  templateNote = null,
   open,
   busy = false,
   onSave,
@@ -89,16 +96,26 @@ export function SessionPersonNotes({
   people: NotablePerson[]
   /** The descriptions kept, by the row that puts somebody on a session. */
   notes: ReadonlyMap<string, string>
+  /** What the service's template says whoever takes this session should do. */
+  templateNote?: string | null
   open: boolean
   busy?: boolean
   onSave: (assigneeId: string, note: string | null) => void
   onClose: () => void
 }) {
   const shown = people.filter((p) => open || notes.has(p.assigneeId))
-  if (shown.length === 0) return null
+  if (shown.length === 0 && !templateNote) return null
   const firstEmpty = open ? shown.find((p) => !notes.has(p.assigneeId))?.assigneeId : undefined
   return (
     <div role="group" aria-label={`What each person on ${sessionName} should do`} className="flex min-w-0 flex-1 flex-col gap-2.5">
+      {templateNote && (
+        <div role="note" aria-label={`What the template says to do in ${sessionName}`} className="min-w-0">
+          <p className="font-mono text-label-sm text-accent-blue-soft">
+            From the template <span className="text-on-surface-faint">· whoever takes it reads this</span>
+          </p>
+          <p className="mt-1 whitespace-pre-line text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">{templateNote}</p>
+        </div>
+      )}
       {shown.map((person) => {
         const note = notes.get(person.assigneeId) ?? null
         return (
@@ -111,7 +128,11 @@ export function SessionPersonNotes({
                 value={note ?? ''}
                 label={`What ${person.name} should do in ${sessionName}`}
                 autoFocus={person.assigneeId === firstEmpty}
-                placeholder={`What ${person.firstName} should do in this session`}
+                placeholder={
+                  templateNote && person.readsTemplate
+                    ? `Only if ${person.firstName} should do something different`
+                    : `What ${person.firstName} should do in this session`
+                }
                 onCommit={(value) => {
                   const next = tidyPersonNote(value)
                   if (next !== note) onSave(person.assigneeId, next)
