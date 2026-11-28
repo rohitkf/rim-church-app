@@ -260,7 +260,7 @@ export function detect() {
       // The same headroom: two lines set tight touch where their letters do not.
       // And a very large figure under a line of text: its box starts at the
       // font's ascent, a fifth of a letter above where the digits begin.
-      if (w <= 1 || h <= Math.max(2, Math.min(a.t.font, b.t.font) * 0.44, b.t.font * 0.2)) continue
+      if (w <= 1 || h <= Math.max(2, Math.min(a.t.font, b.t.font) * 0.44, Math.max(a.t.font, b.t.font) * 0.2)) continue
       const small = Math.min(a.r.width * a.r.height, b.r.width * b.r.height)
       if (w * h > Math.max(12, small * 0.2)) add('text over text', a.t.el, `overlaps ${say(b.t.el).slice(0, 50)} by ${w.toFixed(0)}×${h.toFixed(0)}`)
     }

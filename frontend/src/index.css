@@ -591,6 +591,13 @@ textarea,
   :where(p:not([class*='text-center']):not([class*='text-right']):not([class*='truncate'])) {
     max-inline-size: 60ch;
   }
+  /* Inside something centred, the measure is centred too. Otherwise the
+     line sat at the left of a wide card while its words were centred in
+     the 60ch they were given: the Countdown's "Now: Worship" was 140px
+     to the left of the clock it belongs to on a tablet. */
+  :where([class*='text-center'] p) {
+    margin-inline: auto;
+  }
   /* Preflight greys a placeholder to half the text's colour, 3.3:1 on
      white. The faint ink clears 4.5:1 on every ground it sits on. */
   ::placeholder {
