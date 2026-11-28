@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'wish-them-on-the-day',
+    date: '2026-11-28',
+    title: 'Wish them on the day',
+    lead: 'On somebody’s birthday, or a couple’s anniversary, press Wish on the Dashboard and the whole page fills with balloons, cakes or hearts.',
+    points: [
+      'Each person can wish once. The card says how many have wished, never who.',
+      'Whoever is wished is told who in their notifications, and both of a couple are.',
+      'Once you have wished everybody in a card, its balloons or hearts stop rising for you.',
+      'Birthdays and anniversaries now have a card each, inside one called Celebrations.',
+      'The wishes are deleted overnight.',
+    ],
+    link: { to: '/', label: 'Open the Dashboard' },
+  },
+  {
     key: 'balloons-and-a-note-of-several-lines',
     date: '2026-11-28',
     title: 'Balloons, hearts, and a note of several lines',

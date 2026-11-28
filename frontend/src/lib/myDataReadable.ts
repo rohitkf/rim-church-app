@@ -74,6 +74,7 @@ const TABLES: Record<string, { title: string; about?: string }> = {
   clock_ins: { title: 'When you clocked in', about: 'The time, and where your phone was at that moment.' },
   clock_in_history: { title: 'Changes to your clock-ins' },
   clock_in_requests: { title: 'Times you asked to be clocked in' },
+  celebration_wishes: { title: 'Birthday and anniversary wishes today', about: 'Wishes you sent today, and wishes sent to you. Cleared overnight.' },
   on_my_way: { title: 'What you told your team about arriving today', about: 'A time, or that you could not make it. Never where you were. It is cleared overnight.' },
   location_access: { title: 'Whether this app may use your location' },
   messages: { title: 'Messages you posted' },

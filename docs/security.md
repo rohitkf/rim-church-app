@@ -85,6 +85,12 @@ the tour, the release note and `/privacy`.
   phone from the rounded distance "Am I at church?" already answers with,
   and only the number of minutes is sent. Read by their own team that day,
   its Heads, and whoever sees clock-ins. Deleted overnight.
+- A wish on somebody's birthday or anniversary (0342): who wished whom,
+  for that day only. Read by nobody directly: the Dashboard gets a count
+  and whether you wished through `celebration_wishes_today()`, and the
+  person wished is told who in a notification, nowhere else. Written only
+  through `celebration_wish()`, which checks it is their day and that it
+  is not your own. Deleted overnight.
 - What people write: messages, chat, prayer requests, debriefs, issues,
   poll answers, feedback.
 - A note for one person about a session they are on (0339): read by that

@@ -18,6 +18,30 @@ export const FLIGHTS = [
 ] as const
 
 /** What rises: balloons and cakes for a birthday, hearts for an anniversary, in turn when there are both. */
+/**
+ * The burst across the whole page when somebody wishes (0342): many more,
+ * quicker, from the bottom of the screen to past its top, once. Spread
+ * evenly across the width with a little of each one's own in where and
+ * when, so it reads as a handful thrown up and not a grid.
+ */
+export const BURST = Array.from({ length: 28 }, (_, i) => {
+  const wobble = [0.3, -0.7, 0.9, -0.2, 0.5, -0.9, 0.1, 0.7, -0.4][i % 9]
+  return {
+    left: Math.max(2, Math.min(98, ((i + 0.5) / 28) * 100 + wobble * 3)),
+    size: 1.6 + ((i * 7) % 5) * 0.35,
+    secs: 2.2 + ((i * 5) % 7) * 0.22,
+    delay: ((i * 3) % 8) * 0.07,
+    drift: [-40, 30, -18, 44, -30, 12, 36, -8][i % 8],
+  }
+})
+
+/** How long the burst takes, its slowest one included: then it is taken away. */
+export const BURST_MS = Math.ceil(Math.max(...BURST.map((b) => (b.secs + b.delay) * 1000))) + 100
+
+export function burstGlyphs(kind: 'birthday' | 'anniversary'): string[] {
+  return BURST.map((_, i) => (kind === 'anniversary' ? '❣️' : i % 2 ? '🎂' : '🎈'))
+}
+
 export function celebrationGlyphs(birthdays: boolean, anniversaries: boolean): string[] {
   const birthday = ['🎈', '🎂']
   const anniversary = ['❣️']
