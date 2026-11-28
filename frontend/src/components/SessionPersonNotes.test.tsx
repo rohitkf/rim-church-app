@@ -15,34 +15,41 @@ function show(over: Partial<Parameters<typeof SessionPersonNotes>[0]> = {}) {
   return { onSave, onClose, user: userEvent.setup() }
 }
 
-describe('the planner’s notes for the people on a session', () => {
+describe('the planner’s description for each person on a session', () => {
+  const GROUP = 'What each person on Worship should do'
+
   it('draws nothing until one is written or the row is opened', () => {
     show()
-    expect(screen.queryByRole('group', { name: 'Notes for the people on Worship' })).toBeNull()
+    expect(screen.queryByRole('group', { name: GROUP })).toBeNull()
   })
 
-  it('opened from the menu, has a line for each person, saying who will read it', async () => {
+  it('opened from the menu, has a box for each person, saying who will read it', async () => {
     const { onSave, user } = show({ open: true })
-    const group = screen.getByRole('group', { name: 'Notes for the people on Worship' })
-    expect(group).toHaveTextContent('For Grace')
-    expect(group).toHaveTextContent('For Sam')
-    const box = within(group).getByRole('textbox', { name: 'Note for Grace Mensah about Worship' })
-    expect(box).toHaveAttribute('placeholder', 'Only Grace sees this, on their Dashboard')
-    await user.type(box, '  Start with   the new song.{Enter}')
-    expect(onSave).toHaveBeenCalledWith('a1', 'Start with the new song.')
+    const group = screen.getByRole('group', { name: GROUP })
+    expect(group).toHaveTextContent('For Grace · only they see it')
+    expect(group).toHaveTextContent('For Sam · only they see it')
+    expect(group).toHaveTextContent('Saved when you leave the box. They are told, and read it on their Dashboard.')
+    const box = within(group).getByRole('textbox', { name: 'What Grace Mensah should do in Worship' })
+    expect(box).toHaveAttribute('placeholder', 'What Grace should do in this session')
+    expect(box).toHaveAttribute('maxlength', '2000')
+    // Enter adds a line: a description is several.
+    await user.type(box, 'Three songs:{Enter}1. The new one   {Enter}{Enter}{Enter}{Enter}Hand over to the Pastor.  ')
+    expect(onSave).not.toHaveBeenCalled()
+    await user.tab()
+    expect(onSave).toHaveBeenCalledWith('a1', 'Three songs:\n1. The new one\n\nHand over to the Pastor.')
   })
 
-  it('shows a person’s note where it stands, and only theirs when shut', () => {
-    show({ notes: new Map([['a2', 'Be ready from 10:30.']]) })
-    const group = screen.getByRole('group', { name: 'Notes for the people on Worship' })
-    expect(within(group).getByRole('textbox', { name: 'Note for Sam Varghese about Worship' })).toHaveValue('Be ready from 10:30.')
-    expect(within(group).queryByRole('textbox', { name: 'Note for Grace Mensah about Worship' })).toBeNull()
+  it('shows a person’s description where it stands, and only theirs when shut', () => {
+    show({ notes: new Map([['a2', 'Be ready from 10:30.\nBring your own mic.']]) })
+    const group = screen.getByRole('group', { name: GROUP })
+    expect(within(group).getByRole('textbox', { name: 'What Sam Varghese should do in Worship' })).toHaveValue('Be ready from 10:30.\nBring your own mic.')
+    expect(within(group).queryByRole('textbox', { name: 'What Grace Mensah should do in Worship' })).toBeNull()
     expect(within(group).queryByRole('button', { name: 'Done' })).toBeNull()
   })
 
-  it('takes a note off when it is cleared, and saves nothing when nothing changed', async () => {
+  it('takes one off when it is cleared, and saves nothing when nothing changed', async () => {
     const { onSave, user } = show({ notes: new Map([['a2', 'Be ready from 10:30.']]) })
-    const box = screen.getByRole('textbox', { name: 'Note for Sam Varghese about Worship' })
+    const box = screen.getByRole('textbox', { name: 'What Sam Varghese should do in Worship' })
     await user.click(box)
     await user.tab()
     expect(onSave).not.toHaveBeenCalled()
@@ -51,7 +58,15 @@ describe('the planner’s notes for the people on a session', () => {
     expect(onSave).toHaveBeenCalledWith('a2', null)
   })
 
-  it('puts the empty lines away with Done', async () => {
+  it('puts back what was there on Escape, and saves nothing', async () => {
+    const { onSave, user } = show({ notes: new Map([['a2', 'Be ready from 10:30.']]) })
+    const box = screen.getByRole('textbox', { name: 'What Sam Varghese should do in Worship' })
+    await user.type(box, ' And something typed by mistake{Escape}')
+    expect(box).toHaveValue('Be ready from 10:30.')
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('puts the empty boxes away with Done', async () => {
     const { onClose, user } = show({ open: true })
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(onClose).toHaveBeenCalled()

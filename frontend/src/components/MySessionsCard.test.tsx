@@ -48,40 +48,39 @@ beforeEach(() => {
   state.planner = true
 })
 
-describe('your sessions, on the Dashboard', () => {
-  it('says what somebody is down for: the service, the session, when and how long', async () => {
+describe('your sessions, at the top of the Dashboard', () => {
+  it('says it as a sentence would: you are leading this, on this day, at this time, in this service', async () => {
     show()
     const card = await screen.findByRole('region', { name: 'Your sessions' })
     expect(within(card).getByRole('heading', { level: 2, name: 'Your session' })).toBeInTheDocument()
-    expect(card).toHaveTextContent('You are on the running order. This is what you are down for.')
-    const day = within(card).getByRole('listitem', { name: 'Tomorrow, English Service' })
-    expect(day).toHaveTextContent('Tomorrow · English Service')
-    expect(day).toHaveTextContent('Worship')
-    expect(day).toHaveTextContent('10:30')
-    expect(day).toHaveTextContent('30 min')
-    expect(within(day).getByRole('link', { name: 'Running order' })).toHaveAttribute('href', '/service-planner/v1')
+    const row = within(card).getByRole('listitem', { name: 'You are leading Worship' })
+    expect(row.textContent).toMatch(/^You are leadingWorship10:30Tomorrow · English Service · 30 min/)
+    expect(within(row).getByRole('heading', { level: 3, name: 'Worship' })).toBeInTheDocument()
+    expect(within(row).getByRole('link', { name: 'Open the running order' })).toHaveAttribute('href', '/service-planner/v1')
   })
 
-  it('shows the note written for them, and says who else can read it', async () => {
-    state.sessions = [session({ my_note: 'Start with the new song, then the offering.' })]
+  it('shows what they should do, with its lines kept, and says who else can read it', async () => {
+    state.sessions = [session({ my_note: 'Three songs:\n1. The new one\n2. Offering song\n\nHand over to the Pastor.' })]
     show()
-    const note = await screen.findByRole('note', { name: 'A note for you about Worship' })
-    expect(note).toHaveTextContent('For you')
-    expect(note).toHaveTextContent('Start with the new song, then the offering.')
-    expect(note).toHaveTextContent('Only you and whoever plans the service can see this.')
+    const box = await screen.findByRole('note', { name: 'What to do in Worship' })
+    expect(box).toHaveTextContent('What to do')
+    const words = within(box).getByText(/Three songs:/)
+    expect(words.textContent).toBe('Three songs:\n1. The new one\n2. Offering song\n\nHand over to the Pastor.')
+    expect(words.className).toContain('whitespace-pre-line')
+    expect(box).toHaveTextContent('Only you and whoever plans the service can see this.')
   })
 
-  it('shows no note box where none was written: it is optional', async () => {
+  it('shows no box where nothing was written: it is optional', async () => {
     show()
     await screen.findByRole('region', { name: 'Your sessions' })
     expect(screen.queryByRole('note')).toBeNull()
   })
 
-  it('shows the session’s own note too, apart from theirs', async () => {
+  it('shows the session’s own note too, said to be everybody’s, apart from theirs', async () => {
     state.sessions = [session({ note: 'Communion follows.', my_note: 'Keep it to three songs.' })]
     show()
     const card = await screen.findByRole('region', { name: 'Your sessions' })
-    expect(card).toHaveTextContent('Note Communion follows.')
+    expect(card).toHaveTextContent('Note for everyone Communion follows.')
     expect(within(card).getByRole('note')).not.toHaveTextContent('Communion follows.')
   })
 
@@ -93,25 +92,33 @@ describe('your sessions, on the Dashboard', () => {
     show()
     const card = await screen.findByRole('region', { name: 'Your sessions' })
     expect(within(card).getByRole('heading', { level: 2, name: 'Your sessions' })).toBeInTheDocument()
-    expect(card).toHaveTextContent('Standing in')
-    expect(card).toHaveTextContent('Grace Mensah is taking it')
-    expect(card).toHaveTextContent('Translating')
-    expect(card).toHaveTextContent('Visiting Speaker is taking it')
+    expect(within(card).getByRole('listitem', { name: 'You are standing in Worship' })).toHaveTextContent('Grace Mensah is taking it')
+    expect(within(card).getByRole('listitem', { name: 'You are translating Sermon' })).toHaveTextContent('Visiting Speaker is taking it')
   })
 
-  it('files a later service under its own day', async () => {
-    state.sessions = [session(), session({ assignee_id: 'a3', session_id: 's3', session_name: 'Sermon', starts_at: '2026-12-06T11:00:00Z', service: { id: 'v2', date: '2026-12-06', service_type: 'Malayalam Service' } })]
+  it('lists them in the order they come, each with its own day', async () => {
+    state.sessions = [
+      session({ assignee_id: 'a3', session_id: 's3', session_name: 'Sermon', starts_at: '2026-12-06T11:00:00Z', service: { id: 'v2', date: '2026-12-06', service_type: 'Malayalam Service' } }),
+      session(),
+    ]
     show()
     const card = await screen.findByRole('region', { name: 'Your sessions' })
-    const days = within(card).getAllByRole('listitem').filter((li) => li.getAttribute('aria-label'))
-    expect(days.map((d) => d.getAttribute('aria-label'))).toEqual(['Tomorrow, English Service', expect.stringMatching(/Malayalam Service$/)])
+    const rows = within(card).getAllByRole('listitem')
+    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual(['You are leading Worship', 'You are leading Sermon'])
+    expect(rows[1]).toHaveTextContent('Malayalam Service')
   })
 
   it('has no link to the running order for somebody the planner is closed to', async () => {
     state.planner = false
     show()
     const card = await screen.findByRole('region', { name: 'Your sessions' })
-    expect(within(card).queryByRole('link', { name: 'Running order' })).toBeNull()
+    expect(within(card).queryByRole('link', { name: 'Open the running order' })).toBeNull()
+  })
+
+  it('asks nothing about teams: whoever is signed in and on a session is shown it', async () => {
+    // The card reads the session and the planner's page rule, and no team: nothing here is mocked for one.
+    show()
+    expect(await screen.findByRole('listitem', { name: 'You are leading Worship' })).toBeInTheDocument()
   })
 
   it('is not drawn for somebody on no session', async () => {

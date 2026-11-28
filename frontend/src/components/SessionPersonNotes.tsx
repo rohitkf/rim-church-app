@@ -1,23 +1,78 @@
-import { GrowingField } from './GrowingField'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { ActionButton } from './Surface'
 import { PERSON_NOTE_MAX, tidyPersonNote } from '../lib/sessionPersonNotes'
 
 export interface NotablePerson {
-  /** The row that puts them on the session: what the note hangs on. */
+  /** The row that puts them on the session: what the description hangs on. */
   assigneeId: string
   name: string
   firstName: string
 }
 
 /**
- * The planner's notes for the people on one session (0339): a line each,
- * "For Grace", under the session's own note.
+ * A box that holds several lines and grows with them. Enter adds a line,
+ * as it does anywhere a paragraph is written; leaving the box saves, and
+ * Escape puts back what was there.
+ */
+function DescriptionField({
+  value,
+  label,
+  placeholder,
+  autoFocus,
+  onCommit,
+}: {
+  value: string
+  label: string
+  placeholder: string
+  autoFocus: boolean
+  onCommit: (next: string) => void
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const fit = () => {
+    const el = ref.current
+    if (!el) return
+    // Back to nothing first, or it can only ever grow.
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }
+  // What is kept, whenever that changes and nobody is typing in it.
+  useEffect(() => {
+    const el = ref.current
+    if (el && document.activeElement !== el) el.value = value
+  }, [value])
+  useLayoutEffect(fit, [value])
+  return (
+    <textarea
+      ref={ref}
+      rows={2}
+      defaultValue={value}
+      aria-label={label}
+      placeholder={placeholder}
+      maxLength={PERSON_NOTE_MAX}
+      autoFocus={autoFocus}
+      onInput={fit}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.currentTarget.value = value
+          e.currentTarget.blur()
+        }
+      }}
+      onBlur={(e) => onCommit(e.currentTarget.value)}
+      className="w-full min-w-0 resize-none rounded-[var(--radius-chip)] bg-surface-container px-3 py-2 text-body-sm text-on-surface hairline placeholder:text-on-surface-faint focus:outline-none focus:hairline-strong"
+    />
+  )
+}
+
+/**
+ * The planner's description for each person on one session (0339, 0340):
+ * "For Grace", and under it what she should do, in as many lines as it
+ * takes. Under the session's own note.
  *
- * A person with a note always shows it, to be changed where it stands.
- * Opened from the session's menu, every person who can be written to has
- * a line, and Done puts away the ones left empty.
+ * A person with a description always shows it, to be changed where it
+ * stands. Opened from the session's menu, every person who can be written
+ * to has a box, and Done puts away the ones left empty.
  *
- * Only people with an account are handed in: a note is read on a
+ * Only people with an account are handed in: a description is read on a
  * Dashboard, and a guest has none yet.
  */
 export function SessionPersonNotes({
@@ -32,7 +87,7 @@ export function SessionPersonNotes({
   sessionName: string
   /** Whoever on this session this person may write to. */
   people: NotablePerson[]
-  /** The notes kept, by the row that puts somebody on a session. */
+  /** The descriptions kept, by the row that puts somebody on a session. */
   notes: ReadonlyMap<string, string>
   open: boolean
   busy?: boolean
@@ -43,33 +98,35 @@ export function SessionPersonNotes({
   if (shown.length === 0) return null
   const firstEmpty = open ? shown.find((p) => !notes.has(p.assigneeId))?.assigneeId : undefined
   return (
-    <div role="group" aria-label={`Notes for the people on ${sessionName}`} className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <div role="group" aria-label={`What each person on ${sessionName} should do`} className="flex min-w-0 flex-1 flex-col gap-2.5">
       {shown.map((person) => {
         const note = notes.get(person.assigneeId) ?? null
         return (
-          <div key={person.assigneeId} className="flex min-w-0 flex-col gap-y-0.5 sm:flex-row sm:items-start sm:gap-x-3">
-            <span className="shrink-0 font-mono text-label-sm text-accent-blue-soft sm:pt-1">For {person.firstName}</span>
-            <GrowingField
-              value={note ?? ''}
-              label={`Note for ${person.name} about ${sessionName}`}
-              allowEmpty
-              autoFocus={person.assigneeId === firstEmpty}
-              maxLength={PERSON_NOTE_MAX}
-              placeholder={`Only ${person.firstName} sees this, on their Dashboard`}
-              onCommit={(value) => {
-                const next = tidyPersonNote(value)
-                if (next !== note) onSave(person.assigneeId, next)
-              }}
-              className="min-w-0 rounded-[var(--radius-chip)] bg-transparent px-2 py-1 -ml-2 text-body-sm text-on-surface transition-shadow duration-200 ease-[var(--ease-glide)] hover:hairline focus:bg-surface-container focus:outline-none focus:hairline-strong sm:flex-1"
-            />
+          <div key={person.assigneeId} className="min-w-0">
+            <p className="font-mono text-label-sm text-accent-blue-soft">
+              For {person.firstName} <span className="text-on-surface-faint">· only they see it</span>
+            </p>
+            <div className="mt-1">
+              <DescriptionField
+                value={note ?? ''}
+                label={`What ${person.name} should do in ${sessionName}`}
+                autoFocus={person.assigneeId === firstEmpty}
+                placeholder={`What ${person.firstName} should do in this session`}
+                onCommit={(value) => {
+                  const next = tidyPersonNote(value)
+                  if (next !== note) onSave(person.assigneeId, next)
+                }}
+              />
+            </div>
           </div>
         )
       })}
       {open && (
-        <div>
-          <ActionButton size="sm" tone="ghost" onClick={onClose} disabled={busy}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <ActionButton size="sm" tone="quiet" onClick={onClose} disabled={busy}>
             Done
           </ActionButton>
+          <p className="text-label-sm text-on-surface-variant">Saved when you leave the box. They are told, and read it on their Dashboard.</p>
         </div>
       )}
     </div>

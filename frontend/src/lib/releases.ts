@@ -48,12 +48,12 @@ export const RELEASES: Release[] = [
   {
     key: 'your-sessions',
     date: '2026-11-28',
-    title: 'Your sessions, on your Dashboard',
-    lead: 'If you are on a session of a service, your Dashboard now says so: no reading down the running order for your name.',
+    title: 'Your sessions, first on your Dashboard',
+    lead: 'If you are put on a session of a service, the top of your Dashboard says so, and your phone tells you.',
     points: [
-      'The service, the session, when it starts, how long it runs and who else is on it, whether you are leading, standing in or translating.',
-      'Whoever plans the service can leave a note for you alone about what to do in it. Only you and they can read it.',
-      'Planning a service? Open a session’s menu and choose “Add a note for …”.',
+      'It says it plainly: you are leading this session, on this day at this time, in this service, with these people.',
+      'Whoever plans the service can write what you should do in it. Only you and they can read that.',
+      'Planning a service? Open a session’s menu and choose “Describe what … should do”.',
     ],
     link: { to: '/', label: 'Open the Dashboard' },
   },

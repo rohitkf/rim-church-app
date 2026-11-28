@@ -251,7 +251,7 @@ export function ServicePlannerPage() {
       return queryClient.invalidateQueries({ queryKey: SESSION_PERSON_NOTES_KEY })
     },
     onError: (err: unknown) => {
-      setServiceError(errorText(err, 'Could not save that note.'))
+      setServiceError(errorText(err, 'Could not save that description.'))
       return queryClient.invalidateQueries({ queryKey: SESSION_PERSON_NOTES_KEY })
     },
   })
@@ -1671,8 +1671,8 @@ export function ServicePlannerPage() {
                     if (notable.length > 0 && !personNotesShown && notable.some((n) => !personNotes.has(n.assigneeId))) {
                       const removes = sessionActions.findIndex((a) => a.tone === 'danger')
                       sessionActions.splice(removes < 0 ? sessionActions.length : removes, 0, {
-                        label: notable.length === 1 ? `Add a note for ${notable[0].firstName}` : 'Add a note for somebody on it',
-                        hint: 'Only they see it, on their Dashboard',
+                        label: notable.length === 1 ? `Describe what ${notable[0].firstName} should do` : 'Describe what each person should do',
+                        hint: 'Only they see it, on their Dashboard, and they are told',
                         onSelect: () => writePersonNotes(session.id, true),
                       })
                     }
