@@ -46,6 +46,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'everything-fits',
+    date: '2026-11-28',
+    title: 'Everything fits',
+    lead: 'Labels, numbers and times are shown whole on every page, from the smallest phone to a wide screen.',
+    points: [
+      'The page you are on keeps its whole name in the bar at the bottom, even on the narrowest phones.',
+      'A date and its time sit side by side only when there is room for both, so neither loses its last letters.',
+      'The start time in a running order is shown in full on a tablet.',
+      'Inventory’s figures line up with each other, and a long hint in a search box ends in “…” instead of being sliced.',
+      'Location and Onboarding in Settings keep every button on one line.',
+    ],
+  },
+  {
     key: 'wish-them-on-the-day',
     date: '2026-11-28',
     title: 'Wish them on the day',

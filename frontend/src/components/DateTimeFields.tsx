@@ -575,8 +575,11 @@ export function DateTimeField({
   return (
     // One above the other on the narrowest phones: side by side in 280px the
     // date read "Fri, Dec 11,…" and the time "05:3…", in a control whose
-    // whole job is to show the value it holds.
-    <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    // whole job is to show the value it holds. Measured against the room the
+    // field is given, not the screen: inside a card on a 412px phone the
+    // pair had 320px and the date still lost its last letter.
+    <div className="@container">
+    <div className="grid grid-cols-1 gap-2 @[380px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <DateField
         value={date}
         min={min}
@@ -595,6 +598,7 @@ export function DateTimeField({
         onChange={(t) => onChange(date ? `${date}T${t}` : '')}
         className={`${inputClasses} flex items-center justify-between gap-2 disabled:opacity-50`}
       />
+    </div>
     </div>
   )
 }

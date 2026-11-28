@@ -17,7 +17,13 @@
  *   - text squeezed into a column a few letters wide;
  *   - anything that runs off the side of the screen;
  *   - a round thing (an avatar, a dot, an icon button) drawn as an oval;
- *   - an image that did not load.
+ *   - an image that did not load;
+ *   - a control's label wrapping on to a second line, or cut short at all;
+ *   - two controls on top of each other;
+ *   - a control, a picture or an icon sticking out of its card, or cut off by it;
+ *   - an icon not lined up with the line of text beside it;
+ *   - text with no room either side inside its pill;
+ *   - the end of the page hidden under the bottom bar.
  *
  * `detect` runs in the page (page.evaluate), so it uses nothing from here.
  * Each finding is { kind, what, detail }. A finding that is meant to be so
@@ -187,7 +193,11 @@ export function detect() {
         box.left = Math.max(box.left, r.left)
         box.right = Math.min(box.right, r.right)
         const shown = room / needs
-        if (shown < 0.6 || room < t.font * 3.5)
+        // A control says what it does: its label is never cut, whatever is left of it.
+        const control = short.closest('button, a[href], [role="tab"], [role="radio"], [role="button"]')
+        const picker = short.closest('[role="combobox"]')
+        if (control && !picker) add('label cut short in a control', control, `only ${Math.round(shown * 100)}% of "${short.textContent.trim().slice(0, 40)}" shows`)
+        else if (shown < 0.6 || room < t.font * 3.5)
           add('text cut short', short, `only ${Math.round(shown * 100)}% of "${short.textContent.trim().slice(0, 40)}" shows`)
       }
     }
@@ -248,7 +258,9 @@ export function detect() {
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left)
       const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top)
       // The same headroom: two lines set tight touch where their letters do not.
-      if (w <= 1 || h <= Math.max(2, Math.min(a.t.font, b.t.font) * 0.44)) continue
+      // And a very large figure under a line of text: its box starts at the
+      // font's ascent, a fifth of a letter above where the digits begin.
+      if (w <= 1 || h <= Math.max(2, Math.min(a.t.font, b.t.font) * 0.44, Math.max(a.t.font, b.t.font) * 0.2)) continue
       const small = Math.min(a.r.width * a.r.height, b.r.width * b.r.height)
       if (w * h > Math.max(12, small * 0.2)) add('text over text', a.t.el, `overlaps ${say(b.t.el).slice(0, 50)} by ${w.toFixed(0)}×${h.toFixed(0)}`)
     }
@@ -305,9 +317,133 @@ export function detect() {
     if (!inScroller && !cut) add('off the side of the screen', el, `reaches ${r.right.toFixed(0)}px of ${vw}`)
   }
 
+  /* -- controls: whole labels, one line, room inside, not on top of each other -- */
+  const isPill = (el, r) => parseFloat(getComputedStyle(el).borderTopLeftRadius) >= r.height / 2 - 1
+  const controls = [...document.querySelectorAll('button, a[href], [role="tab"], [role="radio"], [role="button"], [role="switch"], input:not([type="hidden"]), select, textarea')]
+    .filter((el) => !excused(el) && shown(el))
+  for (const c of controls) {
+    if (!['BUTTON', 'A'].includes(c.tagName) && !['tab', 'radio', 'button'].includes(c.getAttribute('role') ?? '')) continue
+    const r = c.getBoundingClientRect()
+    const words = c.textContent.trim()
+    if (!words || words.length > 40) continue
+    const clamp = (() => { for (let e = c; e; e = e.parentElement) if (getComputedStyle(e).webkitLineClamp !== 'none') return true; for (const k of c.querySelectorAll('*')) if (getComputedStyle(k).webkitLineClamp !== 'none') return true; return false })()
+    if (clamp || c.getAttribute('role') === 'combobox') continue
+    const range = document.createRange(); range.selectNodeContents(c)
+    // Lines told apart by more than half a letter's height: a "+" and the word after it at a hair's difference are one line.
+    const font = parseFloat(getComputedStyle(c).fontSize)
+    const mids = [...range.getClientRects()].filter((x) => x.width > 1 && x.height > 4).map((x) => x.top + x.height / 2).sort((p, q) => p - q)
+    const lines = mids.reduce((n, m, i) => (i === 0 || m - mids[i - 1] > font * 0.5 ? n + 1 : n), 0)
+    const painted_ = painted(c)
+    // A pill, a chip, a tab or a segment is one line; a text link in a sentence may wrap, and so may a card that is a button.
+    const segment = (c.getAttribute('role') === 'tab' || c.getAttribute('role') === 'radio') && r.height < 48
+    if (lines >= 2 && painted_ && (isPill(c, r) || segment))
+      add('label wraps in its control', c, `"${words.slice(0, 40)}" is on ${lines} lines in ${r.width.toFixed(0)}px`)
+    // Room either side of the words inside a pill.
+    if (painted_ && isPill(c, r) && lines === 1) {
+      const t = range.getBoundingClientRect()
+      const left = t.left - r.left, right = r.right - t.right
+      if (t.width > 0 && (left < 3 || right < 3) && r.width > t.width + 2) add('no room inside its pill', c, `${left.toFixed(0)}px to the left and ${right.toFixed(0)}px to the right of "${words.slice(0, 30)}"`)
+    }
+  }
+  // Two controls on top of each other, in the same layer.
+  // What of each can be seen: a column scrolled out of its table is not over anything.
+  const seenOf = new Map(controls.map((c) => [c, cut(c.getBoundingClientRect(), clipOf(c))]))
+  // A wordless button laid over the whole of its box, behind what is in it —
+  // a calendar day that starts a service, with the day's own chips on top —
+  // is the box itself made pressable, not a second control in the way.
+  const backdrop = (el) => {
+    if (el.textContent.trim() || getComputedStyle(el).position !== 'absolute' || !el.parentElement) return false
+    const r = el.getBoundingClientRect(), p = el.parentElement.getBoundingClientRect()
+    return Math.abs(r.width - p.width) < 2 && Math.abs(r.height - p.height) < 2
+  }
+  for (let i = 0; i < controls.length; i++) {
+    const a = controls[i], ra = seenOf.get(a), la = layer(a)
+    if (!ra) continue
+    for (let j = i + 1; j < controls.length; j++) {
+      const b = controls[j]
+      if (a.contains(b) || b.contains(a) || la !== layer(b)) continue
+      if ((backdrop(a) && a.parentElement.contains(b)) || (backdrop(b) && b.parentElement.contains(a))) continue
+      const rb = seenOf.get(b)
+      if (!rb) continue
+      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left)
+      const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top)
+      // A label wrapping its own field, or a field and the button that opens it, are one control.
+      if (a.tagName === 'LABEL' || b.tagName === 'LABEL' || a.closest('label') === b.closest('label') && a.closest('label')) continue
+      if (w > 2 && h > 2 && w * h > 16) add('controls on top of each other', a, `overlaps ${say(b).slice(0, 50)} by ${w.toFixed(0)}×${h.toFixed(0)}`)
+    }
+  }
+
+  /* -- inside its card ----------------------------------------------------------- */
+  for (const card of document.querySelectorAll('body *')) {
+    const r = card.getBoundingClientRect()
+    if (r.width < 120 || r.height < 60) continue
+    const cs = getComputedStyle(card)
+    if (parseFloat(cs.borderTopLeftRadius) < 8 || !painted(card) || excused(card) || !shown(card)) continue
+    if (card.scrollWidth > card.clientWidth + 1 && /(auto|scroll)/.test(cs.overflowX)) continue
+    const clips = cs.overflowX !== 'visible' || cs.overflowY !== 'visible'
+    for (const k of card.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, img, svg, [role="switch"]')) {
+      if (excused(k) || !shown(k) || k.closest('svg') !== k && k.tagName !== 'svg' && k.closest('svg')) continue
+      // Something positioned on purpose over the edge (a badge on a corner) is drawn so; whatever scrolls inside is the scroller's.
+      let inner = false
+      for (let e = k.parentElement; e && e !== card; e = e.parentElement) { const ec = getComputedStyle(e); if (/(auto|scroll)/.test(ec.overflowX) || /(auto|scroll)/.test(ec.overflowY) || ec.position === 'fixed') inner = true }
+      if (inner) continue
+      const kr = k.getBoundingClientRect()
+      if (kr.width < 2 || kr.height < 2) continue
+      const out = Math.max(r.left - kr.left, kr.right - r.right, r.top - kr.top, kr.bottom - r.bottom)
+      if (out > 1.5) add(clips ? 'cut off by its card' : 'sticks out of its card', k, `${out.toFixed(0)}px past the edge of ${say(card).slice(0, 40)}`)
+    }
+  }
+
+  /* -- an icon on the line it belongs to ---------------------------------------- */
+  for (const svg of document.querySelectorAll('svg')) {
+    if (excused(svg) || !shown(svg)) continue
+    const sr = svg.getBoundingClientRect()
+    if (sr.width > 32 || sr.height > 32 || sr.width < 8) continue
+    // The icon, or the small box it sits in, and the text beside it in the same row.
+    let holder = svg
+    while (holder.parentElement && holder.parentElement.children.length === 1 && holder.parentElement.getBoundingClientRect().height <= sr.height + 12) holder = holder.parentElement
+    const row = holder.parentElement
+    if (!row) continue
+    const rs = getComputedStyle(row)
+    if (rs.display.indexOf('flex') < 0 || rs.flexDirection.indexOf('row') < 0) continue
+    if (rs.alignItems === 'center' || rs.alignItems === 'baseline') continue
+    const sib = [...row.children].find((c) => c !== holder && c.textContent.trim() && !c.querySelector('svg') && shown(c))
+    if (!sib) continue
+    const range = document.createRange(); range.selectNodeContents(sib)
+    const first = [...range.getClientRects()].filter((x) => x.width > 1 && x.height > 4).sort((a, b) => a.top - b.top)[0]
+    if (!first) continue
+    const hr = holder.getBoundingClientRect()
+    const dy = (hr.top + hr.bottom) / 2 - (first.top + first.bottom) / 2
+    if (Math.abs(dy) > 3) add('icon not lined up with its text', svg, `${Math.abs(dy).toFixed(0)}px ${dy > 0 ? 'below' : 'above'} the middle of "${sib.textContent.trim().slice(0, 30)}"`)
+  }
+
   /* -- pictures ---------------------------------------------------------------- */
   for (const img of document.querySelectorAll('img')) {
     if (img.complete && img.naturalWidth === 0 && shown(img) && !excused(img)) add('image did not load', img, img.getAttribute('src')?.slice(0, 60) ?? '')
+  }
+
+  /* -- the end of the page, clear of the bottom bar ------------------------------ */
+  {
+    const dock = [...document.querySelectorAll('body *')].find((e) => {
+      const cs = getComputedStyle(e); const r = e.getBoundingClientRect()
+      return cs.position === 'fixed' && r.bottom >= innerHeight - 40 && r.width > innerWidth * 0.4 && r.height < 140 && shown(e)
+    })
+    if (dock) {
+      const was = scrollY
+      scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+      const top = dock.getBoundingClientRect().top
+      let last = null, lastBottom = -1
+      for (const t of document.querySelectorAll('main *')) {
+        if (layer(t) || !t.textContent.trim() || t.children.length > 0 || !shown(t)) continue
+        // Only what can be seen: a countdown's digits below its window are not the end of the page.
+        const seen = cut(t.getBoundingClientRect(), clipOf(t))
+        if (!seen || seen.height < 4) continue
+        const b = seen.bottom
+        if (b > lastBottom) { lastBottom = b; last = t }
+      }
+      if (last && lastBottom > top + 2) add('hidden under the bottom bar', last, `the page ends ${(lastBottom - top).toFixed(0)}px under the bar`)
+      scrollTo({ top: was, behavior: 'instant' })
+    }
   }
 
   return out.map(({ kind, what, detail }) => ({ kind, what, detail }))

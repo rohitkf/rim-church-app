@@ -14,7 +14,7 @@ import {
   type AccessStatus,
   type LocationAccess,
 } from '../lib/locationAccess'
-import { ActionButton, SectionTile, inputClasses } from './Surface'
+import { ActionButton, SectionTile, SegmentedControl, inputClasses } from './Surface'
 import { QueryState } from './QueryState'
 import { useConfirmAction } from './ConfirmAction'
 
@@ -167,21 +167,7 @@ export function LocationAccessCard() {
           placeholder="Find somebody"
           className={`${inputClasses} sm:flex-1`}
         />
-        <div role="group" aria-label="Show" className="flex gap-1">
-          {SHOW.map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              aria-pressed={show === s.value}
-              onClick={() => setShow(s.value)}
-              className={`tap rounded-full px-3 py-1 text-label-md ${
-                show === s.value ? 'bg-primary text-on-primary' : 'bg-raised text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl kind="pressed" label="Show" value={show} onChange={setShow} options={SHOW} className="sm:w-80" />
       </div>
 
       <QueryState

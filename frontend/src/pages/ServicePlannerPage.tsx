@@ -1766,6 +1766,7 @@ export function ServicePlannerPage() {
                                 max={180}
                                 majorEvery={5}
                                 unit="min"
+                                shortUnit="m"
                                 label={`${session.session_name} duration in minutes`}
                               />
                             </span>

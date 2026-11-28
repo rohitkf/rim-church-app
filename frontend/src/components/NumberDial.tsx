@@ -328,7 +328,15 @@ export function NumberDialField({
   majorEvery = 5,
   disabled = false,
   className = '',
-}: Parameters<typeof NumberDial>[0]) {
+  shortUnit,
+}: Parameters<typeof NumberDial>[0] & {
+  /**
+   * The unit as a narrow column can hold it ("m" for "min"), up to the
+   * width where the column has room for the whole word: the running
+   * order's time column is 56px on a phone, and "90 min" stuck out of it.
+   */
+  shortUnit?: string
+}) {
   const [open, setOpen] = useState(false)
   /*
    * What the chip says while the ruler is open.
@@ -405,10 +413,19 @@ export function NumberDialField({
         }}
         aria-label={label}
         aria-expanded={open}
-        className="tap rounded-full bg-raised px-3 py-1 text-center font-mono text-label-md tabular text-on-surface hairline hover:border-secondary disabled:opacity-50"
+        className={`tap rounded-full bg-raised py-1 text-center font-mono text-label-md tabular text-on-surface hairline hover:border-secondary disabled:opacity-50 ${
+          shortUnit ? 'whitespace-nowrap px-2 sm:px-3' : 'px-3'
+        }`}
       >
         {open ? live : value}
-        {unit ? <span className="ml-1 text-on-surface-faint">{unit}</span> : null}
+        {unit && shortUnit ? (
+          <>
+            <span className="text-on-surface-faint sm:hidden">{shortUnit}</span>
+            <span className="ml-1 hidden text-on-surface-faint sm:inline">{unit}</span>
+          </>
+        ) : unit ? (
+          <span className="ml-1 text-on-surface-faint">{unit}</span>
+        ) : null}
       </button>
 
       {open && (
