@@ -88,8 +88,9 @@ export function TimelineRow({
   const rail = { bottom: last ? 'calc(100% - 2rem)' : '-0.375rem' }
 
   return (
-    <li ref={rowRef} style={style} className="flex gap-3 sm:gap-5">
-      <div className="w-14 shrink-0 pt-5 text-right sm:w-24">
+    // Tighter on a small phone, where every 8px is a letter of a session's name.
+    <li ref={rowRef} style={style} className="flex gap-2 min-[400px]:gap-3 sm:gap-5">
+      <div className="w-12 shrink-0 pt-5 text-right min-[360px]:w-14 sm:w-24">
         <div
           className={`font-mono text-label-md tabular ${
             skipped ? 'text-on-surface-faint line-through' : 'text-on-surface-variant'
@@ -201,7 +202,7 @@ export function TimelineCard({
   }
   return (
     <div
-      className={`rounded-[var(--radius-panel)] px-4 py-4 sm:px-5 ${tones[tone]} ${className}`}
+      className={`rounded-[var(--radius-panel)] px-3 py-4 min-[400px]:px-4 sm:px-5 ${tones[tone]} ${className}`}
     >
       {children}
     </div>

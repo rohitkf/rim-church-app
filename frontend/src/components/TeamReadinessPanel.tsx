@@ -155,7 +155,10 @@ export function TeamReadinessPanel({
                   aria-label={`${name} ready for service`}
                   disabled={held || toggle.isPending}
                   onClick={() => toggle.mutate({ departmentId: light.departmentId, ready: !light.ready })}
-                  className={`tap relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-60 ${
+                  // No `tap`: it holds a control 44 tall on a touch screen, and this
+                  // one is 32, so it would be drawn as a fat oval. Every button
+                  // already reaches 44 there with an unseen square (index.css).
+                  className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-60 ${
                     // Off is the system's grey, as every switch in the app is.
                     light.ready ? 'bg-accent-green' : 'bg-switch-off'
                   }`}

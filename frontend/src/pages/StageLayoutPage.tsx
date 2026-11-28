@@ -908,7 +908,7 @@ function BlockInspector({
                   aria-checked={block.color.toUpperCase() === c.hex}
                   aria-label={c.name}
                   onClick={() => onChange({ color: c.hex })}
-                  className={`tap h-8 w-8 rounded-full transition-transform ${block.color.toUpperCase() === c.hex ? 'scale-110 ring-2 ring-primary ring-offset-2 ring-offset-surface-lowest' : ''}`}
+                  className={`h-8 w-8 rounded-full transition-transform ${block.color.toUpperCase() === c.hex ? 'scale-110 ring-2 ring-primary ring-offset-2 ring-offset-surface-lowest' : ''}`}
                   style={{ background: c.hex }}
                 />
               ))}
@@ -933,7 +933,7 @@ function BlockInspector({
                     aria-label={i.name}
                     title={i.name}
                     onClick={() => onChange({ icon: i.key })}
-                    className={`tap flex h-10 w-10 items-center justify-center rounded-[var(--radius-chip)] hairline ${block.icon === i.key ? 'bg-primary text-on-primary' : 'bg-raised text-on-surface hover:bg-raised-strong'}`}
+                    className={`flex h-10 w-10 items-center justify-center rounded-[var(--radius-chip)] hairline ${block.icon === i.key ? 'bg-primary text-on-primary' : 'bg-raised text-on-surface hover:bg-raised-strong'}`}
                   >
                     <IconGlyph d={i.d} />
                   </button>

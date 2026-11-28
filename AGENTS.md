@@ -397,6 +397,21 @@ Other things that are true and not guessable:
   service's running order passed it with half of each page replaced by
   "not in the shape the app expects" — the fixtures lacked fields, and
   three of the pages were not on its list at all.
+  **It looks at each page too, as a touch screen** (`defects.mjs`, from
+  28 November 2026): a switch knob off its track, text cut off or over
+  other text, a circle drawn as an oval. Until then it ran with a mouse,
+  so the rules that size things for a finger never applied, and the
+  Owner found on a phone a switch on every settings page with its knob
+  6.5px above its track. Sweep at 360 and 412 (dark and light), 768 and
+  1280 before a change to how anything is drawn; it covers every page,
+  every Settings room and every section of Page by Page.
+- **Never give `tap` or `tap-square` to a control drawn at a fixed size
+  below 44px** (`h-8 w-8`, a swatch). On a touch screen they hold it 44
+  tall, which stretches the drawing: a 32px circle becomes an oval. A
+  button or link reaches 44 there anyway, with an unseen square
+  (`index.css`). `lib/touchFloor.test.ts` fails on one. And anything
+  drawn inside a label round a tick box is placed from its middle, not
+  its top: that label is 44 tall on a phone.
 - **Pages show a window of days, not "the next N services"**
   (`app_settings.rota_window_days`, `lib/rotaWindow.ts`).
 

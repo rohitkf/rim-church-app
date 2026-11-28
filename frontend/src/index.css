@@ -387,6 +387,13 @@ textarea,
  * `tap` is for a control whose width already comes from its label;
  * `tap-square` is for the icon-only ones, which need the floor on both
  * axes.
+ *
+ * Never on a control drawn at a fixed size below 44 (`h-8 w-8`, a 36px
+ * swatch): the floor does not grow the place to press, it stretches the
+ * drawing, and a circle is drawn 32 wide and 44 tall on every phone. A
+ * button or link already reaches 44 there with the unseen square below.
+ * lib/touchFloor.test.ts fails on one (the Owner's screenshot, 28
+ * November 2026).
  */
 @media (pointer: coarse) {
   .tap {
@@ -444,6 +451,10 @@ textarea,
  * least that tall, and the label round a tick box or a radio is too, so
  * the words beside the box are part of what can be pressed. A desktop
  * keeps the denser rows it had.
+ *
+ * So anything drawn inside such a label is placed from its middle, never
+ * its top: the label is 44 on a phone and the size of its contents with
+ * a mouse (components/SettingRows Switch).
  */
 @layer base {
   @media (pointer: coarse) {

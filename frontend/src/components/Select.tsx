@@ -387,9 +387,16 @@ export function Select({
         disabled={disabled}
         onClick={() => (open ? close(false) : openMenu())}
         onKeyDown={onKeyDown}
-        className={`${className || triggerClasses} inline-flex items-center justify-between gap-2 text-left disabled:opacity-50`}
+        // `max-w-full`: never wider than its place. A long choice ("Whoever asked,
+        // Admins and the team's Heads") ran off a phone's screen while its label
+        // was held to one line; now it goes on to a second, between words.
+        className={`${className || triggerClasses} inline-flex max-w-full items-center justify-between gap-2 text-left disabled:opacity-50`}
       >
-        <span className={`min-w-0 truncate ${selected ? '' : 'text-on-surface-variant'}`}>
+        {/* Two lines before an ellipsis: a long choice is read in full on a phone
+            rather than cut to half of it. Broken between words and never inside
+            one (`break-words`, not "anywhere"), so a pill is never narrower than
+            its longest word: "anywhere" let a table squeeze "Team" to "T / e". */}
+        <span className={`min-w-0 line-clamp-2 break-words ${selected ? '' : 'text-on-surface-variant'}`}>
           {selected?.label ?? placeholder}
         </span>
         <ChevronGlyph open={open} />

@@ -213,7 +213,7 @@ export function ActionMenu({
         aria-label={`Actions for ${label}`}
         onClick={() => (open ? close(false) : openMenu())}
         onKeyDown={onKeyDown}
-        className={`tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant transition-colors duration-200 ease-[var(--ease-glide)] hover:bg-raised-strong hover:text-on-surface ${
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant transition-colors duration-200 ease-[var(--ease-glide)] hover:bg-raised-strong hover:text-on-surface ${
           open ? 'bg-raised-strong text-on-surface' : ''
         } ${className}`}
       >

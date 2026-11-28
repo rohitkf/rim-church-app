@@ -361,7 +361,7 @@ export function LeadPicker({
               type="button"
               aria-label={`Remove ${option.name}`}
               onClick={() => remove(option)}
-              className="tap flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-raised hover:text-on-surface"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-raised hover:text-on-surface"
             >
               <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
                 <path d="M6 6l12 12M18 6 6 18" />

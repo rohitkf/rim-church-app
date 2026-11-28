@@ -240,42 +240,46 @@ export function NavLayoutCard() {
                 <li
                   key={row.id}
                   {...rowProps(row.id)}
-                  className="mt-3 flex items-center gap-1 rounded-[var(--radius-chip)] bg-surface-muted px-1.5 py-1.5 hairline"
+                  // The arrows and the cross go under the name before it is squeezed to "Servin" on a small phone.
+                  className="mt-3 flex flex-wrap items-center justify-end gap-1 rounded-[var(--radius-chip)] bg-surface-muted px-1.5 py-1.5 hairline"
                 >
                   <input
                     value={row.name}
                     onChange={(e) => rename(row.id, e.target.value.slice(0, 40))}
                     aria-label="Group name"
-                    className={`${inputClasses} min-w-0 flex-1 px-3 py-2 text-body-md font-medium`}
+                    className={`${inputClasses} min-w-[10rem] flex-1 px-3 py-2 text-body-md font-medium`}
                   />
-                  <button
-                    type="button"
-                    disabled={isFirst}
-                    onClick={() => moveGroup(index, -1)}
-                    aria-label={`Move ${row.name} up`}
-                    className="tap-square shrink-0 rounded-full px-1.5 text-on-surface-variant hover:text-on-surface disabled:opacity-30"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isLast}
-                    onClick={() => moveGroup(index, 1)}
-                    aria-label={`Move ${row.name} down`}
-                    className="tap-square shrink-0 rounded-full px-1.5 text-on-surface-variant hover:text-on-surface disabled:opacity-30"
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!empty}
-                    title={empty ? undefined : 'Move its pages out first'}
-                    onClick={() => remove(row.id)}
-                    aria-label={`Remove group ${row.name}`}
-                    className="tap-square inline-flex shrink-0 items-center justify-center rounded-full px-2 text-on-surface-faint hover:text-error disabled:opacity-30"
-                  >
-                    <CloseIcon aria-hidden="true" width={16} height={16} />
-                  </button>
+                  {/* Together, so they move under the name as one. */}
+                  <span className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={isFirst}
+                      onClick={() => moveGroup(index, -1)}
+                      aria-label={`Move ${row.name} up`}
+                      className="tap-square shrink-0 rounded-full px-1.5 text-on-surface-variant hover:text-on-surface disabled:opacity-30"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isLast}
+                      onClick={() => moveGroup(index, 1)}
+                      aria-label={`Move ${row.name} down`}
+                      className="tap-square shrink-0 rounded-full px-1.5 text-on-surface-variant hover:text-on-surface disabled:opacity-30"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!empty}
+                      title={empty ? undefined : 'Move its pages out first'}
+                      onClick={() => remove(row.id)}
+                      aria-label={`Remove group ${row.name}`}
+                      className="tap-square inline-flex shrink-0 items-center justify-center rounded-full px-2 text-on-surface-faint hover:text-error disabled:opacity-30"
+                    >
+                      <CloseIcon aria-hidden="true" width={16} height={16} />
+                    </button>
+                  </span>
                 </li>
               )
             }

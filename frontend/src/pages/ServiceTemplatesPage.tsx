@@ -228,7 +228,7 @@ export function ServiceTemplatesPage() {
         description="A template is the usual shape of a service — its start time and the sessions that always happen. Pick one when creating a service and the whole running order is pre-filled, ready to tweak."
       />
 
-      <form onSubmit={handleSubmit} className="mt-6 rounded-[var(--radius-card)] bg-surface-lowest hairline p-6">
+      <form onSubmit={handleSubmit} className="mt-6 rounded-[var(--radius-card)] bg-surface-lowest hairline p-4 sm:p-6">
         <h2 className="text-headline-md">{editingId ? 'Edit template' : 'Create template'}</h2>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <label className="flex flex-1 flex-col gap-1 text-body-sm text-on-surface-variant">
@@ -258,7 +258,8 @@ export function ServiceTemplatesPage() {
         <ul className="mt-2 flex flex-col gap-2">
           {drafts.map((d, i) => (
             <li key={i} className="min-w-0">
-              <div className="flex items-center gap-2">
+              {/* Its length and the cross go under the name before the name is squeezed on a small phone. */}
+              <div className="flex flex-wrap items-center justify-end gap-2">
               <span className="w-6 shrink-0 text-right font-mono text-label-sm text-on-surface-variant">{i + 1}.</span>
               <input
                 value={d.session_name}
@@ -267,27 +268,30 @@ export function ServiceTemplatesPage() {
                 }
                 aria-label={`Session ${i + 1} name`}
                 placeholder="Worship, Sermon, Announcements…"
-                className="min-w-0 flex-1 rounded-full hairline px-3 py-2 text-body-md text-on-surface focus:border-2 focus:border-secondary focus:outline-none"
+                className="min-w-[9rem] flex-1 rounded-full hairline px-3 py-2 text-body-md text-on-surface focus:border-2 focus:border-secondary focus:outline-none"
               />
-              <NumberDialField
-                value={d.duration_minutes}
-                onChange={(next) =>
-                  setDrafts(drafts.map((x, j) => (j === i ? { ...x, duration_minutes: next } : x)))
-                }
-                min={0}
-                max={180}
-                majorEvery={5}
-                unit="min"
-                label={`Duration of session ${i + 1} in minutes`}
-              />
-              <button
-                type="button"
-                onClick={() => setDrafts(drafts.length > 1 ? drafts.filter((_, j) => j !== i) : [{ ...emptyDraft }])}
-                aria-label={`Remove session ${i + 1}`}
-                className="tap-square inline-flex shrink-0 items-center justify-center px-1 text-on-surface-faint transition-colors duration-200 hover:text-error"
-              >
-                <CloseIcon aria-hidden="true" width={16} height={16} />
-              </button>
+              {/* Together, so they move under the name as one. */}
+              <span className="flex shrink-0 items-center gap-2">
+                <NumberDialField
+                  value={d.duration_minutes}
+                  onChange={(next) =>
+                    setDrafts(drafts.map((x, j) => (j === i ? { ...x, duration_minutes: next } : x)))
+                  }
+                  min={0}
+                  max={180}
+                  majorEvery={5}
+                  unit="min"
+                  label={`Duration of session ${i + 1} in minutes`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setDrafts(drafts.length > 1 ? drafts.filter((_, j) => j !== i) : [{ ...emptyDraft }])}
+                  aria-label={`Remove session ${i + 1}`}
+                  className="tap-square inline-flex shrink-0 items-center justify-center px-1 text-on-surface-faint transition-colors duration-200 hover:text-error"
+                >
+                  <CloseIcon aria-hidden="true" width={16} height={16} />
+                </button>
+              </span>
               </div>
               {/* Under the name, in line with it: what whoever takes it should do (0341). */}
               <div className="mt-1 pl-8">

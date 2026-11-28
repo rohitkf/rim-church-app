@@ -72,11 +72,19 @@ describe('a segmented control', () => {
     expect(wrapping.className).not.toContain('auto-cols-[minmax(0,1fr)]')
     for (const segment of within(wrapping).getAllByRole('radio')) expect(segment.className).toContain('flex-none')
 
-    // Without it the same seven share a phone, as they always did.
+    // Without it they share the width equally, but never below a label's
+    // own width, and go on to a second line before a label is cut: a grid
+    // of equal columns cut "Hours before the service" on a 320px phone and
+    // ran it out of its card (28 November 2026).
     render(<SegmentedControl label="Fit" value="All" onChange={() => {}} options={seven} />)
     const sharing = screen.getByRole('radiogroup', { name: 'Fit' })
-    expect(sharing.className).toContain('max-[420px]:w-full')
-    expect(sharing.className).toContain('auto-cols-[minmax(0,1fr)]')
+    expect(sharing.className).toContain('flex-wrap')
+    expect(sharing.className).not.toContain('grid')
+    expect(sharing.className).not.toContain('auto-cols-[minmax(0,1fr)]')
+    for (const segment of within(sharing).getAllByRole('radio')) {
+      expect(segment.className).toContain('flex-[1_1_0%]')
+      expect(segment.className).toContain('min-w-max')
+    }
   })
 })
 

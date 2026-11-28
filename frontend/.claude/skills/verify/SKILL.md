@@ -35,6 +35,19 @@ backend is fixtures.
    app goes into its `ROUTES`; a query whose answer is one object (an
    RPC such as `prayer_board`) gets an answer in its `RPC` fixtures,
    rows in `T`.
+
+   It also **looks** at each page (`defects.mjs`) and fails on what a
+   screenshot would show: a switch knob off its track, text cut off, out
+   of its pill or card, over other text or squeezed to a few letters, a
+   round thing drawn as an oval, anything off the side of the screen, a
+   broken image. Every `<details>` is opened first. **Up to 1024px it
+   runs as a touch screen**, as a phone or tablet is: the rules that size
+   things for a finger (`@media (pointer: coarse)`) never apply with a
+   mouse, and a knob 6.5px off its track on the Owner's phone passed a
+   mouse sweep. `SCHEME=dark`, `TOUCH=0|1`, `ONLY=/,/rota`, `SHOTS=0`.
+   Before a change to how anything is drawn, sweep at 360 and 412 dark
+   and light, 768, and 1280; something drawn that way on purpose is
+   marked where it is drawn with `data-defects-ok="<why>"`.
 6. Stop the preview server by PID when done
    (`pkill -f "vite preview"` also matches, and kills, the calling shell).
 

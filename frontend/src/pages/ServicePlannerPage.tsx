@@ -1436,7 +1436,8 @@ export function ServicePlannerPage() {
         >
           <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12">
             <Tile as="section" className="lg:col-span-8" padded={false}>
-              <div className="px-5 py-5 sm:px-7 sm:py-6">
+              {/* Less to each side on a small phone: the room goes to the sessions' names. */}
+              <div className="px-3 py-5 min-[400px]:px-5 sm:px-7 sm:py-6">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                   <Eyebrow>Running order</Eyebrow>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -1836,7 +1837,7 @@ export function ServicePlannerPage() {
                                       patch: { session_name: value },
                                     })
                                   }
-                                  className="rounded-[var(--radius-chip)] bg-transparent px-2 py-1 -ml-2 text-headline-sm text-on-surface transition-shadow duration-200 ease-[var(--ease-glide)] hover:bg-raised focus:bg-raised focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_color-mix(in_oklab,var(--color-primary)_60%,transparent)]"
+                                  className="rounded-[var(--radius-chip)] bg-transparent px-2 py-1 -ml-2 text-headline-sm max-[359px]:text-[1.0625rem] max-[359px]:leading-[1.375rem] text-on-surface transition-shadow duration-200 ease-[var(--ease-glide)] hover:bg-raised focus:bg-raised focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_color-mix(in_oklab,var(--color-primary)_60%,transparent)]"
                                 />
                               ) : (
                                 <div className="text-headline-sm">{session.session_name}</div>
@@ -2007,7 +2008,7 @@ export function ServicePlannerPage() {
                                   a handle beside those it stands clear of one
                                   the same width: the handle's own shape, unseen. */}
                               {canDrag && (
-                                <span aria-hidden="true" className="tap-square invisible hidden h-0 !min-h-0 shrink-0 px-1.5 sm:block">
+                                <span aria-hidden="true" className="invisible hidden h-0 min-w-6 shrink-0 px-1.5 sm:block">
                                   <span className="text-body-md leading-none tracking-[-0.15em]">⠿</span>
                                 </span>
                               )}
@@ -2061,7 +2062,7 @@ export function ServicePlannerPage() {
                           {(templateNote || (notable.length > 0 && (personNotesShown || notable.some((n) => personNotes.has(n.assigneeId))))) && (
                             <div className="mt-2 flex items-start gap-2">
                               {canDrag && (
-                                <span aria-hidden="true" className="tap-square invisible hidden h-0 !min-h-0 shrink-0 px-1.5 sm:block">
+                                <span aria-hidden="true" className="invisible hidden h-0 min-w-6 shrink-0 px-1.5 sm:block">
                                   <span className="text-body-md leading-none tracking-[-0.15em]">⠿</span>
                                 </span>
                               )}
