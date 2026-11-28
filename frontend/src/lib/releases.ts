@@ -46,6 +46,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'your-sessions',
+    date: '2026-11-28',
+    title: 'Your sessions, on your Dashboard',
+    lead: 'If you are on a session of a service, your Dashboard now says so: no reading down the running order for your name.',
+    points: [
+      'The service, the session, when it starts, how long it runs and who else is on it, whether you are leading, standing in or translating.',
+      'Whoever plans the service can leave a note for you alone about what to do in it. Only you and they can read it.',
+      'Planning a service? Open a session’s menu and choose “Add a note for …”.',
+    ],
+    link: { to: '/', label: 'Open the Dashboard' },
+  },
+  {
     key: 'on-my-way-page',
     date: '2026-11-27',
     title: 'Every team’s arrivals on one page',

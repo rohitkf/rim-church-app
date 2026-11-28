@@ -87,6 +87,10 @@ the tour, the release note and `/privacy`.
   its Heads, and whoever sees clock-ins. Deleted overnight.
 - What people write: messages, chat, prayer requests, debriefs, issues,
   poll answers, feedback.
+- A note for one person about a session they are on (0339): read by that
+  person and by whoever may put them on the session, and by nobody else.
+  It is not a column on the table everybody reads; it has its own table
+  and its own read rule, and is written only through a function.
 - Families: links between accounts, and children written in by name.
 - For some who serve: DBS certificate details, visa type and expiry.
 - Event registrations from the public: name, email, phone, what was

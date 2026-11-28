@@ -64,7 +64,15 @@ export const LIVE_TABLES: LiveTable[] = [
     // shared, so a name going on one is a row here rather than a change
     // to the session itself.
     table: 'service_session_assignees',
-    keys: ['service-sessions', 'rota-service-sessions', 'finished-service-sessions'],
+    // And the sessions somebody is on, on their own Dashboard (0339): put on one, they see it there.
+    keys: ['service-sessions', 'rota-service-sessions', 'finished-service-sessions', 'my-sessions', 'session-person-notes'],
+  },
+  {
+    // A note for one person about a session they are on (0339). The message
+    // says the table moved and nothing of what was written; the refetch goes
+    // through the read rule, which is that person and whoever could write it.
+    table: 'session_person_notes',
+    keys: ['my-sessions', 'session-person-notes'],
   },
   {
     // What a Pastor said about a session (0308): whoever may read it sees
@@ -85,6 +93,8 @@ export const LIVE_TABLES: LiveTable[] = [
       'dashboard-service-starts',
       'availability-service-starts',
       'service',
+      // A session moved or skipped is news to whoever is on it (0339).
+      'my-sessions',
     ],
   },
   { table: 'guests', keys: ['guests'] },

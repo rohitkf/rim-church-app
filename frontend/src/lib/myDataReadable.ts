@@ -67,6 +67,7 @@ const TABLES: Record<string, { title: string; about?: string }> = {
   rota_assignments: { title: 'Your places on the rota' },
   rota_release_requests: { title: 'Times you asked to be released from the rota' },
   service_session_assignees: { title: 'Parts of a service you are named on' },
+  session_person_notes: { title: 'Notes written for you about a session', about: 'What whoever plans the service wrote for you about a session you are on. Only you and they can read it.' },
   availability: { title: 'Whether you could serve', about: 'Your answer for each service still kept.' },
   availability_history: { title: 'Changes to those answers' },
   availability_change_requests: { title: 'Changes you asked for after answers closed' },
@@ -165,6 +166,7 @@ const COLUMNS: Record<string, string> = {
   installed: 'App installed on the device',
   reported_at: 'Last told',
   asked_at: 'Asked',
+  written_by: 'Written by',
   word: 'What you said',
   eta_at: 'When you expected to be there',
   how: 'How the time was arrived at',
@@ -200,7 +202,7 @@ const COLUMNS: Record<string, string> = {
 }
 
 /** References that say nothing by themselves: the row's own number, and the reader on every row. */
-const LEFT_OUT = new Set(['id', 'user_id', 'household_id', 'permanent_id', 'reference_id', 'guest_id', 'order_index', 'address_tries', 'address_tried_at', 'address_looked_up_at', 'heads_told'])
+const LEFT_OUT = new Set(['id', 'user_id', 'for_user', 'assignee_id', 'household_id', 'permanent_id', 'reference_id', 'guest_id', 'order_index', 'address_tries', 'address_tried_at', 'address_looked_up_at', 'heads_told'])
 
 /** Columns whose ids name a thing, and which kind. */
 const NAMED: Record<string, keyof Omit<Lookups, 'me'>> = { department_id: 'team', service_id: 'service', role_id: 'role', session_id: 'session' }

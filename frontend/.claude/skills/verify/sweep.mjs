@@ -50,6 +50,10 @@ const RPC = {
       { id: 'p-long', first_name: 'Bartholomew-Alexander', last_name: 'Kunnumpurathu-Varghesekutty', on_rota: true, state: 'not_coming', eta_at: null, said_at: at(0, -2) },
       { id: 'p-sam', first_name: 'Sam', last_name: 'Varghese', on_rota: true, state: 'here', eta_at: null, said_at: null } ] }],
   },
+  // Your sessions (0339): leading one next Sunday, with a note for you.
+  my_sessions: [{ assignee_id: 'as1', part: 'lead', session_id: 'x3', session_name: 'Worship', starts_at: at(7, -8), minutes: 90, note: 'Communion follows.',
+    my_note: 'Start with the new song, then the offering. Keep it to three songs so the sermon starts on time.',
+    service: { id: 'n1', date: day(7), service_type: 'English Service' }, with: [{ name: 'Grace Mensah', part: 'lead' }, { name: 'Sam Varghese', part: 'substitute' }] }],
   prayer_board: {
     pastoral: true, moderator: true, may_assign: true, may_run_lists: true, lists: [],
     requests: [{ id: 'pr1', kind: 'general', status: 'open', anonymous: false, mine: false,

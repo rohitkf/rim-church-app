@@ -16,6 +16,7 @@ import { GUESTS_KEY, addGuest, fetchGuests, guestLabel, pickable } from '../lib/
 import {
   assigneeInitials,
   assigneeName,
+  partOf,
   peopleOn,
   refOf,
   saveAssignees,
@@ -67,6 +68,8 @@ import { useErrorText } from '../lib/useErrorText'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { ActionMenu, type MenuAction } from '../components/ActionMenu'
 import { SessionComments } from '../components/SessionComments'
+import { SessionPersonNotes, type NotablePerson } from '../components/SessionPersonNotes'
+import { SESSION_PERSON_NOTES_KEY, fetchSessionPersonNotes, setSessionPersonNote } from '../lib/sessionPersonNotes'
 import {
   SESSION_COMMENTS_KEY,
   addSessionComment,
@@ -192,6 +195,22 @@ export function ServicePlannerPage() {
   // would: their own, unless that role reads them all.
   const commentsOf = bySession(seenBy(commentsQuery.data ?? [], { mayRead: mayReadComments, myId }))
 
+  // The notes written for the people on these sessions (0339): one each,
+  // read on that person's Dashboard. Asked for only by whoever could write
+  // one — the planner, or the holder of the substitute's or translator's
+  // button — and the database hands back only what they may read.
+  const writesPersonNotes = mayPlan || given.has('substitute') || given.has('translator')
+  const notedIds = useMemo(
+    () => (sessionsQuery.data ?? []).flatMap((s) => (s.assignees ?? []).filter((a) => a.user_id).map((a) => a.id)).sort(),
+    [sessionsQuery.data],
+  )
+  const personNotesQuery = useQuery({
+    queryKey: [...SESSION_PERSON_NOTES_KEY, serviceId, notedIds],
+    queryFn: () => fetchSessionPersonNotes(notedIds),
+    enabled: !!serviceId && writesPersonNotes && notedIds.length > 0,
+  })
+  const personNotes = useMemo(() => personNotesQuery.data ?? new Map<string, string>(), [personNotesQuery.data])
+
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['service-sessions', serviceId] })
 
   const [undoStack, setUndoStack] = useState<{ label: string; writes: RunWrite[] }[]>([])
@@ -215,6 +234,27 @@ export function ServicePlannerPage() {
       else next.delete(sessionId)
       return next
     })
+  // Sessions whose notes for the people on them were opened from the menu
+  // (0339): a line for each person who can be written to.
+  const [personNotesOpen, setPersonNotesOpen] = useState<Set<string>>(() => new Set())
+  const writePersonNotes = (sessionId: string, open: boolean) =>
+    setPersonNotesOpen((was) => {
+      const next = new Set(was)
+      if (open) next.add(sessionId)
+      else next.delete(sessionId)
+      return next
+    })
+  const savePersonNote = useMutation({
+    mutationFn: ({ assigneeId, note }: { assigneeId: string; note: string | null }) => setSessionPersonNote(assigneeId, note),
+    onSuccess: () => {
+      setServiceError(null)
+      return queryClient.invalidateQueries({ queryKey: SESSION_PERSON_NOTES_KEY })
+    },
+    onError: (err: unknown) => {
+      setServiceError(errorText(err, 'Could not save that note.'))
+      return queryClient.invalidateQueries({ queryKey: SESSION_PERSON_NOTES_KEY })
+    },
+  })
   // Sessions whose box for a new comment is open, from the menu or from
   // "Add a comment" under the ones already there.
   const [commentOpen, setCommentOpen] = useState<Set<string>>(() => new Set())
@@ -1611,6 +1651,31 @@ export function ServicePlannerPage() {
                         onSelect: () => writeNote(session.id, true),
                       })
                     }
+                    // A note for one of the people on it (0339): theirs
+                    // alone, on their Dashboard. For whoever may put that
+                    // person on the session, and only for somebody with an
+                    // account, who has a Dashboard to read it on.
+                    const notable: NotablePerson[] = skipped
+                      ? []
+                      : (session.assignees ?? [])
+                          .filter(
+                            (a) =>
+                              !!a.user_id &&
+                              !!a.profile &&
+                              (canEdit ||
+                                (partOf(a) === 'substitute' && mayControl('substitute')) ||
+                                (partOf(a) === 'translator' && mayControl('translator'))),
+                          )
+                          .map((a) => ({ assigneeId: a.id, name: assigneeName(a) ?? 'them', firstName: a.profile?.first_name || 'them' }))
+                    const personNotesShown = personNotesOpen.has(session.id)
+                    if (notable.length > 0 && !personNotesShown && notable.some((n) => !personNotes.has(n.assigneeId))) {
+                      const removes = sessionActions.findIndex((a) => a.tone === 'danger')
+                      sessionActions.splice(removes < 0 ? sessionActions.length : removes, 0, {
+                        label: notable.length === 1 ? `Add a note for ${notable[0].firstName}` : 'Add a note for somebody on it',
+                        hint: 'Only they see it, on their Dashboard',
+                        onSelect: () => writePersonNotes(session.id, true),
+                      })
+                    }
                     // Not a planner button: its own right (svc.comment), on
                     // every session — a skipped one and a finished service
                     // included, since "that ran long" is said afterwards.
@@ -1972,6 +2037,27 @@ export function ServicePlannerPage() {
                                   </p>
                                 )}
                               </div>
+                            </div>
+                          )}
+
+                          {/* A note for each person on it (0339), under the
+                              session's own: said to them alone. */}
+                          {notable.length > 0 && (personNotesShown || notable.some((n) => personNotes.has(n.assigneeId))) && (
+                            <div className="mt-2 flex items-start gap-2">
+                              {canDrag && (
+                                <span aria-hidden="true" className="tap-square invisible hidden h-0 !min-h-0 shrink-0 px-1.5 sm:block">
+                                  <span className="text-body-md leading-none tracking-[-0.15em]">⠿</span>
+                                </span>
+                              )}
+                              <SessionPersonNotes
+                                sessionName={session.session_name}
+                                people={notable}
+                                notes={personNotes}
+                                open={personNotesShown}
+                                busy={savePersonNote.isPending}
+                                onSave={(assigneeId, next) => savePersonNote.mutate({ assigneeId, note: next })}
+                                onClose={() => writePersonNotes(session.id, false)}
+                              />
                             </div>
                           )}
 
