@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -21,13 +21,48 @@ import { useConfirmAction } from '../components/ConfirmAction'
 import { Select } from '../components/Select'
 import { todayIso } from '../lib/monthGrid'
 import { CloseIcon } from '../components/icons'
+import { PERSON_NOTE_MAX, tidyPersonNote } from '../lib/sessionPersonNotes'
+import { descriptionKey, fetchTemplateDescriptions } from '../lib/templateDescriptions'
 
 interface SessionDraft {
   session_name: string
   duration_minutes: number
+  /** What whoever takes it should do (0341). Empty for a session that says nothing. */
+  description: string
+  /** Whether its box is open on the form. Not kept. */
+  describing: boolean
 }
 
-const emptyDraft: SessionDraft = { session_name: '', duration_minutes: 5 }
+const emptyDraft: SessionDraft = { session_name: '', duration_minutes: 5, description: '', describing: false }
+
+/**
+ * What whoever takes a session should do: several lines, in a box that
+ * grows with them. The same shape as the one in the running order
+ * (components/SessionPersonNotes), kept with the form and saved with it.
+ */
+function WhatToDoField({ value, label, autoFocus, onChange }: { value: string; label: string; autoFocus: boolean; onChange: (next: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    // Back to nothing first, or it can only ever grow.
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [value])
+  return (
+    <textarea
+      ref={ref}
+      rows={2}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={label}
+      placeholder="Three songs, then hand over to the MC…"
+      maxLength={PERSON_NOTE_MAX}
+      autoFocus={autoFocus}
+      className="w-full min-w-0 resize-none rounded-[var(--radius-chip)] bg-surface-container px-3 py-2 text-body-sm text-on-surface hairline placeholder:text-on-surface-faint focus:outline-none focus:hairline-strong"
+    />
+  )
+}
 
 /** What saving does to the services a repeat already made from this template (0222). */
 type Upcoming = 'keep' | 'all' | 'none'
@@ -37,7 +72,7 @@ const UPCOMING_CHOICES: { value: Upcoming; label: string }[] = [
   { value: 'none', label: 'Leave them as they are' },
 ]
 
-const saveResult = z.object({ id: z.string(), updated: z.number(), kept: z.number(), untouched: z.number() })
+const saveResult = z.object({ id: z.string(), updated: z.number(), kept: z.number(), untouched: z.number(), told: z.number().catch(0).default(0) })
 
 /** How many services still to come were made from this template by a repeat. */
 async function countUpcomingFromTemplate(templateId: string): Promise<number> {
@@ -60,6 +95,12 @@ function savedText(r: z.infer<typeof saveResult>): string {
   if (r.kept > 0) parts.push(`${r.kept === 1 ? 'One' : r.kept} kept ${r.kept === 1 ? 'its' : 'their'} own changes where ${r.kept === 1 ? 'it was' : 'they were'} edited by hand.`)
   if (r.untouched > 0) parts.push(`${services(r.untouched)} already under way or not yours to plan ${r.untouched === 1 ? 'was' : 'were'} left alone.`)
   return parts.join(' ')
+}
+
+/** Who was told there is something to read, when what a session says to do is new or changed (0341). */
+function toldText(told: number): string | null {
+  if (told <= 0) return null
+  return `${told === 1 ? 'One person' : `${told} people`} already on ${told === 1 ? 'that session was' : 'those sessions were'} told there is something new to read.`
 }
 
 function formatTotal(minutes: number): string {
@@ -115,8 +156,9 @@ export function ServiceTemplatesPage() {
     mutationFn: async () => {
       const sessions = drafts
         .filter((d) => d.session_name.trim())
-        .map((d) => ({ session_name: d.session_name.trim(), duration_minutes: d.duration_minutes }))
-      const { data, error } = await supabase.rpc('save_service_template', {
+        .map((d) => ({ session_name: d.session_name.trim(), duration_minutes: d.duration_minutes, description: tidyPersonNote(d.description) ?? '' }))
+      // The same save as before, and what each session says to do with it (0341).
+      const { data, error } = await supabase.rpc('save_service_template_described', {
         p_id: editingId,
         p_name: name.trim(),
         p_start: startTime,
@@ -128,9 +170,9 @@ export function ServiceTemplatesPage() {
     },
     onSuccess: ({ result, edited }) => {
       resetForm()
-      setSavedNote(edited ? savedText(result) : null)
+      setSavedNote([edited ? savedText(result) : null, toldText(result.told)].filter(Boolean).join(' ') || null)
       queryClient.invalidateQueries({ queryKey: ['service-templates'] })
-      if (edited) queryClient.invalidateQueries()
+      if (edited || result.told > 0) queryClient.invalidateQueries()
     },
     onError: (err: unknown) => setFormError(errorText(err, 'Could not save template.')),
   })
@@ -147,11 +189,11 @@ export function ServiceTemplatesPage() {
   })
 
   async function startEditing(template: ServiceTemplate) {
-    const sessions = await fetchTemplateSessions(template.id)
-    const loaded = sessions.map((s) => ({
-      session_name: s.session_name,
-      duration_minutes: s.duration_minutes,
-    }))
+    const [sessions, descriptions] = await Promise.all([fetchTemplateSessions(template.id), fetchTemplateDescriptions(template.id)])
+    const loaded = sessions.map((s) => {
+      const description = descriptions.get(descriptionKey(s.session_name)) ?? ''
+      return { session_name: s.session_name, duration_minutes: s.duration_minutes, description, describing: description !== '' }
+    })
     setEditingId(template.id)
     setName(template.name)
     setStartTime(template.start_time.slice(0, 5))
@@ -210,9 +252,13 @@ export function ServiceTemplatesPage() {
         </div>
 
         <div className="mt-5 font-mono text-label-sm text-on-surface-variant">Sessions</div>
+        <p className="mt-1 text-label-md text-on-surface-variant">
+          Say what to do in a session and whoever is put on it reads that on their Dashboard, in every service made from this template.
+        </p>
         <ul className="mt-2 flex flex-col gap-2">
           {drafts.map((d, i) => (
-            <li key={i} className="flex items-center gap-2">
+            <li key={i} className="min-w-0">
+              <div className="flex items-center gap-2">
               <span className="w-6 shrink-0 text-right font-mono text-label-sm text-on-surface-variant">{i + 1}.</span>
               <input
                 value={d.session_name}
@@ -242,6 +288,27 @@ export function ServiceTemplatesPage() {
               >
                 <CloseIcon aria-hidden="true" width={16} height={16} />
               </button>
+              </div>
+              {/* Under the name, in line with it: what whoever takes it should do (0341). */}
+              <div className="mt-1 pl-8">
+                {d.describing ? (
+                  <WhatToDoField
+                    value={d.description}
+                    label={`What to do in session ${i + 1}`}
+                    autoFocus={d.description === ''}
+                    onChange={(next) => setDrafts(drafts.map((x, j) => (j === i ? { ...x, description: next } : x)))}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setDrafts(drafts.map((x, j) => (j === i ? { ...x, describing: true } : x)))}
+                    aria-label={`Say what to do in session ${i + 1}`}
+                    className="tap inline-flex items-center text-label-md font-medium text-accent-blue-soft hover:underline"
+                  >
+                    + What to do
+                  </button>
+                )}
+              </div>
             </li>
           ))}
         </ul>

@@ -27,6 +27,7 @@ const session = (over: Partial<MySession> = {}): MySession => ({
   minutes: 30,
   note: null,
   my_note: null,
+  my_note_from: null,
   service: sunday,
   with: [],
   ...over,
@@ -68,6 +69,15 @@ describe('your sessions, at the top of the Dashboard', () => {
     expect(words.textContent).toBe('Three songs:\n1. The new one\n2. Offering song\n\nHand over to the Pastor.')
     expect(words.className).toContain('whitespace-pre-line')
     expect(box).toHaveTextContent('Only you and whoever plans the service can see this.')
+  })
+
+  it('shows what the service’s template says to do, and says it is for whoever takes the session (0341)', async () => {
+    state.sessions = [session({ my_note: 'Three songs, then hand over to the MC.', my_note_from: 'template' })]
+    show()
+    const box = await screen.findByRole('note', { name: 'What to do in Worship' })
+    expect(box).toHaveTextContent('Three songs, then hand over to the MC.')
+    expect(box).toHaveTextContent('For whoever takes this session, from the service’s template.')
+    expect(box).not.toHaveTextContent('Only you')
   })
 
   it('shows no box where nothing was written: it is optional', async () => {

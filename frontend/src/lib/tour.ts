@@ -175,7 +175,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         at: '/events?show=service',
         target: 'services',
         title: 'Planning a service',
-        body: 'Services, on the Calendar, is where services are planned: today’s, the next, what is coming and what has finished. Opening one gives its running order, with links under its name to that service’s rota, set list, stage layout and the rest, each opening on that service. The running order goes session by session, who is taking each, who stands in, who translates and who is coordinating it. A session can carry a note for everybody who reads it, which goes onto the exported sheet too. Whoever plans it can drag the names on a session into order, and whoever may open the Countdown has a button to it on the running order. A service can carry a link, to its stream or its notes, and while it runs the clock there keeps time with the Dashboard and Countdown. Under its title it says when availability answers close for that service; whoever manages services can give one service a deadline of its own there.',
+        body: 'Services, on the Calendar, is where services are planned: today’s, the next, what is coming and what has finished. Opening one gives its running order, with links under its name to that service’s rota, set list, stage layout and the rest, each opening on that service. The running order goes session by session, who is taking each, who stands in, who translates and who is coordinating it. A session can carry a note for everybody who reads it, which goes onto the exported sheet too. What whoever takes a session should do can be said once in the service’s template, under Service Templates, and every service made from it carries that to the person’s Dashboard; the running order shows it, and a session’s menu writes something different for one person. Whoever plans it can drag the names on a session into order, and whoever may open the Countdown has a button to it on the running order. A service can carry a link, to its stream or its notes, and while it runs the clock there keeps time with the Dashboard and Countdown. Under its title it says when availability answers close for that service; whoever manages services can give one service a deadline of its own there.',
       },
       {
         path: '/updates',
@@ -255,7 +255,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/',
         target: 'page-title',
         title: 'Your sessions',
-        body: 'If you are put on a session of a service, to lead it, stand in or translate, it is the first thing on your Dashboard from that moment, and your phone tells you: the session, the day and time, the service, and who else is on it. Whoever plans the service can write what you should do in it, for you alone.',
+        body: 'If you are put on a session of a service, to lead it, stand in or translate, it is the first thing on your Dashboard from that moment, and your phone tells you: the session, the day and time, the service, and who else is on it. Under it, what to do, when there is something to say: written by whoever plans the service for you alone, or said once in the service’s template for whoever takes that session.',
       },
       {
         path: '/',

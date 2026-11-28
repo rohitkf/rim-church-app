@@ -92,6 +92,12 @@ the tour, the release note and `/privacy`.
   It is not a column on the table everybody reads; it has its own table
   and its own read rule, and is written only through a function. The
   notification that says one was written never carries what it says.
+- What a service template says to do in each session (0341): not about
+  anybody, but read as narrowly as the note above. It has its own table,
+  read by whoever builds templates; it reaches the person given the
+  session through `my_sessions()` and whoever plans the service through
+  `service_template_descriptions_for()`, and is written only through
+  `save_service_template_described()`.
 - Families: links between accounts, and children written in by name.
 - For some who serve: DBS certificate details, visa type and expiry.
 - Event registrations from the public: name, email, phone, what was

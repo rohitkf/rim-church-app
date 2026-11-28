@@ -70,6 +70,7 @@ import { ActionMenu, type MenuAction } from '../components/ActionMenu'
 import { SessionComments } from '../components/SessionComments'
 import { SessionPersonNotes, type NotablePerson } from '../components/SessionPersonNotes'
 import { SESSION_PERSON_NOTES_KEY, fetchSessionPersonNotes, setSessionPersonNote } from '../lib/sessionPersonNotes'
+import { fetchServiceTemplateDescriptions } from '../lib/templateDescriptions'
 import {
   SESSION_COMMENTS_KEY,
   addSessionComment,
@@ -210,6 +211,15 @@ export function ServicePlannerPage() {
     enabled: !!serviceId && writesPersonNotes && notedIds.length > 0,
   })
   const personNotes = useMemo(() => personNotesQuery.data ?? new Map<string, string>(), [personNotesQuery.data])
+  // What the service's template already says to do in each session (0341),
+  // so whoever plans it sees what will be read and does not write it again.
+  // Under the same key, so anything that moves a description reads it again.
+  const templateNotesQuery = useQuery({
+    queryKey: [...SESSION_PERSON_NOTES_KEY, 'template', serviceId],
+    queryFn: () => fetchServiceTemplateDescriptions(serviceId!),
+    enabled: !!serviceId && writesPersonNotes,
+  })
+  const templateNotes = useMemo(() => templateNotesQuery.data ?? new Map<string, string>(), [templateNotesQuery.data])
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['service-sessions', serviceId] })
 
@@ -1666,7 +1676,13 @@ export function ServicePlannerPage() {
                                 (partOf(a) === 'substitute' && mayControl('substitute')) ||
                                 (partOf(a) === 'translator' && mayControl('translator'))),
                           )
-                          .map((a) => ({ assigneeId: a.id, name: assigneeName(a) ?? 'them', firstName: a.profile?.first_name || 'them' }))
+                          .map((a) => ({
+                            assigneeId: a.id,
+                            name: assigneeName(a) ?? 'them',
+                            firstName: a.profile?.first_name || 'them',
+                            readsTemplate: partOf(a) !== 'translator',
+                          }))
+                    const templateNote = skipped ? null : (templateNotes.get(session.id) ?? null)
                     const personNotesShown = personNotesOpen.has(session.id)
                     if (notable.length > 0 && !personNotesShown && notable.some((n) => !personNotes.has(n.assigneeId))) {
                       const removes = sessionActions.findIndex((a) => a.tone === 'danger')
@@ -2042,7 +2058,7 @@ export function ServicePlannerPage() {
 
                           {/* A note for each person on it (0339), under the
                               session's own: said to them alone. */}
-                          {notable.length > 0 && (personNotesShown || notable.some((n) => personNotes.has(n.assigneeId))) && (
+                          {(templateNote || (notable.length > 0 && (personNotesShown || notable.some((n) => personNotes.has(n.assigneeId))))) && (
                             <div className="mt-2 flex items-start gap-2">
                               {canDrag && (
                                 <span aria-hidden="true" className="tap-square invisible hidden h-0 !min-h-0 shrink-0 px-1.5 sm:block">
@@ -2053,6 +2069,7 @@ export function ServicePlannerPage() {
                                 sessionName={session.session_name}
                                 people={notable}
                                 notes={personNotes}
+                                templateNote={templateNote}
                                 open={personNotesShown}
                                 busy={savePersonNote.isPending}
                                 onSave={(assigneeId, next) => savePersonNote.mutate({ assigneeId, note: next })}

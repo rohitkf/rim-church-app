@@ -42,6 +42,17 @@ describe('isTemplateFormDirty', () => {
     ).toBe(true)
   })
 
+  it('notices what a session says to do being written, changed or taken out (0341)', () => {
+    const baseline = { name: 'Sunday', startTime: '10:00', sessions: [{ session_name: 'Worship', duration_minutes: 30, description: 'Three songs.' }] }
+    expect(isTemplateFormDirty(baseline, baseline)).toBe(false)
+    expect(isTemplateFormDirty({ ...baseline, sessions: [{ ...baseline.sessions[0], description: ' Three songs.  ' }] }, baseline)).toBe(false)
+    expect(isTemplateFormDirty({ ...baseline, sessions: [{ ...baseline.sessions[0], description: 'Two songs.' }] }, baseline)).toBe(true)
+    expect(isTemplateFormDirty({ ...baseline, sessions: [{ ...baseline.sessions[0], description: '' }] }, baseline)).toBe(true)
+    // One that never had any is the same with an empty box as with none.
+    const plain = { ...baseline, sessions: [{ session_name: 'Worship', duration_minutes: 30 }] }
+    expect(isTemplateFormDirty({ ...plain, sessions: [{ ...plain.sessions[0], description: '' }] }, plain)).toBe(false)
+  })
+
   it('notices a removed session', () => {
     const baseline: TemplateFormState = {
       name: 'English',

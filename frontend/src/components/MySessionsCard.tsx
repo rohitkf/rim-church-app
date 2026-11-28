@@ -25,7 +25,9 @@ const SAYS_TONE = { blue: 'text-accent-blue-soft', orange: 'text-accent-orange-s
  *
  * So each session is said as a sentence would say it: you are leading
  * this, on this day at this time, in this service. Under it, what they
- * should do, if whoever plans the service wrote that for them.
+ * should do, if whoever plans the service wrote that for them, or the
+ * service's template says it for whoever takes that session (0341). With
+ * neither, there is no box.
  *
  * It asks nothing about teams or pages: the database answers for whoever
  * is signed in. Shown from the moment they are put on until the session
@@ -86,7 +88,11 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
                   <div role="note" aria-label={`What to do in ${s.session_name}`} className="mt-3 rounded-[var(--radius-chip)] bg-surface-container px-3.5 py-3">
                     <p className="font-mono text-label-sm text-accent-blue-soft">What to do</p>
                     <p className="mt-1 whitespace-pre-line text-body-md text-on-surface [overflow-wrap:anywhere]">{s.my_note}</p>
-                    <p className="mt-2 text-label-sm text-on-surface-variant">Only you and whoever plans the service can see this.</p>
+                    <p className="mt-2 text-label-sm text-on-surface-variant">
+                      {s.my_note_from === 'template'
+                        ? 'For whoever takes this session, from the service’s template.'
+                        : 'Only you and whoever plans the service can see this.'}
+                    </p>
                   </div>
                 )}
                 {s.note && (

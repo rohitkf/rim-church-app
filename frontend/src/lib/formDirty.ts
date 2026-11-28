@@ -1,7 +1,8 @@
 export interface TemplateFormState {
   name: string
   startTime: string
-  sessions: { session_name: string; duration_minutes: number }[]
+  /** `description` is what whoever takes the session should do (0341): a change to it is a change. */
+  sessions: { session_name: string; duration_minutes: number; description?: string }[]
 }
 
 /** Canonical form of a template draft: trimmed, ignoring blank session
@@ -13,7 +14,7 @@ function canonical(state: TemplateFormState): string {
     startTime: state.startTime,
     sessions: state.sessions
       .filter((s) => s.session_name.trim())
-      .map((s) => ({ name: s.session_name.trim(), minutes: s.duration_minutes })),
+      .map((s) => ({ name: s.session_name.trim(), minutes: s.duration_minutes, what: (s.description ?? '').trim() })),
   })
 }
 
