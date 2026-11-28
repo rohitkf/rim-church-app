@@ -215,7 +215,7 @@ export function DockNav({
                   isActive
                     ? // No background of its own — the travelling pill is
                       // behind it, and two blues would fight.
-                      'min-w-0 px-4 text-on-primary max-[380px]:px-3'
+                      'min-w-0 px-4 text-on-primary max-[380px]:px-3 max-[350px]:gap-1.5 max-[350px]:px-2.5'
                     : 'w-11 shrink-0 text-on-surface-variant hover:bg-raised-strong hover:text-on-surface',
                 ].join(' ')
               }}
@@ -240,7 +240,7 @@ export function DockNav({
                     // used to wait for the pill to land and then take
                     // another 300ms to fade, which is most of a second
                     // spent saying nothing; see .dock-label in index.css.
-                    <span className="dock-label min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-label-md">
+                    <span className="dock-label min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-label-md max-[350px]:text-[0.8125rem] max-[350px]:tracking-[-0.01em]">
                       {item.label}
                     </span>
                   )}

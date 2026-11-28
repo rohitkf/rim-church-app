@@ -126,12 +126,14 @@ export function InventoryIndexPage() {
           <Tile
             key={tile.label}
             tone={tile.tone}
-            className={tile.label === 'Value in service' ? 'order-first col-span-2 sm:order-none sm:col-span-1' : ''}
+            className={`flex flex-col ${tile.label === 'Value in service' ? 'order-first col-span-2 sm:order-none sm:col-span-1' : ''}`}
           >
             {/* A block, so that on a phone, where "Items on the books" takes two
-                lines, they sit at the label's own leading and not the tile's. */}
+                lines, they sit at the label's own leading and not the tile's.
+                The figure keeps to the foot of the tile, so two tiles side by
+                side have their numbers on one line whichever label wrapped. */}
             <Eyebrow className="block">{tile.label}</Eyebrow>
-            <Statistic className="mt-2.5" value={tile.value} unit={tile.note} />
+            <Statistic className="mt-auto pt-2.5" value={tile.value} unit={tile.note} />
           </Tile>
         ))}
       </div>

@@ -90,7 +90,9 @@ export function TimelineRow({
   return (
     // Tighter on a small phone, where every 8px is a letter of a session's name.
     <li ref={rowRef} style={style} className="flex gap-2 min-[400px]:gap-3 sm:gap-5">
-      <div className="w-12 shrink-0 pt-5 text-right min-[360px]:w-14 sm:w-24">
+      {/* 112px from `sm`, where the start time is an editor: "03:20 PM" and
+          its clock in a 96px rail read "03:20…". */}
+      <div className="w-12 shrink-0 pt-5 text-right min-[360px]:w-14 sm:w-28">
         <div
           className={`font-mono text-label-md tabular ${
             skipped ? 'text-on-surface-faint line-through' : 'text-on-surface-variant'

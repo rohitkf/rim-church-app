@@ -597,6 +597,14 @@ textarea,
     color: var(--color-on-surface-faint);
     opacity: 1;
   }
+  /* A placeholder longer than a phone's field — "Find kit in any team:
+     name, tag, make, serial or shelf" — was sliced mid-letter at the edge,
+     which reads as broken. It now ends in an ellipsis, as the rest of the
+     app's cut text does; what somebody types is unaffected while the
+     caret is in it. */
+  :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file'])) {
+    text-overflow: ellipsis;
+  }
 }
 
 /*

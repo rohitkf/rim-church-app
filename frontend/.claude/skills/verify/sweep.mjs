@@ -22,6 +22,10 @@
  *   TOUCH=0 or 1     a mouse or a finger (a finger up to 1024px unless set)
  *   ONLY=/,/rota     these pages only
  *   SHOTS=0          no screenshots (faster)
+ *   FONT=android     draw it in Roboto and Roboto Mono, as an Android phone
+ *                    does (this machine has Inter, which is wider): needs
+ *                    FONT_DIR, a folder holding @fontsource's roboto-latin-*
+ *                    and roboto-mono-latin-* woff2 files
  */
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs'
 import { detect } from './defects.mjs'
@@ -32,7 +36,8 @@ const WIDTH = Number(process.env.WIDTH ?? 360)
 const SCHEME = process.env.SCHEME === 'dark' ? 'dark' : 'light'
 const TOUCH = process.env.TOUCH ? process.env.TOUCH === '1' : WIDTH <= 1024
 const SHOTS = process.env.SHOTS !== '0'
-const TAG = `${WIDTH}${SCHEME === 'dark' ? '_dark' : ''}${TOUCH ? '' : '_mouse'}`
+const ANDROID = process.env.FONT === 'android'
+const TAG = `${WIDTH}${SCHEME === 'dark' ? '_dark' : ''}${TOUCH ? '' : '_mouse'}${ANDROID ? '_android' : ''}`
 const now = new Date().toISOString()
 const day = (n) => {
   const d = new Date()
@@ -156,6 +161,22 @@ await ctx.addInitScript(([u]) => {
   localStorage.setItem('sb-supabase-auth-token', JSON.stringify({ access_token: 'x.eyJzdWIiOiJ1MSIsImV4cCI6OTk5OTk5OTk5OX0.x',
     refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: u }))
 }, [user])
+if (ANDROID) {
+  // The fonts an Android phone draws the app in, served from the page's own address.
+  const dir = process.env.FONT_DIR
+  await ctx.route('**/__android-fonts/*', (route) => route.fulfill({ path: `${dir}/${new URL(route.request().url()).pathname.split('/').pop()}`, contentType: 'font/woff2' }))
+  await ctx.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    const faces = [['Roboto', 'roboto', [400, 500, 600, 700]], ['Roboto Mono', 'roboto-mono', [400, 500, 600]]]
+      .flatMap(([family, file, weights]) => weights.map((w) => `@font-face{font-family:'${family}';font-weight:${w};src:url(/__android-fonts/${file}-latin-${w}-normal.woff2) format('woff2')}`))
+      .join('')
+    const style = document.createElement('style')
+    style.textContent = `${faces}:root{--font-sans:Roboto,sans-serif!important;--font-mono:'Roboto Mono',monospace!important}`
+    // Before the page has a root there is nowhere to put it: wait for one.
+    const put = () => document.documentElement && (document.documentElement.appendChild(style), true)
+    if (!put()) new MutationObserver((_, watch) => put() && watch.disconnect()).observe(document, { childList: true })
+  })
+}
 await ctx.route('http://supabase.test/**', async (route) => {
   const req = route.request(); const url = req.url()
   if (url.includes('/auth/v1/')) return route.fulfill({ json: user })

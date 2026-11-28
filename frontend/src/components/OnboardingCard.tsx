@@ -200,7 +200,7 @@ export function OnboardingCard() {
           </ActionButton>
           <ActionButton tone="quiet" onClick={() => send.mutate([...picked])} disabled={picked.size === 0 || busy}>
             {picked.size === 0
-              ? 'Send to the people ticked below'
+              ? 'Send to those ticked below'
               : `Send to ${picked.size} ${picked.size === 1 ? 'person' : 'people'}`}
           </ActionButton>
         </div>
@@ -219,7 +219,7 @@ export function OnboardingCard() {
             tone="quiet"
             onClick={() =>
               ask({
-                title: 'Ask everyone with something left?',
+                title: 'Ask everyone not yet set up?',
                 body: `Everybody with something still to set up${leftCount ? ` (${leftCount})` : ''} gets a notification, and a card listing what is left the next time they open the app. They can close it and carry on.`,
                 confirmLabel: 'Ask them',
                 onConfirm: () => nudge.mutate(null),
@@ -227,7 +227,7 @@ export function OnboardingCard() {
             }
             disabled={busy || leftCount === 0}
           >
-            Ask everyone with something left
+            Ask everyone not yet set up
           </ActionButton>
           <ActionButton tone="quiet" onClick={() => nudge.mutate([...picked])} disabled={picked.size === 0 || busy}>
             {picked.size === 0 ? 'Ask the people ticked below' : `Ask ${picked.size} ${picked.size === 1 ? 'person' : 'people'}`}

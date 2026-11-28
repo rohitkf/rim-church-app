@@ -45,6 +45,11 @@ backend is fixtures.
    things for a finger (`@media (pointer: coarse)`) never apply with a
    mouse, and a knob 6.5px off its track on the Owner's phone passed a
    mouse sweep. `SCHEME=dark`, `TOUCH=0|1`, `ONLY=/,/rota`, `SHOTS=0`.
+   `FONT=android FONT_DIR=<absolute dir of Roboto and Roboto Mono woff2>`
+   draws in an Android phone's fonts, which run wider than this
+   machine's: a label that fits here can be cut short there. Give
+   `FONT_DIR` its own absolute path, not one built from another variable
+   in the same prefix.
    Before a change to how anything is drawn, sweep at 360 and 412 dark
    and light, 768, and 1280; something drawn that way on purpose is
    marked where it is drawn with `data-defects-ok="<why>"`.
