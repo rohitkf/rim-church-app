@@ -32,6 +32,7 @@ import {
   Tile,
 } from '../components/Surface'
 import { MyCallTimes } from '../components/MyCallTimes'
+import { MySessionsCard } from '../components/MySessionsCard'
 import { ServiceCountdown } from '../components/ServiceCountdown'
 import { ReadinessDonut, ReadinessLegend } from '../components/ReadinessDonut'
 import { ActivityFeed } from '../components/ActivityFeed'
@@ -503,6 +504,10 @@ export function DashboardPage() {
         }
       />
       <FamilyRequests />
+      {/* The sessions this person is on in the services to come, and the
+          note written for them (0339): the first thing somebody put down
+          to lead wants to know. */}
+      <MySessionsCard className="mb-6" />
       {/* When this person is due in, for their own teams, until the call
           time is reached (Settings › Page by Page › Dashboard). Above the
           Clock in button, which takes over from it. */}

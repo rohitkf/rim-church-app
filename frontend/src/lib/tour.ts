@@ -253,6 +253,12 @@ export const TOUR_CHAPTERS: TourChapter[] = [
       },
       {
         path: '/',
+        target: 'page-title',
+        title: 'Your sessions',
+        body: 'If you are put on a session of a service, to lead it, stand in or translate, it is at the top of your Dashboard from that moment: the service, the session, when it starts and how long it runs, and who else is on it. Whoever plans the service can leave a note there for you alone.',
+      },
+      {
+        path: '/',
         target: 'clock-in',
         title: 'Clock in when you arrive',
         body: 'On a service day, press Clock in on the dashboard when you get to church. Your phone is read once, there and then, and you are marked Present on your teams. If it will not let you, ask to be clocked in, with the time you arrived. Running late? Under it, On my way tells your team roughly when you will be there, and shows you who is in and who is still to come. Only the time is sent, never where you are.',
