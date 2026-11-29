@@ -83,6 +83,7 @@ describe('the guest roll', () => {
 
   it('adds somebody with a designation', async () => {
     const user = await show()
+    await user.click(screen.getByRole('button', { name: '+ Add guest' }))
     await user.type(screen.getByLabelText('Designation'), 'Apostle')
     await user.type(screen.getByLabelText('Guest name'), 'Xavier')
     await user.click(screen.getByRole('button', { name: 'Add' }))
@@ -98,6 +99,7 @@ describe('the guest roll', () => {
    */
   it('refuses a name already on the list, whatever the capitals', async () => {
     const user = await show()
+    await user.click(screen.getByRole('button', { name: '+ Add guest' }))
     await user.type(screen.getByLabelText('Guest name'), 'godlee cherian')
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
@@ -138,6 +140,61 @@ describe('the guest roll', () => {
     const asked = screen.getByRole('alertdialog')
     await user.click(within(asked).getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(deleted).toHaveBeenCalledWith('g1'))
+  })
+
+  /*
+   * The Owner, 29 November 2026: "we have the form at the very end. Better
+   * would be to have like a '+add guest' which would then open the form".
+   */
+  describe('adding somebody', () => {
+    it('keeps the form shut until “+ Add guest” is pressed, and puts it above the list', async () => {
+      await show()
+      await screen.findByText('Pastor Godlee Cherian')
+      expect(screen.queryByLabelText('Guest name')).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: '+ Add guest' }))
+      const form = screen.getByRole('form', { name: 'Add a guest' })
+      expect(within(form).getByLabelText('Guest name')).toHaveFocus()
+      // Above the list, not under it.
+      expect(form.compareDocumentPosition(screen.getByText('Pastor Godlee Cherian')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // The button it came from steps aside while the form is open.
+      expect(screen.queryByRole('button', { name: '+ Add guest' })).not.toBeInTheDocument()
+    })
+
+    it('opens the card with the form when pressed while the card is shut', async () => {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      render(
+        <QueryClientProvider client={client}>
+          <GuestRollCard />
+        </QueryClientProvider>,
+      )
+      const user = userEvent.setup()
+      expect(await screen.findByRole('button', { name: /Guests/ })).toHaveAttribute('aria-expanded', 'false')
+      await user.click(screen.getByRole('button', { name: '+ Add guest' }))
+      expect(screen.getByRole('button', { name: /Guests/ })).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByLabelText('Guest name')).toBeVisible()
+    })
+
+    it('shuts again on Cancel, forgetting what was typed, and after somebody is added', async () => {
+      const user = await show()
+      await user.click(screen.getByRole('button', { name: '+ Add guest' }))
+      await user.type(screen.getByLabelText('Guest name'), 'Xavier')
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByLabelText('Guest name')).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: '+ Add guest' }))
+      expect(screen.getByLabelText('Guest name')).toHaveValue('')
+      await user.type(screen.getByLabelText('Guest name'), 'Xavier')
+      await user.click(screen.getByRole('button', { name: 'Add' }))
+      await waitFor(() => expect(added).toHaveBeenCalled())
+      await waitFor(() => expect(screen.queryByLabelText('Guest name')).not.toBeInTheDocument())
+    })
+
+    it('says a name is already on the list inside the form', async () => {
+      const user = await show()
+      await user.click(screen.getByRole('button', { name: '+ Add guest' }))
+      await user.type(screen.getByLabelText('Guest name'), 'godlee cherian')
+      await user.click(screen.getByRole('button', { name: 'Add' }))
+      expect(within(screen.getByRole('form', { name: 'Add a guest' })).getByRole('alert')).toHaveTextContent(/already on the list/)
+    })
   })
 
   /*

@@ -65,6 +65,8 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
   const { ask, dialog } = useConfirmAction()
   const { isExpanded, toggle } = useExpanded()
   const [typed, setTyped] = useState('')
+  /** The form to add somebody: shut until "+ Add guest" is pressed, and it opens the card with it. */
+  const [adding, setAdding] = useState(false)
 
   const [name, setName] = useState('')
   const [title, setTitle] = useState('')
@@ -91,7 +93,7 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
   )
   const onRoll = useMemo(() => guests.filter((g) => !g.became_member).length, [guests])
   // Open when asked, and while the page's search has found somebody here.
-  const open = isExpanded('guest-roll') || (find.trim().length > 0 && !typed.trim() && shown.length > 0)
+  const open = isExpanded('guest-roll') || adding || (find.trim().length > 0 && !typed.trim() && shown.length > 0)
 
   const refresh = () => {
     setError(null)
@@ -104,6 +106,7 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
       setName('')
       setTitle('')
       setNote('')
+      setAdding(false)
       refresh()
     },
     onError: (err: unknown) => setError(errorText(err, 'Could not add that guest.')),
@@ -178,6 +181,14 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
     add.mutate()
   }
 
+  function stopAdding() {
+    setAdding(false)
+    setName('')
+    setTitle('')
+    setNote('')
+    setError(null)
+  }
+
   function startEditing(guest: Guest) {
     setEditing(guest.id)
     setDraft({ name: guest.name, title: guest.title ?? '', note: guest.note ?? '' })
@@ -185,21 +196,35 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
 
   return (
     <section className="rounded-[var(--radius-card)] bg-surface-lowest hairline p-6">
-      <button
-        type="button"
-        onClick={() => toggle('guest-roll')}
-        aria-expanded={open}
-        aria-controls="guest-roll"
-        className="tap flex w-full items-center gap-2 text-left"
-      >
-        <h2 className="text-headline-md">Guests</h2>
-        <span className="font-mono text-label-sm text-on-surface-variant">
-          {searching ? `${shown.length} of ${guests.length}` : onRoll}
-        </span>
-        <span className="ml-auto">
-          <Chevron open={open} />
-        </span>
-      </button>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={() => toggle('guest-roll')}
+          aria-expanded={open}
+          aria-controls="guest-roll"
+          className="tap flex min-w-0 flex-1 items-center gap-2 text-left"
+        >
+          <h2 className="text-headline-md">Guests</h2>
+          <span className="font-mono text-label-sm text-on-surface-variant">
+            {searching ? `${shown.length} of ${guests.length}` : onRoll}
+          </span>
+          <span className="ml-auto">
+            <Chevron open={open} />
+          </span>
+        </button>
+        {!adding && (
+          <button
+            type="button"
+            onClick={() => {
+              setError(null)
+              setAdding(true)
+            }}
+            className="tap shrink-0 rounded-full bg-raised px-4 py-1.5 text-label-md text-on-surface hairline hover:border-secondary"
+          >
+            + Add guest
+          </button>
+        )}
+      </div>
       <p className="mt-1.5 text-body-sm text-on-surface-variant">
         People who take part without an account — a visiting preacher, somebody&rsquo;s guest
         musician. Added once and offered everywhere a name is needed, until they have an account of
@@ -207,6 +232,64 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
       </p>
 
       <div id="guest-roll" hidden={!open}>
+        {/* Asked for, not standing at the foot of the list: the Owner, 29 November 2026 — "we have the form at the
+            very end. Better would be to have like a '+add guest' which would then open the form". */}
+        {adding && (
+          <form onSubmit={submit} aria-label="Add a guest" className="mt-5 flex flex-col gap-2 rounded-[var(--radius-chip)] bg-raised p-3 hairline">
+            <div className="flex flex-wrap gap-2">
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                list="guest-titles"
+                placeholder="Pastor"
+                aria-label="Designation"
+                className={`${fieldClasses} sm:w-32`}
+              />
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onBlur={() => setName(tidyName(name))}
+                placeholder="Name"
+                aria-label="Guest name"
+                autoFocus
+                className={`${fieldClasses} sm:flex-1`}
+              />
+            </div>
+            <datalist id="guest-titles">
+              {TITLES.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
+            <div className="flex flex-wrap gap-2">
+              <input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Visiting from Kochi"
+                aria-label="Note"
+                className={`${fieldClasses} sm:flex-1`}
+              />
+              <button
+                type="button"
+                onClick={stopAdding}
+                className="tap shrink-0 rounded-full px-3 py-2 text-body-sm text-on-surface-variant hover:text-on-surface"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!name.trim() || add.isPending}
+                className="tap shrink-0 rounded-full bg-primary px-5 py-2 text-body-sm font-semibold text-on-primary disabled:opacity-40"
+              >
+                {add.isPending ? 'Adding…' : 'Add'}
+              </button>
+            </div>
+            {error && (
+              <p role="alert" className="rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
+                {error}
+              </p>
+            )}
+          </form>
+        )}
         <QueryState
           isLoading={guestsQuery.isLoading}
           error={guestsQuery.error}
@@ -359,54 +442,13 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
           )}
         </QueryState>
 
-        <form onSubmit={submit} className="mt-6 flex flex-col gap-2 border-t border-border-subtle pt-5">
-          <div className="flex flex-wrap gap-2">
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              list="guest-titles"
-              placeholder="Pastor"
-              aria-label="Designation"
-              className={`${fieldClasses} sm:w-32`}
-            />
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onBlur={() => setName(tidyName(name))}
-              placeholder="Name"
-              aria-label="Guest name"
-              className={`${fieldClasses} sm:flex-1`}
-            />
-          </div>
-          <datalist id="guest-titles">
-            {TITLES.map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
-          <div className="flex flex-wrap gap-2">
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Visiting from Kochi"
-              aria-label="Note"
-              className={`${fieldClasses} sm:flex-1`}
-            />
-            <button
-              type="submit"
-              disabled={!name.trim() || add.isPending}
-              className="tap shrink-0 rounded-full bg-primary px-5 py-2 text-body-sm font-semibold text-on-primary disabled:opacity-40"
-            >
-              {add.isPending ? 'Adding…' : 'Add'}
-            </button>
-          </div>
-        </form>
 
         {said && (
           <p role="status" className="mt-3 rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-body-sm text-on-surface hairline [overflow-wrap:anywhere]">
             {said}
           </p>
         )}
-        {error && (
+        {error && !adding && (
           <p className="mt-3 rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
             {error}
           </p>

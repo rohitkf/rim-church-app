@@ -46,6 +46,15 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'add-guest-button',
+    date: '2026-11-29',
+    title: 'Add a guest from the top',
+    lead: 'The guest list has a “+ Add guest” button beside its heading, instead of a form at the very end of the list.',
+    points: ['Press it and the form opens above the list, with the name box ready to type in. Cancel puts it away.'],
+    link: { to: '/volunteers', label: 'Open Volunteers' },
+    page: '/volunteers',
+  },
+  {
     key: 'receipts-with-the-email',
     date: '2026-11-29',
     title: 'Claim emails with the details and the receipts',
