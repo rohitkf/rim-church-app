@@ -119,6 +119,10 @@ the tour, the release note and `/privacy`.
   The files go first, through storage; `expense_claim_delete()` refuses
   while one is left, then removes the claim and its history. Nothing of
   it is kept.
+- Who a claim's receipts were emailed to (0349): `expense_claims_emailed()`
+  gives, for claims the caller may already read, each person's name and how
+  many receipts reached them. Never an address; the table it reads stays
+  closed to everybody but push-notify.
 - What people write: messages, chat, prayer requests, debriefs, issues,
   poll answers, feedback.
 - A note for one person about a session they are on (0339): read by that

@@ -96,6 +96,12 @@ const RPC = {
     schema: null,
   },
   // File storage (0343): a little of the free plan's 1 GB.
+  // Who a claim's receipts went to (0349): a long name, a partial one, and the viewer.
+  expense_claims_emailed: [
+    { claim_id: 'ec1', user_id: 'p-long', name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', receipts: 2, last_sent: now },
+    { claim_id: 'ec1', user_id: 'u3', name: 'Paul Pastor', receipts: 1, last_sent: now },
+    { claim_id: 'ec1', user_id: 'u1', name: 'Me', receipts: 2, last_sent: now },
+  ],
   storage_overview: { bytes: 8_400_000, limit: 1073741824, buckets: [{ bucket: 'registration-proofs', files: 13, bytes: 5_400_000 }, { bucket: 'expense-receipts', files: 3, bytes: 700_000 }] },
   // Your own DBS: none given yet.
   dbs_of: { user_id: 'u1', first_name: 'Rohit', last_name: 'Test', dob: '1990-01-01', has_dbs: false, details: null, log: [] },

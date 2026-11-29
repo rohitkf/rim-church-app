@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { CheckIcon, MailIcon } from './icons'
 import { ActionButton, Tile, inputClasses } from './Surface'
 import {
+  CLAIMS_EMAILED_KEY,
   STATUS_LABEL,
   STATUS_TONE,
+  fetchClaimsEmailed,
+  receiptsEmailed,
   formatPounds,
   owedToGuest,
   receiptUrl,
@@ -167,6 +172,10 @@ export function ExpenseClaimCard({
     }
   }
 
+  // Who has the receipts in their inbox (0349): one answer for every card on the page.
+  const emailedQuery = useQuery({ queryKey: CLAIMS_EMAILED_KEY, queryFn: fetchClaimsEmailed, staleTime: 30_000 })
+  const emailed = emailedQuery.data ? receiptsEmailed(claim.files.length, emailedQuery.data.filter((r) => r.claim_id === claim.id), viewer.me) : null
+
   return (
     <Tile as="article" tone={claim.status === 'question' && mine ? 'warning' : 'plain'} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -200,6 +209,16 @@ export function ExpenseClaimCard({
             <Receipt key={f.id} path={f.path} name={f.file_name} mime={f.mime} />
           ))}
         </div>
+      )}
+      {emailed && (
+        <p className={`-mt-2 flex items-start gap-1.5 text-body-sm ${emailed.complete ? 'text-on-surface-variant' : 'text-on-surface-faint'}`}>
+          {emailed.complete ? (
+            <CheckIcon aria-hidden="true" width={16} height={16} className="mt-0.5 shrink-0 text-accent-green-soft" />
+          ) : (
+            <MailIcon aria-hidden="true" width={16} height={16} className="mt-0.5 shrink-0" />
+          )}
+          <span className="min-w-0">{emailed.text}</span>
+        </p>
       )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
@@ -285,7 +304,7 @@ export function ExpenseClaimCard({
                     title: `${mine ? 'Withdraw' : 'Delete'} claim ${claim.number}?`,
                     body: `The claim for ${formatPounds(claim.amount_pence)}, its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history are removed for good. This cannot be undone${
                       mine ? '.' : `, and ${claim.raised_by_name} is told. Export first if the church’s accounts need a record of it.`
-                    }`,
+                    }${emailed && !emailed.complete ? ' Nobody has every receipt by email yet: save them first if they are needed.' : ''}`,
                     confirmLabel: mine ? 'Withdraw the claim' : 'Delete the claim',
                     onConfirm: () => {
                       setBusy(true)
