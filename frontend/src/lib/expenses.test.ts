@@ -6,6 +6,7 @@ import {
   parsePounds,
   receiptKind,
   shortFileName,
+  tidyEmail,
   showSortCode,
   stepsFor,
   tidyAccountNumber,
@@ -193,5 +194,12 @@ describe('the spreadsheet', () => {
     expect(sheet.rows[1][12]).toBe('Team budget')
     expect(JSON.stringify(sheet.rows)).not.toContain('12345678')
     expect(JSON.stringify(sheet.rows)).not.toContain('123456')
+  })
+})
+
+describe('claim emails (0345)', () => {
+  it('keeps an address lower-case and trimmed, and refuses what is not one', () => {
+    expect(tidyEmail('  Pastor@Church.ORG ')).toBe('pastor@church.org')
+    for (const t of ['', 'pastor', 'pastor@church', '@church.org', 'a b@c.org']) expect(tidyEmail(t), t).toBeNull()
   })
 })

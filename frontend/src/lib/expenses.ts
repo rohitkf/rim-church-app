@@ -320,6 +320,36 @@ export async function receiptUrl(path: string): Promise<string> {
   return data.signedUrl
 }
 
+// -- by email as well (0345) ----------------------------------------------------------
+
+export const CLAIM_EMAILS_KEY = ['expense-claim-emails'] as const
+export const CLAIM_EMAILS_MAX = 5
+
+/** The addresses your own claims notifications are emailed to. Only yours can be read. */
+export async function fetchClaimEmails(): Promise<string[]> {
+  const { data, error } = await supabase.from('expense_claim_email_to').select('email').order('created_at')
+  if (error) throw error
+  return z.array(z.object({ email: z.string() })).parse(data).map((r) => r.email)
+}
+
+/** Replace your list with this one. */
+export async function saveClaimEmails(emails: string[]): Promise<void> {
+  const { error } = await supabase.rpc('set_expense_claim_emails', { p_emails: emails })
+  if (error) throw error
+}
+
+/** A notification to yourself, which goes the whole way: bell, phone and every address. */
+export async function sendClaimEmailTest(): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_email_test')
+  if (error) throw error
+}
+
+/** An address as it is kept, or nothing if it is not one. */
+export function tidyEmail(text: string): string | null {
+  const e = text.trim().toLowerCase()
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 254 ? e : null
+}
+
 // -- the spreadsheet -------------------------------------------------------------------
 
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : '')

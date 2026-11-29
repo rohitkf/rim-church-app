@@ -156,6 +156,9 @@ T.expense_claims = [
     events: [claimEvent('e6', 'raised', 'Rohit Test', null, -960), claimEvent('e7', 'paid', 'Ada Accounts', 'Faster payment 991', -770)] },
 ]
 
+// Where the sweep's own claims notifications are emailed (0345).
+T.expense_claim_email_to = [{ email: 'rohit.test@example.com' }, { email: 'church.office@example.org' }]
+
 const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists', '/debriefs', '/issues', '/set-lists',
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
   '/volunteers', '/families', '/dbs', '/expenses', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',

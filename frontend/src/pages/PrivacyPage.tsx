@@ -69,6 +69,7 @@ export function PrivacyPage() {
             <li>If you tell your team you are on your way: the time you expect to be there, or that you cannot make it. If you ask your phone to work the time out, it is read once to see how far away you are; only the time is kept, never where you were, and it is cleared overnight.</li>
             <li>When you wish somebody a happy birthday or anniversary: that you did, on that day only. They are told it was you; everybody else sees only how many wished. It is deleted overnight.</li>
             <li>If you claim back money you spent for the church: the amount, what it was for, the receipts you attach, and the bank account to pay into. The sort code and account number are wiped 30 days after you are paid; the rest is kept as the church’s financial record.</li>
+            <li>If you deal with expense claims and ask for them by email, the addresses you give. Only you see them.</li>
             <li>A line for each phone or computer you allow notifications on, so they can be sent.</li>
             <li>If the app breaks while you use it, what went wrong, on which page and on what kind of device, so it can be fixed.</li>
           </ul>
