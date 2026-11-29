@@ -3,6 +3,7 @@ import {
   claimNeedsMe,
   claimsSheet,
   formatPounds,
+  owedToGuest,
   parsePounds,
   receiptKind,
   shortFileName,
@@ -201,5 +202,25 @@ describe('claim emails (0345)', () => {
   it('keeps an address lower-case and trimmed, and refuses what is not one', () => {
     expect(tidyEmail('  Pastor@Church.ORG ')).toBe('pastor@church.org')
     for (const t of ['', 'pastor', 'pastor@church', '@church.org', 'a b@c.org']) expect(tidyEmail(t), t).toBeNull()
+  })
+})
+
+describe('a claim for a guest (0346)', () => {
+  it('is marked by the guest it names, and says so in the spreadsheet', () => {
+    const forGuest = claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian' })
+    expect(owedToGuest(forGuest)).toBe(true)
+    expect(owedToGuest(claim())).toBe(false)
+    expect(claimsSheet([forGuest]).rows[0][3]).toBe('Pastor Godlee Cherian (guest)')
+    expect(claimsSheet([claim()]).rows[0][3]).toBe('Hana Head')
+  })
+
+  it('gives the Pastor and the accounts their buttons as on any claim, and the guest none', () => {
+    const forGuest = claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian' })
+    expect(stepsFor(forGuest, pastor).map((s) => s.step)).toEqual(['approve', 'check', 'ask', 'reject'])
+    expect(stepsFor({ ...forGuest, status: 'approved' }, accounts).map((s) => s.step)).toEqual(['pay', 'ask'])
+  })
+
+  it('keeps the name and loses the mark once the guest is taken off the roll', () => {
+    expect(owedToGuest(claim({ owed_to: null, owed_guest: null, owed_to_name: 'Pastor Godlee Cherian' }))).toBe(false)
   })
 })

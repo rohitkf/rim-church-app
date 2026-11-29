@@ -4,6 +4,7 @@ import { ActionButton, Field, inputClasses } from './Surface'
 import { Select } from './Select'
 import { DateField } from './DateTimeFields'
 import { fetchDepartments, fetchMembersForDepartments } from '../lib/queries'
+import { guestLabel, pickable, useGuests } from '../lib/guests'
 import {
   RECEIPTS_ON_RAISE,
   formatPounds,
@@ -17,6 +18,8 @@ import {
 import { useErrorText } from '../lib/useErrorText'
 
 const today = () => new Date().toLocaleDateString('en-CA')
+/** How a guest is told from an account in the one list of who can be owed. */
+const GUEST = 'guest:'
 
 /**
  * Raising a claim, or changing one still waiting (0343).
@@ -72,16 +75,24 @@ export function ExpenseClaimForm({
     queryFn: () => fetchMembersForDepartments([team]),
     enabled: !!team && !editing,
   })
-  const owedOptions = useMemo(
-    () => [
+  // The guest list (0346): a visiting worship leader or preacher has no account to be owed through.
+  const guestRoll = useGuests()
+  const owedOptions = useMemo(() => {
+    const team = (members.data ?? [])
+      .filter((m) => m.user_id !== myId && m.profiles)
+      .map((m) => ({ value: m.user_id, label: `${m.profiles!.first_name} ${m.profiles!.last_name}`.trim() }))
+      .sort((a, b) => a.label.localeCompare(b.label))
+    const guests = pickable(guestRoll.data ?? [])
+      .map((g) => ({ value: `${GUEST}${g.id}`, label: guestLabel(g) }))
+      .sort((a, b) => a.label.localeCompare(b.label))
+    return [
       { value: 'me', label: 'Me' },
-      ...(members.data ?? [])
-        .filter((m) => m.user_id !== myId && m.profiles)
-        .map((m) => ({ value: m.user_id, label: `${m.profiles!.first_name} ${m.profiles!.last_name}`.trim() }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    ],
-    [members.data, myId],
-  )
+      ...(team.length ? [{ label: 'On the team', options: team }] : []),
+      ...(guests.length ? [{ label: 'Guests', options: guests }] : []),
+    ]
+  }, [members.data, myId, guestRoll.data])
+  const owedGuest = owed.startsWith(GUEST) ? owed.slice(GUEST.length) : null
+  const owedCount = (members.data?.length ?? 0) + (guestRoll.data?.length ?? 0)
 
   const pence = parsePounds(amount)
 
@@ -109,7 +120,7 @@ export function ExpenseClaimForm({
               ? 'A sort code is six digits, like 12-34-56.'
               : !account
                 ? 'An account number is eight digits.'
-                : owed !== 'me' && !team
+                : owed !== 'me' && !owedGuest && !team
                   ? 'Say which team, to claim for somebody else.'
                   : null
     if (problem) {
@@ -122,7 +133,8 @@ export function ExpenseClaimForm({
       await submit(
         {
           departmentId: team || null,
-          owedTo: owed === 'me' ? null : owed,
+          owedTo: owed === 'me' || owedGuest ? null : owed,
+          owedGuest,
           amountPence: pence!,
           spentOn,
           whatFor: whatFor.trim(),
@@ -155,15 +167,25 @@ export function ExpenseClaimForm({
               value={team}
               onChange={(v) => {
                 setTeam(v)
-                setOwed('me')
+                // Somebody on the last team is not on this one; a guest is on neither, and stays.
+                if (!owedGuest) setOwed('me')
               }}
               options={teamOptions}
               placeholder={teamOptions.length ? 'Choose the team' : 'No team'}
               aria-label="Team"
             />
           </Field>
-          <Field label="Who is owed" hint={owed === 'me' ? 'You spent it.' : 'They are told at each step.'}>
-            <Select value={owed} onChange={setOwed} options={owedOptions} disabled={!team} aria-label="Who is owed" search={owedOptions.length > 8} />
+          <Field
+            label="Who is owed"
+            hint={
+              owed === 'me'
+                ? 'You spent it. Or choose somebody on the team, or a guest.'
+                : owedGuest
+                  ? 'A guest has no account: you are told at each step, to pass it on.'
+                  : 'They are told at each step.'
+            }
+          >
+            <Select value={owed} onChange={setOwed} options={owedOptions} aria-label="Who is owed" search={owedCount > 8} />
           </Field>
         </div>
       )}

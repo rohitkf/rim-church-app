@@ -46,6 +46,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claims-for-guests',
+    date: '2026-11-29',
+    title: 'Expense claims for guests',
+    lead: 'A claim can be raised for somebody on the guest list, like a visiting worship leader or preacher.',
+    points: [
+      'Under “Who is owed”, choose yourself, somebody on your team, or a guest.',
+      'A guest has no account, so you are told at each step and pass it on. The bank details are the guest’s.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'find-a-guest',
     date: '2026-11-29',
     title: 'Find a guest',

@@ -4,6 +4,7 @@ import {
   STATUS_LABEL,
   STATUS_TONE,
   formatPounds,
+  owedToGuest,
   receiptUrl,
   showSortCode,
   stepsFor,
@@ -177,7 +178,13 @@ export function ExpenseClaimCard({
         <p className="whitespace-pre-line break-words text-body-md text-on-surface">{claim.what_for}</p>
         <p className="text-body-sm text-on-surface-variant">
           {sees || !mine ? claim.raised_by_name : 'You'}
-          {forSomebody && <> for {claim.owed_to_name}</>}
+          {forSomebody && (
+            <>
+              {' '}
+              for {claim.owed_to_name}
+              {owedToGuest(claim) && ' (a guest)'}
+            </>
+          )}
           {claim.team_name && <> · {claim.team_name}</>} · spent {date(claim.spent_on)}
         </p>
       </div>

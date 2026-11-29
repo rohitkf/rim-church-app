@@ -71,6 +71,8 @@ const claimSchema = z.object({
   raised_by_name: z.string(),
   owed_to: z.string().nullable(),
   owed_to_name: z.string(),
+  // Somebody on the guest list, not an account (0346). Absent from an answer older than that.
+  owed_guest: z.string().nullable().optional(),
   department_id: z.string().nullable(),
   team_name: z.string().nullable(),
   amount_pence: z.number(),
@@ -99,7 +101,7 @@ export async function fetchExpenseClaims(): Promise<ExpenseClaim[]> {
   const { data, error } = await supabase
     .from('expense_claims')
     .select(
-      'id, number, raised_by, raised_by_name, owed_to, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
+      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -208,6 +210,8 @@ export function claimNeedsMe(claim: ExpenseClaim, viewer: ClaimViewer): boolean 
 export interface ClaimDraft {
   departmentId: string | null
   owedTo: string | null
+  /** A guest on the roll, when the money is theirs: then `owedTo` is null. */
+  owedGuest?: string | null
   amountPence: number
   spentOn: string
   whatFor: string
@@ -226,6 +230,7 @@ export async function raiseClaim(d: ClaimDraft): Promise<string> {
     p_account_name: d.accountName,
     p_sort_code: d.sortCode,
     p_account_number: d.accountNumber,
+    p_owed_guest: d.owedGuest ?? null,
   })
   if (error) throw error
   return z.string().parse(data)
@@ -350,6 +355,11 @@ export function tidyEmail(text: string): string | null {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 254 ? e : null
 }
 
+/** Whether a claim is owed to somebody on the guest list. One since taken off the roll keeps their name and loses the mark. */
+export function owedToGuest(c: Pick<ExpenseClaim, 'owed_guest'>): boolean {
+  return !!c.owed_guest
+}
+
 // -- the spreadsheet -------------------------------------------------------------------
 
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : '')
@@ -377,7 +387,8 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
       c.number,
       day(c.created_at),
       c.raised_by_name,
-      c.owed_to_name,
+      // A guest has no account: say so, for whoever pays it.
+      owedToGuest(c) ? `${c.owed_to_name} (guest)` : c.owed_to_name,
       c.team_name ?? '',
       c.spent_on,
       c.what_for,

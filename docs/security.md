@@ -95,7 +95,8 @@ the tour, the release note and `/privacy`.
   bank details to pay into. Read by whoever raised it and whoever holds
   `claims.handle` or `claims.decide` (the accounts, the Pastors, Admins
   and the Owner out of the box); a team member it is raised for is told,
-  never shown it. Written only through the `expense_claim_*` functions,
+  never shown it. One raised for somebody on the guest list (0346) names
+  them and tells nobody for them. Written only through the `expense_claim_*` functions,
   which refuse anybody dealing with a claim they raised or are owed. Kept
   for good as the church's financial record; the sort code and account
   number are wiped 30 days after payment (`wipe_paid_claim_bank_details()`).
