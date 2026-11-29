@@ -4,7 +4,7 @@ import { CheckIcon, WarningIcon } from './icons'
 
 /**
  * Where toasts appear: above the dock, centred, out of the way of the
- * thumb. Polite, so a screen reader says "Saved" without interrupting.
+ * thumb — and above a notice floating there (FloatingNotice), not on it. Polite, so a screen reader says "Saved" without interrupting.
  *
  * One with something to press — "Undo" — is a button in the same pill.
  * Pressing it runs the action and takes the toast down, so it cannot be
@@ -17,7 +17,7 @@ export function Toaster() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-28 z-[60] flex flex-col items-center gap-2 px-4 sm:bottom-8"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(7rem+var(--notice-h,0px))] z-[60] flex flex-col items-center gap-2 px-4 sm:bottom-[calc(2rem+var(--notice-h,0px))]"
     >
       {list.map((t) => (
         <div

@@ -3,12 +3,16 @@ import { type ReactNode, useEffect, useRef } from 'react'
 /*
  * The room a notice takes, told to the page.
  *
- * The notice floats (it must stay in sight while the page scrolls), and
- * for as long as it did only that it sat on top of whatever the page had
- * there: on a phone, the page's own title — "Rece…ion" behind "The app
- * was updated" until somebody dismissed it, after every release. So while
- * a notice is up it writes its height to `--top-notice-h`, and AppShell
- * leaves that much room above the page. Gone, the room goes with it.
+ * The notice floats, so it stays in sight while the page scrolls. It sat
+ * at the top first, over the page's title — "Rece…ion" behind "The app
+ * was updated" until somebody dismissed it — and then the page was moved
+ * down to make room for it, which the Owner saw as the whole page jumping
+ * whenever one came or went (29 November 2026).
+ *
+ * So it sits at the bottom now, just above the dock, where the thumb is,
+ * and nothing on the page moves. While one is up it writes its height to
+ * `--notice-h`: the toasts rise above it instead of landing on it, and
+ * the page's end is given that much more room so nothing is left under it.
  *
  * Kept per notice: two can be up at once, and one leaving must not take
  * the other's room.
@@ -17,27 +21,26 @@ const heights = new Map<object, number>()
 function writeRoom(): void {
   const root = document.documentElement
   const tallest = Math.max(0, ...heights.values())
-  if (tallest > 0) root.style.setProperty('--top-notice-h', `${tallest}px`)
-  else root.style.removeProperty('--top-notice-h')
+  if (tallest > 0) root.style.setProperty('--notice-h', `${tallest}px`)
+  else root.style.removeProperty('--notice-h')
 }
 
 /**
- * A small line at the top of the screen with a button or two on it: a new
+ * A small pill just above the dock with a button or two on it: a new
  * version is ready, the app was updated.
  *
- * It holds nothing up. It sits under the app's top strip, above the page
- * and below every dialog (z-40; an Overlay is z-50), takes no focus, and
- * only its own pill catches a tap — the rest of the row lets them through
- * to the page. On a phone the buttons sit on a second line. And it covers
- * nothing: the page leaves it room (`--top-notice-h`, below).
+ * It holds nothing up. It sits above the page and below every dialog
+ * (z-40; an Overlay is z-50), takes no focus, and only its own pill
+ * catches a tap — the rest of the row lets them through to the page. On a
+ * phone the buttons sit on a second line. It moves nothing on the page.
  */
-export function TopNotice({ label, text, children }: { label: string; text: ReactNode; children: ReactNode }) {
+export function FloatingNotice({ label, text, children }: { label: string; text: ReactNode; children: ReactNode }) {
   const pill = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = pill.current
     if (!el) return
     const key = {}
-    // Its own height and a little air under it.
+    // Its own height and a little air above it.
     const measure = () => {
       heights.set(key, Math.ceil(el.getBoundingClientRect().height) + 12)
       writeRoom()
@@ -52,7 +55,8 @@ export function TopNotice({ label, text, children }: { label: string; text: Reac
     }
   }, [])
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.75rem)] z-40 flex justify-center px-4 lg:top-[calc(env(safe-area-inset-top)+5.5rem)]">
+    // Just above the dock (DockNav: fixed to the bottom, about 4.75rem tall with its gap).
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-40 flex justify-center px-4 sm:bottom-[calc(env(safe-area-inset-bottom)+6rem)]">
       <div
         ref={pill}
         role="status"

@@ -46,6 +46,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'notices-above-the-dock',
+    date: '2026-11-29',
+    title: 'Update notices no longer move the page',
+    lead: '“New version ready” and “The app was updated” now float just above the menu at the bottom, so nothing on the page jumps when they come or go.',
+    points: [
+      'They sit where your thumb is, and short messages like “Saved” rise above them rather than landing on them.',
+      'On the Dashboard, the time you clocked in now stays under your name in Who is here for the rest of the day.',
+    ],
+    link: { to: '/', label: 'Open the Dashboard' },
+    page: '/',
+  },
+  {
     key: 'clock-in-follows-on-my-way',
     date: '2026-11-29',
     title: 'Clock in and On my way, together',

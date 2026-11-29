@@ -125,6 +125,13 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
     })
   }
 
+  // When you clocked in, under your own name, all day (the Owner: "I don't see when i clocked in anymore").
+  // Yours only: when anybody else arrived stays the Clock In page's.
+  const mine = clockQuery.data?.clocked_at
+  const myLine = mine
+    ? `Clocked in at ${clock(mine)}${clockQuery.data?.method === 'added' ? ' · added by an Admin' : clockQuery.data?.method === 'request' ? ' · by request' : ''}`
+    : null
+
   const here = teams.reduce((n, t) => n + t.people.filter((p) => p.state === 'here').length, 0)
   const expected = teams.reduce((n, t) => n + t.people.length, 0)
 
@@ -424,6 +431,7 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
               now={now}
               clock={clock}
               shut={false}
+              myLine={myLine}
             />
           ))}
         </ul>
@@ -441,6 +449,7 @@ export function TeamRows({
   clock,
   shut,
   onToggle,
+  myLine = null,
 }: {
   team: ArrivalTeam
   myId: string | undefined
@@ -448,6 +457,8 @@ export function TeamRows({
   clock: (iso: string) => string
   shut: boolean
   onToggle?: () => void
+  /** Said under your own name, once you are in: when you clocked in. */
+  myLine?: string | null
 }) {
   const here = team.people.filter((p) => p.state === 'here').length
   const coming = team.people.filter((p) => p.state === 'coming').length
@@ -482,7 +493,11 @@ export function TeamRows({
                     {person.id === myId && <span className="text-on-surface-faint"> (you)</span>}
                   </span>
                   {/* Under the name, not beside the tag: three things on one line left a name two words tall on a phone. */}
-                  {words.detail && <span className="block text-label-md text-on-surface-faint">{words.detail}</span>}
+                  {person.id === myId && person.state === 'here' && myLine ? (
+                    <span className="block font-mono text-label-md tabular-nums text-on-surface-faint">{myLine}</span>
+                  ) : (
+                    words.detail && <span className="block text-label-md text-on-surface-faint">{words.detail}</span>
+                  )}
                 </span>
                 <Pill tone={words.tone}>{words.label}</Pill>
               </li>
