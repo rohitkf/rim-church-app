@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
@@ -23,6 +23,7 @@ import {
   todayAt,
 } from '../lib/clockIn'
 import { LocationRefused, readBestPosition } from '../lib/clockInReading'
+import { TEAM_ARRIVALS_KEY } from '../lib/onMyWay'
 import { useLocationPermission } from '../lib/locationPermission'
 import { ActionButton, inputClasses } from './Surface'
 import { TimeField } from './DateTimeFields'
@@ -31,6 +32,9 @@ import { AllowLocation } from './AllowLocation'
 import { stepsForThisPhone } from '../lib/locationHelp'
 
 const blockedSteps = stepsForThisPhone()
+
+/** Inside Who is here, "Clocked in at 07:38" stays this long, then goes: the team list says Here. */
+export const CLOCKED_LINE_MS = 2 * 60_000
 
 type Step =
   | { at: 'idle' }
@@ -52,8 +56,26 @@ type Step =
  *
  * Before any of that, somebody on a team whose phone has refused the
  * location is told how to allow it — on a weekday, not at the door.
+ *
+ * Inside Who is here (`inCard`, 29 November 2026) it follows what the
+ * person told their team (lib/onMyWay `clockInSize`): beside On my way
+ * before a word, small under "about 07:41" while they are on the way, big
+ * again when they are likely at the door; and once they are in, a line
+ * for two minutes, then nothing — their name says Here.
  */
-export function ClockInPanel({ className = '' }: { className?: string }) {
+export function ClockInPanel({
+  className = '',
+  inCard = false,
+  size = 'big',
+  beside,
+}: {
+  className?: string
+  /** Drawn inside the Who is here card rather than as a card of its own. */
+  inCard?: boolean
+  size?: 'big' | 'small' | 'paired'
+  /** With `paired`: what stands beside the button, the same size (On my way). */
+  beside?: ReactNode
+}) {
   const { session, isAdmin, isSuperAdmin } = useAuth()
   const myId = session?.user.id
   const settings = useAppSettings()
@@ -131,6 +153,8 @@ export function ClockInPanel({ className = '' }: { className?: string }) {
         lookUpAddresses()
         await queryClient.invalidateQueries({ queryKey: MY_CLOCK_IN_KEY })
         void queryClient.invalidateQueries({ queryKey: ['availability'] })
+        // Who is here says Here at once, not on its next half-minute.
+        void queryClient.invalidateQueries({ queryKey: TEAM_ARRIVALS_KEY })
       }
     } catch (err: unknown) {
       setStep({ at: 'failed', message: errorText(err, 'Could not clock you in. Try again.') })
@@ -140,6 +164,27 @@ export function ClockInPanel({ className = '' }: { className?: string }) {
   // A press answered "done" keeps its message until the page is left;
   // otherwise, once clocked in, one line.
   const justClocked = step.at === 'answered' && step.result.ok ? step.result : null
+
+  // Inside Who is here: a line, for a couple of minutes, then nothing.
+  const clockedAt = justClocked?.clocked_at ?? (phase === 'done' ? today?.clocked_at : null)
+  if (inCard && clockedAt) {
+    if (now - Date.parse(clockedAt) > CLOCKED_LINE_MS) return null
+    return (
+      <p role="status" className={`flex items-center gap-2 text-body-sm text-on-surface-variant ${className}`}>
+        <MapPinIcon className="size-4 shrink-0 text-accent-green-soft" />
+        <span>
+          Clocked in at <span className="font-mono tabular-nums text-on-surface">{churchClock(clockedAt, timeZone)}</span>
+          {justClocked && justClocked.marked > 0
+            ? ` · marked Present${justClocked.marked > 1 ? ` on ${justClocked.marked} teams` : ''}`
+            : today?.method === 'added'
+              ? ' · added by an Admin'
+              : today?.method === 'request'
+                ? ' · by request'
+                : ''}
+        </span>
+      </p>
+    )
+  }
 
   if (phase === 'done' && !justClocked && today?.clocked_at) {
     return (
@@ -215,7 +260,7 @@ export function ClockInPanel({ className = '' }: { className?: string }) {
 
   return (
     <section aria-label="Clock in" data-tour="clock-in" className={className}>
-      <div className="rounded-[var(--radius-card)] bg-surface-lowest p-4 hairline sm:p-5">
+      <div className={inCard ? '' : 'rounded-[var(--radius-card)] bg-surface-lowest p-4 hairline sm:p-5'}>
         {justClocked ? (
           <div role="status" className="text-center">
             <p className="text-label-sm font-medium text-accent-green-soft">Clocked in</p>
@@ -230,17 +275,27 @@ export function ClockInPanel({ className = '' }: { className?: string }) {
           </div>
         ) : (
           <>
+            {/* Big at the door; smaller beside On my way, or under what was said. */}
+            <div className={size === 'paired' ? 'grid grid-cols-2 items-stretch gap-2' : ''}>
+            {size === 'paired' && beside}
             <button
               type="button"
               onClick={() => void clockIn()}
               disabled={busy}
-              className="flex w-full flex-col items-center justify-center gap-1 rounded-[var(--radius-card)] bg-primary px-6 py-7 text-on-primary shadow-[0_8px_24px_-12px_var(--color-primary)] transition-[transform,opacity] duration-200 active:scale-[0.98] disabled:opacity-80 sm:py-9"
+              className={
+                size === 'big'
+                  ? 'flex w-full flex-col items-center justify-center gap-1 rounded-[var(--radius-card)] bg-primary px-6 py-7 text-on-primary shadow-[0_8px_24px_-12px_var(--color-primary)] transition-[transform,opacity] duration-200 active:scale-[0.98] disabled:opacity-80 sm:py-9'
+                  : size === 'paired'
+                    ? 'flex w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-row)] bg-primary px-3 py-3 text-center text-on-primary transition-[transform,opacity] duration-200 active:scale-[0.98] disabled:opacity-80'
+                    : // On the way: there for an early arrival, not shouting for a press.
+                      'flex w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-row)] bg-[color-mix(in_oklab,var(--color-accent-blue)_18%,transparent)] px-3 py-3 text-center text-accent-blue-soft hairline transition-[transform,opacity] duration-200 active:scale-[0.98] disabled:opacity-80'
+              }
             >
-              <span className="flex items-center gap-3 text-headline-lg">
-                <MapPinIcon className="size-7" />
+              <span className={size === 'big' ? 'flex items-center gap-3 text-headline-lg' : 'flex items-center gap-2 text-body-md font-semibold'}>
+                <MapPinIcon className={size === 'big' ? 'size-7' : 'size-5'} />
                 {step.at === 'reading' ? 'Finding you…' : step.at === 'sending' ? 'Checking…' : 'Clock in'}
               </span>
-              <span className="text-label-md opacity-90">
+              <span className={size === 'big' ? 'text-label-md opacity-90' : 'text-label-sm opacity-90'}>
                 {step.at === 'reading'
                   ? step.best
                     ? `± ${Math.round(step.best.accuracy)} m · needs ± ${neededM} m · ${secondsLeft}s`
@@ -250,6 +305,7 @@ export function ClockInPanel({ className = '' }: { className?: string }) {
                     : 'Press when you arrive'}
               </span>
             </button>
+            </div>
             {step.at === 'reading' && (
               <div className="mt-3 flex justify-center">
                 <ActionButton

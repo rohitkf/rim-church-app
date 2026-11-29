@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'clock-in-follows-on-my-way',
+    date: '2026-11-29',
+    title: 'Clock in and On my way, together',
+    lead: 'Clock in now lives in the Who is here card, and its size follows what you have told your team: no big button asking you to clock in while you are still on the road.',
+    points: [
+      'Before your call time, with nothing said: On my way and Clock in side by side, the same size.',
+      'Once you have said “about 07:41”: Clock in is a smaller button under it, there if you arrive early.',
+      'It grows big again 5 minutes before the time you gave, or at your call time if that is sooner. Past the call time with no word, it comes first, with “Running late? Tell your team” under it.',
+      'Once you are in, “Clocked in at …” shows for two minutes, then goes: your name in the list says Here.',
+    ],
+    link: { to: '/', label: 'Open the Dashboard' },
+    page: '/',
+  },
+  {
     key: 'email-claim-to-me',
     date: '2026-11-29',
     title: 'Email a claim to yourself again',

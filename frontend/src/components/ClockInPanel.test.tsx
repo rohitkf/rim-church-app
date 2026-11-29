@@ -58,12 +58,12 @@ vi.mock('../lib/clockInReading', async (original) => ({
 
 const minutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString()
 
-function show() {
+function show(props: Parameters<typeof ClockInPanel>[0] = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <ClockInPanel />
+        <ClockInPanel {...props} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -239,5 +239,34 @@ describe('when location is blocked', () => {
     reportLocation('denied')
     await new Promise((r) => setTimeout(r, 30))
     expect(screen.queryByText(/Location is blocked/)).toBeNull()
+  })
+})
+
+describe('inside Who is here (29 November 2026)', () => {
+  it('stands beside what it is given, both pressable', async () => {
+    state.today = openDay()
+    show({ inCard: true, size: 'paired', beside: <button type="button">On my way</button> })
+    expect(await screen.findByRole('button', { name: /clock in/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'On my way' })).toBeInTheDocument()
+  })
+
+  it('says it clocked them in, then a line for two minutes, then nothing', async () => {
+    state.today = { ...openDay(), clocked_at: minutes(-1), method: 'location' }
+    show({ inCard: true })
+    expect(await screen.findByRole('status')).toHaveTextContent(/Clocked in at/)
+  })
+
+  it('is gone once those two minutes are up: their name says Here', async () => {
+    state.today = { ...openDay(), clocked_at: minutes(-3), method: 'location' }
+    show({ inCard: true })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('button', { name: /clock in/i })).toBeNull()
+  })
+
+  it('keeps its line all day when it stands on its own', async () => {
+    state.today = { ...openDay(), clocked_at: minutes(-90), method: 'location' }
+    show()
+    expect(await screen.findByRole('status')).toHaveTextContent(/Clocked in at/)
   })
 })

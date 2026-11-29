@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   viewAs: null as null | { as: string },
   seesPage: false,
   on: true,
+  clock: null as unknown,
 }))
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, viewAs: state.viewAs }) }))
@@ -36,6 +37,19 @@ vi.mock('../lib/onMyWay', async (original) => ({
 vi.mock('../lib/onMyWayEstimate', async (original) => ({
   ...(await original<typeof import('../lib/onMyWayEstimate')>()),
   estimateFromHere: () => Promise.resolve(state.estimate),
+}))
+
+// Clock in, as the card hands it its size (its own tests are ClockInPanel.test.tsx).
+vi.mock('../lib/clockIn', async (original) => ({
+  ...(await original<typeof import('../lib/clockIn')>()),
+  fetchMyClockIn: () => Promise.resolve(state.clock),
+}))
+vi.mock('./ClockInPanel', () => ({
+  ClockInPanel: ({ inCard, size, beside }: { inCard?: boolean; size?: string; beside?: React.ReactNode }) => (
+    <div data-testid="clock-in" data-in-card={String(!!inCard)} data-size={size ?? 'big'}>
+      {beside}
+    </div>
+  ),
 }))
 
 import { OnMyWayCard } from './OnMyWayCard'
@@ -103,6 +117,7 @@ beforeEach(() => {
   state.viewAs = null
   state.seesPage = false
   state.on = true
+  state.clock = null
 })
 
 describe('who is here, on the Dashboard', () => {
@@ -296,5 +311,68 @@ describe('whose teams', () => {
     const card = await screen.findByRole('region', { name: 'Who is here' })
     expect(within(card).getByRole('list', { name: 'Worship: who is here' })).toBeInTheDocument()
     expect(card).not.toHaveTextContent('Media')
+  })
+})
+
+describe('Clock in inside the card, sized by what was said', () => {
+  /** Clocking in open since ten minutes ago, the church's place saved. */
+  const open = (callIn: number) => ({ due: true, place_set: true, opens_at: mins(-10), closes_at: mins(300), first_call: mins(callIn), clocked_at: null })
+  const calledIn = (n: number, over: Partial<TeamArrivals> = {}) => {
+    const a = arrivals({ first_call: mins(n), ...over })
+    return { ...a, teams: a.teams.map((t) => ({ ...t, call_at: mins(n) })) }
+  }
+  const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+  it('stands beside On my way, the same size, before the call with nothing said', async () => {
+    state.clock = open(20)
+    state.arrivals = calledIn(20)
+    const user = show()
+    const card = await screen.findByRole('region', { name: 'Who is here' })
+    const clock = await within(card).findByTestId('clock-in')
+    await waitFor(() => expect(clock).toHaveAttribute('data-size', 'paired'))
+    expect(clock).toHaveAttribute('data-in-card', 'true')
+    expect(within(clock).getByRole('button', { name: /On my way/ })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Can’t make it' })).toBeInTheDocument()
+    expect(card).not.toHaveTextContent('Not there yet?')
+    // Choosing how long: Clock in steps down under it.
+    await user.click(within(clock).getByRole('button', { name: /On my way/ }))
+    expect(within(card).getByRole('radiogroup', { name: 'How long will you be?' })).toBeInTheDocument()
+    expect(within(card).getByTestId('clock-in')).toHaveAttribute('data-size', 'small')
+  })
+
+  it('is small, under what they told the team, while they are on the way', async () => {
+    state.clock = open(20)
+    state.arrivals = calledIn(20, { word: 'coming', eta_at: mins(15) })
+    show()
+    const card = await screen.findByRole('region', { name: 'Who is here' })
+    await waitFor(() => expect(within(card).getByTestId('clock-in')).toHaveAttribute('data-size', 'small'))
+    const said = within(card).getByText(/You told your team: about/)
+    expect(before(said, within(card).getByTestId('clock-in'))).toBe(true)
+  })
+
+  it('is big again a few minutes before the time they gave', async () => {
+    state.clock = open(20)
+    state.arrivals = calledIn(20, { word: 'coming', eta_at: mins(3) })
+    show()
+    const card = await screen.findByRole('region', { name: 'Who is here' })
+    await waitFor(() => expect(within(card).getByTestId('clock-in')).toHaveAttribute('data-size', 'big'))
+  })
+
+  it('comes first and big once the call time has passed with no word, with a word for the late', async () => {
+    state.clock = open(-10)
+    show()
+    const card = await screen.findByRole('region', { name: 'Who is here' })
+    await waitFor(() => expect(within(card).getByTestId('clock-in')).toHaveAttribute('data-size', 'big'))
+    const late = within(card).getByText('Running late? Tell your team.')
+    expect(before(within(card).getByTestId('clock-in'), late)).toBe(true)
+    expect(within(card).getByRole('button', { name: 'On my way' })).toBeInTheDocument()
+  })
+
+  it('is drawn on its own, as before, when the card is not showing', async () => {
+    state.arrivals = arrivals({ on: false })
+    show()
+    const clock = await screen.findByTestId('clock-in')
+    expect(clock).toHaveAttribute('data-in-card', 'false')
+    expect(screen.queryByRole('region', { name: 'Who is here' })).toBeNull()
   })
 })

@@ -262,7 +262,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/',
         target: 'clock-in',
         title: 'Clock in when you arrive',
-        body: 'On a service day, press Clock in on the dashboard when you get to church. Your phone is read once, there and then, and you are marked Present on your teams. If it will not let you, ask to be clocked in, with the time you arrived. Running late? Under it, On my way tells your team roughly when you will be there, and shows you who is in and who is still to come. Only the time is sent, never where you are.',
+        body: 'On a service day, press Clock in on the dashboard when you get to church. Your phone is read once, there and then, and you are marked Present on your teams. If it will not let you, ask to be clocked in, with the time you arrived. Clock in and On my way share one card, Who is here, with your team name by name. Before your call time the two sit side by side: press whichever is true. Once you have told your team “about 07:40”, Clock in steps down to a smaller button under it, and grows back big a few minutes before the time you gave, or at your call time if that comes first. Once you are in, “Clocked in” shows for two minutes and goes: your name says Here. Only the time is sent, never where you are.',
       },
       {
         path: '/checklists',
