@@ -37,7 +37,9 @@ const SCHEME = process.env.SCHEME === 'dark' ? 'dark' : 'light'
 const TOUCH = process.env.TOUCH ? process.env.TOUCH === '1' : WIDTH <= 1024
 const SHOTS = process.env.SHOTS !== '0'
 const ANDROID = process.env.FONT === 'android'
-const TAG = `${WIDTH}${SCHEME === 'dark' ? '_dark' : ''}${TOUCH ? '' : '_mouse'}${ANDROID ? '_android' : ''}`
+// VIEW=head|assistant|member|coordinator|church|pastor|overwatch|admin: the app as that preview (View as), on Media.
+const VIEW = process.env.VIEW || ''
+const TAG = `${WIDTH}${SCHEME === 'dark' ? '_dark' : ''}${TOUCH ? '' : '_mouse'}${ANDROID ? '_android' : ''}${VIEW ? `_as-${VIEW}` : ''}`
 const now = new Date().toISOString()
 const day = (n) => {
   const d = new Date()
@@ -178,6 +180,10 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
 
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
 const ctx = await b.newContext({ viewport: { width: WIDTH, height: 1000 }, deviceScaleFactor: 2, colorScheme: SCHEME, hasTouch: TOUCH })
+if (VIEW) {
+  const view = ['head', 'assistant', 'member', 'coordinator'].includes(VIEW) ? { as: VIEW, departmentId: 'd1', departmentName: 'Media' } : { as: VIEW }
+  await ctx.addInitScript((v) => sessionStorage.setItem('rim-view-as', v), JSON.stringify(view))
+}
 await ctx.addInitScript(([u]) => {
   // A blank page between two of Page by Page's sections has no storage of its own to sign in to.
   if (location.protocol === 'about:') return
