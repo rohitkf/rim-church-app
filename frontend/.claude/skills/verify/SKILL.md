@@ -45,6 +45,8 @@ backend is fixtures.
    things for a finger (`@media (pointer: coarse)`) never apply with a
    mouse, and a knob 6.5px off its track on the Owner's phone passed a
    mouse sweep. `SCHEME=dark`, `TOUCH=0|1`, `ONLY=/,/rota`, `SHOTS=0`.
+   `VIEW=head` (or `assistant`, `member`, `coordinator` on Media, `church`,
+   `pastor`, `overwatch`, `admin`) draws the app as that View-as preview.
    `FONT=android FONT_DIR=<absolute dir of Roboto and Roboto Mono woff2>`
    draws in an Android phone's fonts, which run wider than this
    machine's: a label that fits here can be cut short there. Give

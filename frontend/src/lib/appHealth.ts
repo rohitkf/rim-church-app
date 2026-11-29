@@ -118,6 +118,29 @@ export async function fetchHealthOverview(): Promise<HealthOverview> {
   return healthOverviewSchema.parse(data)
 }
 
+export const HEALTH_STORAGE_KEY = ['app-health', 'storage']
+
+export const storageOverviewSchema = z.object({
+  bytes: z.number(),
+  limit: z.number(),
+  buckets: z.array(z.object({ bucket: z.string(), files: z.number(), bytes: z.number() })),
+})
+export type StorageOverview = z.infer<typeof storageOverviewSchema>
+
+/** How full file storage is (0343): every bucket's files against the free plan's 1 GB. */
+export async function fetchStorageOverview(): Promise<StorageOverview> {
+  const { data, error } = await supabase.rpc('storage_overview')
+  if (error) throw error
+  return storageOverviewSchema.parse(data)
+}
+
+/** "8 MB · 1% of 1 GB", and orange from 80%, when the bell says so too. */
+export function storageWords(s: StorageOverview): { value: string; note: string; full: boolean } {
+  const pct = s.limit > 0 ? Math.round((100 * s.bytes) / s.limit) : 0
+  const cap = s.limit > 0 && s.limit % 1024 ** 3 === 0 ? `${s.limit / 1024 ** 3} GB` : bytesWords(s.limit)
+  return { value: bytesWords(s.bytes), note: `${pct}% of the free plan’s ${cap}`, full: pct >= 80 }
+}
+
 /** Put away errors that are dealt with. Answers how many went. */
 export async function clearClientErrors(ids: string[]): Promise<number> {
   if (ids.length === 0) return 0

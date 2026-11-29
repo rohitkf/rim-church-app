@@ -238,6 +238,13 @@ export const PAGE_RULES: Record<string, PageRule> = {
     by: ['people.family'],
     note: 'The Owner, and whoever Access & Privileges gives “Link families” — a Pastor out of the box, and nobody else. Every family by name, one family as a tree, and linking accounts together. Never a family’s address.',
   },
+  '/expenses': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['claims.raise', 'claims.handle', 'claims.decide'],
+    note: 'Expense claims (0343): the Owner, and whoever Access & Privileges gives one of its three rows — Team Heads and Assisting Heads raise, an Admin handles, a Pastor and an Admin decide. A Head sees only the claims they raised; whoever handles or decides sees every one, with its bank details.',
+  },
   '/dbs': {
     default: 'owner',
     choices: ['owner'],

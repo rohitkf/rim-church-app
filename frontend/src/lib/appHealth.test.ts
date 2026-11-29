@@ -256,3 +256,13 @@ describe('what the ledger says (0285)', () => {
     expect(healthOverviewSchema.parse(answer).schema?.version).toBe(285)
   })
 })
+
+describe('file storage (0343)', () => {
+  it('says how full it is against the free plan, and turns at 80%', async () => {
+    const { storageWords, storageOverviewSchema } = await import('./appHealth')
+    const gb = 1024 ** 3
+    expect(storageWords({ bytes: 8 * 1024 ** 2, limit: gb, buckets: [] })).toEqual({ value: '8 MB', note: '1% of the free plan’s 1 GB', full: false })
+    expect(storageWords({ bytes: 0.8 * gb, limit: gb, buckets: [] }).full).toBe(true)
+    expect(storageOverviewSchema.parse({ bytes: 1, limit: gb, buckets: [{ bucket: 'expense-receipts', files: 1, bytes: 1 }] }).buckets[0].bucket).toBe('expense-receipts')
+  })
+})

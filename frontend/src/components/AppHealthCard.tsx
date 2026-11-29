@@ -7,6 +7,9 @@ import {
   HEALTH_EVENTS_KEY,
   HEALTH_KEPT_DAYS,
   HEALTH_OVERVIEW_KEY,
+  HEALTH_STORAGE_KEY,
+  fetchStorageOverview,
+  storageWords,
   agoWords,
   bytesWords,
   clearClientErrors,
@@ -68,6 +71,8 @@ export function AppHealthCard() {
   const overview = useQuery({ queryKey: HEALTH_OVERVIEW_KEY, queryFn: fetchHealthOverview, enabled: may })
   const errors = useQuery({ queryKey: HEALTH_ERRORS_KEY, queryFn: fetchClientErrors, enabled: may })
   const events = useQuery({ queryKey: HEALTH_EVENTS_KEY, queryFn: fetchHealthEvents, enabled: may })
+  const storage = useQuery({ queryKey: HEALTH_STORAGE_KEY, queryFn: fetchStorageOverview, enabled: may })
+  const files = storage.data ? storageWords(storage.data) : null
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['app-health'] })
@@ -123,7 +128,7 @@ export function AppHealthCard() {
         </div>
         <QueryState isLoading={overview.isLoading} error={overview.error}>
           {o && (
-            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3">
               <Figure label="Errors today" value={o.errors.day.toLocaleString()} note={`${o.errors.kept.toLocaleString()} kept in all`} />
               <Figure
                 label="Notifications to phones"
@@ -131,6 +136,7 @@ export function AppHealthCard() {
                 note={`In the last ${o.pushes.hours} hours${o.pushes.failed > 0 ? ` · ${o.pushes.failed} failed` : ''}`}
               />
               <Figure label="Database" value={bytesWords(o.database.bytes)} note="The free plan holds 500 MB" />
+              {files && <Figure label="Files" value={files.value} note={files.full ? `${files.note} — uploads stop when it is full` : files.note} />}
               <Figure label="Connections" value={`${o.database.connections} of ${o.database.connections_max}`} note="In use this minute" />
             </div>
           )}

@@ -115,6 +115,16 @@ export function GiftHeartIcon(props: IconProps) {
   )
 }
 
+/** A till receipt with a torn foot: Expense Claims (0343). */
+export function ReceiptIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 2.5h12v19l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4Z" />
+      <path d="M9 7.5h6M9 11h6M9 14.5h3.5" />
+    </svg>
+  )
+}
+
 export function ClipboardUserIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

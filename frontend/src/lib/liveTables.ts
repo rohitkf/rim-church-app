@@ -114,6 +114,10 @@ export const LIVE_TABLES: LiveTable[] = [
   // What a template says to do in each session (0341): read on a Dashboard and in the running order.
   // Today's wishes (0342): a count on the Dashboard moves as people wish. The message says the table moved, nothing more.
   { table: 'celebration_wishes', keys: ['celebration-wishes'] },
+  // Expense claims (0343): a step, an answer or a receipt shows on everybody's page who reads it.
+  { table: 'expense_claims', keys: ['expense-claims'] },
+  { table: 'expense_claim_files', keys: ['expense-claims'] },
+  { table: 'expense_claim_events', keys: ['expense-claims'] },
   { table: 'service_template_descriptions', keys: ['service-templates', 'my-sessions', 'session-person-notes'] },
 
   /* ---- who is on, and whether they have done it ------------------- */

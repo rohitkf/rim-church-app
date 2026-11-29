@@ -72,6 +72,12 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
   if (path === '/families') {
     return who.isOwner || !!who.opens?.('people.family') ? { open: true, via: 'grant', level } : { open: false, level }
   }
+  // Expense claims (0343): whoever may raise, handle or decide on one, and the Owner.
+  if (path === '/expenses') {
+    return who.isOwner || (['claims.raise', 'claims.handle', 'claims.decide'] as CapabilityKey[]).some((c) => !!who.opens?.(c))
+      ? { open: true, via: 'grant', level }
+      : { open: false, level }
+  }
   if (path === '/dbs') {
     return who.isOwner || !!who.opens?.('people.compliance') ? { open: true, via: 'grant', level } : { open: false, level }
   }

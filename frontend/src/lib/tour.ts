@@ -17,7 +17,8 @@ import { ROLE_NAME } from './roleNames'
  * One chapter is cut by a right instead of a standing: Registrations and
  * Reception open to whoever the grid names, a Church Member working the
  * door as much as the Owner; Families and DBS Checks (0326, 0327) to the
- * Owner, a Pastor and whoever is given them. It sits at the bottom of the ladder, so
+ * Owner, a Pastor and whoever is given them; Expense Claims (0343) to whoever may raise,
+ * handle or decide on one. It sits at the bottom of the ladder, so
  * everybody is offered it, and its steps are on pages only its people may
  * open — so nobody else is shown it, and somebody given the door next
  * month is walked round it then.
@@ -344,7 +345,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
     // is on a page or in a room that opens only to whoever the grid names.
     key: 'events',
     standing: 'church',
-    title: 'Events, families and DBS',
+    title: 'Events, families, DBS and claims',
     steps: [
       {
         path: '/registrations',
@@ -375,6 +376,12 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         target: 'page-title',
         title: 'DBS Checks',
         body: 'A tab under People. Everybody’s DBS on one page: who is still to check, who has not given their certificate’s details, and who is verified. Filter by where they stand or search a name, and open one to see what a check needs and mark it verified. The Owner’s and a Pastor’s, and whoever else the Owner gives “Safeguarding details”.',
+      },
+      {
+        path: '/expenses',
+        target: 'page-title',
+        title: 'Expense Claims',
+        body: 'Money spent for the church, claimed back. A Team Head or Assisting Head presses Raise a claim: how much, when, what for, the bank details to pay into, and photos or screenshots of the receipts — for themselves, or for somebody on their team who spent it. They see only their own claims and are told at each step. Whoever deals with claims sees every one, the ones waiting on them under To do: the accounts mark it checked and, once approved, Mark paid; the Pastor approves, rejects with a reason, and closes it once paid. Ask a question sends it back to whoever raised it until they answer. Nobody deals with a claim of their own. Everything is kept; the sort code and account number are wiped 30 days after payment. Export gives the claims as a spreadsheet for the accounts.',
       },
     ],
   },

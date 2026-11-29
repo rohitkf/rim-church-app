@@ -1,0 +1,292 @@
+import { useEffect, useRef, useState } from 'react'
+import { ActionButton, Tile, inputClasses } from './Surface'
+import {
+  STATUS_LABEL,
+  STATUS_TONE,
+  formatPounds,
+  receiptUrl,
+  showSortCode,
+  stepsFor,
+  type ClaimStep,
+  type ClaimViewer,
+  type ExpenseClaim,
+  type StepButton,
+  shortFileName,
+} from '../lib/expenses'
+import { useErrorText } from '../lib/useErrorText'
+
+const CHIP: Record<(typeof STATUS_TONE)[keyof typeof STATUS_TONE], string> = {
+  blue: 'bg-accent-blue/15 text-accent-blue-soft',
+  orange: 'bg-accent-orange/15 text-accent-orange-soft',
+  green: 'bg-accent-green/15 text-accent-green-soft',
+  red: 'bg-accent-red/15 text-accent-red-soft',
+  grey: 'bg-raised-strong text-on-surface-variant',
+}
+
+const EVENT_WORD: Record<string, string> = {
+  raised: 'Raised',
+  edited: 'Changed',
+  file_added: 'Receipt added',
+  checked: 'Checked',
+  asked: 'Asked',
+  answered: 'Answered',
+  approved: 'Approved',
+  rejected: 'Not approved',
+  paid: 'Paid',
+  closed: 'Closed',
+  bank_wiped: 'Bank details wiped',
+}
+
+const NOTE_PROMPT: Partial<Record<ClaimStep, string>> = {
+  ask: 'What would you like to know?',
+  reject: 'Why is it not approved?',
+  pay: 'A payment reference, if you like',
+  answer: 'Your answer',
+}
+
+const date = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const when = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+
+/** A receipt: a picture shown small, a PDF as its name; either opens in full. */
+function Receipt({ path, name, mime }: { path: string; name: string; mime: string }) {
+  const [url, setUrl] = useState<string | null>(null)
+  const image = mime.startsWith('image/')
+  useEffect(() => {
+    if (!image) return
+    let live = true
+    receiptUrl(path).then((u) => live && setUrl(u), () => {})
+    return () => {
+      live = false
+    }
+  }, [path, image])
+  const open = async () => {
+    const u = url ?? (await receiptUrl(path))
+    window.open(u, '_blank', 'noopener')
+  }
+  return image ? (
+    <button
+      type="button"
+      onClick={() => void open()}
+      className="h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-chip)] bg-raised hairline"
+      aria-label={`Open ${name}`}
+    >
+      {url && <img src={url} alt="" className="h-full w-full object-cover" />}
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={() => void open()}
+      className="flex min-h-20 w-44 max-w-full shrink-0 flex-col items-start justify-center gap-1 rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-left hairline"
+      aria-label={`Open ${name}`}
+    >
+      <span className="font-mono text-label-sm text-on-surface-faint">PDF</span>
+      <span className="break-words text-body-sm text-on-surface">{shortFileName(name)}</span>
+    </button>
+  )
+}
+
+/**
+ * One claim, with what this person may do to it as buttons on its face
+ * (0343). The Pastor sees the one that moves it on first — Approve on a
+ * waiting claim, Close on a paid one — so a morning's claims are a tap
+ * each. Words are asked for only where they are needed: a question, a
+ * reason to reject, an answer.
+ */
+export function ExpenseClaimCard({
+  claim,
+  viewer,
+  sees,
+  onStep,
+  onAnswer,
+  onAddReceipts,
+  onEdit,
+}: {
+  claim: ExpenseClaim
+  viewer: ClaimViewer
+  /** Whoever deals with claims: the raiser is shown, and the bank details can be. */
+  sees: boolean
+  onStep: (step: Exclude<ClaimStep, 'answer'>, note: string | null) => Promise<void>
+  onAnswer: (note: string) => Promise<void>
+  onAddReceipts: (files: File[]) => Promise<void>
+  onEdit?: () => void
+}) {
+  const errorText = useErrorText()
+  const [writing, setWriting] = useState<StepButton | null>(null)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [bankShown, setBankShown] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
+  const steps = stepsFor(claim, viewer)
+  const question = claim.status === 'question' ? [...claim.events].reverse().find((e) => e.kind === 'asked') : undefined
+  const forSomebody = claim.owed_to !== claim.raised_by
+  const mine = claim.raised_by === viewer.me
+  const open = !['rejected', 'closed'].includes(claim.status)
+
+  const run = async (button: StepButton, words: string | null) => {
+    setBusy(true)
+    setError(null)
+    try {
+      if (button.step === 'answer') await onAnswer(words ?? '')
+      else await onStep(button.step, words)
+      setWriting(null)
+      setNote('')
+    } catch (err) {
+      setError(errorText(err, 'That did not go through.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const press = (button: StepButton) => {
+    if (button.note === 'none') void run(button, null)
+    else {
+      setWriting(button)
+      setNote('')
+    }
+  }
+
+  const add = async (list: FileList | null) => {
+    if (!list?.length) return
+    setBusy(true)
+    setError(null)
+    try {
+      await onAddReceipts([...list])
+    } catch (err) {
+      setError(errorText(err, 'The receipt could not be added.'))
+    } finally {
+      setBusy(false)
+      if (picker.current) picker.current.value = ''
+    }
+  }
+
+  return (
+    <Tile as="article" tone={claim.status === 'question' && mine ? 'warning' : 'plain'} className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <p className="font-mono text-label-sm text-on-surface-faint">
+            Claim {claim.number} · {date(claim.created_at)}
+          </p>
+          <p className="mt-1 font-mono text-headline-md tabular text-on-surface">{formatPounds(claim.amount_pence)}</p>
+        </div>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-label-sm ${CHIP[STATUS_TONE[claim.status]]}`}>{STATUS_LABEL[claim.status]}</span>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <p className="whitespace-pre-line break-words text-body-md text-on-surface">{claim.what_for}</p>
+        <p className="text-body-sm text-on-surface-variant">
+          {sees || !mine ? claim.raised_by_name : 'You'}
+          {forSomebody && <> for {claim.owed_to_name}</>}
+          {claim.team_name && <> · {claim.team_name}</>} · spent {date(claim.spent_on)}
+        </p>
+      </div>
+
+      {claim.files.length > 0 && (
+        <div className="flex flex-wrap gap-2" aria-label="Receipts">
+          {claim.files.map((f) => (
+            <Receipt key={f.id} path={f.path} name={f.file_name} mime={f.mime} />
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
+        <span>
+          Pay into {claim.account_name}
+          {bankShown && claim.sort_code && claim.account_number ? (
+            <span className="font-mono text-on-surface">
+              {' '}
+              · {showSortCode(claim.sort_code)} · {claim.account_number}
+            </span>
+          ) : (
+            <span className="font-mono"> ••••{claim.account_last4}</span>
+          )}
+        </span>
+        {claim.sort_code && (sees || mine) && (
+          <button type="button" className="tap text-label-md text-accent-blue-soft hover:underline" onClick={() => setBankShown((s) => !s)}>
+            {bankShown ? 'Hide' : 'Show the bank details'}
+          </button>
+        )}
+        {claim.bank_wiped_at && <span>Sort code and account number wiped once paid.</span>}
+      </div>
+
+      {claim.status === 'rejected' && claim.reject_reason && (
+        <p className="rounded-[var(--radius-chip)] bg-accent-red/10 px-3 py-2 text-body-sm text-on-surface">
+          <span className="font-medium">Not approved:</span> {claim.reject_reason}
+        </p>
+      )}
+      {question && (
+        <p className="rounded-[var(--radius-chip)] bg-accent-orange/10 px-3 py-2 text-body-sm text-on-surface">
+          <span className="font-medium">{question.by_name ?? 'Somebody'} asks:</span> {question.note}
+        </p>
+      )}
+
+      {writing ? (
+        <div className="flex flex-col gap-2">
+          <textarea
+            autoFocus
+            className={`${inputClasses} min-h-20 py-2.5`}
+            value={note}
+            maxLength={1000}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={NOTE_PROMPT[writing.step]}
+            aria-label={NOTE_PROMPT[writing.step] ?? writing.label}
+          />
+          <div className="flex flex-wrap gap-2">
+            <ActionButton
+              tone={writing.tone}
+              disabled={busy || (writing.note === 'required' && !note.trim())}
+              onClick={() => void run(writing, note.trim() || null)}
+            >
+              {writing.step === 'ask' ? 'Send the question' : writing.step === 'answer' ? 'Send the answer' : writing.label}
+            </ActionButton>
+            <ActionButton tone="quiet" disabled={busy} onClick={() => setWriting(null)}>
+              Cancel
+            </ActionButton>
+          </div>
+        </div>
+      ) : (
+        (steps.length > 0 || (mine && open) || onEdit) && (
+          <div className="flex flex-wrap gap-2">
+            {steps.map((s) => (
+              <ActionButton key={s.step} tone={s.tone === 'danger' ? 'danger-quiet' : s.tone} disabled={busy} onClick={() => press(s)}>
+                {s.label}
+              </ActionButton>
+            ))}
+            {open && (mine || sees) && (
+              <label className="tap inline-flex cursor-pointer items-center rounded-full bg-raised px-4 py-2 text-label-md text-on-surface hairline hover:border-secondary">
+                Add a receipt
+                <input ref={picker} type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={(e) => void add(e.target.files)} disabled={busy} />
+              </label>
+            )}
+            {onEdit && (
+              <ActionButton tone="ghost" disabled={busy} onClick={onEdit}>
+                Change
+              </ActionButton>
+            )}
+          </div>
+        )
+      )}
+
+      {error && (
+        <p role="alert" className="rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
+          {error}
+        </p>
+      )}
+
+      <details className="group text-body-sm">
+        <summary className="tap w-fit cursor-pointer text-label-md text-on-surface-variant hover:text-on-surface">History</summary>
+        <ol className="mt-2 flex flex-col gap-1.5 border-l border-outline-variant pl-3">
+          {claim.events.map((e) => (
+            <li key={e.id} className="text-on-surface-variant">
+              <span className="text-on-surface">{EVENT_WORD[e.kind] ?? e.kind}</span>
+              {e.by_name && <> by {e.by_name}</>} · <span className="font-mono text-label-sm">{when(e.at)}</span>
+              {e.note && e.kind !== 'file_added' && <p className="whitespace-pre-line break-words text-on-surface">{e.note}</p>}
+              {e.note && e.kind === 'file_added' && <> · {e.note}</>}
+            </li>
+          ))}
+        </ol>
+      </details>
+    </Tile>
+  )
+}

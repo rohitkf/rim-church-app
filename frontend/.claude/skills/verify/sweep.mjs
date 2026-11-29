@@ -37,7 +37,9 @@ const SCHEME = process.env.SCHEME === 'dark' ? 'dark' : 'light'
 const TOUCH = process.env.TOUCH ? process.env.TOUCH === '1' : WIDTH <= 1024
 const SHOTS = process.env.SHOTS !== '0'
 const ANDROID = process.env.FONT === 'android'
-const TAG = `${WIDTH}${SCHEME === 'dark' ? '_dark' : ''}${TOUCH ? '' : '_mouse'}${ANDROID ? '_android' : ''}`
+// VIEW=head|assistant|member|coordinator|church|pastor|overwatch|admin: the app as that preview (View as), on Media.
+const VIEW = process.env.VIEW || ''
+const TAG = `${WIDTH}${SCHEME === 'dark' ? '_dark' : ''}${TOUCH ? '' : '_mouse'}${ANDROID ? '_android' : ''}${VIEW ? `_as-${VIEW}` : ''}`
 const now = new Date().toISOString()
 const day = (n) => {
   const d = new Date()
@@ -93,6 +95,8 @@ const RPC = {
     errors: { day: 0, kept: 0 },
     schema: null,
   },
+  // File storage (0343): a little of the free plan's 1 GB.
+  storage_overview: { bytes: 8_400_000, limit: 1073741824, buckets: [{ bucket: 'registration-proofs', files: 13, bytes: 5_400_000 }, { bucket: 'expense-receipts', files: 3, bytes: 700_000 }] },
   // Your own DBS: none given yet.
   dbs_of: { user_id: 'u1', first_name: 'Rohit', last_name: 'Test', dob: '1990-01-01', has_dbs: false, details: null, log: [] },
 }
@@ -131,9 +135,30 @@ const T = {
   ],
 }
 
+// Expense claims (0343): one waiting with a long description and two receipts, one asked about, one paid and wiped.
+const claimEvent = (id, kind, by, note, h) => ({ id, kind, by_id: null, by_name: by, note, at: at(0, h) })
+T.expense_claims = [
+  { id: 'ec1', number: 14, raised_by: 'u9', raised_by_name: 'Grace Mensah', owed_to: 'p-long', owed_to_name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty',
+    department_id: 'd1', team_name: 'Media', amount_pence: 12999, spent_on: day(-2),
+    what_for: 'Two 10-metre HDMI cables and a USB-C adaptor for the projector, from Argos on the high street, because the old one stopped working mid-sermon',
+    account_name: 'B A Kunnumpurathu-Varghesekutty', sort_code: '123456', account_number: '12345678', account_last4: '5678', bank_wiped_at: null,
+    status: 'raised', held_status: null, reject_reason: null, created_at: at(0, -5), paid_at: null,
+    files: [{ id: 'f1', path: 'ec1/a.jpg', file_name: 'receipt-argos.jpg', mime: 'image/jpeg', bytes: 240000, created_at: at(0, -5) },
+      { id: 'f2', path: 'ec1/b.pdf', file_name: 'Argos order confirmation 2026-11-27 (with VAT breakdown).pdf', mime: 'application/pdf', bytes: 90000, created_at: at(0, -5) }],
+    events: [claimEvent('e1', 'raised', 'Grace Mensah', null, -5), claimEvent('e2', 'file_added', 'Grace Mensah', 'receipt-argos.jpg', -5)] },
+  { id: 'ec2', number: 13, raised_by: 'u9', raised_by_name: 'Grace Mensah', owed_to: 'u9', owed_to_name: 'Grace Mensah', department_id: 'd2', team_name: 'Worship',
+    amount_pence: 800, spent_on: day(-6), what_for: 'Guitar strings', account_name: 'G Mensah', sort_code: '223344', account_number: '11112222', account_last4: '2222',
+    bank_wiped_at: null, status: 'question', held_status: 'checked', reject_reason: null, created_at: at(-3, 0), paid_at: null, files: [],
+    events: [claimEvent('e3', 'raised', 'Grace Mensah', null, -72), claimEvent('e4', 'checked', 'Ada Accounts', null, -50), claimEvent('e5', 'asked', 'Ada Accounts', 'Is there a receipt for these?', -49)] },
+  { id: 'ec3', number: 9, raised_by: 'u1', raised_by_name: 'Rohit Test', owed_to: 'u1', owed_to_name: 'Rohit Test', department_id: 'd1', team_name: 'Media',
+    amount_pence: 4250, spent_on: day(-40), what_for: 'Gaffer tape', account_name: 'R Test', sort_code: null, account_number: null, account_last4: '4321',
+    bank_wiped_at: at(-2, 0), status: 'paid', held_status: null, reject_reason: null, created_at: at(-40, 0), paid_at: at(-32, 0), files: [],
+    events: [claimEvent('e6', 'raised', 'Rohit Test', null, -960), claimEvent('e7', 'paid', 'Ada Accounts', 'Faster payment 991', -770)] },
+]
+
 const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists', '/debriefs', '/issues', '/set-lists',
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
-  '/volunteers', '/families', '/dbs', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
+  '/volunteers', '/families', '/dbs', '/expenses', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
   '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/logo',
   '/settings/data',
@@ -155,6 +180,10 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
 
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
 const ctx = await b.newContext({ viewport: { width: WIDTH, height: 1000 }, deviceScaleFactor: 2, colorScheme: SCHEME, hasTouch: TOUCH })
+if (VIEW) {
+  const view = ['head', 'assistant', 'member', 'coordinator'].includes(VIEW) ? { as: VIEW, departmentId: 'd1', departmentName: 'Media' } : { as: VIEW }
+  await ctx.addInitScript((v) => sessionStorage.setItem('rim-view-as', v), JSON.stringify(view))
+}
 await ctx.addInitScript(([u]) => {
   // A blank page between two of Page by Page's sections has no storage of its own to sign in to.
   if (location.protocol === 'about:') return

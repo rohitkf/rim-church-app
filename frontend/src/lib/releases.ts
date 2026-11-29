@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'expense-claims',
+    date: '2026-11-29',
+    title: 'Expense claims',
+    lead: 'Team Heads can claim back what they spent for the church, with the receipts, and the Pastor and the accounts deal with every claim on one page.',
+    points: [
+      'Raise a claim with the amount, the date, what it was for, the bank details to pay into, and photos or screenshots of the receipts — for yourself, or for somebody on your team.',
+      'The Pastor approves or rejects, the accounts check and mark it paid, and either can ask a question that comes back to you.',
+      'You are told at each step. Only you, the Pastor, the accounts, the Admins and the Owner ever see a claim.',
+      'Everything is kept. The sort code and account number are wiped 30 days after a claim is paid.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'everything-fits',
     date: '2026-11-28',
     title: 'Everything fits',

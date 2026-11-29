@@ -140,6 +140,7 @@ export const PAGE_WORDS: Record<string, { detail: string; also: string }> = {
   '/door': { detail: 'Checking people in at an event', also: 'reception door check in scan tickets arrivals' },
   '/departments': { detail: 'Teams, their roles and handbooks', also: 'teams departments handbook roles join' },
   '/volunteers': { detail: 'Everyone, their teams and what they may do', also: 'volunteers people members admin permissions invite' },
+  '/expenses': { detail: 'Claim back what you spent for the church', also: 'expense expenses claim claims receipt receipts refund reimburse money spent pay back bank' },
   '/families': { detail: 'Who is linked to whom', also: 'family families husband wife spouse child children parents link tree household' },
   '/dbs': { detail: 'Everybody’s DBS, and marking one verified', also: 'dbs safeguarding certificate check verify verified compliance' },
   '/inventory': { detail: 'Equipment registers and value', also: 'inventory equipment kit assets stock gear' },

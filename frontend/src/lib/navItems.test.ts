@@ -94,7 +94,7 @@ describe('the menu’s headings', () => {
     expect(under('Serving')).toEqual(['Availability', 'Team Rota', 'Checklists', 'Clock In', 'On my way'])
     expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'Countdown', 'After the Service'])
     expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
-    expect(under('Church Life')).toEqual(['Prayer Requests', 'Giving', 'Registrations'])
+    expect(under('Church Life')).toEqual(['Prayer Requests', 'Giving', 'Registrations', 'Expense Claims'])
     expect(under('People & Teams')).toEqual(['Teams', 'People', 'Inventory'])
   })
 })
