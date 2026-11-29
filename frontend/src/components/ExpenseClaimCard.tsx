@@ -109,6 +109,7 @@ export function ExpenseClaimCard({
   onAddReceipts,
   onEdit,
   onDelete,
+  onEmailMe,
 }: {
   claim: ExpenseClaim
   viewer: ClaimViewer
@@ -120,6 +121,8 @@ export function ExpenseClaimCard({
   onEdit?: () => void
   /** Remove the claim for good, for whoever may (0348). Asked first. */
   onDelete?: () => Promise<void>
+  /** The claim and all its receipts to the viewer's own addresses (0350); only for somebody who has listed some. */
+  onEmailMe?: () => Promise<void>
 }) {
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
@@ -210,15 +213,35 @@ export function ExpenseClaimCard({
           ))}
         </div>
       )}
-      {emailed && (
-        <p className={`-mt-2 flex items-start gap-1.5 text-body-sm ${emailed.complete ? 'text-on-surface-variant' : 'text-on-surface-faint'}`}>
-          {emailed.complete ? (
-            <CheckIcon aria-hidden="true" width={16} height={16} className="mt-0.5 shrink-0 text-accent-green-soft" />
-          ) : (
-            <MailIcon aria-hidden="true" width={16} height={16} className="mt-0.5 shrink-0" />
+      {(emailed || onEmailMe) && (
+        <div className={`flex flex-wrap items-start gap-x-3 gap-y-1 text-body-sm ${claim.files.length ? '-mt-2' : ''}`}>
+          {emailed && (
+            <p className={`flex min-w-0 items-start gap-1.5 ${emailed.complete ? 'text-on-surface-variant' : 'text-on-surface-faint'}`}>
+              {emailed.complete ? (
+                <CheckIcon aria-hidden="true" width={16} height={16} className="mt-0.5 shrink-0 text-accent-green-soft" />
+              ) : (
+                <MailIcon aria-hidden="true" width={16} height={16} className="mt-0.5 shrink-0" />
+              )}
+              <span className="min-w-0">{emailed.text}</span>
+            </p>
           )}
-          <span className="min-w-0">{emailed.text}</span>
-        </p>
+          {onEmailMe && (
+            <button
+              type="button"
+              className="tap text-label-md text-accent-blue-soft hover:underline disabled:opacity-60"
+              disabled={busy}
+              onClick={() => {
+                setBusy(true)
+                setError(null)
+                onEmailMe()
+                  .catch((err: unknown) => setError(errorText(err, 'It could not be emailed.')))
+                  .finally(() => setBusy(false))
+              }}
+            >
+              Email it to me
+            </button>
+          )}
+        </div>
       )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
