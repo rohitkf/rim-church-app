@@ -101,6 +101,12 @@ the tour, the release note and `/privacy`.
   number are wiped 30 days after payment (`wipe_paid_claim_bank_details()`).
   Receipts are in the private `expense-receipts` bucket, read under the
   same rule, and the spreadsheet export never carries full bank details.
+- Where somebody's claims notifications are emailed (0345): up to five
+  addresses of their own, read only by them, written only through
+  `set_expense_claim_emails()`. push-notify, as the service role, asks
+  `expense_claim_emails_for()` which notifications go to an address and
+  sends the notification's own words with a link through Resend — never
+  bank details.
 - What people write: messages, chat, prayer requests, debriefs, issues,
   poll answers, feedback.
 - A note for one person about a session they are on (0339): read by that

@@ -165,17 +165,21 @@ Deno.serve(async (req) => {
     })
   }
 
+  const ids = idsFrom(await req.json().catch(() => null))
+  if (ids.length === 0) return new Response('ignored', { status: 200 })
+
+  // Expense claims go by email as well, to the addresses each person listed
+  // (0345) — whether or not they have a phone to push to.
+  const emailed = await emailClaims(ids)
+
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
     // Nothing to sign with. Say so plainly rather than failing per device.
-    return new Response(JSON.stringify({ sent: 0, reason: 'no VAPID keys configured' }), {
+    return new Response(JSON.stringify({ sent: 0, emailed, reason: 'no VAPID keys configured' }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     })
   }
   webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY)
-
-  const ids = idsFrom(await req.json().catch(() => null))
-  if (ids.length === 0) return new Response('ignored', { status: 200 })
 
   // One question for the whole batch: each notification still there, with
   // the devices it goes to. Whoever has turned that kind off, and whoever
@@ -235,11 +239,71 @@ Deno.serve(async (req) => {
     )
   }
 
-  return new Response(JSON.stringify({ sent, removed: dead.length, failed: failures }), {
+  return new Response(JSON.stringify({ sent, removed: dead.length, failed: failures, emailed }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   })
 })
+
+interface ClaimEmail {
+  notification_id: string
+  emails: string[]
+  body: string | null
+  reference_id: string | null
+  claim_number: number | null
+}
+
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+
+/**
+ * Email the expense claim notifications among these to the addresses
+ * their people listed (0345): what the bell says, and a link to the page.
+ * Never bank details — the bell's words never carry them. Sent through
+ * the Resend account the tickets use (RESEND_API_KEY, REGISTRATION_FROM);
+ * without those it sends nothing and App Health says so. Answers how many
+ * emails went.
+ */
+async function emailClaims(ids: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc('expense_claim_emails_for', { p_ids: ids })
+  if (error || !data?.length) return 0
+  const key = Deno.env.get('RESEND_API_KEY')
+  const from = Deno.env.get('REGISTRATION_FROM')
+  if (!key || !from) {
+    await supabase.rpc('push_note_failures', { p_detail: 'Expense claim emails could not go: the email service is not set up (RESEND_API_KEY, REGISTRATION_FROM).' }).then(() => undefined, () => undefined)
+    return 0
+  }
+  const site = (Deno.env.get('SITE_URL') ?? 'https://rim-church-app.vercel.app').replace(/\/+$/, '')
+  const link = `${site}/expenses`
+  let sent = 0
+  let failed = 0
+  for (const row of data as ClaimEmail[]) {
+    const words = row.body || 'Something about an expense claim needs you.'
+    const subject = row.claim_number ? `Expense claim ${row.claim_number}` : 'Expense claims'
+    const text = `${words}\n\nOpen Expense Claims: ${link}\n\nYou are sent this because you asked for expense claim emails in the app. Change the addresses on the Expense Claims page.`
+    const html = `<p style="font:16px/1.5 system-ui,sans-serif;color:#111">${esc(words)}</p><p style="font:16px/1.5 system-ui,sans-serif"><a href="${esc(link)}">Open Expense Claims</a></p><p style="font:13px/1.5 system-ui,sans-serif;color:#666">You are sent this because you asked for expense claim emails in the app. Change the addresses on the Expense Claims page.</p>`
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to: row.emails, subject: `${subject} · ${CHURCH_NAME}`, text, html }),
+      })
+      if (res.ok) sent += 1
+      else {
+        failed += 1
+        console.error('resend refused a claim email', res.status, (await res.text().catch(() => '')).slice(0, 300))
+      }
+    } catch (err) {
+      failed += 1
+      console.error('could not reach resend for a claim email', err)
+    }
+  }
+  if (failed > 0) {
+    await supabase.rpc('push_note_failures', { p_detail: `${failed} expense claim ${failed === 1 ? 'email' : 'emails'} could not be sent.` }).then(() => undefined, () => undefined)
+  }
+  return sent
+}
+
+const CHURCH_NAME = 'Rehoboth International Ministries'
 
 /** What a phone is sent for one notification: the words, where a tap goes, and what it replaces. */
 function payloadFor(row: Waiting): string {

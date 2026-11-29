@@ -46,6 +46,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claims-by-email',
+    date: '2026-11-29',
+    title: 'Expense claims by email',
+    lead: 'Whoever deals with expense claims can have every claims notification emailed to them as well, to as many as five addresses.',
+    points: [
+      'Add your addresses under Email me about claims, at the foot of the Expense Claims page.',
+      'Each email says what the notification says, with a link to the page. Never bank details.',
+      'Send a test to check it reaches every address.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'expense-claims',
     date: '2026-11-29',
     title: 'Expense claims',

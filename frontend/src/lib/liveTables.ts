@@ -118,6 +118,7 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'expense_claims', keys: ['expense-claims'] },
   { table: 'expense_claim_files', keys: ['expense-claims'] },
   { table: 'expense_claim_events', keys: ['expense-claims'] },
+  { table: 'expense_claim_email_to', keys: ['expense-claim-emails'] },
   { table: 'service_template_descriptions', keys: ['service-templates', 'my-sessions', 'session-person-notes'] },
 
   /* ---- who is on, and whether they have done it ------------------- */

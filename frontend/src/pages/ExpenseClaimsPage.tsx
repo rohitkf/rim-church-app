@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
+import { ClaimEmailsCard } from '../components/ClaimEmailsCard'
 import { ExpenseClaimCard } from '../components/ExpenseClaimCard'
 import { ExpenseClaimForm } from '../components/ExpenseClaimForm'
 import { ListSearch } from '../components/ListSearch'
@@ -43,7 +44,7 @@ type Show = 'todo' | 'waiting' | 'all'
  * claims its viewer raised, whatever the viewer may read.
  */
 export function ExpenseClaimsPage() {
-  const { session, isSuperAdmin, ledDepartmentIds } = useAuth()
+  const { session, isSuperAdmin, ledDepartmentIds, viewAs } = useAuth()
   const myId = session?.user.id ?? null
   const { can } = usePermissions()
   const { teamIds } = useMyTeams()
@@ -224,6 +225,9 @@ export function ExpenseClaimsPage() {
               )}
             </section>
           )}
+
+          {/* Your own addresses (0345): not a preview's to show, since they are yours. */}
+          {(raises || sees) && !viewAs && <ClaimEmailsCard />}
         </div>
       </QueryState>
     </div>
