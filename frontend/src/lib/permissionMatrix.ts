@@ -182,6 +182,7 @@ const PAGE_ROW: Record<string, string> = {
   '/songs': 'Open the song library',
   '/volunteers': 'Open Volunteers',
   '/on-my-way': 'Open On my way',
+  '/expenses': 'Open Expense Claims',
 }
 
 
@@ -805,6 +806,33 @@ export const PERMISSIONS: PermissionArea[] = [
         short: 'Edit Giving',
         can: granted('give.edit'),
         note: 'In Settings › Giving.',
+      },
+    ],
+  },
+  {
+    area: 'Expense claims',
+    pages: ['/expenses'],
+    capabilities: [
+      {
+        action: 'Raise an expense claim, for themselves or somebody on their team',
+        key: 'claims.raise',
+        short: 'Raise claims',
+        can: granted('claims.raise'),
+        note: 'Team Heads and Assisting Heads out of the box (0343). They see only the claims they raised. Somebody on their team the money is owed to is told at each step and never opens the page. Each claim carries the bank details to pay into; the sort code and account number are wiped 30 days after it is paid.',
+      },
+      {
+        action: 'See every expense claim, check it, ask a question about it, and mark it paid',
+        key: 'claims.handle',
+        short: 'Handle claims',
+        can: granted('claims.handle'),
+        note: 'The accounts: an Admin out of the box, and whoever is given it by name or by team. Not approving, rejecting or closing, which are the Pastor’s. Nobody deals with a claim they raised or are owed.',
+      },
+      {
+        action: 'Approve, reject and close expense claims, as well as everything handling them does',
+        key: 'claims.decide',
+        short: 'Decide claims',
+        can: granted('claims.decide'),
+        note: 'A Pastor and an Admin out of the box. A claim is approved straight from waiting, or once it is checked; rejecting needs a reason. A Pastor’s own claim is somebody else’s to approve.',
       },
     ],
   },

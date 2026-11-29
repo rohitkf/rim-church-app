@@ -91,6 +91,16 @@ the tour, the release note and `/privacy`.
   person wished is told who in a notification, nowhere else. Written only
   through `celebration_wish()`, which checks it is their day and that it
   is not your own. Deleted overnight.
+- Expense claims (0343): the amount, what it was for, receipts, and the
+  bank details to pay into. Read by whoever raised it and whoever holds
+  `claims.handle` or `claims.decide` (the accounts, the Pastors, Admins
+  and the Owner out of the box); a team member it is raised for is told,
+  never shown it. Written only through the `expense_claim_*` functions,
+  which refuse anybody dealing with a claim they raised or are owed. Kept
+  for good as the church's financial record; the sort code and account
+  number are wiped 30 days after payment (`wipe_paid_claim_bank_details()`).
+  Receipts are in the private `expense-receipts` bucket, read under the
+  same rule, and the spreadsheet export never carries full bank details.
 - What people write: messages, chat, prayer requests, debriefs, issues,
   poll answers, feedback.
 - A note for one person about a session they are on (0339): read by that

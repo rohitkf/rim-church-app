@@ -900,6 +900,13 @@ export const CATALOG = {
   // The Owner's and a Pastor's out of the box since 0327; an Admin's cell is
   // still a choice, and no longer starts at yes.
   'people.family': { ...given('none'), pastor: offer('none all', 'all') },
+  // Expense claims (0343). Raising: a Team Head's and an Assisting Head's
+  // out of the box. Handling — the accounts: every claim, check, ask, mark
+  // paid — an Admin's. Deciding — approve, reject, close, and all the
+  // handling — an Admin's and a Pastor's. Any of the three by name or by team.
+  'claims.raise': given('none', { head: 'all', assistant: 'all' }),
+  'claims.handle': given('all'),
+  'claims.decide': { ...given('all'), pastor: offer('none all', 'all') },
   // Opening a page (0215), one per page with a choice of who may.
   'page.service_planner': page('everyone team leads', 'everyone'),
   'page.rota': page('everyone team leads', 'team'),

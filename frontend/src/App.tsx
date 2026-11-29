@@ -236,6 +236,7 @@ const router = createBrowserRouter(
             <Route path="/families" lazy={page(() => import('./pages/FamiliesPage'), 'FamiliesPage')} />
             {/* Everybody's DBS, and marking one verified (0324): whoever holds people.compliance. */}
             <Route path="/dbs" lazy={page(() => import('./pages/DbsPage'), 'DbsPage')} />
+            <Route path="/expenses" lazy={page(() => import('./pages/ExpenseClaimsPage'), 'ExpenseClaimsPage')} />
             {/* Answer, get put on, tick it off: three pages of their own.
                 /serving was the one menu entry that held them as tabs; a
                 link kept from then still opens somewhere. */}

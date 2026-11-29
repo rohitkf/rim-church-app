@@ -1,0 +1,362 @@
+import { z } from 'zod'
+import { supabase } from './supabaseClient'
+import { fitWithin, loadImage } from './logoImage'
+import type { ExportSheet } from './volunteerExport'
+
+/**
+ * Expense claims (0343): money a team's Head spent for the church, asked
+ * back. Raised by Team Heads and Assisting Heads (`claims.raise`), dealt
+ * with by the accounts (`claims.handle`: check, ask, pay) and the Pastor
+ * (`claims.decide`: all of that, and approve, reject, close).
+ *
+ * The database decides who may do what; this decides which buttons to
+ * draw, and reads what somebody types into the shape the database holds.
+ */
+
+export const EXPENSE_CLAIMS_KEY = ['expense-claims'] as const
+export const RECEIPT_BUCKET = 'expense-receipts'
+/** Receipts a person attaches when raising; the database holds eight in all, so the accounts can add a transfer's screenshot. */
+export const RECEIPTS_ON_RAISE = 5
+/** A photo of a receipt is read at this many pixels on its long side: about 250 KB instead of 4 MB. */
+export const RECEIPT_MAX_SIDE = 1600
+/** The bucket's own limit (0343). */
+export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024
+
+export const CLAIM_STATUSES = ['raised', 'checked', 'question', 'approved', 'rejected', 'paid', 'closed'] as const
+export type ClaimStatus = (typeof CLAIM_STATUSES)[number]
+
+export const STATUS_LABEL: Record<ClaimStatus, string> = {
+  raised: 'Waiting',
+  checked: 'Checked',
+  question: 'Question asked',
+  approved: 'Approved',
+  rejected: 'Not approved',
+  paid: 'Paid',
+  closed: 'Closed',
+}
+
+/** The colour each status wears: what is waiting reads as work, what is done as good news. */
+export const STATUS_TONE: Record<ClaimStatus, 'blue' | 'orange' | 'green' | 'red' | 'grey'> = {
+  raised: 'blue',
+  checked: 'blue',
+  question: 'orange',
+  approved: 'green',
+  rejected: 'red',
+  paid: 'green',
+  closed: 'grey',
+}
+
+const fileSchema = z.object({
+  id: z.string(),
+  path: z.string(),
+  file_name: z.string(),
+  mime: z.string(),
+  bytes: z.number(),
+  created_at: z.string(),
+})
+
+const eventSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  by_id: z.string().nullable(),
+  by_name: z.string().nullable(),
+  note: z.string().nullable(),
+  at: z.string(),
+})
+
+const claimSchema = z.object({
+  id: z.string(),
+  number: z.number(),
+  raised_by: z.string().nullable(),
+  raised_by_name: z.string(),
+  owed_to: z.string().nullable(),
+  owed_to_name: z.string(),
+  department_id: z.string().nullable(),
+  team_name: z.string().nullable(),
+  amount_pence: z.number(),
+  spent_on: z.string(),
+  what_for: z.string(),
+  account_name: z.string(),
+  sort_code: z.string().nullable(),
+  account_number: z.string().nullable(),
+  account_last4: z.string(),
+  bank_wiped_at: z.string().nullable(),
+  status: z.enum(CLAIM_STATUSES),
+  held_status: z.enum(['raised', 'checked', 'approved']).nullable(),
+  reject_reason: z.string().nullable(),
+  created_at: z.string(),
+  paid_at: z.string().nullable(),
+  files: z.array(fileSchema),
+  events: z.array(eventSchema),
+})
+
+export type ExpenseClaim = z.infer<typeof claimSchema>
+export type ClaimFile = z.infer<typeof fileSchema>
+export type ClaimEvent = z.infer<typeof eventSchema>
+
+/** Every claim the database lets this person read: their own, or every one for the accounts and the Pastor. */
+export async function fetchExpenseClaims(): Promise<ExpenseClaim[]> {
+  const { data, error } = await supabase
+    .from('expense_claims')
+    .select(
+      'id, number, raised_by, raised_by_name, owed_to, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
+    )
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return z
+    .array(claimSchema)
+    .parse(data)
+    .map((c) => ({
+      ...c,
+      files: [...c.files].sort((a, b) => a.created_at.localeCompare(b.created_at)),
+      events: [...c.events].sort((a, b) => a.at.localeCompare(b.at)),
+    }))
+}
+
+// -- what somebody types ---------------------------------------------------------------
+
+/** "£12.50", "12.5", "1,200" → pence. Nothing for what is not an amount, for 0, or for more than £100,000. */
+export function parsePounds(text: string): number | null {
+  const t = text.trim().replace(/^£/, '').replace(/,/g, '').trim()
+  if (!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(t)) return null
+  const pence = Math.round(Number(t) * 100)
+  return pence >= 1 && pence <= 10_000_000 ? pence : null
+}
+
+export function formatPounds(pence: number): string {
+  return `£${(pence / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+const digits = (text: string) => text.replace(/[\s-]/g, '')
+
+/** Six digits, however they were typed. */
+export function tidySortCode(text: string): string | null {
+  const d = digits(text)
+  return /^\d{6}$/.test(d) ? d : null
+}
+
+export function showSortCode(code: string): string {
+  return `${code.slice(0, 2)}-${code.slice(2, 4)}-${code.slice(4, 6)}`
+}
+
+/** Eight digits, as every UK account number now is. */
+export function tidyAccountNumber(text: string): string | null {
+  const d = digits(text)
+  return /^\d{8}$/.test(d) ? d : null
+}
+
+// -- who presses what ------------------------------------------------------------------
+
+export interface ClaimViewer {
+  me: string | null
+  handles: boolean
+  decides: boolean
+  isOwner: boolean
+}
+
+export type ClaimStep = 'check' | 'approve' | 'ask' | 'reject' | 'pay' | 'close' | 'answer'
+
+export interface StepButton {
+  step: ClaimStep
+  label: string
+  /** Whether it needs words: a question, a reason, an answer; or takes a reference if wanted. */
+  note: 'none' | 'optional' | 'required'
+  tone: 'primary' | 'quiet' | 'danger'
+}
+
+const BUTTON: Record<ClaimStep, Omit<StepButton, 'step'>> = {
+  approve: { label: 'Approve', note: 'none', tone: 'primary' },
+  check: { label: 'Mark checked', note: 'none', tone: 'quiet' },
+  pay: { label: 'Mark paid', note: 'optional', tone: 'primary' },
+  close: { label: 'Close', note: 'none', tone: 'primary' },
+  ask: { label: 'Ask a question', note: 'required', tone: 'quiet' },
+  reject: { label: 'Reject', note: 'required', tone: 'danger' },
+  answer: { label: 'Answer', note: 'required', tone: 'primary' },
+}
+
+/**
+ * The buttons a claim gets for this person, the one that moves it on
+ * first. The same rules as expense_claim_step(): the accounts check, ask
+ * and pay; the Pastor does all of that and approves, rejects and closes;
+ * nobody deals with a claim they raised or are owed, bar the Owner; and
+ * whoever raised it answers a question.
+ */
+export function stepsFor(claim: ExpenseClaim, viewer: ClaimViewer): StepButton[] {
+  const out: ClaimStep[] = []
+  const own = !!viewer.me && (claim.raised_by === viewer.me || claim.owed_to === viewer.me)
+  if (claim.status === 'question' && claim.raised_by === viewer.me) out.push('answer')
+  const deals = (viewer.handles || viewer.decides) && (!own || viewer.isOwner)
+  if (deals) {
+    const s = claim.status
+    if (viewer.decides && (s === 'raised' || s === 'checked')) out.push('approve')
+    if (s === 'raised') out.push('check')
+    if (s === 'approved') out.push('pay')
+    if (viewer.decides && s === 'paid') out.push('close')
+    if (s === 'raised' || s === 'checked' || s === 'approved') out.push('ask')
+    if (viewer.decides && (s === 'raised' || s === 'checked' || s === 'approved' || s === 'question')) out.push('reject')
+  }
+  return out.map((step) => ({ step, ...BUTTON[step] }))
+}
+
+/** Whether a claim is this person's to move on: a step that is more than a question or a refusal. */
+export function claimNeedsMe(claim: ExpenseClaim, viewer: ClaimViewer): boolean {
+  return stepsFor(claim, viewer).some((s) => s.step !== 'ask' && s.step !== 'reject')
+}
+
+// -- doing it --------------------------------------------------------------------------
+
+export interface ClaimDraft {
+  departmentId: string | null
+  owedTo: string | null
+  amountPence: number
+  spentOn: string
+  whatFor: string
+  accountName: string
+  sortCode: string
+  accountNumber: string
+}
+
+export async function raiseClaim(d: ClaimDraft): Promise<string> {
+  const { data, error } = await supabase.rpc('expense_claim_raise', {
+    p_department: d.departmentId,
+    p_owed_to: d.owedTo,
+    p_amount_pence: d.amountPence,
+    p_spent_on: d.spentOn,
+    p_what_for: d.whatFor,
+    p_account_name: d.accountName,
+    p_sort_code: d.sortCode,
+    p_account_number: d.accountNumber,
+  })
+  if (error) throw error
+  return z.string().parse(data)
+}
+
+export async function editClaim(claimId: string, d: ClaimDraft): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_edit', {
+    p_claim: claimId,
+    p_amount_pence: d.amountPence,
+    p_spent_on: d.spentOn,
+    p_what_for: d.whatFor,
+    p_account_name: d.accountName,
+    p_sort_code: d.sortCode,
+    p_account_number: d.accountNumber,
+  })
+  if (error) throw error
+}
+
+export async function takeStep(claimId: string, step: Exclude<ClaimStep, 'answer'>, note: string | null): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_step', { p_claim: claimId, p_step: step, p_note: note })
+  if (error) throw error
+}
+
+export async function answerQuestion(claimId: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_answer', { p_claim: claimId, p_note: note })
+  if (error) throw error
+}
+
+// -- receipts --------------------------------------------------------------------------
+
+/** What a file is to a claim: a picture to shrink, a PDF to keep as it is, or nothing it takes. */
+export function receiptKind(file: { type: string; name: string }): 'image' | 'pdf' | null {
+  const name = file.name.toLowerCase()
+  if (file.type === 'application/pdf' || name.endsWith('.pdf')) return 'pdf'
+  if (['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || /\.(jpe?g|png|webp)$/.test(name)) return 'image'
+  return null
+}
+
+/**
+ * A photo, as it is kept: its long side 1600 pixels at most, as JPEG. A
+ * receipt photographed on a phone is 4 MB and reads as well at a twentieth
+ * of that. Whatever came smaller than the shrunk copy is kept as it came.
+ */
+export async function shrinkReceipt(file: File): Promise<Blob> {
+  const source = URL.createObjectURL(file)
+  try {
+    const image = await loadImage(source)
+    const size = fitWithin(image.naturalWidth || image.width, image.naturalHeight || image.height, RECEIPT_MAX_SIDE)
+    const canvas = document.createElement('canvas')
+    canvas.width = size.width
+    canvas.height = size.height
+    const drawing = canvas.getContext('2d')
+    if (!drawing) return file
+    // A screenshot with transparency would turn black as JPEG: paper first.
+    drawing.fillStyle = '#ffffff'
+    drawing.fillRect(0, 0, size.width, size.height)
+    drawing.drawImage(image, 0, 0, size.width, size.height)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82))
+    return blob && blob.size < file.size ? blob : file
+  } finally {
+    URL.revokeObjectURL(source)
+  }
+}
+
+/** Put a receipt on a claim: into the bucket under the claim's id, then onto the claim. */
+export async function attachReceipt(claimId: string, file: File): Promise<void> {
+  const kind = receiptKind(file)
+  if (!kind) throw new Error(`${file.name} is not a photo, a screenshot or a PDF.`)
+  const body = kind === 'image' ? await shrinkReceipt(file) : file
+  if (body.size > RECEIPT_MAX_BYTES) throw new Error(`${file.name} is over 5 MB.`)
+  const ext = kind === 'pdf' ? 'pdf' : body.type === 'image/jpeg' ? 'jpg' : (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace('jpeg', 'jpg')
+  const path = `${claimId}/${crypto.randomUUID()}.${ext}`
+  const { error: upload } = await supabase.storage
+    .from(RECEIPT_BUCKET)
+    .upload(path, body, { contentType: kind === 'pdf' ? 'application/pdf' : body.type || file.type })
+  if (upload) throw upload
+  const { error } = await supabase.rpc('expense_claim_add_file', { p_claim: claimId, p_path: path, p_name: file.name })
+  if (error) throw error
+}
+
+/** A long file name, shortened in the middle so its start and its extension both show. */
+export function shortFileName(name: string, max = 36): string {
+  if (name.length <= max) return name
+  const tail = Math.min(14, max - 10)
+  return `${name.slice(0, max - tail - 1).trimEnd()}…${name.slice(-tail)}`
+}
+
+/** A link to look at a receipt, good for five minutes. */
+export async function receiptUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from(RECEIPT_BUCKET).createSignedUrl(path, 300)
+  if (error) throw error
+  return data.signedUrl
+}
+
+// -- the spreadsheet -------------------------------------------------------------------
+
+const day = (iso: string | null) => (iso ? iso.slice(0, 10) : '')
+
+/** One row a claim, for the church's own accounts. Never a full sort code or account number. */
+export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
+  return {
+    name: 'Expense claims',
+    columns: [
+      { label: 'Claim', width: 7 },
+      { label: 'Raised', width: 11 },
+      { label: 'Raised by', width: 20 },
+      { label: 'Owed to', width: 20 },
+      { label: 'Team', width: 14 },
+      { label: 'Spent on', width: 11 },
+      { label: 'What for', width: 40 },
+      { label: 'Amount (£)', width: 11 },
+      { label: 'Status', width: 14 },
+      { label: 'Paid', width: 11 },
+      { label: 'Account', width: 24 },
+      { label: 'Receipts', width: 9 },
+      { label: 'Reason not approved', width: 30 },
+    ],
+    rows: claims.map((c) => [
+      c.number,
+      day(c.created_at),
+      c.raised_by_name,
+      c.owed_to_name,
+      c.team_name ?? '',
+      c.spent_on,
+      c.what_for,
+      c.amount_pence / 100,
+      STATUS_LABEL[c.status],
+      day(c.paid_at),
+      `${c.account_name} ••••${c.account_last4}`,
+      c.files.length,
+      c.reject_reason ?? '',
+    ]),
+  }
+}

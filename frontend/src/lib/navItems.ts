@@ -1,6 +1,7 @@
 import type { DockItem } from '../components/DockNav'
 import {
   FamilyTreeIcon,
+  ReceiptIcon,
   ShieldIcon,
   BoxIcon,
   UserCheckIcon,
@@ -229,6 +230,9 @@ export const NAV_ITEMS: NavItem[] = [
   // Reception (0247): the door of those events, for whoever works it. A
   // tab beside them; somebody who only works the door has it on its own.
   { to: '/door', label: 'Reception', icon: IdCardIcon, group: 'Church Life', within: '/registrations', tab: true },
+  // Money spent for the church, asked back (0343): the Heads who raise
+  // claims, and the accounts and the Pastor who deal with them.
+  { to: '/expenses', label: 'Expense Claims', icon: ReceiptIcon, group: 'Church Life' },
 
   // Looked up rather than lived in: the teams, the people who fill them,
   // and the cupboard they draw on.

@@ -68,6 +68,7 @@ export function PrivacyPage() {
             <li>When you clock in on a Sunday: the time, and where your phone was at that moment. Your location is read once, when you press Clock in, and never in the background.</li>
             <li>If you tell your team you are on your way: the time you expect to be there, or that you cannot make it. If you ask your phone to work the time out, it is read once to see how far away you are; only the time is kept, never where you were, and it is cleared overnight.</li>
             <li>When you wish somebody a happy birthday or anniversary: that you did, on that day only. They are told it was you; everybody else sees only how many wished. It is deleted overnight.</li>
+            <li>If you claim back money you spent for the church: the amount, what it was for, the receipts you attach, and the bank account to pay into. The sort code and account number are wiped 30 days after you are paid; the rest is kept as the church’s financial record.</li>
             <li>A line for each phone or computer you allow notifications on, so they can be sent.</li>
             <li>If the app breaks while you use it, what went wrong, on which page and on what kind of device, so it can be fixed.</li>
           </ul>
@@ -86,6 +87,7 @@ export function PrivacyPage() {
             <li>Everybody signed in sees names, and the teams and services people are on. That is how a rota works.</li>
             <li>Email addresses, phone numbers and families are for the Owner of the app, and for whoever the Owner has given them to.</li>
             <li>DBS and visa details are yours, the Owner’s and a Pastor’s.</li>
+            <li>An expense claim is seen by you and by whoever deals with claims: the Pastor, the accounts, the Admins and the Owner.</li>
             <li>A private prayer request is read by the pastors it was sent to. A team’s chat is read by that team.</li>
             <li>Nobody outside the church is given any of it, and none of it is sold or used for advertising.</li>
           </ul>
@@ -100,6 +102,7 @@ export function PrivacyPage() {
           <ul className={list}>
             <li>An account whose email is never confirmed is removed after seven days.</li>
             <li>An event registration has its name and contact details taken off it some weeks after the event.</li>
+            <li>An expense claim, with its receipts, is kept as a record of the church’s money; only the bank details come off it, 30 days after payment.</li>
             <li>Your account itself is kept for as long as you are part of the church’s teams.</li>
           </ul>
         </Part>

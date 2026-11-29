@@ -156,8 +156,8 @@ describe('the tour keeps up with the app', () => {
 describe('the chapter cut by a right', () => {
   const events = TOUR_CHAPTERS.find((c) => c.key === 'events')!
 
-  /** The four pages that open by a right and by nothing else. */
-  const BY_RIGHT = ['/registrations', '/door', '/families', '/dbs']
+  /** The five pages that open by a right and by nothing else. */
+  const BY_RIGHT = ['/registrations', '/door', '/families', '/dbs', '/expenses']
   const opens = (...pages: string[]) => ({ ...everyone, canOpen: (p: string) => !BY_RIGHT.includes(p) || pages.includes(p), roomOpen: () => false })
 
   it('is shown to nobody who cannot open any of its pages', () => {
@@ -178,8 +178,13 @@ describe('the chapter cut by a right', () => {
     expect(stepsOf(events, opens('/dbs')).map((s) => s.title)).toEqual(['DBS Checks'])
   })
 
+  // Expense Claims (0343): a Team Head who raises them, and the Pastor and accounts who deal with them.
+  it('shows somebody who raises or deals with claims Expense Claims alone', () => {
+    expect(stepsOf(events, opens('/expenses')).map((s) => s.title)).toEqual(['Expense Claims'])
+  })
+
   it('shows whoever opens all of them all of it', () => {
-    expect(stepsOf(events, everyone).map((s) => s.title)).toEqual(['Registrations', 'Reception', 'Who works the door', 'Families', 'DBS Checks'])
+    expect(stepsOf(events, everyone).map((s) => s.title)).toEqual(['Registrations', 'Reception', 'Who works the door', 'Families', 'DBS Checks', 'Expense Claims'])
   })
 })
 

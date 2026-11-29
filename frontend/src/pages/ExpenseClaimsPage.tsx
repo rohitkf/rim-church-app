@@ -1,0 +1,231 @@
+import { useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '../auth/AuthContext'
+import { ExpenseClaimCard } from '../components/ExpenseClaimCard'
+import { ExpenseClaimForm } from '../components/ExpenseClaimForm'
+import { ListSearch } from '../components/ListSearch'
+import { QueryState } from '../components/QueryState'
+import { ActionButton, PageHeader, SectionTile, SegmentedControl, Tile } from '../components/Surface'
+import {
+  EXPENSE_CLAIMS_KEY,
+  answerQuestion,
+  attachReceipt,
+  claimNeedsMe,
+  claimsSheet,
+  editClaim,
+  fetchExpenseClaims,
+  formatPounds,
+  raiseClaim,
+  takeStep,
+  type ClaimDraft,
+  type ClaimViewer,
+  type ExpenseClaim,
+} from '../lib/expenses'
+import { showToast } from '../lib/toast'
+import { useListSearch } from '../lib/useListSearch'
+import { useMyTeams } from '../lib/useMyTeams'
+import { usePermissions } from '../lib/usePermissions'
+import { writeWorkbook } from '../lib/writeWorkbook'
+
+type Show = 'todo' | 'waiting' | 'all'
+
+/**
+ * Expense Claims (0343): money spent for the church, asked back.
+ *
+ * Two pages in one, by who is looking. A Team Head or Assisting Head sees
+ * the claims they raised and a button to raise another. The accounts and
+ * the Pastor see every claim, the ones waiting on them first, each with
+ * its buttons on its face — the Owner asked for it "pretty simple for
+ * Pastor to use". Somebody can be both, and sees both.
+ *
+ * A preview reads the rights as the previewed standing would have them,
+ * and narrows what is drawn to match: a Head's preview shows only the
+ * claims its viewer raised, whatever the viewer may read.
+ */
+export function ExpenseClaimsPage() {
+  const { session, isSuperAdmin, ledDepartmentIds } = useAuth()
+  const myId = session?.user.id ?? null
+  const { can } = usePermissions()
+  const { teamIds } = useMyTeams()
+  const queryClient = useQueryClient()
+  const raises = can('claims.raise')
+  const handles = can('claims.handle')
+  const decides = can('claims.decide')
+  const sees = handles || decides
+  const viewer: ClaimViewer = useMemo(() => ({ me: myId, handles, decides, isOwner: isSuperAdmin }), [myId, handles, decides, isSuperAdmin])
+
+  const [raising, setRaising] = useState(false)
+  const [editing, setEditing] = useState<ExpenseClaim | null>(null)
+  const [show, setShow] = useState<Show>('todo')
+
+  const query = useQuery({ queryKey: EXPENSE_CLAIMS_KEY, queryFn: fetchExpenseClaims, enabled: !!myId })
+  const readable = useMemo(() => (query.data ?? []).filter((c) => sees || c.raised_by === myId), [query.data, sees, myId])
+  const mine = useMemo(() => readable.filter((c) => c.raised_by === myId), [readable, myId])
+  // Your own are under Your claims, not twice; the Owner, who may deal with their own, does so there.
+  const others = useMemo(() => (sees ? readable.filter((c) => c.raised_by !== myId) : []), [readable, sees, myId])
+
+  const todo = useMemo(() => others.filter((c) => claimNeedsMe(c, viewer)), [others, viewer])
+  const waiting = useMemo(() => others.filter((c) => c.status === 'question'), [others])
+  const listed = show === 'todo' ? todo : show === 'waiting' ? waiting : others
+  const search = useListSearch(listed, (c) => [
+    { text: `${c.raised_by_name} ${c.owed_to_name}`, weight: 3 },
+    { text: c.what_for, weight: 2 },
+    { text: `${c.team_name ?? ''} claim ${c.number}`, weight: 1 },
+  ])
+  const owedToday = todo.filter((c) => c.status === 'approved').reduce((sum, c) => sum + c.amount_pence, 0)
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: EXPENSE_CLAIMS_KEY })
+  const myTeams = useMemo(() => [...new Set([...(ledDepartmentIds ?? []), ...(teamIds ?? [])])], [ledDepartmentIds, teamIds])
+
+  const submitNew = async (draft: ClaimDraft, files: File[]) => {
+    const id = await raiseClaim(draft)
+    const failed: string[] = []
+    for (const file of files) {
+      try {
+        await attachReceipt(id, file)
+      } catch {
+        failed.push(file.name)
+      }
+    }
+    await refresh()
+    showToast(
+      failed.length ? `Claim sent, but ${failed.join(', ')} did not upload — add it from the claim.` : 'Claim sent. The Pastor and the accounts have been told.',
+      failed.length ? 'error' : 'success',
+      failed.length ? 6000 : 2600,
+    )
+  }
+
+  const submitEdit = async (draft: ClaimDraft) => {
+    if (!editing) return
+    await editClaim(editing.id, draft)
+    await refresh()
+    showToast('Claim changed')
+  }
+
+  const card = (c: ExpenseClaim) => (
+    <li key={c.id}>
+      <ExpenseClaimCard
+        claim={c}
+        viewer={viewer}
+        sees={sees}
+        onStep={async (step, note) => {
+          await takeStep(c.id, step, note)
+          await refresh()
+          showToast(
+            { check: 'Marked checked', approve: 'Approved', ask: 'Question sent', reject: 'Rejected', pay: 'Marked paid', close: 'Closed' }[step],
+          )
+        }}
+        onAnswer={async (note) => {
+          await answerQuestion(c.id, note)
+          await refresh()
+          showToast('Answer sent')
+        }}
+        onAddReceipts={async (files) => {
+          for (const file of files) await attachReceipt(c.id, file)
+          await refresh()
+          showToast(files.length === 1 ? 'Receipt added' : `${files.length} receipts added`)
+        }}
+        onEdit={c.raised_by === myId && (c.status === 'raised' || c.status === 'question') ? () => setEditing(c) : undefined}
+      />
+    </li>
+  )
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <PageHeader
+        title="Expense Claims"
+        description={
+          sees
+            ? 'Every claim for money spent for the church: check it, ask about it, approve it, pay it, close it.'
+            : 'Claim back what you spent for the church. The Pastor and the accounts see it, and you are told at each step.'
+        }
+      />
+
+      <QueryState isLoading={query.isLoading} error={query.error}>
+        <div className="flex flex-col gap-8">
+          {raises && myId && (
+            <section aria-label="Your claims" className="flex flex-col gap-4">
+              {raising || editing ? (
+                <SectionTile title={editing ? `Change claim ${editing.number}` : 'Raise a claim'}>
+                  <ExpenseClaimForm
+                    key={editing?.id ?? 'new'}
+                    myId={myId}
+                    myTeamIds={myTeams}
+                    anyTeam={sees}
+                    editing={editing ?? undefined}
+                    submit={editing ? (d) => submitEdit(d) : submitNew}
+                    onDone={() => {
+                      setRaising(false)
+                      setEditing(null)
+                    }}
+                    onCancel={() => {
+                      setRaising(false)
+                      setEditing(null)
+                    }}
+                  />
+                </SectionTile>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-headline-sm text-on-surface">Your claims</h2>
+                  <ActionButton onClick={() => setRaising(true)}>Raise a claim</ActionButton>
+                </div>
+              )}
+              {mine.length > 0 ? (
+                <ul className="flex flex-col gap-3">{mine.map(card)}</ul>
+              ) : (
+                !raising && <p className="text-body-md text-on-surface-variant">Nothing claimed yet.</p>
+              )}
+            </section>
+          )}
+
+          {sees && (
+            <section aria-label="Every claim" className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-headline-sm text-on-surface">{raises ? 'Everybody’s claims' : 'Claims'}</h2>
+                {others.length > 0 && (
+                  <ActionButton
+                    tone="quiet"
+                    size="sm"
+                    onClick={() => void writeWorkbook([claimsSheet(others)], `expense-claims-${new Date().toLocaleDateString('en-CA')}.xlsx`)}
+                  >
+                    Export
+                  </ActionButton>
+                )}
+              </div>
+              <SegmentedControl
+                kind="tab"
+                label="Show"
+                value={show}
+                onChange={setShow}
+                options={[
+                  { value: 'todo', label: `To do · ${todo.length}` },
+                  { value: 'waiting', label: `Asked · ${waiting.length}` },
+                  { value: 'all', label: 'All' },
+                ]}
+              />
+              {show === 'todo' && owedToday > 0 && handles && (
+                <p className="text-body-sm text-on-surface-variant">{formatPounds(owedToday)} approved and waiting to be paid.</p>
+              )}
+              {listed.length > 3 && <ListSearch search={search} label="Find a claim" placeholder="Find a claim: who, what for, team or number" noun={['claim', 'claims']} />}
+              {search.shown.length > 0 ? (
+                <ul className="flex flex-col gap-3">{search.shown.map(card)}</ul>
+              ) : (
+                <Tile>
+                  <p className="text-body-md text-on-surface-variant">
+                    {search.searching
+                      ? 'No claim matches that.'
+                      : show === 'todo'
+                        ? 'Nothing waiting on you.'
+                        : show === 'waiting'
+                          ? 'No questions waiting on an answer.'
+                          : 'No claims yet.'}
+                  </p>
+                </Tile>
+              )}
+            </section>
+          )}
+        </div>
+      </QueryState>
+    </div>
+  )
+}
