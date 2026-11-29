@@ -205,6 +205,18 @@ export function claimNeedsMe(claim: ExpenseClaim, viewer: ClaimViewer): boolean 
   return stepsFor(claim, viewer).some((s) => s.step !== 'ask' && s.step !== 'reject')
 }
 
+/**
+ * Whether this person may remove a claim for good (0348), as
+ * expense_claim_may_delete() has it: your own until it is approved; anybody
+ * else's for whoever decides, never one you are owed; the Owner always.
+ */
+export function mayDeleteClaim(claim: ExpenseClaim, viewer: ClaimViewer): boolean {
+  if (!viewer.me) return false
+  if (viewer.isOwner) return true
+  if (claim.raised_by === viewer.me) return claim.status === 'raised' || claim.status === 'checked' || claim.status === 'question'
+  return viewer.decides && claim.owed_to !== viewer.me
+}
+
 // -- doing it --------------------------------------------------------------------------
 
 export interface ClaimDraft {
@@ -231,9 +243,22 @@ export async function raiseClaim(d: ClaimDraft): Promise<string> {
     p_sort_code: d.sortCode,
     p_account_number: d.accountNumber,
     p_owed_guest: d.owedGuest ?? null,
+    // Held (0347): nobody is told until its receipts are on it, so the first email carries them. See announceClaim.
+    p_hold: true,
   })
   if (error) throw error
   return z.string().parse(data)
+}
+
+/**
+ * Say a new claim is ready: its receipts are on it, so everybody is told
+ * now, and the email to whoever listed addresses carries them. Safe to say
+ * twice; a claim never announced is announced by the database within five
+ * minutes, so a closed tab does not leave it waiting.
+ */
+export async function announceClaim(claimId: string): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_announce', { p_claim: claimId })
+  if (error) throw error
 }
 
 export async function editClaim(claimId: string, d: ClaimDraft): Promise<void> {
@@ -256,6 +281,20 @@ export async function takeStep(claimId: string, step: Exclude<ClaimStep, 'answer
 
 export async function answerQuestion(claimId: string, note: string): Promise<void> {
   const { error } = await supabase.rpc('expense_claim_answer', { p_claim: claimId, p_note: note })
+  if (error) throw error
+}
+
+/**
+ * Remove a claim for good: its receipts out of the bucket first (a file is
+ * removed through storage, and the database refuses the claim while one is
+ * left), then the claim with its history.
+ */
+export async function deleteClaim(claim: ExpenseClaim): Promise<void> {
+  if (claim.files.length > 0) {
+    const { error: files } = await supabase.storage.from(RECEIPT_BUCKET).remove(claim.files.map((f) => f.path))
+    if (files) throw files
+  }
+  const { error } = await supabase.rpc('expense_claim_delete', { p_claim: claim.id })
   if (error) throw error
 }
 

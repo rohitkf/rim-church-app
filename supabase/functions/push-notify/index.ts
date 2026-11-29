@@ -245,20 +245,183 @@ Deno.serve(async (req) => {
   })
 })
 
+interface ClaimFile {
+  id: string
+  path: string
+  name: string
+  mime: string
+  bytes: number
+}
+
 interface ClaimEmail {
   notification_id: string
   emails: string[]
   body: string | null
   reference_id: string | null
   claim_number: number | null
+  /** Whose notification it is, and the claim's receipts they have not been emailed yet (0347). */
+  user_id?: string
+  files?: ClaimFile[]
+  /** The claim's own details, for whoever may read it: the email is set out from these. */
+  claim?: ClaimDetails | null
+}
+
+interface ClaimDetails {
+  number: number
+  status: string
+  amount: string
+  raised_by: string
+  owed_to: string
+  owed_is_guest: boolean
+  for_somebody: boolean
+  team: string | null
+  spent_on: string
+  what_for: string
+  raised_on: string
+  receipts: number
+  reject_reason: string | null
+  /** As much of the account to pay into as the church lets an email show (0347); nothing for anybody who does not deal with claims. */
+  bank?: { name: string; last4: string; sort_code?: string | null; account_number?: string | null } | null
+}
+
+/** Where a claim stands, as the subject line says it. */
+const CLAIM_STANDS: Record<string, string> = {
+  raised: 'waiting for approval',
+  checked: 'checked, ready to approve',
+  question: 'a question to answer',
+  approved: 'approved, ready to pay',
+  rejected: 'not approved',
+  paid: 'paid',
+  closed: 'closed',
+}
+
+/** 2026-11-27 as "27 November 2026". */
+function longDate(iso: string): string {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`)
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+}
+
+/**
+ * One claims email, set out: a subject that says which claim, how much,
+ * whose and where it stands; then what happened, the claim's details line
+ * by line, what is attached, and the way in. Without details (a test, or
+ * somebody told of a claim they may not read) it is the words and the link.
+ */
+function claimEmail(row: ClaimEmail, link: string, about: string): { subject: string; text: string; html: string } {
+  const words = row.body || 'Something about an expense claim needs you.'
+  const c = row.claim
+  const why = 'You are sent this because you asked for expense claim emails in the app. Change the addresses on the Expense Claims page.'
+  const lines: [string, string][] = c
+    ? [
+        ['Claim', `${c.number}`],
+        ['Amount', c.amount],
+        ['Status', (CLAIM_STANDS[c.status] ?? c.status).replace(/^./, (l) => l.toUpperCase())],
+        ['Raised by', `${c.raised_by} on ${longDate(c.raised_on)}`],
+        ...(c.for_somebody ? ([['Owed to', `${c.owed_to}${c.owed_is_guest ? ' (a guest)' : ''}`]] as [string, string][]) : []),
+        ...(c.team ? ([['Team', c.team]] as [string, string][]) : []),
+        ['Spent on', longDate(c.spent_on)],
+        ['What for', c.what_for],
+        ...(c.status === 'rejected' && c.reject_reason ? ([['Reason', c.reject_reason]] as [string, string][]) : []),
+        ['Receipts', c.receipts === 0 ? 'None attached to the claim' : `${c.receipts} on the claim`],
+        ...(c.bank
+          ? ([
+              [
+                'Pay into',
+                c.bank.sort_code && c.bank.account_number
+                  ? `${c.bank.name} · sort code ${c.bank.sort_code.replace(/^(\d\d)(\d\d)(\d\d)$/, '$1-$2-$3')} · account ${c.bank.account_number}`
+                  : `${c.bank.name} · account ending ${c.bank.last4}`,
+              ],
+            ] as [string, string][])
+          : []),
+      ]
+    : []
+  // What the email leaves out, said plainly, so nobody goes looking for it here.
+  const full = !!(c?.bank?.sort_code && c.bank.account_number)
+  const kept = full ? '' : c?.bank ? 'The sort code and full account number are on the claim in the app.' : 'Bank details are not sent by email; they are on the claim in the app.'
+  const subject = c
+    ? `Expense claim ${c.number}: ${c.amount} from ${c.raised_by} — ${CLAIM_STANDS[c.status] ?? c.status}`
+    : `Expense claims · ${CHURCH_NAME}`
+  const text = [
+    words,
+    lines.length ? lines.map(([k, v]) => `${k}: ${v}`).join('\n') : '',
+    about,
+    `Open Expense Claims: ${link}`,
+    kept,
+    why,
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+  const cell = 'padding:6px 12px 6px 0;font:15px/1.45 system-ui,sans-serif;vertical-align:top'
+  const html =
+    `<div style="max-width:560px">` +
+    `<p style="font:13px/1.4 system-ui,sans-serif;color:#666;margin:0 0 4px">${esc(CHURCH_NAME)} · Expense claims</p>` +
+    `<p style="font:600 18px/1.4 system-ui,sans-serif;color:#111;margin:0 0 16px">${esc(words)}</p>` +
+    (lines.length
+      ? `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px">${lines
+          .map(([k, v]) => `<tr><td style="${cell};color:#666;white-space:nowrap">${esc(k)}</td><td style="${cell};color:#111">${esc(v)}</td></tr>`)
+          .join('')}</table>`
+      : '') +
+    (about ? `<p style="font:15px/1.5 system-ui,sans-serif;color:#333;margin:0 0 16px">${esc(about)}</p>` : '') +
+    `<p style="margin:0 0 20px"><a href="${esc(link)}" style="display:inline-block;background:#0b63ce;color:#fff;text-decoration:none;font:600 15px/1 system-ui,sans-serif;padding:12px 20px;border-radius:999px">Open Expense Claims</a></p>` +
+    (kept ? `<p style="font:13px/1.5 system-ui,sans-serif;color:#666;margin:0 0 6px">${esc(kept)}</p>` : '') +
+    `<p style="font:13px/1.5 system-ui,sans-serif;color:#666;margin:0">${esc(why)}</p>` +
+    `</div>`
+  return { subject, text, html }
+}
+
+/** All the receipts on one email may weigh this much; the rest are named and left in the app. */
+const ATTACH_LIMIT_BYTES = 10 * 1024 * 1024
+
+/** Bytes as the base64 an email attachment travels in, a piece at a time so a large file does not overflow the call stack. */
+function base64Of(bytes: Uint8Array): string {
+  let text = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(text)
+}
+
+/**
+ * The receipts to attach to one email: read from the private bucket as the
+ * service role, oldest first, until the limit. Answers what was attached
+ * and how many were left out, for being too large together or unreadable.
+ */
+async function attachmentsFor(files: ClaimFile[]): Promise<{ attached: { id: string; filename: string; content: string }[]; left: number }> {
+  const attached: { id: string; filename: string; content: string }[] = []
+  let weight = 0
+  let left = 0
+  for (const file of files) {
+    if (weight + file.bytes > ATTACH_LIMIT_BYTES) {
+      left += 1
+      continue
+    }
+    const { data, error } = await supabase.storage.from('expense-receipts').download(file.path)
+    if (error || !data) {
+      console.error('could not read a receipt to attach', file.path, error?.message)
+      left += 1
+      continue
+    }
+    const bytes = new Uint8Array(await data.arrayBuffer())
+    if (weight + bytes.length > ATTACH_LIMIT_BYTES) {
+      left += 1
+      continue
+    }
+    weight += bytes.length
+    // A photo is kept as a smaller JPEG whatever it was called: name it by what it is now.
+    const kept = file.path.split('.').pop() ?? ''
+    const stem = (file.name || 'receipt').replace(/\.[A-Za-z0-9]{1,5}$/, '')
+    attached.push({ id: file.id, filename: kept ? `${stem}.${kept}` : file.name || 'receipt', content: base64Of(bytes) })
+  }
+  return { attached, left }
 }
 
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 /**
  * Email the expense claim notifications among these to the addresses
- * their people listed (0345): what the bell says, and a link to the page.
- * Never bank details — the bell's words never carry them. Sent through
+ * their people listed (0345): what the bell says, and a link to the page,
+ * with the claim's receipts attached — each once to each person, on the
+ * first email after it exists (0347). Of the account to pay into, as much
+ * as the church has said an email may show, and only to whoever deals with
+ * claims. Sent through
  * the Resend account the tickets use (RESEND_API_KEY, REGISTRATION_FROM);
  * without those it sends nothing and App Health says so. Answers how many
  * emails went.
@@ -277,18 +440,34 @@ async function emailClaims(ids: string[]): Promise<number> {
   let sent = 0
   let failed = 0
   for (const row of data as ClaimEmail[]) {
-    const words = row.body || 'Something about an expense claim needs you.'
-    const subject = row.claim_number ? `Expense claim ${row.claim_number}` : 'Expense claims'
-    const text = `${words}\n\nOpen Expense Claims: ${link}\n\nYou are sent this because you asked for expense claim emails in the app. Change the addresses on the Expense Claims page.`
-    const html = `<p style="font:16px/1.5 system-ui,sans-serif;color:#111">${esc(words)}</p><p style="font:16px/1.5 system-ui,sans-serif"><a href="${esc(link)}">Open Expense Claims</a></p><p style="font:13px/1.5 system-ui,sans-serif;color:#666">You are sent this because you asked for expense claim emails in the app. Change the addresses on the Expense Claims page.</p>`
+    const { attached, left } = await attachmentsFor(row.files ?? [])
+    const about = [
+      attached.length > 0 ? `${attached.length === 1 ? 'The receipt is' : `${attached.length} receipts are`} attached to this email.` : '',
+      left > 0 ? `${left === 1 ? 'One more receipt is' : `${left} more receipts are`} on the claim in the app.` : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+    const mail = claimEmail(row, link, about)
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from, to: row.emails, subject: `${subject} · ${CHURCH_NAME}`, text, html }),
+        body: JSON.stringify({
+          from,
+          to: row.emails,
+          subject: mail.subject,
+          text: mail.text,
+          html: mail.html,
+          ...(attached.length > 0 ? { attachments: attached.map((a) => ({ filename: a.filename, content: a.content })) } : {}),
+        }),
       })
-      if (res.ok) sent += 1
-      else {
+      if (res.ok) {
+        sent += 1
+        // Each receipt once to each person: say which have gone, so the next email does not carry them again.
+        if (attached.length > 0 && row.user_id) {
+          await supabase.rpc('expense_claim_files_emailed', { p_user: row.user_id, p_files: attached.map((a) => a.id) }).then(() => undefined, () => undefined)
+        }
+      } else {
         failed += 1
         console.error('resend refused a claim email', res.status, (await res.text().catch(() => '')).slice(0, 300))
       }

@@ -186,7 +186,7 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
   '/settings/pages#prayer', '/settings/pages#giving', '/settings/pages#registrations', '/settings/pages#door',
   '/settings/pages#departments', '/settings/pages#volunteers', '/settings/pages#families', '/settings/pages#dbs',
   '/settings/pages#inventory', '/settings/pages#service-pages', '/settings/pages#bell', '/settings/pages#alerts',
-  '/settings/pages#app']
+  '/settings/pages#expenses', '/settings/pages#app']
 
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
 const ctx = await b.newContext({ viewport: { width: WIDTH, height: 1000 }, deviceScaleFactor: 2, colorScheme: SCHEME, hasTouch: TOUCH })

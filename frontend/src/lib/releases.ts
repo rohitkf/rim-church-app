@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'receipts-with-the-email',
+    date: '2026-11-29',
+    title: 'Claim emails with the details and the receipts',
+    lead: 'An email about an expense claim now says which claim, how much and where it stands, with its receipts attached. And a claim can be removed.',
+    points: [
+      'The subject names the claim, the amount, who raised it and where it stands; the body sets out the details line by line. Bank details are never in an email.',
+      'Receipts are attached, each once to each person. A new claim’s email waits for its receipts to finish uploading.',
+      'If you have listed addresses, you get a copy of a claim you raise, with its receipts.',
+      'Withdraw removes a claim you raised, until it is approved. Whoever decides on claims can Delete one at any stage: the claim, its receipts and its history go for good.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'claims-for-guests',
     date: '2026-11-29',
     title: 'Expense claims for guests',

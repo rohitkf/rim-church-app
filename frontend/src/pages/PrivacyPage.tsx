@@ -69,7 +69,7 @@ export function PrivacyPage() {
             <li>If you tell your team you are on your way: the time you expect to be there, or that you cannot make it. If you ask your phone to work the time out, it is read once to see how far away you are; only the time is kept, never where you were, and it is cleared overnight.</li>
             <li>When you wish somebody a happy birthday or anniversary: that you did, on that day only. They are told it was you; everybody else sees only how many wished. It is deleted overnight.</li>
             <li>If you claim back money you spent for the church: the amount, what it was for, the receipts you attach, and the bank account to pay into. The sort code and account number are wiped 30 days after you are paid; the rest is kept as the church’s financial record.</li>
-            <li>If you deal with expense claims and ask for them by email, the addresses you give. Only you see them.</li>
+            <li>If you deal with expense claims and ask for them by email, the addresses you give. Only you see them. A claim’s receipts are attached to those emails, so a copy is then in that inbox as well as in the app.</li>
             <li>A line for each phone or computer you allow notifications on, so they can be sent.</li>
             <li>If the app breaks while you use it, what went wrong, on which page and on what kind of device, so it can be fixed.</li>
           </ul>
@@ -103,7 +103,7 @@ export function PrivacyPage() {
           <ul className={list}>
             <li>An account whose email is never confirmed is removed after seven days.</li>
             <li>An event registration has its name and contact details taken off it some weeks after the event.</li>
-            <li>An expense claim, with its receipts, is kept as a record of the church’s money; only the bank details come off it, 30 days after payment.</li>
+            <li>An expense claim, with its receipts, is kept as a record of the church’s money; only the bank details come off it, 30 days after payment. You can withdraw one you raised until it is approved, and it is then removed with its receipts.</li>
             <li>Your account itself is kept for as long as you are part of the church’s teams.</li>
           </ul>
         </Part>

@@ -3,6 +3,7 @@ import {
   claimNeedsMe,
   claimsSheet,
   formatPounds,
+  mayDeleteClaim,
   owedToGuest,
   parsePounds,
   receiptKind,
@@ -222,5 +223,23 @@ describe('a claim for a guest (0346)', () => {
 
   it('keeps the name and loses the mark once the guest is taken off the roll', () => {
     expect(owedToGuest(claim({ owed_to: null, owed_guest: null, owed_to_name: 'Pastor Godlee Cherian' }))).toBe(false)
+  })
+})
+
+describe('removing a claim (0348)', () => {
+  it('lets whoever raised it withdraw it until it is approved', () => {
+    for (const status of ['raised', 'checked', 'question'] as const) expect(mayDeleteClaim(claim({ status, held_status: status === 'question' ? 'raised' : null }), head), status).toBe(true)
+    for (const status of ['approved', 'paid', 'closed', 'rejected'] as const) expect(mayDeleteClaim(claim({ status }), head), status).toBe(false)
+  })
+
+  it('lets whoever decides remove anybody else’s at any stage, and the accounts none', () => {
+    for (const status of ['raised', 'approved', 'paid', 'closed', 'rejected'] as const) expect(mayDeleteClaim(claim({ status }), pastor), status).toBe(true)
+    expect(mayDeleteClaim(claim(), accounts)).toBe(false)
+  })
+
+  it('never one you are owed, and your own only as its raiser — bar the Owner', () => {
+    expect(mayDeleteClaim(claim({ owed_to: PAUL }), pastor)).toBe(false)
+    expect(mayDeleteClaim(claim({ raised_by: PAUL, owed_to: PAUL, status: 'approved' }), pastor)).toBe(false)
+    expect(mayDeleteClaim(claim({ raised_by: PAUL, owed_to: PAUL, status: 'approved' }), { ...pastor, isOwner: true })).toBe(true)
   })
 })

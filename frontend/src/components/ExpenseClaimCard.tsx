@@ -15,6 +15,7 @@ import {
   shortFileName,
 } from '../lib/expenses'
 import { useErrorText } from '../lib/useErrorText'
+import { useConfirmAction } from './ConfirmAction'
 
 const CHIP: Record<(typeof STATUS_TONE)[keyof typeof STATUS_TONE], string> = {
   blue: 'bg-accent-blue/15 text-accent-blue-soft',
@@ -102,6 +103,7 @@ export function ExpenseClaimCard({
   onAnswer,
   onAddReceipts,
   onEdit,
+  onDelete,
 }: {
   claim: ExpenseClaim
   viewer: ClaimViewer
@@ -111,8 +113,11 @@ export function ExpenseClaimCard({
   onAnswer: (note: string) => Promise<void>
   onAddReceipts: (files: File[]) => Promise<void>
   onEdit?: () => void
+  /** Remove the claim for good, for whoever may (0348). Asked first. */
+  onDelete?: () => Promise<void>
 }) {
   const errorText = useErrorText()
+  const { ask, dialog } = useConfirmAction()
   const [writing, setWriting] = useState<StepButton | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -253,7 +258,7 @@ export function ExpenseClaimCard({
           </div>
         </div>
       ) : (
-        (steps.length > 0 || (mine && open) || onEdit) && (
+        (steps.length > 0 || (mine && open) || onEdit || onDelete) && (
           <div className="flex flex-wrap gap-2">
             {steps.map((s) => (
               <ActionButton key={s.step} tone={s.tone === 'danger' ? 'danger-quiet' : s.tone} disabled={busy} onClick={() => press(s)}>
@@ -269,6 +274,30 @@ export function ExpenseClaimCard({
             {onEdit && (
               <ActionButton tone="ghost" disabled={busy} onClick={onEdit}>
                 Change
+              </ActionButton>
+            )}
+            {onDelete && (
+              <ActionButton
+                tone="ghost"
+                disabled={busy}
+                onClick={() =>
+                  ask({
+                    title: `${mine ? 'Withdraw' : 'Delete'} claim ${claim.number}?`,
+                    body: `The claim for ${formatPounds(claim.amount_pence)}, its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history are removed for good. This cannot be undone${
+                      mine ? '.' : `, and ${claim.raised_by_name} is told. Export first if the church’s accounts need a record of it.`
+                    }`,
+                    confirmLabel: mine ? 'Withdraw the claim' : 'Delete the claim',
+                    onConfirm: () => {
+                      setBusy(true)
+                      setError(null)
+                      onDelete()
+                        .catch((err: unknown) => setError(errorText(err, 'The claim could not be removed.')))
+                        .finally(() => setBusy(false))
+                    },
+                  })
+                }
+              >
+                {mine ? 'Withdraw' : 'Delete'}
               </ActionButton>
             )}
           </div>
@@ -294,6 +323,7 @@ export function ExpenseClaimCard({
           ))}
         </ol>
       </details>
+      {dialog}
     </Tile>
   )
 }
