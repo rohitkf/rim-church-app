@@ -146,7 +146,7 @@ T.expense_claims = [
     files: [{ id: 'f1', path: 'ec1/a.jpg', file_name: 'receipt-argos.jpg', mime: 'image/jpeg', bytes: 240000, created_at: at(0, -5) },
       { id: 'f2', path: 'ec1/b.pdf', file_name: 'Argos order confirmation 2026-11-27 (with VAT breakdown).pdf', mime: 'application/pdf', bytes: 90000, created_at: at(0, -5) }],
     events: [claimEvent('e1', 'raised', 'Grace Mensah', null, -5), claimEvent('e2', 'file_added', 'Grace Mensah', 'receipt-argos.jpg', -5)] },
-  { id: 'ec2', number: 13, raised_by: 'u9', raised_by_name: 'Grace Mensah', owed_to: 'u9', owed_to_name: 'Grace Mensah', department_id: 'd2', team_name: 'Worship',
+  { id: 'ec2', number: 13, raised_by: 'u9', raised_by_name: 'Grace Mensah', owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', department_id: 'd2', team_name: 'Worship',
     amount_pence: 800, spent_on: day(-6), what_for: 'Guitar strings', account_name: 'G Mensah', sort_code: '223344', account_number: '11112222', account_last4: '2222',
     bank_wiped_at: null, status: 'question', held_status: 'checked', reject_reason: null, created_at: at(-3, 0), paid_at: null, files: [],
     events: [claimEvent('e3', 'raised', 'Grace Mensah', null, -72), claimEvent('e4', 'checked', 'Ada Accounts', null, -50), claimEvent('e5', 'asked', 'Ada Accounts', 'Is there a receipt for these?', -49)] },
@@ -262,6 +262,11 @@ for (const route of routes) {
   if (route.includes('#')) await p.goto('about:blank')
   await p.goto(BASE + route)
   await p.waitForTimeout(2200)
+  // CLICK="Raise a claim,Who is owed": press each button of that name, in turn, before anything is measured.
+  for (const name of (process.env.CLICK ?? '').split(',').filter(Boolean)) {
+    await p.getByRole('button', { name, exact: false }).or(p.getByRole('combobox', { name, exact: false })).first().click()
+    await p.waitForTimeout(350)
+  }
   // TYPE="Find somebody=godlee": type into the box with that label before anything is measured.
   if (process.env.TYPE) {
     const [label, ...words] = process.env.TYPE.split('=')

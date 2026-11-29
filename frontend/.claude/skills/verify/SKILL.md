@@ -47,6 +47,7 @@ backend is fixtures.
    mouse sweep. `SCHEME=dark`, `TOUCH=0|1`, `ONLY=/,/rota`, `SHOTS=0`.
    `VIEW=head` (or `assistant`, `member`, `coordinator` on Media, `church`,
    `pastor`, `overwatch`, `admin`) draws the app as that View-as preview.
+   `CLICK="Raise a claim,Who is owed"` presses those buttons first, in turn.
    `TYPE="Find somebody=godlee"` types into the box with that label first,
    so a page is measured as it is while something is being looked for.
    `FONT=android FONT_DIR=<absolute dir of Roboto and Roboto Mono woff2>`
