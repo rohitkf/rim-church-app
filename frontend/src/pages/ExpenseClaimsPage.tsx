@@ -8,6 +8,7 @@ import { ListSearch } from '../components/ListSearch'
 import { QueryState } from '../components/QueryState'
 import { ActionButton, PageHeader, SectionTile, SegmentedControl, Tile } from '../components/Surface'
 import {
+  CLAIM_EMAILS_KEY,
   EXPENSE_CLAIMS_KEY,
   announceClaim,
   answerQuestion,
@@ -17,6 +18,8 @@ import {
   deleteClaim,
   mayDeleteClaim,
   editClaim,
+  emailClaimToMe,
+  fetchClaimEmails,
   fetchExpenseClaims,
   formatPounds,
   raiseClaim,
@@ -63,6 +66,9 @@ export function ExpenseClaimsPage() {
   const [show, setShow] = useState<Show>('todo')
 
   const query = useQuery({ queryKey: EXPENSE_CLAIMS_KEY, queryFn: fetchExpenseClaims, enabled: !!myId })
+  // Your own addresses (0345): a claim can be emailed to them again (0350). Not a preview's to send.
+  const myAddresses = useQuery({ queryKey: CLAIM_EMAILS_KEY, queryFn: fetchClaimEmails, enabled: !!myId && !viewAs })
+  const canEmailMe = !viewAs && (myAddresses.data?.length ?? 0) > 0
   const readable = useMemo(() => (query.data ?? []).filter((c) => sees || c.raised_by === myId), [query.data, sees, myId])
   const mine = useMemo(() => readable.filter((c) => c.raised_by === myId), [readable, myId])
   // Your own are under Your claims, not twice; the Owner, who may deal with their own, does so there.
@@ -133,6 +139,14 @@ export function ExpenseClaimsPage() {
           showToast(files.length === 1 ? 'Receipt added' : `${files.length} receipts added`)
         }}
         onEdit={c.raised_by === myId && (c.status === 'raised' || c.status === 'question') ? () => setEditing(c) : undefined}
+        onEmailMe={
+          canEmailMe
+            ? async () => {
+                const n = await emailClaimToMe(c.id)
+                showToast(n === 1 ? 'On its way to your address' : `On its way to your ${n} addresses`)
+              }
+            : undefined
+        }
         onDelete={
           mayDeleteClaim(c, viewer)
             ? async () => {

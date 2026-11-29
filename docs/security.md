@@ -123,6 +123,10 @@ the tour, the release note and `/privacy`.
   gives, for claims the caller may already read, each person's name and how
   many receipts reached them. Never an address; the table it reads stays
   closed to everybody but push-notify.
+- Emailing a claim to yourself (0350): `expense_claim_email_me()` sends only
+  to the caller's own listed addresses, for a claim they may read, once per
+  claim every two minutes. The copy carries every receipt; bank details
+  follow the church's setting and the caller's standing as in any claim email.
 - What people write: messages, chat, prayer requests, debriefs, issues,
   poll answers, feedback.
 - A note for one person about a session they are on (0339): read by that

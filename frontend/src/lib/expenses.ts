@@ -388,6 +388,13 @@ export async function sendClaimEmailTest(): Promise<void> {
   if (error) throw error
 }
 
+/** The claim, its details and every receipt, emailed to your own addresses only (0350). */
+export async function emailClaimToMe(claimId: string): Promise<number> {
+  const { data, error } = await supabase.rpc('expense_claim_email_me', { p_claim: claimId })
+  if (error) throw error
+  return z.number().parse(data)
+}
+
 /** An address as it is kept, or nothing if it is not one. */
 export function tidyEmail(text: string): string | null {
   const e = text.trim().toLowerCase()
