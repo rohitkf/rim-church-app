@@ -46,6 +46,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'find-a-guest',
+    date: '2026-11-29',
+    title: 'Find a guest',
+    lead: 'The search on Volunteers now looks through the guest list too, and the Guests card has a search box of its own.',
+    points: [
+      'Type a name in “Find somebody” and anybody on the guest list who matches is counted under the box; the Guests card further down opens on them.',
+      'Inside Guests, find somebody by name, by designation (“Ps Sam”) or by the note beside them, with a slip of the keys forgiven.',
+    ],
+    link: { to: '/volunteers', label: 'Open Volunteers' },
+    page: '/volunteers',
+  },
+  {
     key: 'claims-by-email',
     date: '2026-11-29',
     title: 'Expense claims by email',
