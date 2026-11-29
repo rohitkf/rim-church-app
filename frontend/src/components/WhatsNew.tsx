@@ -5,7 +5,7 @@ import { useUnseenReleases } from '../lib/useUnseenReleases'
 import type { Release } from '../lib/releases'
 import { subscribeTour } from '../lib/tour'
 import { ReleaseDetails } from './ReleaseDetails'
-import { NOTICE_PRIMARY, NOTICE_QUIET, TopNotice } from './TopNotice'
+import { NOTICE_PRIMARY, NOTICE_QUIET, FloatingNotice } from './FloatingNotice'
 
 /**
  * Says there is something new, once per person — and leaves it to them
@@ -14,7 +14,7 @@ import { NOTICE_PRIMARY, NOTICE_QUIET, TopNotice } from './TopNotice'
  * It was a card that opened over the page the first time the app was
  * used after a release. Nobody had asked for it at that moment, and it
  * had to be closed before anything else could be done. Now it is a line
- * at the top of the screen (TopNotice): "Show details" opens what is new
+ * just above the dock (FloatingNotice): "Show details" opens what is new
  * (ReleaseDetails — every release they have not been told about, in one
  * sheet), "Dismiss" puts it away. Either way it is remembered on the
  * account and not offered again.
@@ -44,7 +44,7 @@ export function WhatsNew() {
   const told = () => markSeen(unseen.map((r) => r.key))
 
   return (
-    <TopNotice label="The app was updated" text="The app was updated">
+    <FloatingNotice label="The app was updated" text="The app was updated">
       <button
         type="button"
         onClick={() => {
@@ -58,6 +58,6 @@ export function WhatsNew() {
       <button type="button" onClick={told} className={NOTICE_QUIET}>
         Dismiss
       </button>
-    </TopNotice>
+    </FloatingNotice>
   )
 }

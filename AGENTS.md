@@ -1281,8 +1281,8 @@ Each of these has already cost real time. None of them show up in review.
   `onboarding.releases_seen`, 0156). A new page or a changed habit gets an
   entry there — key never reused — or people find it by accident.
   **Nothing about an update opens by itself** (the Owner's instruction,
-  November 2026): a new version and what is new are both a line at the top
-  of the screen (`components/TopNotice.tsx`), never a dialog. Before a
+  November 2026): a new version and what is new are both a pill floating
+  just above the dock (`components/FloatingNotice.tsx`), never a dialog. Before a
   reload, `UpdateNotice` offers Reload, Show details and Later; after one,
   `WhatsNew` offers Show details and Dismiss. Show details opens
   `ReleaseDetails`, every unseen release in one sheet. The notes of the
@@ -1290,11 +1290,13 @@ Each of these has already cost real time. None of them show up in review.
   writes them to `/releases.json` (`build/releasesFile.ts`) and
   `lib/latestReleases.ts` reads that fresh — the service worker must keep
   leaving that file to the network. Do not bring back a modal for either.
-  The notice floats, so **it tells the page how much room it takes**: it
-  writes its height to `--top-notice-h` on the root and `AppShell` opens
-  `<main>` with a spacer of that height (nothing when no notice is up).
-  It used to sit on the page's title. A second floating thing at the top
-  of the screen takes the same road, not a z-index.
+  The notice floats, and **nothing on the page moves for it**: it sat at
+  the top over the page's title, then pushed the page down by its height,
+  which the Owner saw as the whole page jumping (29 November 2026). Now it
+  is above the dock and writes its height to `--notice-h` on the root: the
+  `Toaster` rises above it and `<main>`'s bottom padding grows by it, so
+  the page's end is never left under it. Do not put it back at the top or
+  give it a spacer above the page.
 - **Two copies of the notification map** must agree:
   `lib/notificationLink.ts` and `functions/push-notify/index.ts`. One is
   browser, one is Deno. They have drifted once already.

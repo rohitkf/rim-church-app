@@ -189,12 +189,10 @@ export function AppShell() {
         </div>
       </header>
 
-      {/* The dock floats over the page, so the page has to end above it. */}
+      {/* The dock floats over the page, so the page has to end above it, and above a notice floating over the dock (FloatingNotice). */}
       {/* Focusable only by the skip link above, and drawn with no ring: it
           is where reading starts, not a control. */}
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-2 outline-none sm:px-6 lg:px-10 lg:pt-4">
-        {/* Room for a floating notice ("The app was updated"), so it never sits on the page's title (TopNotice). */}
-        <div aria-hidden="true" className="h-[var(--top-notice-h,0px)] transition-[height] duration-300 ease-[var(--ease-glide)]" />
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom)+var(--notice-h,0px))] pt-2 outline-none sm:px-6 lg:px-10 lg:pt-4">
         {/* The church's notices stand above whatever page this is (0278). */}
         <AppNoticeBanner />
         {/* A new logo or name, said once on a device that already has the app (lib/installedIdentity). */}

@@ -376,3 +376,18 @@ describe('Clock in inside the card, sized by what was said', () => {
     expect(screen.queryByRole('region', { name: 'Who is here' })).toBeNull()
   })
 })
+
+describe('when you clocked in', () => {
+  it('is under your own name for the rest of the day, and nobody else’s time is shown', async () => {
+    const a = arrivals({ clocked: true })
+    state.arrivals = { ...a, teams: a.teams.map((t) => ({ ...t, people: t.people.map((p) => (p.id === 'me' ? { ...p, state: 'here' as const } : p)) })) }
+    state.clock = { due: true, place_set: true, opens_at: mins(-60), closes_at: mins(300), first_call: mins(-40), clocked_at: '2026-11-29T07:38:00Z', method: 'location' }
+    show()
+    const card = await screen.findByRole('region', { name: 'Who is here' })
+    const rows = within(within(card).getByRole('list', { name: 'Media: who is here' })).getAllByRole('listitem')
+    const mine = rows.find((r) => r.textContent?.includes('(you)'))!
+    await waitFor(() => expect(mine).toHaveTextContent('Clocked in at 07:38'))
+    const asha = rows.find((r) => r.textContent?.includes('Asha'))!
+    expect(asha).not.toHaveTextContent('Clocked in')
+  })
+})

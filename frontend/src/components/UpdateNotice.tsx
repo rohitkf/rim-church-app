@@ -5,13 +5,13 @@ import { fetchLatestReleases } from '../lib/latestReleases'
 import { useUnseenReleases } from '../lib/useUnseenReleases'
 import type { Release } from '../lib/releases'
 import { ReleaseDetails } from './ReleaseDetails'
-import { NOTICE_PRIMARY, NOTICE_QUIET, NOTICE_SECOND, TopNotice } from './TopNotice'
+import { NOTICE_PRIMARY, NOTICE_QUIET, NOTICE_SECOND, FloatingNotice } from './FloatingNotice'
 
 /** Signed out, nobody's account says what they have seen: the newest few. */
 const SHOWN_TO_A_VISITOR = 3
 
 /**
- * A new version is ready: a small line at the top of the screen, with the
+ * A new version is ready: a small pill just above the dock, with the
  * button that takes it and one that says what it is.
  *
  * It has been two other things. First a pill at the foot of the screen,
@@ -24,7 +24,7 @@ const SHOWN_TO_A_VISITOR = 3
  * The Owner asked for it to stop interrupting (November 2026).
  *
  * So it says so and waits. Nothing behind it is covered or held
- * (TopNotice). "Later" puts it away, and it comes back when the app is
+ * (FloatingNotice). "Later" puts it away, and it comes back when the app is
  * next brought to the front — the moment somebody is between things,
  * which is when a reload costs nothing. An app closed and opened again
  * takes the new version by itself, as it always has.
@@ -69,7 +69,7 @@ export function UpdateNotice() {
   return (
     <>
       {!later && (
-        <TopNotice label="A new version is ready" text="New version ready">
+        <FloatingNotice label="A new version is ready" text="New version ready">
           <button
             type="button"
             disabled={reloading}
@@ -91,7 +91,7 @@ export function UpdateNotice() {
               </button>
             </>
           )}
-        </TopNotice>
+        </FloatingNotice>
       )}
       {details && (
         <ReleaseDetails
