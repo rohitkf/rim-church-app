@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alreadyOnTheRoll, guestLabel, pickable, type Guest } from './guests'
+import { alreadyOnTheRoll, guestLabel, guestsMatching, pickable, type Guest } from './guests'
 
 const guest = (over: Partial<Guest> = {}): Guest => ({
   id: 'g1',
@@ -53,5 +53,30 @@ describe('recognising a name already on the roll', () => {
     // same man, and guessing that they are loses one of them.
     const roll = [guest({ name: 'Sam' })]
     expect(alreadyOnTheRoll(roll, 'Ps Sam')).toBeNull()
+  })
+})
+
+describe('finding a guest', () => {
+  const roll = [
+    guest({ id: 'g1', name: 'Godlee Cherian', title: 'Pastor', note: 'Visiting from Kochi' }),
+    guest({ id: 'g2', name: 'Sam Thomas', title: null, note: null }),
+    guest({ id: 'g3', name: 'Anna George', title: 'Sr', note: 'Guest musician', became_member: 'p1' }),
+  ]
+  const ids = (typed: string) => guestsMatching(roll, typed).map((g) => g.id)
+
+  it('finds by name, by designation with the name, and by the note', () => {
+    expect(ids('godlee')).toEqual(['g1'])
+    expect(ids('pastor godlee')).toEqual(['g1'])
+    expect(ids('kochi')).toEqual(['g1'])
+    expect(ids('musician')).toEqual(['g3'])
+  })
+
+  it('forgives a slip and finds somebody who has since joined', () => {
+    expect(ids('godle cherien')).toEqual(['g1'])
+    expect(ids('anna')).toEqual(['g3'])
+  })
+
+  it('finds nobody for a name not on the roll', () => {
+    expect(ids('zebedee')).toEqual([])
   })
 })

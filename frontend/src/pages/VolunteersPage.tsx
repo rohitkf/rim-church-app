@@ -11,6 +11,7 @@ import { SearchField } from '../components/SearchField'
 import { searchList } from '../lib/searchMatch'
 import { ActionButton, Overlay, PageHeader } from '../components/Surface'
 import { GuestRollCard } from '../components/GuestRollCard'
+import { guestsMatching, useGuests } from '../lib/guests'
 import { ExportVolunteersDialog } from '../components/ExportVolunteersDialog'
 import { InvitationHistory } from '../components/InvitationHistory'
 import { InviteDialog } from '../components/InviteDialog'
@@ -204,6 +205,8 @@ export function VolunteersPage() {
   const [exporting, setExporting] = useState(false)
   const [inviting, setInviting] = useState(false)
 
+  // The guest list, for the search box: read here, above every early return, and shared with the Guests card.
+  const guestRoll = useGuests()
   const volunteersQuery = useQuery({
     queryKey: ['volunteers', seesContacts],
     queryFn: () => fetchVolunteers(seesContacts),
@@ -425,6 +428,8 @@ export function VolunteersPage() {
    * address, a telephone number, or who to ring about them.
    */
   const searching = typed.trim().length > 0
+  // The same box looks through the guest list (the card under the teams), which shares that read.
+  const guestsFound = searching ? guestsMatching(guestRoll.data ?? [], typed).length : 0
   const found = searching
     ? searchList(typed, volunteers, (v) => {
         const mine = grants.filter((g) => g.user_id === v.id)
@@ -1011,9 +1016,15 @@ export function VolunteersPage() {
           placeholder={seesContacts ? 'Find somebody: name, email, phone or team' : 'Find somebody: name or team'}
           status={
             searching
-              ? found.length === 0
+              ? found.length === 0 && guestsFound === 0
                 ? `Nobody matches “${typed.trim()}”. Try fewer letters.`
-                : `${found.length} ${found.length === 1 ? 'person' : 'people'} found`
+                : [
+                    found.length > 0 ? `${found.length} ${found.length === 1 ? 'person' : 'people'} found` : null,
+                    // The people without an account are in their own list, further down, which opens on them.
+                    guestsFound > 0 ? `${guestsFound} on the guest list, below` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
               : null
           }
         />
@@ -1162,7 +1173,7 @@ export function VolunteersPage() {
           retyped into every service. Here because this is the page about
           who helps — they are simply the ones who have not signed up. */}
       <div id="guests" className="mt-8 scroll-mt-24">
-        <GuestRollCard linksFamilies={linksFamilies} />
+        <GuestRollCard linksFamilies={linksFamilies} find={typed} />
       </div>
 
       <div className="mt-8">

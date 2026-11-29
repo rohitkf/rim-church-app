@@ -9,7 +9,8 @@ import { QueryState } from './QueryState'
 import { Chevron, useExpanded } from './Collapsible'
 import { useConfirmAction } from './ConfirmAction'
 import { Overlay } from './Surface'
-import { GUESTS_KEY, addGuest, alreadyOnTheRoll, fetchGuests, guestLabel, type Guest } from '../lib/guests'
+import { GUESTS_KEY, addGuest, alreadyOnTheRoll, fetchGuests, guestLabel, guestsMatching, type Guest } from '../lib/guests'
+import { SearchField } from './SearchField'
 import { FAMILIES_KEY, fetchFamilies } from '../lib/families'
 import { personJoined, writtenLine, writtenMatches, type WrittenMatch } from '../lib/personJoined'
 
@@ -50,13 +51,20 @@ async function fetchPeople() {
  * this list can also be written into a family by hand (0320); for a reader
  * who may link families, "Now a member" looks for them there by name and
  * offers to link both in the one step (0332, lib/personJoined).
+ *
+ * The list has a search box of its own once it holds two, and answers the
+ * page's too: `find` is what is typed into Volunteers' "Find somebody",
+ * and while it matches anybody here the card opens itself to show them.
+ * The Owner, 29 November 2026: "Why can't i search names in guest list as
+ * well?" — the page's box looked through accounts only, and the people
+ * without one were the ones it could not find.
  */
-export function GuestRollCard({ linksFamilies = false }: { linksFamilies?: boolean }) {
+export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamilies?: boolean; find?: string }) {
   const errorText = useErrorText()
   const queryClient = useQueryClient()
   const { ask, dialog } = useConfirmAction()
   const { isExpanded, toggle } = useExpanded()
-  const open = isExpanded('guest-roll')
+  const [typed, setTyped] = useState('')
 
   const [name, setName] = useState('')
   const [title, setTitle] = useState('')
@@ -73,10 +81,17 @@ export function GuestRollCard({ linksFamilies = false }: { linksFamilies?: boole
   // Read only once somebody is being linked, and only by a reader the database would answer.
   const familiesQuery = useQuery({ queryKey: FAMILIES_KEY, queryFn: fetchFamilies, enabled: linksFamilies && !!linking })
   const guests = useMemo(() => guestsQuery.data ?? [], [guestsQuery.data])
+  // The card's own box wins; without it, whatever the page is looking for.
+  const query = typed.trim() ? typed : find
+  const searching = query.trim().length > 0
+  const shown = useMemo(() => (searching ? guestsMatching(guests, query) : guests), [guests, query, searching])
   const [waiting, joined] = useMemo(
-    () => [guests.filter((g) => !g.became_member), guests.filter((g) => g.became_member)],
-    [guests],
+    () => [shown.filter((g) => !g.became_member), shown.filter((g) => g.became_member)],
+    [shown],
   )
+  const onRoll = useMemo(() => guests.filter((g) => !g.became_member).length, [guests])
+  // Open when asked, and while the page's search has found somebody here.
+  const open = isExpanded('guest-roll') || (find.trim().length > 0 && !typed.trim() && shown.length > 0)
 
   const refresh = () => {
     setError(null)
@@ -178,7 +193,9 @@ export function GuestRollCard({ linksFamilies = false }: { linksFamilies?: boole
         className="tap flex w-full items-center gap-2 text-left"
       >
         <h2 className="text-headline-md">Guests</h2>
-        <span className="font-mono text-label-sm text-on-surface-variant">{waiting.length}</span>
+        <span className="font-mono text-label-sm text-on-surface-variant">
+          {searching ? `${shown.length} of ${guests.length}` : onRoll}
+        </span>
         <span className="ml-auto">
           <Chevron open={open} />
         </span>
@@ -196,7 +213,23 @@ export function GuestRollCard({ linksFamilies = false }: { linksFamilies?: boole
           isEmpty={guests.length === 0}
           emptyMessage="Nobody on the list yet."
         >
-          <ul className="mt-5 flex flex-col gap-2.5">
+          {(guests.length >= 2 || typed) && (
+            <SearchField
+              className="mt-5"
+              value={typed}
+              onChange={setTyped}
+              label="Find a guest"
+              placeholder="Find a guest: name, designation or note"
+              status={
+                searching
+                  ? shown.length === 0
+                    ? `Nobody on the guest list matches “${query.trim()}”. Try fewer letters.`
+                    : `${shown.length} ${shown.length === 1 ? 'guest' : 'guests'} found`
+                  : null
+              }
+            />
+          )}
+          <ul className={`${waiting.length > 0 ? 'mt-5' : ''} flex flex-col gap-2.5`}>
             {waiting.map((guest) => (
               <li key={guest.id} className="rounded-[var(--radius-row)] bg-raised p-3.5 hairline">
                 {editing === guest.id ? (

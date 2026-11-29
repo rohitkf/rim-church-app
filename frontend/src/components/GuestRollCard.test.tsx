@@ -53,13 +53,14 @@ const guest = (over: Partial<Guest> = {}): Guest => ({
   ...over,
 })
 
-async function show() {
+async function show(find?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <GuestRollCard />
+      <GuestRollCard find={find} />
     </QueryClientProvider>,
   )
+  if (find) return userEvent.setup()
   const user = userEvent.setup()
   // The section is shut until asked for, like the rest of this page.
   await user.click(await screen.findByRole('button', { name: /Guests/ }))
@@ -137,5 +138,62 @@ describe('the guest roll', () => {
     const asked = screen.getByRole('alertdialog')
     await user.click(within(asked).getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(deleted).toHaveBeenCalledWith('g1'))
+  })
+
+  /*
+   * The Owner, 29 November 2026: "Why can't i search names in guest list as
+   * well?" The page's box looked through accounts only.
+   */
+  describe('finding somebody on it', () => {
+    const three = () => [
+      guest(),
+      guest({ id: 'g2', name: 'Sam Thomas', title: 'Ps', note: null }),
+      guest({ id: 'g3', name: 'Anna George', title: null, note: 'Guest musician', became_member: 'p1' }),
+    ]
+
+    it('has a box of its own once there are two, and narrows the list as you type', async () => {
+      roll.mockReturnValue(three())
+      const user = await show()
+      await user.type(await screen.findByLabelText('Find a guest'), 'sam')
+      expect(screen.getByText('Ps Sam Thomas')).toBeInTheDocument()
+      expect(screen.queryByText('Pastor Godlee Cherian')).not.toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('1 guest found')
+    })
+
+    it('finds by the note, and somebody who has since joined', async () => {
+      roll.mockReturnValue(three())
+      const user = await show()
+      await user.type(await screen.findByLabelText('Find a guest'), 'musician')
+      expect(screen.getByText('Anna George')).toBeInTheDocument()
+      expect(screen.queryByText('Ps Sam Thomas')).not.toBeInTheDocument()
+    })
+
+    it('says so when nobody matches', async () => {
+      roll.mockReturnValue(three())
+      const user = await show()
+      await user.type(await screen.findByLabelText('Find a guest'), 'zebedee')
+      expect(screen.getByRole('status')).toHaveTextContent('Nobody on the guest list matches “zebedee”. Try fewer letters.')
+    })
+
+    it('has no box for a list of one', async () => {
+      await show()
+      await screen.findByText('Pastor Godlee Cherian')
+      expect(screen.queryByLabelText('Find a guest')).not.toBeInTheDocument()
+    })
+
+    it('opens itself on whoever the page’s own search finds here, and stays shut when it finds nobody', async () => {
+      roll.mockReturnValue(three())
+      await show('godlee')
+      expect(await screen.findByText('Pastor Godlee Cherian')).toBeVisible()
+      expect(screen.queryByText('Ps Sam Thomas')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Guests/ })).toHaveTextContent('1 of 3')
+    })
+
+    it('stays shut for a search that finds nobody on it', async () => {
+      roll.mockReturnValue(three())
+      await show('zebedee')
+      await waitFor(() => expect(screen.getByRole('button', { name: /Guests/ })).toHaveTextContent('0 of 3'))
+      expect(screen.getByRole('button', { name: /Guests/ })).toHaveAttribute('aria-expanded', 'false')
+    })
   })
 })

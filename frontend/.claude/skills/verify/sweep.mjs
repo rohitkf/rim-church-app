@@ -159,6 +159,13 @@ T.expense_claims = [
 // Where the sweep's own claims notifications are emailed (0345).
 T.expense_claim_email_to = [{ email: 'rohit.test@example.com' }, { email: 'church.office@example.org' }]
 
+// The guest list on Volunteers: enough for its search box, one with a long name and note.
+T.guests = [
+  { id: 'g1', name: 'Godlee Cherian', title: 'Pastor', note: 'Visiting from Kochi', became_member: null },
+  { id: 'g2', name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', title: 'Evangelist', note: 'Guest speaker for the anniversary weekend, staying with the Thomas family', became_member: null },
+  { id: 'g3', name: 'Anna George', title: null, note: null, became_member: 'u9' },
+]
+
 const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists', '/debriefs', '/issues', '/set-lists',
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
   '/volunteers', '/families', '/dbs', '/expenses', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
@@ -255,6 +262,12 @@ for (const route of routes) {
   if (route.includes('#')) await p.goto('about:blank')
   await p.goto(BASE + route)
   await p.waitForTimeout(2200)
+  // TYPE="Find somebody=godlee": type into the box with that label before anything is measured.
+  if (process.env.TYPE) {
+    const [label, ...words] = process.env.TYPE.split('=')
+    await p.getByLabel(label, { exact: true }).first().fill(words.join('='))
+    await p.waitForTimeout(400)
+  }
   const { scroll, client } = await p.evaluate(() => ({
     scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
   const problems = [...errors]
