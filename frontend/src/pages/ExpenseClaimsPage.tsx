@@ -9,10 +9,13 @@ import { QueryState } from '../components/QueryState'
 import { ActionButton, PageHeader, SectionTile, SegmentedControl, Tile } from '../components/Surface'
 import {
   EXPENSE_CLAIMS_KEY,
+  announceClaim,
   answerQuestion,
   attachReceipt,
   claimNeedsMe,
   claimsSheet,
+  deleteClaim,
+  mayDeleteClaim,
   editClaim,
   fetchExpenseClaims,
   formatPounds,
@@ -88,6 +91,9 @@ export function ExpenseClaimsPage() {
         failed.push(file.name)
       }
     }
+    // Its receipts are on it (or could not be): now everybody is told, and the email carries them (0347).
+    // If this does not get through, the database announces the claim itself within five minutes.
+    await announceClaim(id).catch(() => undefined)
     await refresh()
     showToast(
       failed.length ? `Claim sent, but ${failed.join(', ')} did not upload — add it from the claim.` : 'Claim sent. The Pastor and the accounts have been told.',
@@ -127,6 +133,15 @@ export function ExpenseClaimsPage() {
           showToast(files.length === 1 ? 'Receipt added' : `${files.length} receipts added`)
         }}
         onEdit={c.raised_by === myId && (c.status === 'raised' || c.status === 'question') ? () => setEditing(c) : undefined}
+        onDelete={
+          mayDeleteClaim(c, viewer)
+            ? async () => {
+                await deleteClaim(c)
+                await refresh()
+                showToast(c.raised_by === myId ? 'Claim withdrawn' : 'Claim deleted')
+              }
+            : undefined
+        }
       />
     </li>
   )

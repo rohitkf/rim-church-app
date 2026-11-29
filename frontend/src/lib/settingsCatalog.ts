@@ -1191,6 +1191,22 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
     affects: ['/clock-in'],
   },
   {
+    ...column('expense_claim_email_bank'),
+    kind: 'choice',
+    style: 'select',
+    label: 'Bank details in claim emails',
+    summary: 'How much of the account to pay into an email shows.',
+    help: 'Emails about an expense claim go to the addresses each person lists on the Expense Claims page. This says how much of the bank account they show, and only to whoever deals with claims — never in the copy sent to whoever raised it. “Name and last four digits” is enough to recognise the account. “Full details” puts the sort code and account number in the email, so a claim can be paid without opening the app; they then sit in every inbox the email reaches, and are not wiped from there 30 days after payment as they are in the app. “Nothing” leaves the account out.',
+    affects: ['/expenses'],
+    ariaLabel: 'Bank details in claim emails',
+    put: (_d, v) => ({ expense_claim_email_bank: v as AppSettings['expense_claim_email_bank'] }),
+    options: [
+      { value: 'last4', label: 'Name and last four digits' },
+      { value: 'full', label: 'Full details' },
+      { value: 'none', label: 'Nothing' },
+    ],
+  },
+  {
     ...column('clock_in_on_my_way'),
     kind: 'switch',
     label: 'On my way',

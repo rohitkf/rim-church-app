@@ -107,7 +107,18 @@ the tour, the release note and `/privacy`.
   `set_expense_claim_emails()`. push-notify, as the service role, asks
   `expense_claim_emails_for()` which notifications go to an address and
   sends the notification's own words with a link through Resend — never
-  bank details.
+  bank details. A claim's receipts are attached (0347), each once to each
+  person (`expense_claim_file_emails`), read from the private bucket by
+  the service role and only for somebody who may read the claim. An
+  emailed receipt is then in that person's inbox, outside the app. The
+  email's details come from the database for whoever may read the claim
+  and never include the sort code or account number.
+- Removing a claim (0348): its raiser until it is approved, whoever holds
+  `claims.decide` for a claim not their own, the Owner always
+  (`expense_claim_may_delete()`, which the bucket's delete rule asks too).
+  The files go first, through storage; `expense_claim_delete()` refuses
+  while one is left, then removes the claim and its history. Nothing of
+  it is kept.
 - What people write: messages, chat, prayer requests, debriefs, issues,
   poll answers, feedback.
 - A note for one person about a session they are on (0339): read by that

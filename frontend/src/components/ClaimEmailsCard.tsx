@@ -66,7 +66,7 @@ export function ClaimEmailsCard() {
   return (
     <SectionTile
       title="Email me about claims"
-      hint={`Every claims notification you get here is emailed to these addresses too — up to ${CLAIM_EMAILS_MAX}. What the notification says and a link, never bank details. Only you see this list.`}
+      hint={`Every claims notification you get here is emailed to these addresses too — up to ${CLAIM_EMAILS_MAX}. What the notification says, a link, and the claim’s receipts attached — each receipt once. Never bank details. Only you see this list.`}
     >
       {emails.length > 0 && (
         <ul className="mb-3 flex flex-wrap gap-2" aria-label="Addresses">

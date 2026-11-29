@@ -77,6 +77,7 @@ const TABLES: Record<string, { title: string; about?: string }> = {
   celebration_wishes: { title: 'Birthday and anniversary wishes today', about: 'Wishes you sent today, and wishes sent to you. Cleared overnight.' },
   expense_claims: { title: 'Expense claims', about: 'Claims you raised, or that were raised for you, with the bank details given until they are wiped 30 days after payment. Kept as the church’s financial record.' },
   expense_claim_files: { title: 'Receipts on expense claims', about: 'Receipts and screenshots you attached to a claim.' },
+  expense_claim_file_emails: { title: 'Receipts emailed to you', about: 'Which receipts on expense claims have been sent to the addresses you listed, so each is sent once.' },
   expense_claim_email_to: { title: 'Where your expense claim emails go', about: 'The addresses you asked claims notifications to be emailed to.' },
   expense_claim_events: { title: 'What happened to your expense claims', about: 'Each step you took on a claim, and the questions and answers.' },
   on_my_way: { title: 'What you told your team about arriving today', about: 'A time, or that you could not make it. Never where you were. It is cleared overnight.' },
