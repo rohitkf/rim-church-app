@@ -46,15 +46,26 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'email-claim-to-me',
+    date: '2026-11-29',
+    title: 'Email a claim to yourself again',
+    lead: 'If a claim’s email did not come through, Email it to me sends the claim and all its receipts to your own addresses again.',
+    points: [
+      'It is on every claim you can see, once you have listed an address under Email me about claims.',
+      'It goes to your addresses only, never anybody else’s, with every receipt attached.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'receipts-emailed-line',
     date: '2026-11-29',
-    title: 'See who has a claim’s receipts by email, and email it again',
+    title: 'See who has a claim’s receipts by email',
     lead: 'Each claim now says, under its receipts, who they were emailed to — so you know they are safe in somebody’s inbox before you delete the claim.',
     points: [
       'It reads like “Receipts emailed to Paul Pastor and you”, or “2 of 3” for somebody who has only some.',
       'A claim whose receipts have gone to nobody says so, and so does Delete.',
       'Names only, never addresses. It appears as the email goes.',
-      'Email it to me sends the claim and all its receipts to your own addresses again, in case an email did not come through.',
     ],
     link: { to: '/expenses', label: 'Open Expense Claims' },
     page: '/expenses',
