@@ -8,6 +8,8 @@ import {
   arrivalWords,
   cardShows,
   choicesWith,
+  clockInSize,
+  CLOCK_IN_GROWS_BEFORE,
   fetchTeamArrivals,
   minutesAway,
   orderPeople,
@@ -207,5 +209,41 @@ describe('what the database keeps (0337)', () => {
   it('gives "here" no time, and goes overnight', () => {
     expect(migration).toContain("'eta_at', case when x.state = 'coming' then x.eta_at end,")
     expect(migration).toContain('delete from public.on_my_way where on_date < public.church_today();')
+  })
+})
+
+describe('how big Clock in is, beside On my way', () => {
+  const at = (h: number, m: number) => Date.UTC(2026, 10, 29, h, m)
+  const iso = (h: number, m: number) => new Date(at(h, m)).toISOString()
+  const call = iso(7, 0)
+
+  it('stands beside On my way, the same size, before the call with no word', () => {
+    expect(clockInSize({ word: null, eta_at: null, first_call: call }, at(6, 40))).toBe('paired')
+  })
+
+  it('is big from the call time when nothing has been said: the person is late or at the door', () => {
+    expect(clockInSize({ word: null, eta_at: null, first_call: call }, at(7, 0))).toBe('big')
+  })
+
+  it('is small while somebody is on their way, and big a few minutes before the time they gave', () => {
+    const word = { word: 'coming' as const, eta_at: iso(6, 50), first_call: call }
+    expect(CLOCK_IN_GROWS_BEFORE).toBe(5)
+    expect(clockInSize(word, at(6, 44))).toBe('small')
+    expect(clockInSize(word, at(6, 45))).toBe('big')
+  })
+
+  it('is big at the call time even when the time they gave is later', () => {
+    const word = { word: 'coming' as const, eta_at: iso(7, 41), first_call: call }
+    expect(clockInSize(word, at(6, 59))).toBe('small')
+    expect(clockInSize(word, at(7, 0))).toBe('big')
+  })
+
+  it('stays small for somebody who said they cannot make it, in case they come after all', () => {
+    expect(clockInSize({ word: 'not_coming', eta_at: null, first_call: call }, at(7, 30))).toBe('small')
+  })
+
+  it('without a call time, pairs before a word and grows only on the time given', () => {
+    expect(clockInSize({ word: null, eta_at: null, first_call: null }, at(9, 0))).toBe('paired')
+    expect(clockInSize({ word: 'coming', eta_at: iso(9, 20), first_call: null }, at(9, 15))).toBe('big')
   })
 })

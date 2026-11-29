@@ -195,3 +195,34 @@ export function cardShows(data: TeamArrivals | undefined, teams: readonly Arriva
   if (now < first - OPENS_MINUTES_BEFORE * 60_000) return false
   return !data.closes_at || now < Date.parse(data.closes_at)
 }
+
+/** Clock in grows back to its full size this many minutes before the time somebody said they would be in. */
+export const CLOCK_IN_GROWS_BEFORE = 5
+
+/**
+ * How big Clock in is in the Who is here card, by what this person has
+ * told their team. The Owner, 29 November 2026: "if I'm on my way, doesn't
+ * make sense to have that big button on top".
+ *
+ * - `paired`: before the call, nothing said — On my way and Clock in side
+ *   by side, the same size, for whichever is true.
+ * - `small`: on the way, or can't make it — under what they said, there
+ *   for an early arrival.
+ * - `big`: when they are likely at the door: a few minutes before the time
+ *   they gave, or the call time, whichever is first; or the call time
+ *   reached with no word.
+ *
+ * By the clock, not the phone: the place is read only when Clock in is pressed.
+ */
+export function clockInSize(
+  me: Pick<TeamArrivals, 'word' | 'eta_at' | 'first_call'>,
+  now: number,
+): 'paired' | 'small' | 'big' {
+  const call = me.first_call ? Date.parse(me.first_call) : Infinity
+  if (me.word === 'not_coming') return 'small'
+  if (me.word === 'coming') {
+    const eta = me.eta_at ? Date.parse(me.eta_at) - CLOCK_IN_GROWS_BEFORE * 60_000 : Infinity
+    return now >= Math.min(eta, call) ? 'big' : 'small'
+  }
+  return now >= call ? 'big' : 'paired'
+}

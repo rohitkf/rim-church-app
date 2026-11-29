@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useAppSettings } from '../lib/appSettings'
-import { churchClock } from '../lib/clockIn'
+import { MY_CLOCK_IN_KEY, churchClock, clockInPhase, fetchMyClockIn } from '../lib/clockIn'
 import {
   TEAM_ARRIVALS_KEY,
   arrivalWords,
   cardShows,
   choicesWith,
+  clockInSize,
   fetchTeamArrivals,
   orderPeople,
   sayOnMyWay,
@@ -21,6 +22,7 @@ import { useErrorText } from '../lib/useErrorText'
 import { useMyTeams } from '../lib/useMyTeams'
 import { useNow } from '../lib/useNow'
 import { usePageAccess } from '../lib/usePageAccess'
+import { ClockInPanel } from './ClockInPanel'
 import { useConfirmAction } from './ConfirmAction'
 import { ActionButton, IconBadge, Pill, Tile } from './Surface'
 import { TeamMark } from './TeamMark'
@@ -36,8 +38,11 @@ import { MapPinIcon, UsersIcon } from './icons'
  * ask for that, or chosen. The number is what is sent; where they are is
  * not.
  *
- * It sits under the Clock in button, which is the other answer to the
- * same question.
+ * Clock in is inside it (29 November 2026): the other answer to the same
+ * question, sized by what the person has said (lib/onMyWay `clockInSize`)
+ * — beside On my way before a word, small under "about 07:41", big when
+ * they are likely at the door. When the card is not showing, Clock in is
+ * drawn on its own, as it always was.
  */
 export function OnMyWayCard({ className = '' }: { className?: string }) {
   const { session, viewAs } = useAuth()
@@ -59,6 +64,14 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
     refetchOnWindowFocus: true,
   })
   const data = query.data
+  // The same answer the Clock in button reads (one request between them): whether it can be pressed now.
+  const clockQuery = useQuery({
+    queryKey: [...MY_CLOCK_IN_KEY, myId],
+    queryFn: fetchMyClockIn,
+    enabled: !!myId,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+  })
   // Your own teams. Every team is the On my way page's (0338), a link away for whoever may open it.
   const teams = teamsFor(data, { seesAll: false, teamIds, previewing: !!viewAs })
 
@@ -80,12 +93,19 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
     onError: (err: unknown) => setError(errorText(err, 'Could not tell your team. Try again.')),
   })
 
-  if (!data || !cardShows(data, teams, now)) return null
+  // Not drawn until it is known whether Clock in goes inside it, so the button does not jump.
+  if (query.isLoading) return null
+  if (!data || !cardShows(data, teams, now)) return <ClockInPanel className={className} />
 
   const clock = (iso: string) => churchClock(iso, settings.timezone)
   // Theirs to say: due in today, and not in yet.
   const mayPressOnMyWay = data.due && !data.clocked
   const estimated = estimate?.at === 'away' ? estimate.minutes : null
+  const clockOpen = clockInPhase(clockQuery.data, now) === 'open' && !!clockQuery.data?.place_set
+  const size = clockInSize(data, now)
+  // Nothing said yet, Clock in open: the two side by side, or Clock in first once the call time has come.
+  const paired = mayPressOnMyWay && clockOpen && !choosing && !data.word && size === 'paired'
+  const late = mayPressOnMyWay && clockOpen && !choosing && !data.word && size === 'big'
 
   async function workItOut() {
     setFinding(true)
@@ -126,7 +146,33 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
           )}
         </div>
 
-        {mayPressOnMyWay && (
+        {late || paired ? (
+          <>
+        <ClockInPanel
+          inCard
+          className="mt-4"
+          size={paired ? 'paired' : size === 'big' && !choosing ? 'big' : mayPressOnMyWay ? 'small' : 'big'}
+          beside={
+            paired ? (
+              <button
+                type="button"
+                onClick={() => setChoosing(true)}
+                className="tap flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-row)] bg-[color-mix(in_oklab,var(--color-accent-blue)_18%,transparent)] px-3 py-3 text-center text-accent-blue-soft hairline"
+              >
+                <span className="text-body-md font-semibold">On my way</span>
+                <span className="text-label-sm opacity-90">Tell your team</span>
+              </button>
+            ) : undefined
+          }
+        />
+        {paired && (
+          <div className="mt-2 flex justify-center">
+            <ActionButton size="sm" tone="ghost" onClick={() => cantMakeIt()}>
+              Can’t make it
+            </ActionButton>
+          </div>
+        )}
+        {mayPressOnMyWay && !paired && (
           <div className="mt-4 rounded-[var(--radius-row)] bg-surface-container px-4 py-3">
             {!choosing ? (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -137,6 +183,8 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
                     </>
                   ) : data.word === 'not_coming' ? (
                     'You told your team you can’t make it.'
+                  ) : late ? (
+                    'Running late? Tell your team.'
                   ) : (
                     'Not there yet? Tell your team when you will be.'
                   )}
@@ -232,6 +280,139 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
               </p>
             )}
           </div>
+        )}
+
+          </>
+        ) : (
+          <>
+        {mayPressOnMyWay && !paired && (
+          <div className="mt-4 rounded-[var(--radius-row)] bg-surface-container px-4 py-3">
+            {!choosing ? (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p role="status" className="min-w-0 text-body-sm text-on-surface">
+                  {data.word === 'coming' && data.eta_at ? (
+                    <>
+                      You told your team: about <span className="font-mono tabular-nums">{clock(data.eta_at)}</span>.
+                    </>
+                  ) : data.word === 'not_coming' ? (
+                    'You told your team you can’t make it.'
+                  ) : late ? (
+                    'Running late? Tell your team.'
+                  ) : (
+                    'Not there yet? Tell your team when you will be.'
+                  )}
+                </p>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  {data.word ? (
+                    <ActionButton size="sm" tone="quiet" onClick={() => setChoosing(true)}>
+                      Change
+                    </ActionButton>
+                  ) : (
+                    <>
+                      <ActionButton size="sm" tone="accent-quiet" onClick={() => setChoosing(true)}>
+                        On my way
+                      </ActionButton>
+                      <ActionButton size="sm" tone="quiet" onClick={() => cantMakeIt()}>
+                        Can’t make it
+                      </ActionButton>
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <p id="on-my-way-how-long" className="text-body-sm font-medium text-on-surface">
+                  How long will you be?
+                </p>
+                <div role="radiogroup" aria-labelledby="on-my-way-how-long" className="mt-2 flex flex-wrap gap-2">
+                  {choicesWith(estimated).map((choice) => {
+                    const on = minutes === choice
+                    return (
+                      <button
+                        key={choice}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setMinutes(choice)}
+                        className={`tap rounded-full px-3.5 py-1.5 font-mono text-label-md tabular-nums transition-colors ${
+                          on ? 'bg-primary text-on-primary' : 'bg-raised-strong text-on-surface hairline-strong'
+                        }`}
+                      >
+                        {choice} min
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <ActionButton size="sm" tone="quiet" onClick={() => void workItOut()} disabled={finding}>
+                    <MapPinIcon className="size-4" />
+                    {finding ? 'Finding you…' : 'Work it out from where I am'}
+                  </ActionButton>
+                  <p className="min-w-0 text-label-md text-on-surface-variant" role="status">
+                    {estimate ? estimateWords(estimate) : 'Your phone is read once. Only the time is sent, never where you are.'}
+                  </p>
+                </div>
+                {minutes !== null && (
+                  <p className="mt-3 text-body-sm text-on-surface">
+                    Your team will see: about{' '}
+                    <span className="font-mono tabular-nums">{clock(new Date(now + minutes * 60_000).toISOString())}</span>.
+                  </p>
+                )}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <ActionButton
+                    size="sm"
+                    tone="primary"
+                    disabled={minutes === null || say.isPending}
+                    onClick={() => minutes !== null && say.mutate({ word: 'coming', minutes, how: minutes === estimated ? 'estimate' : 'chosen' })}
+                  >
+                    Tell my team
+                  </ActionButton>
+                  {data.word !== 'not_coming' && (
+                    <ActionButton size="sm" tone="quiet" disabled={say.isPending} onClick={() => cantMakeIt()}>
+                      Can’t make it
+                    </ActionButton>
+                  )}
+                  <ActionButton
+                    size="sm"
+                    tone="ghost"
+                    onClick={() => {
+                      setChoosing(false)
+                      setEstimate(null)
+                      setMinutes(null)
+                      setError(null)
+                    }}
+                  >
+                    Cancel
+                  </ActionButton>
+                </div>
+              </div>
+            )}
+            {error && (
+              <p role="alert" className="mt-2 text-label-md text-error">
+                {error}
+              </p>
+            )}
+          </div>
+        )}
+
+        <ClockInPanel
+          inCard
+          className="mt-4"
+          size={paired ? 'paired' : size === 'big' && !choosing ? 'big' : mayPressOnMyWay ? 'small' : 'big'}
+          beside={
+            paired ? (
+              <button
+                type="button"
+                onClick={() => setChoosing(true)}
+                className="tap flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-row)] bg-[color-mix(in_oklab,var(--color-accent-blue)_18%,transparent)] px-3 py-3 text-center text-accent-blue-soft hairline"
+              >
+                <span className="text-body-md font-semibold">On my way</span>
+                <span className="text-label-sm opacity-90">Tell your team</span>
+              </button>
+            ) : undefined
+          }
+        />
+          </>
         )}
 
         <ul className="mt-3 divide-y divide-border-subtle">

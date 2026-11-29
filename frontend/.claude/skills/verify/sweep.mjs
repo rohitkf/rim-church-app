@@ -107,6 +107,27 @@ const RPC = {
   dbs_of: { user_id: 'u1', first_name: 'Rohit', last_name: 'Test', dob: '1990-01-01', has_dbs: false, details: null, log: [] },
 }
 
+// ARRIVE=paired|onway|near|late|clocked: the Dashboard's Who is here card at
+// each stage of the morning (Clock in inside it, 29 November 2026).
+const ARRIVE = process.env.ARRIVE
+if (ARRIVE) {
+  const call = ARRIVE === 'late' || ARRIVE === 'clocked' ? at(0, -0.25) : at(0, 0.33)
+  const a = RPC.team_arrivals
+  a.first_call = call
+  a.sees_all = false
+  a.teams = a.teams.map((t) => ({ ...t, call_at: call }))
+  if (ARRIVE === 'onway') Object.assign(a, { word: 'coming', eta_at: at(0, 0.68), said_at: at(0, -0.05) })
+  if (ARRIVE === 'near') Object.assign(a, { word: 'coming', eta_at: at(0, 0.05), said_at: at(0, -0.3) })
+  if (ARRIVE === 'clocked') a.clocked = true
+  const mine = a.teams[0].people[0]
+  if (a.word) Object.assign(mine, { state: 'coming', eta_at: a.eta_at, said_at: a.said_at })
+  if (ARRIVE === 'clocked') Object.assign(mine, { state: 'here' })
+  RPC.my_clock_in_today = {
+    due: true, on_date: day(0), first_call: call, opens_at: at(0, -0.5), closes_at: at(0, 6), place_set: true,
+    accuracy_m: 50, radius_m: 100, clocked_at: ARRIVE === 'clocked' ? at(0, -0.01) : null, method: ARRIVE === 'clocked' ? 'location' : null,
+  }
+}
+
 const T = {
   profiles: [{ ...me, dob: '1990-01-01', anniversary: null, welcomed_at: now, onboarded_at: now, marital_status: 'single' }],
   user_roles: [{ id: 'r1', user_id: 'u1', role_type: 'admin', department_id: null, service_id: null }],
