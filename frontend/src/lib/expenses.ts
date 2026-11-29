@@ -394,6 +394,45 @@ export function tidyEmail(text: string): string | null {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 254 ? e : null
 }
 
+// -- who its receipts were emailed to (0349) --------------------------------------------
+
+export const CLAIMS_EMAILED_KEY = [...EXPENSE_CLAIMS_KEY, 'emailed'] as const
+
+const emailedSchema = z.object({
+  claim_id: z.string(),
+  user_id: z.string(),
+  name: z.string(),
+  receipts: z.number(),
+  last_sent: z.string(),
+})
+export type ClaimEmailed = z.infer<typeof emailedSchema>
+
+/** For every claim this person may read: each person its receipts were emailed to, and how many. Names only, never addresses. */
+export async function fetchClaimsEmailed(): Promise<ClaimEmailed[]> {
+  const { data, error } = await supabase.rpc('expense_claims_emailed')
+  if (error) throw error
+  return z.array(emailedSchema).parse(data ?? [])
+}
+
+const inWords = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
+
+/**
+ * The line a claim's card shows, so whoever thinks of removing it knows
+ * whether its receipts are safe in somebody's inbox. Nothing for a claim
+ * with no receipts. `complete` is whether somebody has every one.
+ */
+export function receiptsEmailed(fileCount: number, rows: ClaimEmailed[], me: string | null): { text: string; complete: boolean } | null {
+  if (fileCount === 0) return null
+  const noun = fileCount === 1 ? 'Receipt' : 'Receipts'
+  if (rows.length === 0) return { text: `${noun} not emailed to anybody yet`, complete: false }
+  const byName = (a: ClaimEmailed, b: ClaimEmailed) => (a.user_id === me ? 1 : b.user_id === me ? -1 : a.name.localeCompare(b.name))
+  const named = (r: ClaimEmailed) => (r.user_id === me ? 'you' : r.name)
+  const all = rows.filter((r) => r.receipts >= fileCount).sort(byName)
+  const some = rows.filter((r) => r.receipts < fileCount).sort(byName)
+  const names = [...all.map(named), ...some.map((r) => `${named(r)} (${r.receipts} of ${fileCount})`)]
+  return { text: `${noun} emailed to ${inWords(names)}`, complete: all.length > 0 }
+}
+
 /** Whether a claim is owed to somebody on the guest list. One since taken off the roll keeps their name and loses the mark. */
 export function owedToGuest(c: Pick<ExpenseClaim, 'owed_guest'>): boolean {
   return !!c.owed_guest

@@ -46,6 +46,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'receipts-emailed-line',
+    date: '2026-11-29',
+    title: 'See who has a claim’s receipts by email',
+    lead: 'Each claim now says, under its receipts, who they were emailed to — so you know they are safe in somebody’s inbox before you delete the claim.',
+    points: [
+      'It reads like “Receipts emailed to Paul Pastor and you”, or “2 of 3” for somebody who has only some.',
+      'A claim whose receipts have gone to nobody says so, and so does Delete.',
+      'Names only, never addresses. It appears as the email goes.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'add-guest-button',
     date: '2026-11-29',
     title: 'Add a guest from the top',

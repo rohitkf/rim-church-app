@@ -7,6 +7,7 @@ import {
   owedToGuest,
   parsePounds,
   receiptKind,
+  receiptsEmailed,
   shortFileName,
   tidyEmail,
   showSortCode,
@@ -241,5 +242,38 @@ describe('removing a claim (0348)', () => {
     expect(mayDeleteClaim(claim({ owed_to: PAUL }), pastor)).toBe(false)
     expect(mayDeleteClaim(claim({ raised_by: PAUL, owed_to: PAUL, status: 'approved' }), pastor)).toBe(false)
     expect(mayDeleteClaim(claim({ raised_by: PAUL, owed_to: PAUL, status: 'approved' }), { ...pastor, isOwner: true })).toBe(true)
+  })
+})
+
+describe('who the receipts were emailed to (0349)', () => {
+  const sent = (user_id: string, name: string, receipts: number) => ({ claim_id: 'c1', user_id, name, receipts, last_sent: '2026-11-29T01:00:00Z' })
+
+  it('says nothing of a claim with no receipts', () => {
+    expect(receiptsEmailed(0, [sent(PAUL, 'Paul Pastor', 1)], HANA)).toBeNull()
+  })
+
+  it('says plainly when they have gone to nobody', () => {
+    expect(receiptsEmailed(2, [], HANA)).toEqual({ text: 'Receipts not emailed to anybody yet', complete: false })
+    expect(receiptsEmailed(1, [], HANA)?.text).toBe('Receipt not emailed to anybody yet')
+  })
+
+  it('names everybody who has them all, the viewer as "you", last', () => {
+    expect(receiptsEmailed(2, [sent(HANA, 'Hana Head', 2), sent(PAUL, 'Paul Pastor', 2), sent(ACC, 'Ann Accounts', 2)], HANA)).toEqual({
+      text: 'Receipts emailed to Ann Accounts, Paul Pastor and you',
+      complete: true,
+    })
+    expect(receiptsEmailed(1, [sent(PAUL, 'Paul Pastor', 1)], HANA)?.text).toBe('Receipt emailed to Paul Pastor')
+  })
+
+  it('says how many reached somebody who has only some', () => {
+    expect(receiptsEmailed(3, [sent(PAUL, 'Paul Pastor', 3), sent(ACC, 'Ann Accounts', 2)], HANA)).toEqual({
+      text: 'Receipts emailed to Paul Pastor and Ann Accounts (2 of 3)',
+      complete: true,
+    })
+    expect(receiptsEmailed(3, [sent(ACC, 'Ann Accounts', 1)], HANA)).toEqual({ text: 'Receipts emailed to Ann Accounts (1 of 3)', complete: false })
+  })
+
+  it('never counts more than the claim holds, after one is taken off', () => {
+    expect(receiptsEmailed(1, [sent(PAUL, 'Paul Pastor', 1)], PAUL)?.text).toBe('Receipt emailed to you')
   })
 })

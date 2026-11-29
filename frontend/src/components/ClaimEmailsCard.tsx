@@ -9,7 +9,7 @@ import { useErrorText } from '../lib/useErrorText'
  * Where your claims notifications are emailed (0345): up to five
  * addresses of your own. "Pastor … should be notified via email to all
  * the emails he has listed or entered." Each one gets what the bell says
- * and a link, never bank details. A test goes the whole way: bell, phone
+ * and a link; bank details only as the church's setting allows (0347). A test goes the whole way: bell, phone
  * and every address here.
  */
 export function ClaimEmailsCard() {
@@ -66,7 +66,7 @@ export function ClaimEmailsCard() {
   return (
     <SectionTile
       title="Email me about claims"
-      hint={`Every claims notification you get here is emailed to these addresses too — up to ${CLAIM_EMAILS_MAX}. What the notification says, a link, and the claim’s receipts attached — each receipt once. Never bank details. Only you see this list.`}
+      hint={`Every claims notification you get here is emailed to these addresses too — up to ${CLAIM_EMAILS_MAX}. What the notification says, a link, and the claim’s receipts attached — each receipt once. Bank details only as far as Settings allows, and only to whoever deals with claims. Only you see this list.`}
     >
       {emails.length > 0 && (
         <ul className="mb-3 flex flex-wrap gap-2" aria-label="Addresses">
