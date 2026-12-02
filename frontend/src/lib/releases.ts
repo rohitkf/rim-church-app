@@ -46,6 +46,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claim-tax-declaration',
+    date: '2026-12-02',
+    title: 'Expense claims: the tax declaration',
+    lead: 'A claim that pays somebody — a guest, an honorarium, remuneration — now comes with their tax declaration.',
+    points: [
+      'Whoever is paid confirms they are not employed by the church, and that they tell HMRC about it themselves.',
+      'Raising one for a guest? Show them the words and tick once they agree. The claim is not sent without it.',
+      'The words are kept on the claim with who accepted them and when, and it cannot be approved without them.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'call-requests',
     date: '2026-12-02',
     title: 'Call Requests',

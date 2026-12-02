@@ -9,7 +9,10 @@ import {
   RECEIPT_ACCEPT,
   approvedBy,
   categoryOptions,
+  claimNeedsTaxDeclaration,
   receiptExpected,
+  taxDeclarationLines,
+  taxDeclarationText,
   waitsForReceipt,
   type ClaimCategory,
   STATUS_LABEL,
@@ -116,6 +119,7 @@ export function ExpenseClaimCard({
   onAnswer,
   onAddReceipts,
   onReason,
+  onDeclare,
   categories = [],
   onCategory,
   onEdit,
@@ -131,6 +135,8 @@ export function ExpenseClaimCard({
   onAddReceipts: (files: File[]) => Promise<void>
   /** Why there is no receipt, said or changed by whoever raised it (0351); null takes it off. */
   onReason: (reason: string | null) => Promise<void>
+  /** Accept the tax declaration on a claim that pays somebody (0355): whoever raised it, before it is approved. */
+  onDeclare?: (words: string) => Promise<void>
   /** The church's categories (0352), and putting the claim under one — for whoever deals with it. */
   categories?: ClaimCategory[]
   onCategory?: (categoryId: string | null) => Promise<void>
@@ -161,6 +167,9 @@ export function ExpenseClaimCard({
   const own = claim.raised_by === viewer.me || claim.owed_to === viewer.me
   const refiles = !!onCategory && deals && (!own || viewer.isOwner) && claim.status !== 'closed' && claim.status !== 'rejected' && categories.length > 0
   const expectsReceipt = receiptExpected(claim)
+  // A claim that pays somebody waits for its raiser to accept the tax declaration (0355).
+  const undeclared = !claim.tax_declared_at && claimNeedsTaxDeclaration(claim) && ['raised', 'checked', 'question'].includes(claim.status)
+  const [declaring, setDeclaring] = useState(false)
 
   const run = async (button: StepButton, words: string | null) => {
     setBusy(true)
@@ -207,6 +216,19 @@ export function ExpenseClaimCard({
       setNote('')
     } catch (err) {
       setError(errorText(err, 'The reason could not be saved.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const declare = async (words: string) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await onDeclare!(words)
+      setDeclaring(false)
+    } catch (err) {
+      setError(errorText(err, 'The declaration could not be saved.'))
     } finally {
       setBusy(false)
     }
@@ -298,6 +320,34 @@ export function ExpenseClaimCard({
             </p>
           )
         ))}
+
+      {claim.tax_declared_at ? (
+        <details className="text-body-sm text-on-surface-variant">
+          <summary className="tap cursor-pointer">
+            Tax declaration accepted by {claim.tax_declared_by_name ?? claim.raised_by_name}, {new Date(claim.tax_declared_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+          </summary>
+          <p className="mt-2 whitespace-pre-line rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-on-surface">{claim.tax_declaration}</p>
+        </details>
+      ) : (
+        undeclared &&
+        (mine || deals) &&
+        (declaring && mine && onDeclare ? (
+          <DeclarePanel payee={forSomebody ? claim.owed_to_name : null} busy={busy} onAccept={(words) => void declare(words)} onCancel={() => setDeclaring(false)} />
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-chip)] bg-accent-orange/10 px-3 py-2 text-body-sm text-on-surface">
+            <p className="min-w-0 flex-1 basis-60">
+              {mine
+                ? 'This claim pays somebody, so the tax declaration is needed: it can’t be approved without.'
+                : `Waiting for ${claim.raised_by_name} to accept the tax declaration. It can be approved after.`}
+            </p>
+            {mine && onDeclare && (
+              <ActionButton tone="quiet" size="sm" disabled={busy} onClick={() => setDeclaring(true)}>
+                Read and accept it
+              </ActionButton>
+            )}
+          </div>
+        ))
+      )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
         <span>
@@ -481,5 +531,34 @@ export function ExpenseClaimCard({
       </details>
       {dialog}
     </Tile>
+  )
+}
+
+/** The tax declaration to read and accept, on a claim raised without it (0355). */
+function DeclarePanel({ payee, busy, onAccept, onCancel }: { payee: string | null; busy: boolean; onAccept: (words: string) => void; onCancel: () => void }) {
+  const [agreed, setAgreed] = useState(false)
+  const { opening, points } = taxDeclarationLines(payee)
+  return (
+    <section aria-label="Tax declaration" className="rounded-[var(--radius-row)] bg-raised p-4">
+      <p className="text-body-lg font-semibold text-on-surface">Tax declaration</p>
+      <p className="mt-2 text-body-sm text-on-surface">{opening}</p>
+      <ul className="mt-1 list-disc space-y-1 pl-5 text-body-sm text-on-surface">
+        {points.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+      <label className="mt-4 flex items-start gap-3 text-body-md text-on-surface">
+        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]" />
+        <span>{payee ? `${payee} agrees, and I accept this declaration` : 'I accept this declaration'}</span>
+      </label>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <ActionButton size="sm" disabled={busy || !agreed} onClick={() => onAccept(taxDeclarationText(payee))}>
+          Accept
+        </ActionButton>
+        <ActionButton tone="quiet" size="sm" disabled={busy} onClick={onCancel}>
+          Cancel
+        </ActionButton>
+      </div>
+    </section>
   )
 }
