@@ -126,6 +126,7 @@ export function ExpenseClaimCard({
   onEdit,
   onDelete,
   onEmailMe,
+  onDownloadPdf,
 }: {
   claim: ExpenseClaim
   viewer: ClaimViewer
@@ -146,6 +147,8 @@ export function ExpenseClaimCard({
   onDelete?: () => Promise<void>
   /** The claim and all its receipts to the viewer's own addresses (0350); only for somebody who has listed some. */
   onEmailMe?: () => Promise<void>
+  /** Download the claim as a PDF (0360); not while previewing a role, which would get the real person's copy. */
+  onDownloadPdf?: () => Promise<void>
 }) {
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
@@ -266,6 +269,7 @@ export function ExpenseClaimCard({
           {claim.team_name && <> · {claim.team_name}</>} · spent {date(claim.spent_on)}
         </p>
         {owedToGuest(claim) && (mine || deals) && <GuestUpdates claim={claim} canChange={!!onEdit} />}
+        {owedToGuest(claim) && (mine || deals) && <GuestConfirmed claim={claim} />}
       </div>
 
       {claim.files.length > 0 && (
@@ -275,7 +279,7 @@ export function ExpenseClaimCard({
           ))}
         </div>
       )}
-      {(emailed || onEmailMe) && (
+      {(emailed || onEmailMe || onDownloadPdf) && (
         <div className={`flex flex-wrap items-start gap-x-3 gap-y-1 text-body-sm ${claim.files.length ? '-mt-2' : ''}`}>
           {emailed && (
             <p className={`flex min-w-0 items-start gap-1.5 ${emailed.complete ? 'text-on-surface-variant' : 'text-on-surface-faint'}`}>
@@ -301,6 +305,22 @@ export function ExpenseClaimCard({
               }}
             >
               Email it to me
+            </button>
+          )}
+          {onDownloadPdf && (
+            <button
+              type="button"
+              className="tap text-label-md text-accent-blue-soft hover:underline disabled:opacity-60"
+              disabled={busy}
+              onClick={() => {
+                setBusy(true)
+                setError(null)
+                onDownloadPdf()
+                  .catch((err: unknown) => setError(errorText(err, 'The PDF could not be made. Try again in a moment.')))
+                  .finally(() => setBusy(false))
+              }}
+            >
+              Download PDF
             </button>
           )}
         </div>
@@ -563,6 +583,27 @@ function DeclarePanel({ payee, busy, onAccept, onCancel }: { payee: string | nul
       </div>
     </section>
   )
+}
+
+/**
+ * Whether the guest has checked their details and the declaration from
+ * their link (0360). It is said, not waited on: paying it does not need it.
+ */
+function GuestConfirmed({ claim }: { claim: ExpenseClaim }) {
+  if (claim.payee_confirmed_at === undefined) return null
+  if (claim.payee_confirmed_at) {
+    return (
+      <p className="flex items-start gap-1.5 text-body-sm text-on-surface-variant">
+        <CheckIcon aria-hidden="true" width={16} height={16} className="mt-0.5 shrink-0 text-accent-green-soft" />
+        <span>
+          {claim.owed_to_name} confirmed their details,{' '}
+          {new Date(claim.payee_confirmed_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+        </span>
+      </p>
+    )
+  }
+  if (claim.status === 'rejected' || claim.status === 'closed' || claim.status === 'paid') return null
+  return <p className="text-body-sm text-on-surface-faint">{claim.owed_to_name} hasn’t confirmed their details yet. It isn’t needed to pay it.</p>
 }
 
 /**

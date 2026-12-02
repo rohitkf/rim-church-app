@@ -24,7 +24,9 @@
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'jsr:@supabase/supabase-js@2.119.0'
 import { byDevice, endpointIsSane, failureLine, idsFrom, inPool, isGone, reasonFor, type Waiting } from './batch.ts'
-import { payeeEmail, payeeIdsFrom, type PayeeFacts, type PayeeKind } from './payee.ts'
+import { PDFDocument, StandardFonts, rgb } from 'npm:pdf-lib@1.17.1'
+import { payeeEmail, payeeIdsFrom, statusLink, type PayeeFacts, type PayeeKind } from './payee.ts'
+import { claimPdf, claimPdfName, type PdfFacts, type PdfReader } from './claimPdf.ts'
 
 // Kept in step with frontend/src/lib/notificationLink.ts. Two copies is the
 // price of the sender living in Deno and the app in the browser; a type
@@ -161,9 +163,18 @@ Deno.serve(async (req) => {
   const fromDatabase =
     isServiceKey(bearer) || isServiceKey(apikey) || (bearer !== '' && jwtRole(bearer) === 'service_role')
   if (!fromDatabase) {
+    // One thing a signed-in person may ask for (0360): a claim's PDF, as
+    // they may see it — expense_claim_pdf_facts() decides, for whoever the
+    // token says they are. Nothing else is open to them here.
+    if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+    if (bearer !== '' && jwtRole(bearer) === 'authenticated') {
+      const asked = await req.json().catch(() => null)
+      const claim = (asked as { pdf?: unknown } | null)?.pdf
+      if (typeof claim === 'string' && UUID.test(claim)) return await downloadPdf(bearer, claim)
+    }
     return new Response(JSON.stringify({ error: 'Not allowed.' }), {
       status: 403,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...CORS, 'Content-Type': 'application/json' },
     })
   }
 
@@ -450,7 +461,10 @@ async function emailClaims(ids: string[]): Promise<number> {
   let failed = 0
   for (const row of data as ClaimEmail[]) {
     const { attached, left } = await attachmentsFor(row.files ?? [])
+    // The claim itself, as a PDF, for whoever may read it (0360): as much of the account as an email may show them.
+    const pdf = row.claim && row.reference_id && row.user_id ? await pdfFor(row.reference_id, row.user_id, 'email', 'church') : null
     const about = [
+      pdf ? 'The claim is attached as a PDF.' : '',
       attached.length > 0 ? `${attached.length === 1 ? 'The receipt is' : `${attached.length} receipts are`} attached to this email.` : '',
       left > 0 ? `${left === 1 ? 'One more receipt is' : `${left} more receipts are`} on the claim in the app.` : '',
     ]
@@ -467,7 +481,9 @@ async function emailClaims(ids: string[]): Promise<number> {
           subject: mail.subject,
           text: mail.text,
           html: mail.html,
-          ...(attached.length > 0 ? { attachments: attached.map((a) => ({ filename: a.filename, content: a.content })) } : {}),
+          ...(attached.length > 0 || pdf
+            ? { attachments: [...(pdf ? [pdf] : []), ...attached.map((a) => ({ filename: a.filename, content: a.content }))] }
+            : {}),
         }),
       })
       if (res.ok) {
@@ -510,15 +526,17 @@ async function emailPayees(ids: string[]): Promise<number> {
   const site = Deno.env.get('SITE_URL') ?? 'https://rim-church-app.vercel.app'
   let sent = 0
   let failed = 0
-  for (const row of data as { id: string; kind: PayeeKind; email: string; facts: PayeeFacts }[]) {
-    const mail = payeeEmail(row.kind, row.facts, site, CHURCH_NAME)
+  for (const row of data as { id: string; claim_id: string | null; kind: PayeeKind; email: string; facts: PayeeFacts }[]) {
+    // Their copy of the claim when it is sent and approved; once paid, their payment confirmation (0360).
+    const pdf = row.claim_id && ['sent', 'approved', 'paid'].includes(row.kind) ? await pdfFor(row.claim_id, null, 'guest', 'guest', site) : null
+    const mail = payeeEmail(row.kind, row.facts, site, CHURCH_NAME, pdf !== null)
     let ok = false
     let detail: string | null = null
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from, to: [row.email], subject: mail.subject, text: mail.text, html: mail.html }),
+        body: JSON.stringify({ from, to: [row.email], subject: mail.subject, text: mail.text, html: mail.html, ...(pdf ? { attachments: [pdf] } : {}) }),
       })
       ok = res.ok
       if (!ok) detail = `resend ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`
@@ -533,6 +551,52 @@ async function emailPayees(ids: string[]): Promise<number> {
     await supabase.rpc('push_note_failures', { p_detail: `${failed} ${failed === 1 ? 'email' : 'emails'} to a guest about their claim could not be sent.` }).then(() => undefined, () => undefined)
   }
   return sent
+}
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Draw a claim for one reader, as the facts the database gives that reader. None if they may not read it, or it cannot be drawn. */
+async function drawClaim(claim: string, reader: string | null, mode: 'download' | 'email' | 'guest', as: PdfReader, site?: string): Promise<{ facts: PdfFacts; bytes: Uint8Array } | null> {
+  const { data, error } = await supabase.rpc('expense_claim_pdf_facts', { p_claim: claim, p_for: reader, p_mode: mode })
+  if (error || !data) return null
+  const facts = data as PdfFacts
+  try {
+    const link = as === 'guest' && facts.link && site ? statusLink(site, facts.link) : null
+    const bytes = await claimPdf({ PDFDocument, StandardFonts, rgb }, facts, { church: CHURCH_NAME, reader: as, made: new Date(), link })
+    return { facts, bytes }
+  } catch (err) {
+    console.error('could not draw a claim PDF', claim, err)
+    return null
+  }
+}
+
+/** A claim's PDF as an email attachment. */
+async function pdfFor(claim: string, reader: string | null, mode: 'email' | 'guest', as: PdfReader, site?: string): Promise<{ filename: string; content: string } | null> {
+  const drawn = await drawClaim(claim, reader, mode, as, site)
+  return drawn ? { filename: claimPdfName(drawn.facts, as), content: base64Of(drawn.bytes) } : null
+}
+
+/** Download PDF, in the app: whoever the token says, the claim as they may see it there — or nothing. */
+async function downloadPdf(token: string, claim: string): Promise<Response> {
+  const { data, error } = await supabase.auth.getUser(token)
+  const drawn = error || !data.user ? null : await drawClaim(claim, data.user.id, 'download', 'church')
+  if (!drawn) {
+    return new Response(JSON.stringify({ error: 'That claim cannot be downloaded.' }), { status: 404, headers: { ...CORS, 'Content-Type': 'application/json' } })
+  }
+  return new Response(new Blob([drawn.bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' }), {
+    status: 200,
+    headers: {
+      ...CORS,
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${claimPdfName(drawn.facts, 'church')}"`,
+      'Cache-Control': 'no-store',
+    },
+  })
 }
 
 /** What a phone is sent for one notification: the words, where a tap goes, and what it replaces. */

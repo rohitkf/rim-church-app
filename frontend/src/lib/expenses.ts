@@ -1,6 +1,7 @@
 import { CHURCH_NAME } from './churchName'
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
+import { invokeEdgeFunction } from './edgeFunction'
 import { fitWithin, loadImage } from './logoImage'
 import type { ExportSheet } from './volunteerExport'
 
@@ -115,6 +116,8 @@ const claimSchema = z.object({
   // A guest's email, for their status emails, and the link's code (0358). Absent from an answer older than that.
   payee_email: z.string().nullable().optional(),
   status_token: z.string().nullable().optional(),
+  /** When the guest confirmed their details and the declaration from their link (0360); not needed to pay it. */
+  payee_confirmed_at: z.string().nullable().optional(),
   created_at: z.string(),
   paid_at: z.string().nullable(),
   files: z.array(fileSchema),
@@ -130,7 +133,7 @@ export async function fetchExpenseClaims(): Promise<ExpenseClaim[]> {
   const { data, error } = await supabase
     .from('expense_claims')
     .select(
-      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
+      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, payee_confirmed_at, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -484,8 +487,63 @@ const claimStatusSchema = z.object({
   stage: z.enum(CLAIM_STAGES),
   paid_on: z.string().nullable(),
   account_last4: z.string().nullable(),
+  /** What the guest checks (0360): the account as it will be paid, the last four digits only; none once removed. */
+  check: z.object({ account_name: z.string().nullable(), sort_code: z.string().nullable(), account_last4: z.string().nullable() }).nullable().optional(),
+  confirmed_at: z.string().nullable().optional(),
+  may_confirm: z.boolean().optional(),
 })
 export type ClaimStatusView = z.infer<typeof claimStatusSchema>
+
+/** 123456 as 12-34-56. */
+export const formatSortCode = (s: string) => s.replace(/^(\d\d)(\d\d)(\d\d)$/, '$1-$2-$3')
+
+/**
+ * What a guest confirms from their link (0360), in their own words: the
+ * account they will be paid into, and the tax declaration as theirs. Kept
+ * on the claim as it was confirmed, and printed on its PDF.
+ */
+export function payeeConfirmationText(v: ClaimStatusView): string {
+  const account = v.check
+    ? [
+        `Name on the account: ${v.check.account_name ?? '-'}`,
+        v.check.sort_code ? `Sort code: ${formatSortCode(v.check.sort_code)}` : null,
+        v.check.account_last4 ? `Account ending: ${v.check.account_last4}` : null,
+      ].filter(Boolean)
+    : []
+  return [
+    `I, ${v.payee}, confirm that claim ${v.number} for ${formatPounds(v.amount_pence)} (${v.what_for}) is right${account.length ? ', and that this is my account:' : '.'}`,
+    ...account,
+    '',
+    taxDeclarationText(null),
+  ].join('\n')
+}
+
+/**
+ * A claim as a PDF, as this person may see it in the app (0360): drawn by
+ * push-notify from expense_claim_pdf_facts(), the same document the claims
+ * emails carry.
+ */
+export async function fetchClaimPdf(claimId: string): Promise<Uint8Array> {
+  const data = await invokeEdgeFunction<unknown>('push-notify', { pdf: claimId })
+  if (!(data instanceof Blob)) throw new Error('The PDF did not come back.')
+  return new Uint8Array(await data.arrayBuffer())
+}
+
+/** The PDF's file name, as push-notify names it. */
+export const claimPdfFileName = (number: number) => `Expense claim ${number}.pdf`
+
+/** The guest confirms their details and the declaration, from their link (0360). False if it was confirmed already. */
+export async function confirmPayeeDetails(token: string, words: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('expense_claim_payee_confirm', { p_token: token, p_words: words })
+  if (error) throw error
+  return data === true
+}
+
+/** The guest says something is not right, from their link (0360): whoever raised it, and whoever deals with claims, are told. */
+export async function flagPayeeDetails(token: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_payee_flag', { p_token: token, p_note: note })
+  if (error) throw error
+}
 
 /** A guest's claim as its status page shows it, by the link's code; null for a wrong or finished link. Needs no account. */
 export async function fetchClaimStatus(token: string): Promise<ClaimStatusView | null> {

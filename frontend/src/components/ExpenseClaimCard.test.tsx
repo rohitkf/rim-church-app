@@ -111,3 +111,39 @@ describe('a claim that pays a guest', () => {
     expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
   })
 })
+
+// 0360: the guest may confirm their details from their link; it is said, not waited on. And the claim as a PDF.
+describe('a guest’s own confirmation, and the PDF', () => {
+  const guestClaim = (over: Partial<ExpenseClaim> = {}) =>
+    claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', no_receipt_reason: 'Ticket kept by the guest', payee_confirmed_at: null, ...over })
+
+  it('says the guest has not confirmed yet, and that paying it does not need it', () => {
+    show(guestClaim(), pastor)
+    expect(screen.getByText('Pastor Godlee Cherian hasn’t confirmed their details yet. It isn’t needed to pay it.')).toBeInTheDocument()
+  })
+
+  it('says when they did', () => {
+    show(guestClaim({ payee_confirmed_at: '2026-12-02T10:00:00Z' }), head)
+    expect(screen.getByText(/^Pastor Godlee Cherian confirmed their details,/)).toBeInTheDocument()
+  })
+
+  it('says nothing of it for a claim that is not a guest’s', () => {
+    show(claim({ payee_confirmed_at: null }), pastor)
+    expect(screen.queryByText(/confirmed their details/)).not.toBeInTheDocument()
+  })
+
+  it('downloads the claim as a PDF, and says so when it cannot', async () => {
+    const onDownloadPdf = vi.fn(async () => {
+      throw new Error('boom')
+    })
+    const { user } = show(claim(), pastor, { onDownloadPdf })
+    await user.click(screen.getByRole('button', { name: 'Download PDF' }))
+    expect(onDownloadPdf).toHaveBeenCalled()
+    expect(await screen.findByText('The PDF could not be made. Try again in a moment.')).toBeInTheDocument()
+  })
+
+  it('offers no download where the page gives none (a preview)', () => {
+    show(claim(), pastor)
+    expect(screen.queryByRole('button', { name: 'Download PDF' })).not.toBeInTheDocument()
+  })
+})
