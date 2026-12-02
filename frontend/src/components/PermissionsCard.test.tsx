@@ -366,11 +366,13 @@ describe('PermissionsCard', () => {
     it('gives the Coordinator, out of the box, the Sunday morning and nothing else', () => {
       // Whoever the rota puts in Team Coordinator holds the team that
       // morning: ticking and verifying its checklist, and its green light.
-      // Everything else of theirs is the church's to grant in the grid.
+      // Everything else of theirs is the church's to grant in the grid —
+      // bar asking the Pastor to call, which is everybody's in every column
+      // (0356, the Owner's word).
       const theirs = PERMISSIONS.flatMap((area) =>
         area.capabilities.filter((c) => c.can.coordinator === 'team' || c.can.coordinator === 'yes'),
       )
-      expect(theirs.filter((c) => c.key).map((c) => c.key).sort()).toEqual(['day.ready', 'day.verify'])
+      expect(theirs.filter((c) => c.key).map((c) => c.key).sort()).toEqual(['calls.ask', 'day.ready', 'day.verify'])
     })
 
     it('never grants a new account something a Team Member is denied', () => {

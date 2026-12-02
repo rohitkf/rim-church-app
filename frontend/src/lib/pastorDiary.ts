@@ -28,14 +28,21 @@ const entrySchema = z.object({
   place: z.string().nullable(),
   notes: z.string().nullable(),
   repeat_weekly_until: z.string().nullable(),
+  // Who wrote it (0356): the keeper, or the Owner, who keeps the diary with them. Absent from an answer older than that.
+  added_by: z.string().nullable().optional(),
 })
 export type PastorDiaryEntry = z.infer<typeof entrySchema>
 
-/** This person's own diary: row security gives nobody anybody else's. */
-export async function fetchPastorDiary(): Promise<PastorDiaryEntry[]> {
+/**
+ * One person's diary: their own, or — for the Owner, the only other who
+ * may (0356) — the diary of whoever keeps one. Row security gives nobody
+ * else anybody's.
+ */
+export async function fetchPastorDiary(keeper: string): Promise<PastorDiaryEntry[]> {
   const { data, error } = await supabase
     .from('diary_entries')
-    .select('id, kind, title, starts_at, ends_at, all_day, place, notes, repeat_weekly_until')
+    .select('id, kind, title, starts_at, ends_at, all_day, place, notes, repeat_weekly_until, added_by')
+    .eq('owner_id', keeper)
     .order('starts_at')
   if (error) throw error
   return z.array(entrySchema).parse(data)
@@ -173,7 +180,15 @@ export function draftOf(e: PastorDiaryEntry): DiaryDraft {
   }
 }
 
-export async function saveDiaryEntry(d: DiaryDraft, id?: string): Promise<void> {
+/** The diaries the Owner may open (0356): everybody who keeps one, by name. Nobody else is given the list. */
+export async function fetchDiaryKeepers(): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await supabase.rpc('diary_keepers')
+  if (error) throw error
+  return z.array(z.object({ id: z.string(), name: z.string() })).parse(data ?? [])
+}
+
+/** Add an entry to a diary — the keeper's own, or theirs by the Owner — or change one. */
+export async function saveDiaryEntry(d: DiaryDraft, id: string | undefined, keeper: string): Promise<void> {
   const times = draftTimes(d)
   if (!times) throw new Error('The end has to be after the start.')
   const row = {
@@ -186,7 +201,7 @@ export async function saveDiaryEntry(d: DiaryDraft, id?: string): Promise<void> 
     notes: d.notes.trim() || null,
     repeat_weekly_until: d.repeatUntil || null,
   }
-  const { error } = id ? await supabase.from('diary_entries').update(row).eq('id', id) : await supabase.from('diary_entries').insert(row)
+  const { error } = id ? await supabase.from('diary_entries').update(row).eq('id', id) : await supabase.from('diary_entries').insert({ ...row, owner_id: keeper })
   if (error) throw error
 }
 

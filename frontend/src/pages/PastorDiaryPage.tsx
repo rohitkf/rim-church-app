@@ -6,6 +6,8 @@ import { DateField, TimeField } from '../components/DateTimeFields'
 import { Switch } from '../components/SettingRows'
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons'
 import { useConfirmAction } from '../components/ConfirmAction'
+import { Select } from '../components/Select'
+import { useAuth } from '../auth/AuthContext'
 import { buildDiary, type DiaryEntry } from '../lib/churchDiary'
 import { fetchEvents } from '../lib/churchEvents'
 import { fetchServices } from '../lib/queries'
@@ -14,6 +16,7 @@ import {
   KIND_LABEL,
   PASTOR_DIARY_KEY,
   deleteDiaryEntry,
+  fetchDiaryKeepers,
   draftOf,
   draftTimes,
   fetchPastorDiary,
@@ -56,8 +59,16 @@ export function PastorDiaryPage() {
   const [week, setWeek] = useState(() => weekOf(new Date()))
   const [editing, setEditing] = useState<PastorDiaryEntry | 'new' | null>(null)
   const [newDay, setNewDay] = useState<string | null>(null)
+  const { session, isSuperAdmin, ownerId } = useAuth()
+  const me = session?.user.id ?? ''
 
-  const diary = useQuery({ queryKey: PASTOR_DIARY_KEY, queryFn: fetchPastorDiary })
+  // The Owner keeps the Pastor's diary with them (0356): whose diary, out of everybody who keeps one.
+  const keepers = useQuery({ queryKey: [...PASTOR_DIARY_KEY, 'keepers'], queryFn: fetchDiaryKeepers, enabled: isSuperAdmin })
+  const [chosen, setChosen] = useState<string | null>(null)
+  const keeper = isSuperAdmin ? (chosen ?? keepers.data?.[0]?.id ?? me) : me
+  const keeperName = keeper === me ? null : (keepers.data?.find((k) => k.id === keeper)?.name ?? null)
+
+  const diary = useQuery({ queryKey: [...PASTOR_DIARY_KEY, keeper], queryFn: () => fetchPastorDiary(keeper), enabled: !!keeper })
   const services = useQuery({ queryKey: ['services'], queryFn: fetchServices })
   const events = useQuery({ queryKey: ['church-events'], queryFn: fetchEvents })
 
@@ -80,7 +91,30 @@ export function PastorDiaryPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Pastor’s Diary" description="Your own diary: appointments, and when you are free or unavailable. Only you see it." />
+      <PageHeader
+        title="Pastor’s Diary"
+        description={
+          keeperName
+            ? `${keeperName}’s diary: appointments, and when they are free or unavailable. Only they and you see it; what you add says you added it.`
+            : isSuperAdmin
+              ? 'Nobody keeps a diary yet — it is a Pastor’s. This one is your own.'
+              : 'Your own diary: appointments, and when you are free or unavailable. Only you and the Owner see it.'
+        }
+      />
+      {isSuperAdmin && (keepers.data?.length ?? 0) > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <span className="text-label-md text-on-surface-variant">Whose diary</span>
+          <Select
+            value={keeper}
+            onChange={(v) => {
+              setChosen(v)
+              setEditing(null)
+            }}
+            options={[...(keepers.data ?? []).map((k) => ({ value: k.id, label: k.name || 'Somebody' })), { value: me, label: 'My own' }]}
+            aria-label="Whose diary"
+          />
+        </div>
+      )}
       <QueryState isLoading={diary.isLoading} error={diary.error}>
         <div className="flex flex-col gap-6">
           <Tile className="flex flex-wrap items-center justify-between gap-3">
@@ -121,6 +155,7 @@ export function PastorDiaryPage() {
               <EntryForm
                 key={editing === 'new' ? `new-${newDay}` : editing.id}
                 editing={editing === 'new' ? null : editing}
+                keeper={keeper}
                 day={newDay ?? (thisWeek ? todayIso : localIso(week))}
                 onDone={async (said) => {
                   setEditing(null)
@@ -183,7 +218,7 @@ export function PastorDiaryPage() {
                       <ul className="flex flex-col gap-1.5">
                         {mine.map((o) => (
                           <li key={o.key}>
-                            <OwnLine occurrence={o} onOpen={() => setEditing(o.entry)} />
+                            <OwnLine occurrence={o} onOpen={() => setEditing(o.entry)} addedBy={o.entry.added_by && o.entry.added_by !== keeper ? (o.entry.added_by === me ? 'you' : o.entry.added_by === ownerId ? 'the Owner' : 'somebody else') : null} />
                           </li>
                         ))}
                       </ul>
@@ -211,7 +246,7 @@ export function PastorDiaryPage() {
 }
 
 /** One of your own on a day: its time, what it is, and where; pressed to change it. */
-function OwnLine({ occurrence: o, onOpen }: { occurrence: Occurrence; onOpen: () => void }) {
+function OwnLine({ occurrence: o, onOpen, addedBy }: { occurrence: Occurrence; onOpen: () => void; addedBy: string | null }) {
   const look = KIND_LOOK[o.entry.kind]
   return (
     <button
@@ -232,6 +267,7 @@ function OwnLine({ occurrence: o, onOpen }: { occurrence: Occurrence; onOpen: ()
           {o.entry.repeat_weekly_until && `Every week until ${new Date(`${o.entry.repeat_weekly_until}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`}
         </span>
       )}
+      {addedBy && <span className="text-label-sm text-on-surface-faint">Added by {addedBy}</span>}
     </button>
   )
 }
@@ -239,7 +275,20 @@ function OwnLine({ occurrence: o, onOpen }: { occurrence: Occurrence; onOpen: ()
 type Spot = 'title' | 'date' | 'times' | 'repeat'
 
 /** Adding or changing an entry. Every problem said at once (AGENTS §5). */
-function EntryForm({ editing, day, onDone, onCancel }: { editing: PastorDiaryEntry | null; day: string; onDone: (said: string) => Promise<void>; onCancel: () => void }) {
+function EntryForm({
+  editing,
+  keeper,
+  day,
+  onDone,
+  onCancel,
+}: {
+  editing: PastorDiaryEntry | null
+  /** Whose diary it goes in: the keeper's own, or theirs by the Owner (0356). */
+  keeper: string
+  day: string
+  onDone: (said: string) => Promise<void>
+  onCancel: () => void
+}) {
   const errorText = useErrorText()
   const ids = useId()
   const { ask, dialog } = useConfirmAction()
@@ -285,7 +334,7 @@ function EntryForm({ editing, day, onDone, onCancel }: { editing: PastorDiaryEnt
     setBusy(true)
     setError(null)
     try {
-      await saveDiaryEntry({ ...d, repeatUntil: repeats ? d.repeatUntil : '' }, editing?.id)
+      await saveDiaryEntry({ ...d, repeatUntil: repeats ? d.repeatUntil : '' }, editing?.id, keeper)
       await onDone(editing ? 'Changed' : 'Added to the diary')
     } catch (err) {
       setError(errorText(err, 'It could not be saved.'))

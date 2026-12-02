@@ -915,15 +915,17 @@ export const CATALOG = {
     admin: offer('none all', 'all'),
     head: offer('none all', 'all'),
     assistant: offer('none all', 'all'),
-    // A Team Coordinator asks as the Team Member or Church Member they are, as everywhere.
-    coordinator: offer('none all', 'none'),
+    // Yes in every column (0356, the Owner: "everyone, by default unless I change it"),
+    // so turning one column off never shuts out somebody another column leaves in.
+    coordinator: offer('none all', 'all'),
     member: offer('none all', 'all'),
     newcomer: offer('none all', 'all'),
     pastor: offer('none all', 'all'),
+    overwatch: offer('none all', 'all'),
   },
   'calls.take': { ...given('none'), pastor: offer('none all', 'all') },
-  // The Pastor's Diary (0354): keeping a diary of one's own, which nobody
-  // else reads. A Pastor's out of the box.
+  // The Pastor's Diary (0354): keeping a diary of one's own, which only its
+  // keeper and the Owner read (0356). A Pastor's out of the box.
   'diary.keep': { ...given('none'), pastor: offer('none all', 'all') },
   // Opening a page (0215), one per page with a choice of who may.
   'page.service_planner': page('everyone team leads', 'everyone'),
