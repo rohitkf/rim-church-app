@@ -9,8 +9,10 @@ import { useErrorText } from '../lib/useErrorText'
  * The church's expense claim categories (0352), for whoever decides claims:
  * the Pastor asked to tell gifts, an honorarium and remuneration apart.
  * Each says whether a receipt is expected — an honorarium has none, so it
- * is approved without one. A category is hidden, never deleted, so every
- * claim keeps the one it was given.
+ * is approved without one. And whether it pays for somebody's time, so
+ * its raiser accepts the tax declaration (0355): Honorarium and
+ * Remuneration out of the box. A category is hidden, never deleted, so
+ * every claim keeps the one it was given.
  */
 export function ClaimCategoriesCard() {
   const errorText = useErrorText()
@@ -55,7 +57,7 @@ export function ClaimCategoriesCard() {
   return (
     <SectionTile
       title="Categories"
-      hint={`${shown} in use. What kind of claim each is, and whether it comes with a receipt.`}
+      hint={`${shown} in use. What kind of claim each is, whether it comes with a receipt, and whether it pays somebody (the tax declaration).`}
       collapsible
       defaultOpen={false}
     >
@@ -95,7 +97,7 @@ function CategoryRow({
 }: {
   category: ClaimCategory
   busy: boolean
-  onChange: (patch: Partial<Pick<ClaimCategory, 'name' | 'receipt_expected' | 'hidden'>>, failed: string) => void
+  onChange: (patch: Partial<Pick<ClaimCategory, 'name' | 'receipt_expected' | 'tax_declaration' | 'hidden'>>, failed: string) => void
 }) {
   const [name, setName] = useState(category.name)
   return (
@@ -118,6 +120,14 @@ function CategoryRow({
           checked={category.receipt_expected}
           onChange={(on) => onChange({ receipt_expected: on }, 'That could not be changed.')}
           label={`A receipt is expected for ${category.name}`}
+        />
+      </span>
+      <span className="flex items-center gap-2 text-body-sm text-on-surface-variant">
+        Tax declaration
+        <Switch
+          checked={category.tax_declaration}
+          onChange={(on) => onChange({ tax_declaration: on }, 'That could not be changed.')}
+          label={`${category.name} pays somebody, so the tax declaration is needed`}
         />
       </span>
       <ActionButton tone="ghost" size="sm" disabled={busy} onClick={() => onChange({ hidden: !category.hidden }, 'That could not be changed.')}>

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  claimNeedsTaxDeclaration,
+  needsTaxDeclaration,
+  taxDeclarationLines,
+  taxDeclarationText,
   claimNeedsMe,
   claimsSheet,
   formatPounds,
@@ -246,10 +250,11 @@ describe('the spreadsheet', () => {
       'Receipts',
       'No receipt because',
       'Reason not approved',
+      'Tax declaration',
     ])
     expect(sheet.rows[0]).toEqual([
       12, '2026-11-27', 'Hana Head', 'Hana Head', 'Media', '2026-11-26', 'HDMI cables', '', 42.5, 'Paid',
-      'Ada Accounts', 'Paul Pastor', '2026-11-27', 'Ada Accounts', '2026-11-28', 'Faster payment 991', 'H Head ••••5678', 1, '', '',
+      'Ada Accounts', 'Paul Pastor', '2026-11-27', 'Ada Accounts', '2026-11-28', 'Faster payment 991', 'H Head ••••5678', 1, '', '', '',
     ])
     expect(sheet.rows[1][8]).toBe(19.99)
     expect(sheet.rows[1][9]).toBe('Not approved')
@@ -303,8 +308,11 @@ describe('a claim for a guest (0346)', () => {
   })
 
   it('gives the Pastor and the accounts their buttons as on any claim, and the guest none', () => {
-    const forGuest = claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian' })
+    // Paying a guest needs the tax declaration first (0355): no Approve without it.
+    const declared = { tax_declaration: 'Tax declaration…', tax_declared_by_name: 'Hana Head', tax_declared_at: '2026-12-02T10:00:00Z' }
+    const forGuest = claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', ...declared })
     expect(stepsFor(forGuest, pastor).map((s) => s.step)).toEqual(['approve', 'check', 'ask', 'reject'])
+    expect(stepsFor({ ...forGuest, tax_declaration: null, tax_declared_at: null }, pastor).map((s) => s.step)).toEqual(['check', 'ask', 'reject'])
     expect(stepsFor({ ...forGuest, status: 'approved' }, accounts).map((s) => s.step)).toEqual(['pay', 'ask'])
   })
 
@@ -372,20 +380,22 @@ describe('who the receipts were emailed to (0349)', () => {
 })
 
 describe('categories (0352)', () => {
-  const HONORARIUM = { id: 'k5', name: 'Honorarium', receipt_expected: false }
-  const GIFTS = { id: 'k4', name: 'Gifts', receipt_expected: true }
+  const HONORARIUM = { id: 'k5', name: 'Honorarium', receipt_expected: false, tax_declaration: true }
+  const GIFTS = { id: 'k4', name: 'Gifts', receipt_expected: true, tax_declaration: false }
   const list: ClaimCategory[] = [
     { ...GIFTS, position: 4, hidden: false },
     { ...HONORARIUM, position: 5, hidden: false },
-    { id: 'k9', name: 'Old heading', receipt_expected: true, position: 9, hidden: true },
+    { id: 'k9', name: 'Old heading', receipt_expected: true, tax_declaration: false, position: 9, hidden: true },
   ]
 
   it('approves an honorarium with no receipt and no reason, and still waits on a gift without one', () => {
     const steps = (c: ExpenseClaim) => stepsFor(c, pastor).map((s) => s.step)
-    const honorarium = claim({ files: [], category_id: 'k5', category: HONORARIUM })
+    const honorarium = claim({ files: [], category_id: 'k5', category: HONORARIUM, tax_declaration: 'Tax declaration…', tax_declared_at: '2026-12-02T10:00:00Z' })
     expect(receiptExpected(honorarium)).toBe(false)
     expect(waitsForReceipt(honorarium)).toBe(false)
     expect(steps(honorarium)).toEqual(['approve', 'check', 'ask', 'reject'])
+    // …once its tax declaration is accepted (0355).
+    expect(steps({ ...honorarium, tax_declaration: null, tax_declared_at: null })).toEqual(['check', 'ask', 'reject'])
     const gift = claim({ files: [], category_id: 'k4', category: GIFTS })
     expect(waitsForReceipt(gift)).toBe(true)
     expect(steps(gift)).toEqual(['check', 'ask', 'reject'])
@@ -420,5 +430,44 @@ describe('categories (0352)', () => {
       ['Honorarium', 2, 150, 100, 0, 0],
       ['No category', 1, 0, 0, 5, 0],
     ])
+  })
+})
+
+describe('the tax declaration (0355)', () => {
+  const HONORARIUM = { id: 'k5', name: 'Honorarium', receipt_expected: false, tax_declaration: true }
+  const TRAVEL = { id: 'k3', name: 'Travel', receipt_expected: true, tax_declaration: false }
+
+  it('is needed where somebody is paid — a guest, or a category for somebody’s time — and not to pay back spending', () => {
+    expect(needsTaxDeclaration({ owedGuest: 'g1', category: TRAVEL })).toBe(true)
+    expect(needsTaxDeclaration({ owedGuest: null, category: HONORARIUM })).toBe(true)
+    expect(needsTaxDeclaration({ owedGuest: null, category: TRAVEL })).toBe(false)
+    expect(needsTaxDeclaration({ owedGuest: null, category: null })).toBe(false)
+    expect(claimNeedsTaxDeclaration(claim({ owed_guest: 'g1' }))).toBe(true)
+    expect(claimNeedsTaxDeclaration(claim())).toBe(false)
+  })
+
+  it('is said in the first person for oneself, and for whoever is paid, as agreed with them', () => {
+    const own = taxDeclarationLines(null, 'Grace Church')
+    expect(own.opening).toBe('I confirm that:')
+    expect(own.points[0]).toBe('I am not employed by Grace Church, and this payment is not a wage.')
+    const guest = taxDeclarationLines('Pastor Godlee Cherian', 'Grace Church')
+    expect(guest.opening).toBe('I have shown these words to Pastor Godlee Cherian, and Pastor Godlee Cherian has agreed that:')
+    expect(guest.points[2]).toMatch(/^Pastor Godlee Cherian is responsible for telling HMRC about this payment where they need to/)
+    expect(guest.points[1]).toBe('Grace Church will not take Income Tax or National Insurance off this payment.')
+  })
+
+  it('is kept as one text, long enough for the database to take', () => {
+    const words = taxDeclarationText(null, 'Grace Church')
+    expect(words.split('\n')).toHaveLength(6)
+    expect(words.startsWith('Tax declaration\nI confirm that:\n• I am not employed')).toBe(true)
+    expect(words.length).toBeGreaterThan(80)
+  })
+
+  it('says in the export who accepted it and when, or that it is missing', () => {
+    const at = (c: ExpenseClaim) => claimsSheet([c]).rows[0][20]
+    expect(claimsSheet([claim()]).columns[20].label).toBe('Tax declaration')
+    expect(at(claim({ owed_guest: 'g1', tax_declaration: 'Tax declaration…', tax_declared_by_name: 'Hana Head', tax_declared_at: '2026-12-02T10:00:00Z' }))).toMatch(/^Accepted by Hana Head, /)
+    expect(at(claim({ owed_guest: 'g1' }))).toBe('Not accepted')
+    expect(at(claim())).toBe('')
   })
 })

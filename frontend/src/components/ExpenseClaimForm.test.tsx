@@ -21,8 +21,8 @@ vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
 // The church's categories (0352): one that expects a receipt, one that does not.
 vi.mock('../lib/supabaseClient', () => {
   const rows = [
-    { id: 'k4', name: 'Gifts', receipt_expected: true, position: 4, hidden: false },
-    { id: 'k5', name: 'Honorarium', receipt_expected: false, position: 5, hidden: false },
+    { id: 'k4', name: 'Gifts', receipt_expected: true, tax_declaration: false, position: 4, hidden: false },
+    { id: 'k5', name: 'Honorarium', receipt_expected: false, tax_declaration: true, position: 5, hidden: false },
   ]
   const chain = { select: () => chain, order: () => chain, then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(ok) }
   return { supabase: { from: () => chain } }
@@ -88,6 +88,42 @@ describe('raising a claim', () => {
     await pickCategory(user, 'Honorarium')
     expect(screen.queryByRole('textbox', { name: 'Why there is no receipt' })).not.toBeInTheDocument()
     expect(screen.getByText('No receipt is expected for this kind of claim.')).toBeInTheDocument()
+  })
+
+  // 0355: a claim that pays somebody is not sent until the tax declaration is accepted.
+  it('will not send an honorarium until the tax declaration is accepted, and sends its words', async () => {
+    const { user, submit } = show()
+    expect(screen.queryByRole('checkbox', { name: 'I accept this declaration' })).not.toBeInTheDocument()
+    await pickCategory(user, 'Honorarium')
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '150')
+    await user.type(screen.getByRole('textbox', { name: 'What it was for' }), 'Leading worship at the conference')
+    await user.type(screen.getByRole('textbox', { name: 'Name on the account' }), 'H Head')
+    await user.type(screen.getByRole('textbox', { name: 'Sort code' }), '123456')
+    await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
+    expect(screen.getByText(/look after your own tax/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(within(screen.getByRole('alert', { name: 'What to put right' })).getByRole('button', { name: 'Accept the tax declaration: whoever is paid looks after their own tax.' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'I accept this declaration' })).toHaveAttribute('aria-invalid', 'true')
+    expect(submit).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('checkbox', { name: 'I accept this declaration' }))
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryId: 'k5', taxDeclaration: expect.stringMatching(/^Tax declaration\nI confirm that:\n• I am not employed by .+HMRC/s) }),
+      [],
+    )
+  })
+
+  it('sends no declaration with a claim that only pays back what was spent', async () => {
+    const { user, submit } = show()
+    await pickCategory(user, 'Gifts')
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '12')
+    await user.type(screen.getByRole('textbox', { name: 'What it was for' }), 'Flowers')
+    await user.type(screen.getByRole('textbox', { name: 'Name on the account' }), 'H Head')
+    await user.type(screen.getByRole('textbox', { name: 'Sort code' }), '123456')
+    await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
+    await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt' }), 'Market stall')
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ taxDeclaration: null }), [])
   })
 })
 

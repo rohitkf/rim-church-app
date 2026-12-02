@@ -20,6 +20,7 @@ import {
   claimsByCategorySheet,
   claimsSheet,
   fetchClaimCategories,
+  declareTax,
   setClaimCategory,
   deleteClaim,
   mayDeleteClaim,
@@ -118,14 +119,21 @@ export function ExpenseClaimsPage() {
     if (!files.length && draft.noReceiptReason) await setNoReceiptReason(id, draft.noReceiptReason).catch(() => undefined)
     // Its category (0352), before anybody is told about it.
     if (draft.categoryId) await setClaimCategory(id, draft.categoryId).catch(() => undefined)
+    // The tax declaration its raiser accepted (0355). If it does not get through, the claim asks for it again.
+    let undeclared = false
+    if (draft.taxDeclaration) await declareTax(id, draft.taxDeclaration).catch(() => void (undeclared = true))
     // Its receipts are on it (or could not be): now everybody is told, and the email carries them (0347).
     // If this does not get through, the database announces the claim itself within five minutes.
     await announceClaim(id).catch(() => undefined)
     await refresh()
     showToast(
-      failed.length ? `Claim sent, but ${failed.join(', ')} did not upload — add it from the claim.` : 'Claim sent. The Pastor and the accounts have been told.',
-      failed.length ? 'error' : 'success',
-      failed.length ? 6000 : 2600,
+      failed.length
+        ? `Claim sent, but ${failed.join(', ')} did not upload — add it from the claim.`
+        : undeclared
+          ? 'Claim sent, but the tax declaration did not save — accept it again on the claim.'
+          : 'Claim sent. The Pastor and the accounts have been told.',
+      failed.length || undeclared ? 'error' : 'success',
+      failed.length || undeclared ? 6000 : 2600,
     )
   }
 
@@ -134,6 +142,7 @@ export function ExpenseClaimsPage() {
     await editClaim(editing.id, draft)
     if ((draft.categoryId ?? null) !== (editing.category_id ?? null)) await setClaimCategory(editing.id, draft.categoryId ?? null)
     if (!editing.files.length && (draft.noReceiptReason ?? null) !== (editing.no_receipt_reason ?? null)) await setNoReceiptReason(editing.id, draft.noReceiptReason ?? null)
+    if (draft.taxDeclaration) await declareTax(editing.id, draft.taxDeclaration)
     await refresh()
     // A change after a check or an approval sent it back (0351): say so, it is not the usual outcome.
     showToast(editSendsBack(editing) ? 'Claim changed. It waits to be approved again.' : 'Claim changed')
@@ -162,6 +171,11 @@ export function ExpenseClaimsPage() {
           await setClaimCategory(c.id, categoryId)
           await refresh()
           showToast('Category changed')
+        }}
+        onDeclare={async (words) => {
+          await declareTax(c.id, words)
+          await refresh()
+          showToast('Tax declaration accepted')
         }}
         onReason={async (reason) => {
           await setNoReceiptReason(c.id, reason)

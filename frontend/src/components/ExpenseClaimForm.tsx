@@ -15,8 +15,11 @@ import {
   fetchClaimCategories,
   formatPounds,
   parsePounds,
+  needsTaxDeclaration,
   receiptKind,
   showSortCode,
+  taxDeclarationLines,
+  taxDeclarationText,
   tidyAccountNumber,
   tidySortCode,
   type ClaimDraft,
@@ -28,7 +31,7 @@ const today = () => new Date().toLocaleDateString('en-CA')
 /** How a guest is told from an account in the one list of who can be owed. */
 const GUEST = 'guest:'
 
-type Spot = 'team' | 'category' | 'amount' | 'spentOn' | 'whatFor' | 'accountName' | 'sortCode' | 'accountNumber' | 'reason'
+type Spot = 'team' | 'category' | 'amount' | 'spentOn' | 'whatFor' | 'accountName' | 'sortCode' | 'accountNumber' | 'reason' | 'declaration'
 
 /**
  * Raising a claim, or changing one still waiting (0343).
@@ -37,7 +40,9 @@ type Spot = 'team' | 'category' | 'amount' | 'spentOn' | 'whatFor' | 'accountNam
  * for, and where to send it — so nobody has to come back and ask. A Head
  * may claim for somebody on their team who spent the money; that person
  * is told at each step. With no receipt, it asks why (0351): a claim needs
- * one or the other before it is approved.
+ * one or the other before it is approved. A claim that pays somebody — a
+ * guest, or an honorarium — is not sent until the tax declaration is
+ * accepted (0355).
  *
  * Pressed with something missing, it says every problem by name, rings
  * each field with its reason under it, and goes to the first (AGENTS §5).
@@ -73,6 +78,7 @@ export function ExpenseClaimForm({
   const [accountNumber, setAccountNumber] = useState(editing?.account_number ?? '')
   const [reason, setReason] = useState(editing?.no_receipt_reason ?? '')
   const [categoryId, setCategoryId] = useState(editing?.category_id ?? '')
+  const [declared, setDeclared] = useState(false)
   const [files, setFiles] = useState<File[]>([])
   const [fileNote, setFileNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -115,6 +121,20 @@ export function ExpenseClaimForm({
   }, [members.data, myId, guestRoll.data])
   const owedGuest = owed.startsWith(GUEST) ? owed.slice(GUEST.length) : null
   const owedCount = (members.data?.length ?? 0) + (guestRoll.data?.length ?? 0)
+  // Who is paid, by name, for the declaration's words: null when it is the raiser.
+  const owedGuestRow = owedGuest ? (guestRoll.data ?? []).find((g) => g.id === owedGuest) : undefined
+  const owedMember = !owedGuest && owed !== 'me' ? (members.data ?? []).find((m) => m.user_id === owed)?.profiles : undefined
+  const payee = editing
+    ? (editing.owed_guest || (editing.owed_to && editing.owed_to !== myId) ? editing.owed_to_name : null)
+    : owedGuestRow
+      ? guestLabel(owedGuestRow)
+      : owedMember
+        ? `${owedMember.first_name} ${owedMember.last_name}`.trim()
+        : null
+  const forGuest = editing ? !!editing.owed_guest : !!owedGuest
+  // A guest is paid, or the category pays for somebody's time (0355); once accepted on a claim, it is not asked again.
+  const declaring = needsTaxDeclaration({ owedGuest: forGuest ? 'guest' : null, category }) && !editing?.tax_declared_at
+  const declaration = taxDeclarationLines(payee)
 
   const pence = parsePounds(amount)
   const sort = tidySortCode(sortCode)
@@ -134,6 +154,7 @@ export function ExpenseClaimForm({
   if (!sort) problems.push({ spot: 'sortCode', text: sortCode.trim() ? 'A sort code is six digits, like 12-34-56.' : 'The sort code is missing.' })
   if (!account) problems.push({ spot: 'accountNumber', text: accountNumber.trim() ? 'An account number is eight digits.' : 'The account number is missing.' })
   if (noReceipt && !reason.trim()) problems.push({ spot: 'reason', text: 'There is no receipt: add one, or say why there isn’t one.' })
+  if (declaring && !declared) problems.push({ spot: 'declaration', text: 'Accept the tax declaration: whoever is paid looks after their own tax.' })
 
   const of = (spot: Spot) => (tried ? (problems.find((p) => p.spot === spot) ?? null) : null)
   const errorId = (spot: Spot) => `${ids}-${spot}-error`
@@ -184,6 +205,7 @@ export function ExpenseClaimForm({
           accountNumber: account!,
           noReceiptReason: noReceipt ? reason.trim() : null,
           categoryId: categoryId || null,
+          taxDeclaration: declaring ? taxDeclarationText(payee) : null,
         },
         files,
       )
@@ -386,6 +408,39 @@ export function ExpenseClaimForm({
             />
           </Field>
           {under('reason')}
+        </div>
+      )}
+      {declaring && (
+        <div ref={at('declaration')} className="flex flex-col gap-2">
+          <section aria-labelledby={`${ids}-tax`} className={`rounded-[var(--radius-row)] bg-raised p-4 ${ring('declaration')}`}>
+            <h3 id={`${ids}-tax`} className="text-body-lg font-semibold text-on-surface">
+              Tax declaration
+            </h3>
+            <p className="mt-1 text-body-sm text-on-surface-variant">
+              {forGuest
+                ? 'A guest is being paid, so they look after their own tax. They have no account here: show them these words, and tick once they agree.'
+                : payee
+                  ? `${category?.name ?? 'This'} pays for somebody’s time, so they look after their own tax. Show ${payee} these words, and tick once they agree.`
+                  : `${category?.name ?? 'This'} pays for your time, so you look after your own tax.`}
+            </p>
+            <p className="mt-3 text-body-sm text-on-surface">{declaration.opening}</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-body-sm text-on-surface">
+              {declaration.points.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+            <label className="mt-4 flex items-start gap-3 text-body-md text-on-surface">
+              <input
+                type="checkbox"
+                checked={declared}
+                onChange={(e) => setDeclared(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
+                {...marked('declaration')}
+              />
+              <span>{payee ? `${payee} agrees, and I accept this declaration` : 'I accept this declaration'}</span>
+            </label>
+          </section>
+          {under('declaration')}
         </div>
       )}
       {sendsBack && (

@@ -22,6 +22,7 @@
  *   TOUCH=0 or 1     a mouse or a finger (a finger up to 1024px unless set)
  *   ONLY=/,/rota     these pages only
  *   SHOTS=0          no screenshots (faster)
+ *   NEAR=<words>     also a screen-sized shot centred on those words
  *   FONT=android     draw it in Roboto and Roboto Mono, as an Android phone
  *                    does (this machine has Inter, which is wider): needs
  *                    FONT_DIR, a folder holding @fontsource's roboto-latin-*
@@ -198,11 +199,14 @@ T.expense_claims = [
 T.expense_claim_categories = [
   ['cat1', 'Supplies and equipment', true], ['cat2', 'Food and hospitality', true], ['cat3', 'Travel', true], ['cat4', 'Gifts', true],
   ['cat5', 'Honorarium', false], ['cat6', 'Remuneration', false], ['cat7', 'Other', true],
-].map(([id, name, receipt_expected], position) => ({ id, name, receipt_expected, position, hidden: false }))
-T.expense_claim_categories.push({ id: 'cat8', name: 'Flowers (old)', receipt_expected: true, position: 8, hidden: true })
-const filed = (id) => { const c = T.expense_claim_categories.find((x) => x.id === id); return { category_id: id, category: { id, name: c.name, receipt_expected: c.receipt_expected } } }
+].map(([id, name, receipt_expected], position) => ({ id, name, receipt_expected, tax_declaration: !receipt_expected, position, hidden: false }))
+T.expense_claim_categories.push({ id: 'cat8', name: 'Flowers (old)', receipt_expected: true, tax_declaration: false, position: 8, hidden: true })
+const filed = (id) => { const c = T.expense_claim_categories.find((x) => x.id === id); return { category_id: id, category: { id, name: c.name, receipt_expected: c.receipt_expected, tax_declaration: c.tax_declaration } } }
+// The tax declaration (0355): the guest's claim has it, accepted; the honorarium (ec6) waits for it.
 Object.assign(T.expense_claims[0], filed('cat1'))
 Object.assign(T.expense_claims[3], filed('cat1'))
+Object.assign(T.expense_claims[1], { tax_declared_by_name: 'Grace Mensah', tax_declared_at: at(-3, 0),
+  tax_declaration: 'Tax declaration\nI have shown these words to Pastor Godlee Cherian, and Pastor Godlee Cherian has agreed that:\n• Pastor Godlee Cherian is not employed by Rehoboth International Ministries, and this payment is not a wage.' })
 T.expense_claims.push({ id: 'ec6', number: 17, raised_by: 'u3', raised_by_name: 'Paul Pastor', owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', department_id: null, team_name: null,
   amount_pence: 15000, spent_on: day(-1), what_for: 'Honorarium for preaching at the anniversary service', account_name: 'G Cherian', sort_code: '404040', account_number: '87654321', account_last4: '4321',
   bank_wiped_at: null, status: 'raised', held_status: null, reject_reason: null, created_at: at(0, -1), paid_at: null, files: [], ...filed('cat5'),
@@ -341,8 +345,9 @@ for (const route of routes) {
   await p.goto(BASE + route)
   await p.waitForTimeout(2200)
   // CLICK="Raise a claim,Who is owed": press each button of that name, in turn, before anything is measured.
+  // An option in an open list counts too: CLICK="Raise a claim,Category,Honorarium" chooses one.
   for (const name of (process.env.CLICK ?? '').split(',').filter(Boolean)) {
-    await p.getByRole('button', { name, exact: false }).or(p.getByRole('combobox', { name, exact: false })).first().click()
+    await p.getByRole('button', { name, exact: false }).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).first().click()
     await p.waitForTimeout(350)
   }
   // TYPE="Find somebody=godlee": type into the box with that label before anything is measured.
@@ -368,6 +373,12 @@ for (const route of routes) {
   found += defects.length
   for (const d of defects) problems.push(`${d.kind}: ${d.what} — ${d.detail}`)
   if (SHOTS) await p.screenshot({ path: `${S}/sweep${route.replace(/\//g, '_')}_${TAG}.png`, fullPage: true })
+  // NEAR="Tax declaration": a second, screen-sized shot with those words in the middle, for a part of a long page.
+  if (SHOTS && process.env.NEAR) {
+    await p.getByText(process.env.NEAR, { exact: false }).first().evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await p.waitForTimeout(300)
+    await p.screenshot({ path: `${S}/sweep${route.replace(/\//g, '_')}_${TAG}_near.png` })
+  }
   console.log(`${problems.length ? 'FAIL' : 'ok  '} ${route}${problems.length ? '\n       ' + problems.join('\n       ') : ''}`)
   if (problems.length) failed += 1
 }

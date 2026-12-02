@@ -1,3 +1,4 @@
+import { CHURCH_NAME } from './churchName'
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import { fitWithin, loadImage } from './logoImage'
@@ -71,6 +72,8 @@ const categorySchema = z.object({
   id: z.string(),
   name: z.string(),
   receipt_expected: z.boolean(),
+  // Pays for somebody's time (0355): a claim under it needs the tax declaration. Absent from an answer older than that.
+  tax_declaration: z.boolean().optional().default(false),
   position: z.number(),
   hidden: z.boolean(),
 })
@@ -104,7 +107,11 @@ const claimSchema = z.object({
   no_receipt_reason: z.string().nullable().optional(),
   // Its category (0352), and whether that category expects a receipt. Absent from an answer older than that.
   category_id: z.string().nullable().optional(),
-  category: z.object({ id: z.string(), name: z.string(), receipt_expected: z.boolean() }).nullable().optional(),
+  category: z.object({ id: z.string(), name: z.string(), receipt_expected: z.boolean(), tax_declaration: z.boolean().optional() }).nullable().optional(),
+  // The tax declaration as its raiser accepted it, with who and when (0355). Absent from an answer older than that.
+  tax_declaration: z.string().nullable().optional(),
+  tax_declared_by_name: z.string().nullable().optional(),
+  tax_declared_at: z.string().nullable().optional(),
   created_at: z.string(),
   paid_at: z.string().nullable(),
   files: z.array(fileSchema),
@@ -120,7 +127,7 @@ export async function fetchExpenseClaims(): Promise<ExpenseClaim[]> {
   const { data, error } = await supabase
     .from('expense_claims')
     .select(
-      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected), created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
+      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -209,7 +216,7 @@ export function stepsFor(claim: ExpenseClaim, viewer: ClaimViewer): StepButton[]
   const deals = (viewer.handles || viewer.decides) && (!own || viewer.isOwner)
   if (deals) {
     const s = claim.status
-    if (viewer.decides && (s === 'raised' || s === 'checked') && !waitsForReceipt(claim)) out.push('approve')
+    if (viewer.decides && (s === 'raised' || s === 'checked') && !waitsForReceipt(claim) && !waitsForTaxDeclaration(claim)) out.push('approve')
     if (s === 'raised') out.push('check')
     if (s === 'approved' && !approvedBy(claim, viewer)) out.push('pay')
     if (viewer.decides && s === 'paid') out.push('close')
@@ -288,6 +295,8 @@ export interface ClaimDraft {
   noReceiptReason?: string | null
   /** Its category (0352). */
   categoryId?: string | null
+  /** The tax declaration its raiser accepted, word for word (0355); null when it needs none or has one. */
+  taxDeclaration?: string | null
 }
 
 export async function raiseClaim(d: ClaimDraft): Promise<string> {
@@ -338,7 +347,7 @@ export const CLAIM_CATEGORIES_KEY = [...EXPENSE_CLAIMS_KEY, 'categories'] as con
 export async function fetchClaimCategories(): Promise<ClaimCategory[]> {
   const { data, error } = await supabase
     .from('expense_claim_categories')
-    .select('id, name, receipt_expected, position, hidden')
+    .select('id, name, receipt_expected, tax_declaration, position, hidden')
     .order('position')
     .order('name')
   if (error) throw error
@@ -356,8 +365,8 @@ export async function addClaimCategory(name: string, receiptExpected: boolean, p
   if (error) throw error
 }
 
-/** Rename a category, say whether it expects a receipt, or hide it from new claims. */
-export async function changeClaimCategory(id: string, patch: Partial<Pick<ClaimCategory, 'name' | 'receipt_expected' | 'hidden'>>): Promise<void> {
+/** Rename a category, say whether it expects a receipt or the tax declaration, or hide it from new claims. */
+export async function changeClaimCategory(id: string, patch: Partial<Pick<ClaimCategory, 'name' | 'receipt_expected' | 'tax_declaration' | 'hidden'>>): Promise<void> {
   const { error } = await supabase.from('expense_claim_categories').update(patch).eq('id', id)
   if (error) throw error
 }
@@ -365,6 +374,62 @@ export async function changeClaimCategory(id: string, patch: Partial<Pick<ClaimC
 /** Put a claim under a category: its raiser while it waits, whoever deals with claims until it is closed (0352). */
 export async function setClaimCategory(claimId: string, categoryId: string | null): Promise<void> {
   const { error } = await supabase.rpc('expense_claim_set_category', { p_claim: claimId, p_category: categoryId })
+  if (error) throw error
+}
+
+// -- the tax declaration (0355) ----------------------------------------------------------
+
+/**
+ * Whether a claim pays somebody, so its raiser accepts the tax declaration
+ * before it is approved: a guest is owed, or its category pays for
+ * somebody's time (Honorarium and Remuneration out of the box). Paying
+ * somebody back for what they spent is not income, and needs none.
+ */
+export function needsTaxDeclaration(claim: { owedGuest?: string | null; category?: { tax_declaration?: boolean } | null }): boolean {
+  return !!claim.owedGuest || !!claim.category?.tax_declaration
+}
+
+/** Whether a claim cannot be approved yet for want of the tax declaration (0355). */
+export function waitsForTaxDeclaration(claim: Pick<ExpenseClaim, 'owed_guest' | 'category' | 'tax_declared_at'>): boolean {
+  return !claim.tax_declared_at && claimNeedsTaxDeclaration(claim)
+}
+
+/** The same, of a claim as it is kept. */
+export function claimNeedsTaxDeclaration(claim: Pick<ExpenseClaim, 'owed_guest' | 'category'>): boolean {
+  return needsTaxDeclaration({ owedGuest: claim.owed_guest, category: claim.category })
+}
+
+/**
+ * The declaration, in the words its raiser accepts — for themselves, or for
+ * whoever is paid (a guest has no account, so the raiser shows them these
+ * words and confirms they agreed). HMRC: a church takes no Income Tax or
+ * National Insurance off a payment to somebody it does not employ, and
+ * they declare it themselves, through Self Assessment. The words are kept
+ * on the claim as accepted, so a change here never rewrites an old one.
+ */
+export function taxDeclarationLines(payee: string | null, church: string = CHURCH_NAME): { opening: string; points: string[] } {
+  const self = payee === null
+  const who = self ? 'I' : payee
+  return {
+    opening: self ? 'I confirm that:' : `I have shown these words to ${payee}, and ${payee} has agreed that:`,
+    points: [
+      `${who} ${self ? 'am' : 'is'} not employed by ${church}, and this payment is not a wage.`,
+      `${church} will not take Income Tax or National Insurance off this payment.`,
+      `${who} ${self ? 'am' : 'is'} responsible for telling HMRC about this payment where ${self ? 'I need' : 'they need'} to, and for paying any Income Tax or National Insurance due on it — through Self Assessment, for example.`,
+      `${church} keeps a record of this payment and may give it to HMRC if they ask for it.`,
+    ],
+  }
+}
+
+/** The declaration as one text, as it is kept on the claim. */
+export function taxDeclarationText(payee: string | null, church: string = CHURCH_NAME): string {
+  const { opening, points } = taxDeclarationLines(payee, church)
+  return ['Tax declaration', opening, ...points.map((p) => `• ${p}`)].join('\n')
+}
+
+/** Accept the tax declaration on a claim: its raiser, before it is approved (0355). */
+export async function declareTax(claimId: string, words: string): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_declare', { p_claim: claimId, p_wording: words })
   if (error) throw error
 }
 
@@ -596,6 +661,7 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
       { label: 'Receipts', width: 9 },
       { label: 'No receipt because', width: 30 },
       { label: 'Reason not approved', width: 30 },
+      { label: 'Tax declaration', width: 30 },
     ],
     rows: claims.map((c) => {
       const checked = standingStep(c, 'checked')
@@ -624,6 +690,8 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
         c.files.length,
         c.files.length || !receiptExpected(c) ? '' : (c.no_receipt_reason ?? ''),
         c.reject_reason ?? '',
+        // Who accepted it and when (0355); 'Not accepted' where one is needed and missing.
+        c.tax_declared_at ? `Accepted by ${c.tax_declared_by_name ?? 'the raiser'}, ${day(c.tax_declared_at)}` : claimNeedsTaxDeclaration(c) ? 'Not accepted' : '',
       ]
     }),
   }

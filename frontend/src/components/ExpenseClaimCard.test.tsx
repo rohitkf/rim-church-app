@@ -81,3 +81,33 @@ describe('removing a paid claim (the Owner only)', () => {
     expect(screen.getByText(/it is the church’s record of £42\.50 paid out/)).toBeInTheDocument()
   })
 })
+
+// 0355: a claim that pays somebody waits for its raiser to accept the tax declaration.
+describe('a claim that pays a guest', () => {
+  const guestClaim = (over: Partial<ExpenseClaim> = {}) =>
+    claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', no_receipt_reason: 'Ticket kept by the guest', ...over })
+
+  it('lets its raiser read the declaration and accept it for the guest', async () => {
+    const onDeclare = vi.fn(async () => {})
+    const { user } = show(guestClaim(), head, { onDeclare })
+    expect(screen.getByText(/the tax declaration is needed: it can’t be approved without/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Read and accept it' }))
+    expect(screen.getByText('I have shown these words to Pastor Godlee Cherian, and Pastor Godlee Cherian has agreed that:')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled()
+    await user.click(screen.getByRole('checkbox', { name: 'Pastor Godlee Cherian agrees, and I accept this declaration' }))
+    await user.click(screen.getByRole('button', { name: 'Accept' }))
+    expect(onDeclare).toHaveBeenCalledWith(expect.stringMatching(/^Tax declaration\nI have shown these words to Pastor Godlee Cherian/))
+  })
+
+  it('offers whoever approves no Approve until it is accepted, and says why', () => {
+    show(guestClaim(), pastor)
+    expect(screen.getByText('Waiting for Hana Head to accept the tax declaration. It can be approved after.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+  })
+
+  it('shows who accepted it, and the words, once it is', () => {
+    show(guestClaim({ tax_declaration: 'Tax declaration\nI have shown these words…', tax_declared_by_name: 'Hana Head', tax_declared_at: '2026-12-02T10:00:00Z' }), pastor)
+    expect(screen.getByText(/^Tax declaration accepted by Hana Head,/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
+  })
+})
