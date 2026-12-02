@@ -229,6 +229,8 @@ T.call_requests = [
     best_times: 'After 5pm', status: 'waiting', created_at: at(0, -0.5) }),
 ]
 
+// Whose diary the Owner may open (0356): the sweep signs in as the Owner, so the page offers the Pastor's.
+RPC.diary_keepers = [{ id: 'u3', name: 'Paul Pastor' }]
 // The Pastor's Diary (0354): this week's office hours every week, a visit today, and a day off.
 const hour = (n, h) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return d.toISOString() }
 T.diary_entries = [

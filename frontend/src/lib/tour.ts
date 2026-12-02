@@ -393,7 +393,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/diary',
         target: 'page-title',
         title: 'Pastor’s Diary',
-        body: 'A tab beside the Calendar for whoever keeps a diary, a Pastor out of the box. Your own diary, which nobody else sees: appointments, and the times you are unavailable (a day off, away) or free (office hours). Add to the diary for any day, as a time or whole days, with where and notes, and every week until a date if it repeats. The top line says where you are now; the church’s services and events are shown beside each day, and the arrows move a week at a time.',
+        body: 'A tab beside the Calendar for whoever keeps a diary, a Pastor out of the box. Your own diary, which only you and the Owner see (the Owner chooses whose diary at the top, and what they add says so): appointments, and the times you are unavailable (a day off, away) or free (office hours). Add to the diary for any day, as a time or whole days, with where and notes, and every week until a date if it repeats. The top line says where you are now; the church’s services and events are shown beside each day, and the arrows move a week at a time.',
       },
     ],
   },

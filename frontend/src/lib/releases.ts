@@ -79,7 +79,7 @@ export const RELEASES: Release[] = [
     points: [
       'Add an appointment, a time you are unavailable, or office hours, once or every week.',
       'The church’s services and events sit beside each day, and the top line says where you are now.',
-      'Nobody else sees it.',
+      'Only you and the Owner see it.',
     ],
     link: { to: '/diary', label: 'Open the Pastor’s Diary' },
     page: '/diary',

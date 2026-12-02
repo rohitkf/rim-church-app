@@ -77,9 +77,11 @@ describe('the permission catalog', () => {
     expect(without.filter((c) => c.startsWith('page.')).length).toBe(CAPABILITY_KEYS.filter((c) => c.startsWith('page.')).length)
     // One row is fixed at No (0272): request_team_join() refuses Overwatch whatever a cell says.
     expect(ruleFor('team.request_join', 'overwatch')).toEqual({ reaches: ['none'], byDefault: 'none' })
-    for (const cap of CAPABILITY_KEYS.filter((c) => hasCell(c, 'overwatch') && !OVERWATCH_OWN.includes(c) && c !== 'team.request_join')) {
+    for (const cap of CAPABILITY_KEYS.filter((c) => hasCell(c, 'overwatch') && !OVERWATCH_OWN.includes(c) && c !== 'team.request_join' && c !== 'calls.ask')) {
       expect(ruleFor(cap, 'overwatch'), cap).toEqual({ reaches: ['none', 'all'], byDefault: 'none' })
     }
+    // Asking the Pastor to call is everybody's in every column (0356, the Owner's word): Overwatch too.
+    expect(ruleFor('calls.ask', 'overwatch')).toEqual({ reaches: ['none', 'all'], byDefault: 'all' })
     // A thing done as Overwatch is nobody else's to be given.
     for (const cap of ['issue.as_overwatch', 'debrief.as_overwatch'] as const) {
       for (const role of GRANT_ROLES) expect(CATALOG[cap][role].reaches, `${cap} / ${role}`).toEqual(['none'])
