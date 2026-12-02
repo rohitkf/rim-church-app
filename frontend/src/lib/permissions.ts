@@ -923,10 +923,13 @@ export const CATALOG = {
     pastor: offer('none all', 'all'),
     overwatch: offer('none all', 'all'),
   },
-  'calls.take': { ...given('none'), pastor: offer('none all', 'all') },
+  // A Pastor and an Admin out of the box (0357, the Owner: "accessible by owner and admin").
+  'calls.take': { ...given('all'), pastor: offer('none all', 'all') },
   // The Pastor's Diary (0354): keeping a diary of one's own, which only its
   // keeper and the Owner read (0356). A Pastor's out of the box.
   'diary.keep': { ...given('none'), pastor: offer('none all', 'all') },
+  // Opening and changing the diary of whoever keeps one (0357): an Admin's out of the box, and the Owner's.
+  'diary.others': given('all'),
   // Opening a page (0215), one per page with a choice of who may.
   'page.service_planner': page('everyone team leads', 'everyone'),
   'page.rota': page('everyone team leads', 'team'),

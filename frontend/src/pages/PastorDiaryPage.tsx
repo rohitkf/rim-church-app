@@ -8,6 +8,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { Select } from '../components/Select'
 import { useAuth } from '../auth/AuthContext'
+import { usePermissions } from '../lib/usePermissions'
 import { buildDiary, type DiaryEntry } from '../lib/churchDiary'
 import { fetchEvents } from '../lib/churchEvents'
 import { fetchServices } from '../lib/queries'
@@ -17,6 +18,7 @@ import {
   PASTOR_DIARY_KEY,
   deleteDiaryEntry,
   fetchDiaryKeepers,
+  fetchWriterNames,
   draftOf,
   draftTimes,
   fetchPastorDiary,
@@ -60,15 +62,26 @@ export function PastorDiaryPage() {
   const [editing, setEditing] = useState<PastorDiaryEntry | 'new' | null>(null)
   const [newDay, setNewDay] = useState<string | null>(null)
   const { session, isSuperAdmin, ownerId } = useAuth()
+  const { can } = usePermissions()
   const me = session?.user.id ?? ''
+  const keeps = can('diary.keep')
+  // The Owner and an Admin keep the Pastor's diary with them (0356, 0357): whose diary, out of everybody who keeps one.
+  const seesOthers = can('diary.others')
 
-  // The Owner keeps the Pastor's diary with them (0356): whose diary, out of everybody who keeps one.
-  const keepers = useQuery({ queryKey: [...PASTOR_DIARY_KEY, 'keepers'], queryFn: fetchDiaryKeepers, enabled: isSuperAdmin })
+  const keepers = useQuery({ queryKey: [...PASTOR_DIARY_KEY, 'keepers'], queryFn: fetchDiaryKeepers, enabled: seesOthers })
   const [chosen, setChosen] = useState<string | null>(null)
-  const keeper = isSuperAdmin ? (chosen ?? keepers.data?.[0]?.id ?? me) : me
+  const keeper = seesOthers ? (chosen ?? keepers.data?.[0]?.id ?? (keeps ? me : '')) : me
   const keeperName = keeper === me ? null : (keepers.data?.find((k) => k.id === keeper)?.name ?? null)
 
   const diary = useQuery({ queryKey: [...PASTOR_DIARY_KEY, keeper], queryFn: () => fetchPastorDiary(keeper), enabled: !!keeper })
+  // Whoever else wrote in this diary, by name: "Added by Ada Admin".
+  const writerIds = useMemo(
+    () => [...new Set((diary.data ?? []).map((e) => e.added_by).filter((id): id is string => !!id && id !== keeper && id !== me && id !== ownerId))].sort(),
+    [diary.data, keeper, me, ownerId],
+  )
+  const writers = useQuery({ queryKey: [...PASTOR_DIARY_KEY, 'writers', writerIds], queryFn: () => fetchWriterNames(writerIds), enabled: writerIds.length > 0 })
+  const writtenBy = (id: string | null | undefined): string | null =>
+    !id || id === keeper ? null : id === me ? 'you' : id === ownerId ? 'the Owner' : (writers.data?.[id] ?? 'somebody else')
   const services = useQuery({ queryKey: ['services'], queryFn: fetchServices })
   const events = useQuery({ queryKey: ['church-events'], queryFn: fetchEvents })
 
@@ -95,13 +108,15 @@ export function PastorDiaryPage() {
         title="Pastor’s Diary"
         description={
           keeperName
-            ? `${keeperName}’s diary: appointments, and when they are free or unavailable. Only they and you see it; what you add says you added it.`
-            : isSuperAdmin
-              ? 'Nobody keeps a diary yet — it is a Pastor’s. This one is your own.'
-              : 'Your own diary: appointments, and when you are free or unavailable. Only you and the Owner see it.'
+            ? `${keeperName}’s diary: appointments, and when they are free or unavailable. Only they, the Owner and the Admins see it; what you add says you added it.`
+            : !keeper
+              ? 'Nobody keeps a diary yet. It is a Pastor’s out of the box, or whoever Access & Privileges gives “Keep a diary”.'
+              : isSuperAdmin
+                ? 'Your own diary. Nobody else sees it.'
+                : 'Your own diary: appointments, and when you are free or unavailable. Only you, the Owner and the Admins see it.'
         }
       />
-      {isSuperAdmin && (keepers.data?.length ?? 0) > 0 && (
+      {seesOthers && (keepers.data?.length ?? 0) > (keeps ? 0 : 1) && (
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <span className="text-label-md text-on-surface-variant">Whose diary</span>
           <Select
@@ -110,11 +125,13 @@ export function PastorDiaryPage() {
               setChosen(v)
               setEditing(null)
             }}
-            options={[...(keepers.data ?? []).map((k) => ({ value: k.id, label: k.name || 'Somebody' })), { value: me, label: 'My own' }]}
+            options={[...(keepers.data ?? []).map((k) => ({ value: k.id, label: k.name || 'Somebody' })), ...(keeps ? [{ value: me, label: 'My own' }] : [])]}
             aria-label="Whose diary"
           />
         </div>
       )}
+      {/* An Admin with nobody's diary to open, and none of their own: the header says so, and there is nothing to add to. */}
+      {keeper && (
       <QueryState isLoading={diary.isLoading} error={diary.error}>
         <div className="flex flex-col gap-6">
           <Tile className="flex flex-wrap items-center justify-between gap-3">
@@ -218,7 +235,7 @@ export function PastorDiaryPage() {
                       <ul className="flex flex-col gap-1.5">
                         {mine.map((o) => (
                           <li key={o.key}>
-                            <OwnLine occurrence={o} onOpen={() => setEditing(o.entry)} addedBy={o.entry.added_by && o.entry.added_by !== keeper ? (o.entry.added_by === me ? 'you' : o.entry.added_by === ownerId ? 'the Owner' : 'somebody else') : null} />
+                            <OwnLine occurrence={o} onOpen={() => setEditing(o.entry)} addedBy={writtenBy(o.entry.added_by)} />
                           </li>
                         ))}
                       </ul>
@@ -241,6 +258,7 @@ export function PastorDiaryPage() {
           </ol>
         </div>
       </QueryState>
+      )}
     </div>
   )
 }
