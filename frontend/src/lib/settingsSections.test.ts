@@ -52,13 +52,12 @@ describe('every room of Settings is a row in the grid (0277)', () => {
     }
   })
 
-  it('opens exactly what was open before, while nothing is changed', () => {
-    // The four that were the Owner's before 0277, and the two that arrived as the Owner's: App Notices (0278) and App Health (0284).
-    const owners = ['/settings/notices', '/settings/logo', '/settings/video', '/settings/feedback', '/settings/health', '/settings/data']
+  it('opens every room to an Admin while nothing is changed (0361), and only your own to anybody else', () => {
     expect(rooms(standing({}))).toEqual(mine)
     expect(rooms(standing({ ledTeams: ['media'], memberTeams: ['media'] }))).toEqual(mine)
+    // The Owner's old rooms — App Notices, the logo, the video, Feedback, App Health, Data — included.
     const admin = rooms(standing({ admin: true }))
-    expect(admin).toEqual(SETTINGS_SECTIONS.map((s) => s.to).filter((to) => !owners.includes(to)))
+    expect(admin).toEqual(SETTINGS_SECTIONS.map((s) => s.to))
     expect(rooms(standing({ owner: true, admin: true }))).toEqual(SETTINGS_SECTIONS.map((s) => s.to))
   })
 

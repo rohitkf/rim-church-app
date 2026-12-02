@@ -227,9 +227,9 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/prayer', label: 'Prayer Requests', icon: PrayIcon, group: 'Church Life' },
   // Asking the Pastor to call (0353), beside asking for prayer.
   { to: '/calls', label: 'Call Requests', icon: PhoneIcon, group: 'Church Life' },
-  // The Pastor's own diary (0354): a tab beside the Calendar for whoever keeps one, so the two are one
-  // entry in the menu; somebody the Calendar is closed to finds it here, under Church Life.
-  { to: '/diary', label: 'Pastor’s Diary', icon: DiaryIcon, group: 'Church Life', within: '/events', tab: true },
+  // The Pastor's Diary (0354): its own entry under Church Life, beside Call Requests. It was a tab
+  // beside the Calendar, and the Owner could not find it there (2 December 2026).
+  { to: '/diary', label: 'Pastor’s Diary', icon: DiaryIcon, group: 'Church Life' },
   { to: '/giving', label: 'Giving', icon: GiftHeartIcon, group: 'Church Life' },
   // Events anybody can sign up for from a link (0244): the Owner's, and
   // whoever the grid gives "Run registrations".

@@ -307,6 +307,11 @@ if (ANDROID) {
 await ctx.route('http://supabase.test/**', async (route) => {
   const req = route.request(); const url = req.url()
   if (url.includes('/auth/v1/')) return route.fulfill({ json: user })
+  // FN_PDF=<a .pdf file>: push-notify answers a claim's Download / Preview PDF with it (0361).
+  if (url.includes('/functions/v1/push-notify') && process.env.FN_PDF) {
+    const { readFileSync } = await import('node:fs')
+    return route.fulfill({ status: 200, contentType: 'application/pdf', body: readFileSync(process.env.FN_PDF) })
+  }
   if (url.includes('/realtime/')) return route.abort()
   if (url.includes('/rest/v1/rpc/')) {
     // Your own profile comes through my_profile() (0126), the Owner's view

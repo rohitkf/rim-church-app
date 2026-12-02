@@ -29,6 +29,8 @@ const who = vi.hoisted(() => ({
   /** Who says they have a DBS check, and the details behind it (0324), as the database shows this reader. */
   saysDbs: [] as string[],
   dbsRows: [] as Record<string, unknown>[],
+  /** Rights the Owner has closed to Admins (role_permissions); an Admin has every one out of the box (0361). */
+  closed: [] as string[],
 }))
 
 vi.mock('../auth/AuthContext', () => ({
@@ -114,6 +116,7 @@ vi.mock('../lib/supabaseClient', () => ({
           })
         }
         if (table === 'dbs_details') return Promise.resolve({ data: who.dbsRows, error: null })
+        if (table === 'role_permissions') return Promise.resolve({ data: who.closed.map((capability) => ({ role_key: 'admin', capability, reach: 'none' })), error: null })
         return Promise.resolve({ data: [], error: null })
       },
     }),
@@ -124,6 +127,10 @@ vi.mock('../components/OwnershipTransfer', () => ({ OwnershipTransfer: () => nul
 vi.mock('../components/InvitationHistory', () => ({ InvitationHistory: () => null }))
 vi.mock('../components/ExportVolunteersDialog', () => ({ ExportVolunteersDialog: () => null }))
 vi.mock('../lib/useTeamStyle', () => ({ useTeamStyle: () => ({ teamStyle: 'dot' }) }))
+
+afterEach(() => {
+  who.closed = []
+})
 
 function show(at = '/volunteers') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -227,12 +234,15 @@ describe('contact details on the volunteers page', () => {
     who.selected = []
   })
 
-  it('are not sent to an Admin who is not the Owner', async () => {
+  it('are not sent to an Admin the Owner has closed them to', async () => {
+    who.closed = ['people.contacts']
     show()
     expect(await screen.findByText('Nimmy Thomas')).toBeInTheDocument()
     expect(screen.queryByText('newbie@example.com')).toBeNull()
     expect(screen.queryByText(/In an emergency/)).toBeNull()
-    expect(who.rpcs).not.toContain('people_contacts')
+    // The page may ask before the church's grid has arrived; people_contacts() asks may() itself and
+    // answers an Admin the Owner closed it to with nothing (0277). What matters is that none of it shows.
+    expect(screen.queryByText('07000 000000')).toBeNull()
     expect(who.selected.every((c) => !/\b(email|phone|emergency_contact\w*)\b/.test(c))).toBe(true)
   })
 
@@ -280,12 +290,14 @@ describe('the Family button on a person’s card', () => {
     who.owner = false
   })
 
-  it('is not there for an Admin out of the box', async () => {
+  it('is not there for an Admin the Owner has closed it to', async () => {
     who.owner = false
+    who.closed = ['people.family']
     const user = show()
     await user.click(await screen.findByRole('button', { name: /Media/ }))
     await screen.findByText('Joel Skaria')
     expect(screen.queryByRole('button', { name: /^Family of/ })).toBeNull()
+    who.closed = []
   })
 
   it('is there for the Owner, and opens that person’s family', async () => {
@@ -317,8 +329,9 @@ describe('the DBS button on a person’s card', () => {
     status_checked: verified, certificate_seen: verified, id_seen: false,
   })
 
-  it('is not there for an Admin out of the box, who is not sent anybody’s DBS', async () => {
+  it('is not there for an Admin the Owner has closed it to, who is not sent anybody’s DBS', async () => {
     who.owner = false
+    who.closed = ['people.compliance']
     const user = show()
     await user.click(await screen.findByRole('button', { name: /Media/ }))
     await screen.findByText('Joel Skaria')
@@ -494,6 +507,7 @@ describe('finding somebody on the volunteers page', () => {
 
   it('does not find by an address the reader was never sent', async () => {
     who.owner = false
+    who.closed = ['people.contacts']
     const user = show()
     await screen.findByRole('button', { name: /Media/ })
     expect(box()).toHaveAttribute('placeholder', 'Find somebody: name or team')
