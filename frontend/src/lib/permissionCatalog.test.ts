@@ -96,9 +96,11 @@ describe('the permission catalog', () => {
     }
     // Out of the box: reading both registrations pages, verifying payments, commenting on a session (0308),
     // and everybody's visa and DBS details and linking families (0327: "As well as pastor"), every team's arrivals (0338),
-    // and deciding on expense claims (0343: "goes to pastor to review and then approve or reject").
+    // and deciding on expense claims (0343: "goes to pastor to review and then approve or reject"),
+    // and raising one (0352: "Pastor and admin and owner can raise claim too"); asking for a call and
+    // taking the requests (0353), and keeping a diary (0354).
     const yes = CAPABILITY_KEYS.filter((cap) => hasCell(cap, 'pastor') && ruleFor(cap, 'pastor').byDefault !== 'none').sort()
-    expect(yes).toEqual(['claims.decide', 'page.on_my_way', 'people.compliance', 'people.family', 'prayer.assign', 'prayer.lists', 'prayer.pastoral', 'reg.door_view', 'reg.verify', 'reg.view', 'svc.comment'])
+    expect(yes).toEqual(['calls.ask', 'calls.take', 'claims.decide', 'claims.raise', 'diary.keep', 'page.on_my_way', 'people.compliance', 'people.family', 'prayer.assign', 'prayer.lists', 'prayer.pastoral', 'reg.door_view', 'reg.verify', 'reg.view', 'svc.comment'])
     // Every other cell is a choice, and starts at No.
     for (const cap of CAPABILITY_KEYS.filter((c) => hasCell(c, 'pastor') && !yes.includes(c))) {
       expect(ruleFor(cap, 'pastor'), cap).toEqual({ reaches: ['none', 'all'], byDefault: 'none' })

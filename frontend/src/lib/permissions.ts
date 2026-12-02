@@ -901,12 +901,30 @@ export const CATALOG = {
   // still a choice, and no longer starts at yes.
   'people.family': { ...given('none'), pastor: offer('none all', 'all') },
   // Expense claims (0343). Raising: a Team Head's and an Assisting Head's
-  // out of the box. Handling — the accounts: every claim, check, ask, mark
-  // paid — an Admin's. Deciding — approve, reject, close, and all the
-  // handling — an Admin's and a Pastor's. Any of the three by name or by team.
-  'claims.raise': given('none', { head: 'all', assistant: 'all' }),
+  // out of the box, and since 0352 an Admin's and a Pastor's too. Handling —
+  // the accounts: every claim, check, ask, mark paid — an Admin's. Deciding —
+  // approve, reject, close, and all the handling — an Admin's and a Pastor's.
+  // Any of the three by name or by team.
+  'claims.raise': { ...given('all', { head: 'all', assistant: 'all' }), pastor: offer('none all', 'all') },
   'claims.handle': given('all'),
   'claims.decide': { ...given('all'), pastor: offer('none all', 'all') },
+  // Call Requests (0353). Asking the Pastor to call: anybody's out of the
+  // box. Taking the requests — every one, pushed the moment it comes, and
+  // the steps that deal with it — a Pastor's out of the box.
+  'calls.ask': {
+    admin: offer('none all', 'all'),
+    head: offer('none all', 'all'),
+    assistant: offer('none all', 'all'),
+    // A Team Coordinator asks as the Team Member or Church Member they are, as everywhere.
+    coordinator: offer('none all', 'none'),
+    member: offer('none all', 'all'),
+    newcomer: offer('none all', 'all'),
+    pastor: offer('none all', 'all'),
+  },
+  'calls.take': { ...given('none'), pastor: offer('none all', 'all') },
+  // The Pastor's Diary (0354): keeping a diary of one's own, which nobody
+  // else reads. A Pastor's out of the box.
+  'diary.keep': { ...given('none'), pastor: offer('none all', 'all') },
   // Opening a page (0215), one per page with a choice of who may.
   'page.service_planner': page('everyone team leads', 'everyone'),
   'page.rota': page('everyone team leads', 'team'),

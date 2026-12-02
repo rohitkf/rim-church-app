@@ -78,6 +78,16 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
       ? { open: true, via: 'grant', level }
       : { open: false, level }
   }
+  // Call Requests (0353): whoever may ask or take them, and the Owner.
+  if (path === '/calls') {
+    return who.isOwner || (['calls.ask', 'calls.take'] as CapabilityKey[]).some((c) => !!who.opens?.(c))
+      ? { open: true, via: 'grant', level }
+      : { open: false, level }
+  }
+  // The Pastor's Diary (0354): whoever keeps one, and the Owner.
+  if (path === '/diary') {
+    return who.isOwner || !!who.opens?.('diary.keep') ? { open: true, via: 'grant', level } : { open: false, level }
+  }
   if (path === '/dbs') {
     return who.isOwner || !!who.opens?.('people.compliance') ? { open: true, via: 'grant', level } : { open: false, level }
   }

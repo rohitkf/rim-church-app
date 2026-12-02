@@ -308,6 +308,8 @@ describe('AppShell dock', () => {
       'Polls',
       'Feedback',
       'Prayer Requests',
+      // Anybody may ask the Pastor to call (0353).
+      'Call Requests',
       'Giving',
       'Teams',
       'Inventory',

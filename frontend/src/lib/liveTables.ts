@@ -118,6 +118,13 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'expense_claims', keys: ['expense-claims'] },
   { table: 'expense_claim_files', keys: ['expense-claims'] },
   { table: 'expense_claim_events', keys: ['expense-claims'] },
+  // Call Requests (0353): a request asked or taken shows at once; the Dashboard's reminders read them too.
+  { table: 'call_requests', keys: ['call-requests', 'my-requests'] },
+  { table: 'call_request_events', keys: ['call-requests'] },
+  // The Pastor's Diary (0354), on the phone and the computer alike.
+  { table: 'diary_entries', keys: ['pastor-diary'] },
+  // The church's claim categories (0352): its name and whether a receipt is expected show on every claim.
+  { table: 'expense_claim_categories', keys: ['expense-claims'] },
   { table: 'expense_claim_email_to', keys: ['expense-claim-emails'] },
   { table: 'expense_claim_file_emails', keys: ['expense-claims'] },
   { table: 'service_template_descriptions', keys: ['service-templates', 'my-sessions', 'session-person-notes'] },

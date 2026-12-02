@@ -18,6 +18,15 @@ vi.mock('../lib/queries', () => ({
 }))
 vi.mock('../lib/guests', () => ({ useGuests: () => ({ data: [] }), pickable: () => [], guestLabel: () => '' }))
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
+// The church's categories (0352): one that expects a receipt, one that does not.
+vi.mock('../lib/supabaseClient', () => {
+  const rows = [
+    { id: 'k4', name: 'Gifts', receipt_expected: true, position: 4, hidden: false },
+    { id: 'k5', name: 'Honorarium', receipt_expected: false, position: 5, hidden: false },
+  ]
+  const chain = { select: () => chain, order: () => chain, then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(ok) }
+  return { supabase: { from: () => chain } }
+})
 
 const ME = '00000000-0000-4000-8000-0000000000b1'
 
@@ -30,6 +39,11 @@ function show(props: Partial<Parameters<typeof ExpenseClaimForm>[0]> = {}) {
     </QueryClientProvider>,
   )
   return { user: userEvent.setup(), submit }
+}
+
+const pickCategory = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  await user.click(await screen.findByRole('combobox', { name: 'Category' }))
+  await user.click(await screen.findByRole('option', { name }))
 }
 
 const existing = (over: Partial<ExpenseClaim> = {}): ExpenseClaim => ({
@@ -45,15 +59,17 @@ describe('raising a claim', () => {
     const { user, submit } = show()
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
     const box = screen.getByRole('alert', { name: 'What to put right' })
-    for (const words of ['The amount is missing.', 'Say what it was for.', 'The name on the account to pay into is missing.', 'The sort code is missing.', 'The account number is missing.', 'There is no receipt: add one, or say why there isn’t one.'])
+    for (const words of ['Choose what kind of claim it is.', 'The amount is missing.', 'Say what it was for.', 'The name on the account to pay into is missing.', 'The sort code is missing.', 'The account number is missing.', 'There is no receipt: add one, or say why there isn’t one.'])
       expect(within(box).getByRole('button', { name: words })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveFocus()
+    // The first problem is the category: it is where the form goes.
+    expect(screen.getByRole('combobox', { name: 'Category' })).toHaveFocus()
     expect(submit).not.toHaveBeenCalled()
   })
 
   it('sends the reason there is no receipt, and tidies what was typed', async () => {
     const { user, submit } = show()
+    await pickCategory(user, 'Gifts')
     await user.type(screen.getByRole('textbox', { name: 'Amount' }), '12.5')
     await user.type(screen.getByRole('textbox', { name: 'What it was for' }), 'Batteries')
     await user.type(screen.getByRole('textbox', { name: 'Name on the account' }), 'H Head')
@@ -63,7 +79,15 @@ describe('raising a claim', () => {
     expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveValue('12.50')
     expect(screen.getByRole('textbox', { name: 'Sort code' })).toHaveValue('12-34-56')
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ amountPence: 1250, sortCode: '123456', noReceiptReason: 'Paid cash at a market stall' }), [])
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ amountPence: 1250, sortCode: '123456', noReceiptReason: 'Paid cash at a market stall', categoryId: 'k4' }), [])
+  })
+
+  it('does not ask why there is no receipt for an honorarium', async () => {
+    const { user } = show()
+    expect(await screen.findByRole('textbox', { name: 'Why there is no receipt' })).toBeInTheDocument()
+    await pickCategory(user, 'Honorarium')
+    expect(screen.queryByRole('textbox', { name: 'Why there is no receipt' })).not.toBeInTheDocument()
+    expect(screen.getByText('No receipt is expected for this kind of claim.')).toBeInTheDocument()
   })
 })
 

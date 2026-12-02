@@ -1,20 +1,26 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
+import { ClaimCategoriesCard } from '../components/ClaimCategoriesCard'
 import { ClaimEmailsCard } from '../components/ClaimEmailsCard'
 import { ExpenseClaimCard } from '../components/ExpenseClaimCard'
 import { ExpenseClaimForm } from '../components/ExpenseClaimForm'
 import { ListSearch } from '../components/ListSearch'
 import { QueryState } from '../components/QueryState'
 import { ActionButton, PageHeader, SectionTile, SegmentedControl, Tile } from '../components/Surface'
+import { Select, selectPillClasses, selectPillOnClasses } from '../components/Select'
 import {
+  CLAIM_CATEGORIES_KEY,
   CLAIM_EMAILS_KEY,
   EXPENSE_CLAIMS_KEY,
   announceClaim,
   answerQuestion,
   attachReceipt,
   claimNeedsMe,
+  claimsByCategorySheet,
   claimsSheet,
+  fetchClaimCategories,
+  setClaimCategory,
   deleteClaim,
   mayDeleteClaim,
   editClaim,
@@ -66,8 +72,11 @@ export function ExpenseClaimsPage() {
   const [raising, setRaising] = useState(false)
   const [editing, setEditing] = useState<ExpenseClaim | null>(null)
   const [show, setShow] = useState<Show>('todo')
+  // '' every category, 'none' the claims with none, else one category's id (0352).
+  const [kind, setKind] = useState('')
 
   const query = useQuery({ queryKey: EXPENSE_CLAIMS_KEY, queryFn: fetchExpenseClaims, enabled: !!myId })
+  const categories = useQuery({ queryKey: CLAIM_CATEGORIES_KEY, queryFn: fetchClaimCategories, enabled: !!myId })
   // Your own addresses (0345): a claim can be emailed to them again (0350). Not a preview's to send.
   const myAddresses = useQuery({ queryKey: CLAIM_EMAILS_KEY, queryFn: fetchClaimEmails, enabled: !!myId && !viewAs })
   const canEmailMe = !viewAs && (myAddresses.data?.length ?? 0) > 0
@@ -78,11 +87,17 @@ export function ExpenseClaimsPage() {
 
   const todo = useMemo(() => others.filter((c) => claimNeedsMe(c, viewer)), [others, viewer])
   const waiting = useMemo(() => others.filter((c) => c.status === 'question'), [others])
-  const listed = show === 'todo' ? todo : show === 'waiting' ? waiting : others
+  const byTab = show === 'todo' ? todo : show === 'waiting' ? waiting : others
+  const listed = kind === '' ? byTab : byTab.filter((c) => (kind === 'none' ? !c.category_id : c.category_id === kind))
+  const kindOptions = [
+    { value: '', label: 'Every category' },
+    ...(categories.data ?? []).filter((k) => !k.hidden || others.some((c) => c.category_id === k.id)).map((k) => ({ value: k.id, label: k.name })),
+    ...(others.some((c) => !c.category_id) ? [{ value: 'none', label: 'No category' }] : []),
+  ]
   const search = useListSearch(listed, (c) => [
     { text: `${c.raised_by_name} ${c.owed_to_name}`, weight: 3 },
     { text: c.what_for, weight: 2 },
-    { text: `${c.team_name ?? ''} claim ${c.number}`, weight: 1 },
+    { text: `${c.team_name ?? ''} ${c.category?.name ?? ''} claim ${c.number}`, weight: 1 },
   ])
   const owedToday = todo.filter((c) => c.status === 'approved').reduce((sum, c) => sum + c.amount_pence, 0)
 
@@ -101,6 +116,8 @@ export function ExpenseClaimsPage() {
     }
     // No receipt: why not, so it can be approved without one (0351).
     if (!files.length && draft.noReceiptReason) await setNoReceiptReason(id, draft.noReceiptReason).catch(() => undefined)
+    // Its category (0352), before anybody is told about it.
+    if (draft.categoryId) await setClaimCategory(id, draft.categoryId).catch(() => undefined)
     // Its receipts are on it (or could not be): now everybody is told, and the email carries them (0347).
     // If this does not get through, the database announces the claim itself within five minutes.
     await announceClaim(id).catch(() => undefined)
@@ -115,6 +132,7 @@ export function ExpenseClaimsPage() {
   const submitEdit = async (draft: ClaimDraft) => {
     if (!editing) return
     await editClaim(editing.id, draft)
+    if ((draft.categoryId ?? null) !== (editing.category_id ?? null)) await setClaimCategory(editing.id, draft.categoryId ?? null)
     if (!editing.files.length && (draft.noReceiptReason ?? null) !== (editing.no_receipt_reason ?? null)) await setNoReceiptReason(editing.id, draft.noReceiptReason ?? null)
     await refresh()
     // A change after a check or an approval sent it back (0351): say so, it is not the usual outcome.
@@ -138,6 +156,12 @@ export function ExpenseClaimsPage() {
           await answerQuestion(c.id, note)
           await refresh()
           showToast('Answer sent')
+        }}
+        categories={categories.data ?? []}
+        onCategory={async (categoryId) => {
+          await setClaimCategory(c.id, categoryId)
+          await refresh()
+          showToast('Category changed')
         }}
         onReason={async (reason) => {
           await setNoReceiptReason(c.id, reason)
@@ -228,7 +252,12 @@ export function ExpenseClaimsPage() {
                     tone="quiet"
                     size="sm"
                     // Every claim this person may read, their own included: the accounts need the whole ledger.
-                    onClick={() => void writeWorkbook([claimsSheet(readable)], `expense-claims-${new Date().toLocaleDateString('en-CA')}.xlsx`)}
+                    onClick={() =>
+                      void writeWorkbook(
+                        [claimsSheet(readable), claimsByCategorySheet(readable, categories.data ?? [])],
+                        `expense-claims-${new Date().toLocaleDateString('en-CA')}.xlsx`,
+                      )
+                    }
                   >
                     Export
                   </ActionButton>
@@ -245,6 +274,11 @@ export function ExpenseClaimsPage() {
                   { value: 'all', label: 'All' },
                 ]}
               />
+              {kindOptions.length > 2 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select value={kind} onChange={setKind} options={kindOptions} aria-label="Category" className={kind ? selectPillOnClasses : selectPillClasses} />
+                </div>
+              )}
               {show === 'todo' && owedToday > 0 && handles && (
                 <p className="text-body-sm text-on-surface-variant">{formatPounds(owedToday)} approved and waiting to be paid.</p>
               )}
@@ -268,6 +302,8 @@ export function ExpenseClaimsPage() {
           )}
 
           {/* Your own addresses (0345): not a preview's to show, since they are yours. */}
+          {/* The church's categories (0352): the Pastor's to keep, as whoever decides claims. */}
+          {decides && <ClaimCategoriesCard />}
           {(raises || sees) && !viewAs && <ClaimEmailsCard />}
         </div>
       </QueryState>

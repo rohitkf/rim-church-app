@@ -194,6 +194,46 @@ T.expense_claims = [
     events: [claimEvent('e10', 'raised', 'Grace Mensah', null, -2)] },
 ]
 
+// Categories (0352): the seeded seven, one hidden; two claims filed under one, one an honorarium (no receipt expected).
+T.expense_claim_categories = [
+  ['cat1', 'Supplies and equipment', true], ['cat2', 'Food and hospitality', true], ['cat3', 'Travel', true], ['cat4', 'Gifts', true],
+  ['cat5', 'Honorarium', false], ['cat6', 'Remuneration', false], ['cat7', 'Other', true],
+].map(([id, name, receipt_expected], position) => ({ id, name, receipt_expected, position, hidden: false }))
+T.expense_claim_categories.push({ id: 'cat8', name: 'Flowers (old)', receipt_expected: true, position: 8, hidden: true })
+const filed = (id) => { const c = T.expense_claim_categories.find((x) => x.id === id); return { category_id: id, category: { id, name: c.name, receipt_expected: c.receipt_expected } } }
+Object.assign(T.expense_claims[0], filed('cat1'))
+Object.assign(T.expense_claims[3], filed('cat1'))
+T.expense_claims.push({ id: 'ec6', number: 17, raised_by: 'u3', raised_by_name: 'Paul Pastor', owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', department_id: null, team_name: null,
+  amount_pence: 15000, spent_on: day(-1), what_for: 'Honorarium for preaching at the anniversary service', account_name: 'G Cherian', sort_code: '404040', account_number: '87654321', account_last4: '4321',
+  bank_wiped_at: null, status: 'raised', held_status: null, reject_reason: null, created_at: at(0, -1), paid_at: null, files: [], ...filed('cat5'),
+  events: [claimEvent('e11', 'raised', 'Paul Pastor', null, -1)] })
+
+// Call Requests (0353): one urgent and waiting with a long name, one the viewer will call, one called; and the viewer's own, waiting.
+const callEvent = (id, kind, by, note, h) => ({ id, kind, by_name: by, note, at: at(0, h) })
+const call = (o) => ({ best_times: null, taken_by: null, taken_by_name: null, taken_at: null, called: null, close_reason: null, finished_at: null, events: [], ...o })
+T.call_requests = [
+  call({ id: 'cr1', number: 7, asked_by: 'p-long', asked_by_name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', phone: '+44 7700 900123',
+    about: 'My father was taken into hospital this morning and the family would like the Pastor to pray with us on the phone before the operation this evening.',
+    urgency: 'now', best_times: 'Any time before 6pm', status: 'waiting', created_at: at(0, -1), events: [callEvent('c1', 'asked', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', null, -1)] }),
+  call({ id: 'cr2', number: 6, asked_by: 'u9', asked_by_name: 'Grace Mensah', phone: '07700 900456', about: 'Advice about baptism for my son', urgency: 'week',
+    status: 'taken', taken_by: 'u1', taken_by_name: 'Rohit Test', taken_at: at(0, -3), created_at: at(-1, 0),
+    events: [callEvent('c2', 'asked', 'Grace Mensah', null, -24), callEvent('c3', 'taken', 'Rohit Test', null, -3), callEvent('c4', 'tried', 'Rohit Test', 'No answer, left a voicemail', -2)] }),
+  call({ id: 'cr3', number: 5, asked_by: 'u9', asked_by_name: 'Grace Mensah', phone: '07700 900456', about: 'Visiting a neighbour', urgency: 'today',
+    status: 'done', called: true, taken_by: 'u1', taken_by_name: 'Rohit Test', taken_at: at(-3, 0), finished_at: at(-3, 2), created_at: at(-3, -1),
+    events: [callEvent('c5', 'called', 'Rohit Test', null, -70)] }),
+  call({ id: 'cr4', number: 8, asked_by: 'u1', asked_by_name: 'Rohit Test', phone: '07700 900789', about: 'A question about the youth weekend', urgency: 'today',
+    best_times: 'After 5pm', status: 'waiting', created_at: at(0, -0.5) }),
+]
+
+// The Pastor's Diary (0354): this week's office hours every week, a visit today, and a day off.
+const hour = (n, h) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return d.toISOString() }
+T.diary_entries = [
+  { id: 'de1', kind: 'available', title: 'Office hours', starts_at: hour(-7, 10), ends_at: hour(-7, 12), all_day: false, place: 'Church office', notes: null, repeat_weekly_until: day(60) },
+  { id: 'de2', kind: 'appointment', title: 'Hospital visit — Bartholomew-Alexander Kunnumpurathu-Varghesekutty’s father', starts_at: hour(0, 15), ends_at: hour(0, 16), all_day: false,
+    place: 'Royal Infirmary, ward 12', notes: 'Bring the communion set', repeat_weekly_until: null },
+  { id: 'de3', kind: 'unavailable', title: 'Day off', starts_at: hour(2, 0), ends_at: hour(3, 0), all_day: true, place: null, notes: null, repeat_weekly_until: null },
+]
+
 // Where the sweep's own claims notifications are emailed (0345).
 T.expense_claim_email_to = [{ email: 'rohit.test@example.com' }, { email: 'church.office@example.org' }]
 
@@ -206,7 +246,7 @@ T.guests = [
 
 const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists', '/debriefs', '/issues', '/set-lists',
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
-  '/volunteers', '/families', '/dbs', '/expenses', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
+  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
   '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/logo',
   '/settings/data',

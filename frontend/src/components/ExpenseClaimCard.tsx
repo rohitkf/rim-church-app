@@ -3,11 +3,15 @@ import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, MailIcon } from './icons'
 import { ActionButton, Tile, inputClasses } from './Surface'
 import { FileButton } from './FileButton'
+import { Select, selectPillClasses } from './Select'
 import {
   CLAIMS_EMAILED_KEY,
   RECEIPT_ACCEPT,
   approvedBy,
+  categoryOptions,
+  receiptExpected,
   waitsForReceipt,
+  type ClaimCategory,
   STATUS_LABEL,
   STATUS_TONE,
   fetchClaimsEmailed,
@@ -112,6 +116,8 @@ export function ExpenseClaimCard({
   onAnswer,
   onAddReceipts,
   onReason,
+  categories = [],
+  onCategory,
   onEdit,
   onDelete,
   onEmailMe,
@@ -125,6 +131,9 @@ export function ExpenseClaimCard({
   onAddReceipts: (files: File[]) => Promise<void>
   /** Why there is no receipt, said or changed by whoever raised it (0351); null takes it off. */
   onReason: (reason: string | null) => Promise<void>
+  /** The church's categories (0352), and putting the claim under one — for whoever deals with it. */
+  categories?: ClaimCategory[]
+  onCategory?: (categoryId: string | null) => Promise<void>
   onEdit?: () => void
   /** Remove the claim for good, for whoever may (0348). Asked first. */
   onDelete?: () => Promise<void>
@@ -149,6 +158,9 @@ export function ExpenseClaimCard({
   const deals = viewer.handles || viewer.decides
   const kept = claim.status === 'paid' || claim.status === 'closed'
   const withdraw = mine && !kept && claim.status !== 'approved' && claim.status !== 'rejected'
+  const own = claim.raised_by === viewer.me || claim.owed_to === viewer.me
+  const refiles = !!onCategory && deals && (!own || viewer.isOwner) && claim.status !== 'closed' && claim.status !== 'rejected' && categories.length > 0
+  const expectsReceipt = receiptExpected(claim)
 
   const run = async (button: StepButton, words: string | null) => {
     setBusy(true)
@@ -227,6 +239,7 @@ export function ExpenseClaimCard({
               {owedToGuest(claim) && ' (a guest)'}
             </>
           )}
+          {claim.category && <> · {claim.category.name}</>}
           {claim.team_name && <> · {claim.team_name}</>} · spent {date(claim.spent_on)}
         </p>
       </div>
@@ -270,6 +283,7 @@ export function ExpenseClaimCard({
       )}
 
       {claim.files.length === 0 &&
+        expectsReceipt &&
         (claim.no_receipt_reason ? (
           <p className="text-body-sm text-on-surface-variant">
             <span className="font-medium text-on-surface">No receipt:</span> {claim.no_receipt_reason}
@@ -375,10 +389,27 @@ export function ExpenseClaimCard({
               ))}
             </div>
           )}
-          {((open && (mine || sees)) || onEdit || onDelete || (reasonOpen && claim.files.length === 0)) && (
+          {((open && (mine || sees)) || onEdit || onDelete || refiles || (reasonOpen && claim.files.length === 0 && expectsReceipt)) && (
             <div className="flex flex-wrap items-center gap-2">
               {open && (mine || sees) && <FileButton accept={RECEIPT_ACCEPT} multiple onFiles={(f) => void add(f)} label="Add a receipt" disabled={busy} />}
-              {reasonOpen && claim.files.length === 0 && (
+              {refiles && (
+                <Select
+                  value={claim.category_id ?? ''}
+                  onChange={(v) => {
+                    setBusy(true)
+                    setError(null)
+                    onCategory!(v || null)
+                      .catch((err: unknown) => setError(errorText(err, 'The category could not be changed.')))
+                      .finally(() => setBusy(false))
+                  }}
+                  options={categoryOptions(categories, claim.category_id)}
+                  placeholder="Choose a category"
+                  aria-label="Category"
+                  className={selectPillClasses}
+                  disabled={busy}
+                />
+              )}
+              {reasonOpen && claim.files.length === 0 && expectsReceipt && (
                 <ActionButton
                   tone="quiet"
                   size="sm"

@@ -8,8 +8,11 @@ import { fetchDepartments, fetchMembersForDepartments } from '../lib/queries'
 import { guestLabel, pickable, useGuests } from '../lib/guests'
 import {
   RECEIPTS_ON_RAISE,
+  CLAIM_CATEGORIES_KEY,
   RECEIPT_ACCEPT,
+  categoryOptions,
   editSendsBack,
+  fetchClaimCategories,
   formatPounds,
   parsePounds,
   receiptKind,
@@ -25,7 +28,7 @@ const today = () => new Date().toLocaleDateString('en-CA')
 /** How a guest is told from an account in the one list of who can be owed. */
 const GUEST = 'guest:'
 
-type Spot = 'team' | 'amount' | 'spentOn' | 'whatFor' | 'accountName' | 'sortCode' | 'accountNumber' | 'reason'
+type Spot = 'team' | 'category' | 'amount' | 'spentOn' | 'whatFor' | 'accountName' | 'sortCode' | 'accountNumber' | 'reason'
 
 /**
  * Raising a claim, or changing one still waiting (0343).
@@ -69,6 +72,7 @@ export function ExpenseClaimForm({
   const [sortCode, setSortCode] = useState(editing?.sort_code ? showSortCode(editing.sort_code) : '')
   const [accountNumber, setAccountNumber] = useState(editing?.account_number ?? '')
   const [reason, setReason] = useState(editing?.no_receipt_reason ?? '')
+  const [categoryId, setCategoryId] = useState(editing?.category_id ?? '')
   const [files, setFiles] = useState<File[]>([])
   const [fileNote, setFileNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -77,6 +81,10 @@ export function ExpenseClaimForm({
   const spots = useRef<Partial<Record<Spot, HTMLDivElement | null>>>({})
 
   const departments = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments })
+  // The church's categories (0352): gifts, honorarium, travel… Each says whether a receipt is expected.
+  const categories = useQuery({ queryKey: CLAIM_CATEGORIES_KEY, queryFn: fetchClaimCategories })
+  const categoryList = categoryOptions(categories.data ?? [], editing?.category_id)
+  const category = (categories.data ?? []).find((c) => c.id === categoryId)
   const teamOptions = useMemo(
     () =>
       (departments.data ?? [])
@@ -111,12 +119,13 @@ export function ExpenseClaimForm({
   const pence = parsePounds(amount)
   const sort = tidySortCode(sortCode)
   const account = tidyAccountNumber(accountNumber)
-  // No receipt on the claim, and none being sent with it: then it says why (0351).
-  const noReceipt = editing ? editing.files.length === 0 : files.length === 0
+  // No receipt on the claim, and none being sent with it, where its category expects one: then it says why (0351, 0352).
+  const noReceipt = (editing ? editing.files.length === 0 : files.length === 0) && (category?.receipt_expected ?? true)
   const sendsBack = !!editing && editSendsBack(editing)
 
   const problems: { spot: Spot; text: string }[] = []
   if (!editing && owed !== 'me' && !owedGuest && !team) problems.push({ spot: 'team', text: 'Choose the team, to claim for somebody on it.' })
+  if (categoryList.length > 0 && !categoryId) problems.push({ spot: 'category', text: 'Choose what kind of claim it is.' })
   if (!pence) problems.push({ spot: 'amount', text: amount.trim() ? 'That is not an amount the app can read: write it like 12.50, up to £100,000.' : 'The amount is missing.' })
   if (!spentOn) problems.push({ spot: 'spentOn', text: 'The date it was spent is missing.' })
   else if (spentOn > today()) problems.push({ spot: 'spentOn', text: 'The date it was spent cannot be in the future.' })
@@ -174,6 +183,7 @@ export function ExpenseClaimForm({
           sortCode: sort!,
           accountNumber: account!,
           noReceiptReason: noReceipt ? reason.trim() : null,
+          categoryId: categoryId || null,
         },
         files,
       )
@@ -224,6 +234,17 @@ export function ExpenseClaimForm({
           >
             <Select value={owed} onChange={setOwed} options={owedOptions} aria-label="Who is owed" search={owedCount > 8} />
           </Field>
+        </div>
+      )}
+      {categoryList.length > 0 && (
+        <div ref={at('category')} className="flex flex-col gap-2">
+          <Field
+            label="Category"
+            hint={category && !category.receipt_expected ? 'No receipt is expected for this kind of claim.' : 'What kind of claim it is, so the accounts can sort the church’s spending.'}
+          >
+            <Select value={categoryId} onChange={setCategoryId} options={categoryList} placeholder="Choose the category" aria-label="Category" />
+          </Field>
+          {under('category')}
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2">

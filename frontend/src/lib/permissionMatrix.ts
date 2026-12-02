@@ -183,6 +183,8 @@ const PAGE_ROW: Record<string, string> = {
   '/volunteers': 'Open Volunteers',
   '/on-my-way': 'Open On my way',
   '/expenses': 'Open Expense Claims',
+  '/calls': 'Open Call Requests',
+  '/diary': 'Open the Pastor’s Diary',
 }
 
 
@@ -818,7 +820,7 @@ export const PERMISSIONS: PermissionArea[] = [
         key: 'claims.raise',
         short: 'Raise claims',
         can: granted('claims.raise'),
-        note: 'Team Heads and Assisting Heads out of the box (0343). They see only the claims they raised. Somebody on their team the money is owed to is told at each step and never opens the page. Each claim carries the bank details to pay into; the sort code and account number are wiped 30 days after it is paid.',
+        note: 'Team Heads, Assisting Heads, Admins and Pastors out of the box (0343, 0352); the Owner always. Somebody who only raises sees only the claims they raised. Somebody on their team the money is owed to is told at each step and never opens the page. Each claim carries the bank details to pay into; the sort code and account number are wiped 30 days after it is paid.',
       },
       {
         action: 'See every expense claim, check it, ask a question about it, and mark it paid',
@@ -833,6 +835,39 @@ export const PERMISSIONS: PermissionArea[] = [
         short: 'Decide claims',
         can: granted('claims.decide'),
         note: 'A Pastor and an Admin out of the box. A claim is approved straight from waiting, or once it is checked; rejecting needs a reason. A Pastor’s own claim is somebody else’s to approve.',
+      },
+    ],
+  },
+  {
+    area: 'Call requests',
+    pages: ['/calls'],
+    capabilities: [
+      {
+        action: 'Ask the Pastor to call them back',
+        key: 'calls.ask',
+        short: 'Ask for a call',
+        can: granted('calls.ask'),
+        note: 'Everybody out of the box (0353). They see only their own requests, and where each stands: waiting, who will call, called or closed. They can withdraw one while it is open, and have at most three open at once.',
+      },
+      {
+        action: 'See every call request, be told the moment one comes, and deal with it',
+        key: 'calls.take',
+        short: 'Take calls',
+        can: granted('calls.take'),
+        note: 'A Pastor out of the box. I’ll call, Couldn’t reach, Called, or Close without calling (with a reason, which the person is told). A waiting request stays on their Dashboard until somebody says they will call. The Owner is told only when nobody else takes calls. Notes about a call are for whoever takes calls, never the person who asked. Finished requests are cleared after 90 days.',
+      },
+    ],
+  },
+  {
+    area: 'Pastor’s Diary',
+    pages: ['/diary'],
+    capabilities: [
+      {
+        action: 'Keep a diary of their own: appointments, and when they are free or unavailable',
+        key: 'diary.keep',
+        short: 'Keep a diary',
+        can: granted('diary.keep'),
+        note: 'A Pastor out of the box (0354). Each diary is its owner’s alone: nobody else reads or changes it, the Owner included, until the church decides who may. The church’s services and events are shown beside it.',
       },
     ],
   },

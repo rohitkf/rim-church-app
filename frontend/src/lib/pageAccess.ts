@@ -243,7 +243,21 @@ export const PAGE_RULES: Record<string, PageRule> = {
     choices: ['owner'],
     enforcement: 'permission',
     by: ['claims.raise', 'claims.handle', 'claims.decide'],
-    note: 'Expense claims (0343): the Owner, and whoever Access & Privileges gives one of its three rows — Team Heads and Assisting Heads raise, an Admin handles, a Pastor and an Admin decide. A Head sees only the claims they raised; whoever handles or decides sees every one, with its bank details.',
+    note: 'Expense claims (0343): the Owner, and whoever Access & Privileges gives one of its three rows — Team Heads, Assisting Heads, Admins and Pastors raise, an Admin handles, a Pastor and an Admin decide. A Head sees only the claims they raised; whoever handles or decides sees every one, with its bank details.',
+  },
+  '/calls': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['calls.ask', 'calls.take'],
+    note: 'Call requests (0353): the Owner, and whoever Access & Privileges gives one of its two rows — everybody may ask the Pastor to call them out of the box, and a Pastor takes the requests. Somebody who only asks sees only their own.',
+  },
+  '/diary': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['diary.keep'],
+    note: 'The Pastor’s Diary (0354): whoever Access & Privileges gives “Keep a diary” — a Pastor out of the box — and the Owner. Each diary is its owner’s alone.',
   },
   '/dbs': {
     default: 'owner',
