@@ -229,6 +229,8 @@ T.call_requests = [
     best_times: 'After 5pm', status: 'waiting', created_at: at(0, -0.5) }),
 ]
 
+// Recently deleted (0359): one thing in the bin on each page, with a long label.
+RPC.recycle_bin_list = [{ id: 'bin1', kind: 'expense_claim', item_id: 'ec9', label: 'Claim 12 · £64.20 · Taxi to and from the conference centre for the visiting worship team, both nights · for Bartholomew-Alexander Kunnumpurathu-Varghesekutty', deleted_at: at(-2, 0), deleted_by_name: 'Grace Mensah', kept_until: at(28, 0) }]
 // A guest's claim status page (0358), as the link in their emails opens it.
 RPC.expense_claim_status_view = { number: 17, payee: 'Pastor Godlee Cherian', raised_by: 'Paul Pastor', amount_pence: 15000, what_for: 'Honorarium for preaching at the anniversary service, and the train fare from Manchester Piccadilly', category: 'Honorarium', spent_on: day(-1), raised_on: day(-1), stage: 'approved', paid_on: null, account_last4: null }
 // Whose diary the Owner may open (0356): the sweep signs in as the Owner, so the page offers the Pastor's.

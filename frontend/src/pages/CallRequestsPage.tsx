@@ -4,6 +4,8 @@ import { useAuth } from '../auth/AuthContext'
 import { QueryState } from '../components/QueryState'
 import { ActionButton, ActionLink, Field, PageHeader, SectionTile, SegmentedControl, Tile, inputClasses } from '../components/Surface'
 import { useConfirmAction } from '../components/ConfirmAction'
+import { RecentlyDeleted } from '../components/RecentlyDeleted'
+import { RECYCLE_BIN_KEY, deletedWithUndo } from '../lib/recycleBin'
 import { agoWords } from '../lib/appHealth'
 import {
   CALL_REQUESTS_KEY,
@@ -177,7 +179,10 @@ export function CallRequestsPage() {
                         onDelete={async () => {
                           await deleteCallRequest(r.id)
                           await refresh()
-                          showToast('Deleted')
+                          deletedWithUndo('Deleted', 'call_request', r.id, async () => {
+                            await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: RECYCLE_BIN_KEY })])
+                          })
+                          void queryClient.invalidateQueries({ queryKey: RECYCLE_BIN_KEY })
                         }}
                         onWithdraw={async () => {
                           await withdrawCall(r.id)
@@ -193,6 +198,7 @@ export function CallRequestsPage() {
               )}
             </section>
           )}
+          <RecentlyDeleted kind="call_request" noun="request" onPutBack={refresh} />
         </div>
       </QueryState>
     </div>
@@ -367,8 +373,8 @@ function AskerCard({ request: r, now, onWithdraw, onDelete }: { request: CallReq
             ask({
               title: 'Delete this request?',
               body: isOpen(r)
-                ? 'It is removed for good, with its history, and whoever was going to call you is told there is no need.'
-                : 'It is removed for good, with its history. This cannot be undone.',
+                ? 'Whoever was going to call you is told there is no need. It goes to Recently deleted, where you can put it back for 30 days.'
+                : 'It goes to Recently deleted, where you can put it back for 30 days. Then it is gone for good.',
               confirmLabel: 'Delete it',
               onConfirm: () => {
                 setBusy(true)

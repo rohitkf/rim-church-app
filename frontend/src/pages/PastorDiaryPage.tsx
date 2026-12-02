@@ -6,6 +6,8 @@ import { DateField, TimeField } from '../components/DateTimeFields'
 import { Switch } from '../components/SettingRows'
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons'
 import { useConfirmAction } from '../components/ConfirmAction'
+import { RecentlyDeleted } from '../components/RecentlyDeleted'
+import { RECYCLE_BIN_KEY, deletedWithUndo } from '../lib/recycleBin'
 import { Select } from '../components/Select'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
@@ -180,6 +182,15 @@ export function PastorDiaryPage() {
                   showToast(said)
                 }}
                 onCancel={() => setEditing(null)}
+                onDeleted={async (id) => {
+                  setEditing(null)
+                  await refresh()
+                  // Into Recently deleted (0359): Undo puts it straight back.
+                  deletedWithUndo('Deleted', 'diary_entry', id, async () => {
+                    await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: RECYCLE_BIN_KEY })])
+                  })
+                  void queryClient.invalidateQueries({ queryKey: RECYCLE_BIN_KEY })
+                }}
               />
             </SectionTile>
           )}
@@ -256,6 +267,7 @@ export function PastorDiaryPage() {
               )
             })}
           </ol>
+          <RecentlyDeleted kind="diary_entry" noun="entry" onPutBack={refresh} />
         </div>
       </QueryState>
       )}
@@ -299,6 +311,7 @@ function EntryForm({
   day,
   onDone,
   onCancel,
+  onDeleted,
 }: {
   editing: PastorDiaryEntry | null
   /** Whose diary it goes in: the keeper's own, or theirs by the Owner (0356). */
@@ -306,6 +319,8 @@ function EntryForm({
   day: string
   onDone: (said: string) => Promise<void>
   onCancel: () => void
+  /** Deleted (0359): the page says so, with Undo. */
+  onDeleted: (id: string) => Promise<void>
 }) {
   const errorText = useErrorText()
   const ids = useId()
@@ -474,12 +489,12 @@ function EntryForm({
             onClick={() =>
               ask({
                 title: `Delete ${editing.title}?`,
-                body: editing.repeat_weekly_until ? 'Every week of it is taken out of the diary.' : 'It is taken out of the diary.',
+                body: `${editing.repeat_weekly_until ? 'Every week of it is taken out of the diary.' : 'It is taken out of the diary.'} It can be put back from Recently deleted for 30 days.`,
                 confirmLabel: 'Delete it',
                 onConfirm: () => {
                   setBusy(true)
                   deleteDiaryEntry(editing.id)
-                    .then(() => onDone('Deleted'))
+                    .then(() => onDeleted(editing.id))
                     .catch((err: unknown) => {
                       setError(errorText(err, 'It could not be deleted.'))
                       setBusy(false)

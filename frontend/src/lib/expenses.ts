@@ -527,17 +527,27 @@ export async function answerQuestion(claimId: string, note: string): Promise<voi
 }
 
 /**
- * Remove a claim for good: its receipts out of the bucket first (a file is
- * removed through storage, and the database refuses the claim while one is
- * left), then the claim with its history.
+ * Delete a claim (0359): into Recently deleted for thirty days, with its
+ * history and its receipts, which stay in the bucket so it can be put back
+ * as it was. They are removed once the bin lets go of it (clearOrphanReceipts).
  */
 export async function deleteClaim(claim: ExpenseClaim): Promise<void> {
-  if (claim.files.length > 0) {
-    const { error: files } = await supabase.storage.from(RECEIPT_BUCKET).remove(claim.files.map((f) => f.path))
-    if (files) throw files
-  }
   const { error } = await supabase.rpc('expense_claim_delete', { p_claim: claim.id })
   if (error) throw error
+}
+
+/**
+ * Remove the receipt files of claims gone for good — out of the claims and
+ * out of the bin (0359). A file is removed through storage, not SQL, so the
+ * database names them and whoever decides claims removes them, quietly, when
+ * they open the page. Answers how many went.
+ */
+export async function clearOrphanReceipts(): Promise<number> {
+  const { data, error } = await supabase.rpc('expense_receipt_orphans')
+  if (error || !Array.isArray(data) || data.length === 0) return 0
+  const names = z.array(z.string()).parse(data)
+  const { error: gone } = await supabase.storage.from(RECEIPT_BUCKET).remove(names)
+  return gone ? 0 : names.length
 }
 
 // -- receipts --------------------------------------------------------------------------

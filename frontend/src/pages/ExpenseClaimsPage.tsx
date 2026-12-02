@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { ClaimCategoriesCard } from '../components/ClaimCategoriesCard'
@@ -6,6 +6,8 @@ import { ClaimEmailsCard } from '../components/ClaimEmailsCard'
 import { ExpenseClaimCard } from '../components/ExpenseClaimCard'
 import { ExpenseClaimForm } from '../components/ExpenseClaimForm'
 import { ListSearch } from '../components/ListSearch'
+import { RecentlyDeleted } from '../components/RecentlyDeleted'
+import { RECYCLE_BIN_KEY, deletedWithUndo } from '../lib/recycleBin'
 import { QueryState } from '../components/QueryState'
 import { ActionButton, PageHeader, SectionTile, SegmentedControl, Tile } from '../components/Surface'
 import { Select, selectPillClasses, selectPillOnClasses } from '../components/Select'
@@ -25,6 +27,7 @@ import {
   setPayeeEmail,
   setClaimCategory,
   deleteClaim,
+  clearOrphanReceipts,
   mayDeleteClaim,
   editClaim,
   editSendsBack,
@@ -79,6 +82,10 @@ export function ExpenseClaimsPage() {
   const [kind, setKind] = useState('')
 
   const query = useQuery({ queryKey: EXPENSE_CLAIMS_KEY, queryFn: fetchExpenseClaims, enabled: !!myId })
+  // Receipts of claims gone for good, out of the bin as well (0359): whoever decides claims clears them, quietly, once a visit.
+  useEffect(() => {
+    if (decides && !viewAs) void clearOrphanReceipts().catch(() => 0)
+  }, [decides, viewAs])
   const categories = useQuery({ queryKey: CLAIM_CATEGORIES_KEY, queryFn: fetchClaimCategories, enabled: !!myId })
   // Your own addresses (0345): a claim can be emailed to them again (0350). Not a preview's to send.
   const myAddresses = useQuery({ queryKey: CLAIM_EMAILS_KEY, queryFn: fetchClaimEmails, enabled: !!myId && !viewAs })
@@ -209,7 +216,11 @@ export function ExpenseClaimsPage() {
             ? async () => {
                 await deleteClaim(c)
                 await refresh()
-                showToast(c.raised_by === myId && ['raised', 'checked', 'question'].includes(c.status) ? 'Claim withdrawn' : 'Claim deleted')
+                // Into Recently deleted (0359): Undo puts it straight back.
+                deletedWithUndo(c.raised_by === myId && ['raised', 'checked', 'question'].includes(c.status) ? 'Claim withdrawn' : 'Claim deleted', 'expense_claim', c.id, async () => {
+                  await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: RECYCLE_BIN_KEY })])
+                })
+                void queryClient.invalidateQueries({ queryKey: RECYCLE_BIN_KEY })
               }
             : undefined
         }
@@ -326,6 +337,7 @@ export function ExpenseClaimsPage() {
 
           {/* Your own addresses (0345): not a preview's to show, since they are yours. */}
           {/* The church's categories (0352): the Pastor's to keep, as whoever decides claims. */}
+          <RecentlyDeleted kind="expense_claim" noun="claim" onPutBack={refresh} />
           {decides && <ClaimCategoriesCard />}
           {(raises || sees) && !viewAs && <ClaimEmailsCard />}
         </div>
