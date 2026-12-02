@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  claimStatusSteps,
+  claimStatusUrl,
+  lastGuestEmails,
+  looksLikeEmail,
   claimNeedsTaxDeclaration,
   needsTaxDeclaration,
   taxDeclarationLines,
@@ -469,5 +473,38 @@ describe('the tax declaration (0355)', () => {
     expect(at(claim({ owed_guest: 'g1', tax_declaration: 'Tax declaration…', tax_declared_by_name: 'Hana Head', tax_declared_at: '2026-12-02T10:00:00Z' }))).toMatch(/^Accepted by Hana Head, /)
     expect(at(claim({ owed_guest: 'g1' }))).toBe('Not accepted')
     expect(at(claim())).toBe('')
+  })
+})
+
+describe('a guest’s status emails and page (0358)', () => {
+  it('takes an address that looks like one', () => {
+    expect(looksLikeEmail(' godlee@example.org ')).toBe(true)
+    expect(looksLikeEmail('godlee@example')).toBe(false)
+    expect(looksLikeEmail('god lee@example.org')).toBe(false)
+  })
+
+  it('offers each guest the address their latest claim had', () => {
+    const at = (d: string) => `2026-11-${d}T10:00:00Z`
+    expect(
+      lastGuestEmails([
+        claim({ owed_guest: 'g1', payee_email: 'old@example.org', created_at: at('01') }),
+        claim({ owed_guest: 'g1', payee_email: 'new@example.org', created_at: at('20') }),
+        claim({ owed_guest: 'g2', payee_email: null, created_at: at('21') }),
+        claim({ payee_email: 'member@example.org', created_at: at('22') }),
+      ]),
+    ).toEqual({ g1: 'new@example.org' })
+  })
+
+  it('links to /claim/<code>', () => {
+    expect(claimStatusUrl('a'.repeat(32), 'https://church.example')).toBe(`https://church.example/claim/${'a'.repeat(32)}`)
+  })
+
+  it('shows three steps, and two when it was not approved', () => {
+    const states = (s: Parameters<typeof claimStatusSteps>[0]) => claimStatusSteps(s).map((x) => `${x.label}:${x.state}`)
+    expect(states('waiting')).toEqual(['Sent:current', 'Approved:todo', 'Paid:todo'])
+    expect(states('question')).toEqual(['Sent:current', 'Approved:todo', 'Paid:todo'])
+    expect(states('approved')).toEqual(['Sent:done', 'Approved:current', 'Paid:todo'])
+    expect(states('paid')).toEqual(['Sent:done', 'Approved:done', 'Paid:done'])
+    expect(states('not_approved')).toEqual(['Sent:done', 'Not approved:current'])
   })
 })

@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'guest-claim-emails',
+    date: '2026-12-02',
+    title: 'Expense claims: guests are kept up to date',
+    lead: 'Raising a claim for a guest — a visiting preacher, a guest musician? Add their email, and they are told how it is going.',
+    points: [
+      'They are emailed when it is sent, approved and paid, with a link to see where it stands. They need no account.',
+      'Their email is remembered for their next claim. Copy their status link from the claim to send it yourself.',
+      'Whoever approves claims: the categories are easier to read and change, one at a time.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+    holds: ['claims.raise', 'claims.decide'],
+  },
+  {
     key: 'calls-and-diary-for-admins',
     date: '2026-12-02',
     title: 'Call Requests and the Pastor’s Diary, for Admins',

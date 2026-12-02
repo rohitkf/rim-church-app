@@ -112,6 +112,9 @@ const claimSchema = z.object({
   tax_declaration: z.string().nullable().optional(),
   tax_declared_by_name: z.string().nullable().optional(),
   tax_declared_at: z.string().nullable().optional(),
+  // A guest's email, for their status emails, and the link's code (0358). Absent from an answer older than that.
+  payee_email: z.string().nullable().optional(),
+  status_token: z.string().nullable().optional(),
   created_at: z.string(),
   paid_at: z.string().nullable(),
   files: z.array(fileSchema),
@@ -127,7 +130,7 @@ export async function fetchExpenseClaims(): Promise<ExpenseClaim[]> {
   const { data, error } = await supabase
     .from('expense_claims')
     .select(
-      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
+      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -297,6 +300,8 @@ export interface ClaimDraft {
   categoryId?: string | null
   /** The tax declaration its raiser accepted, word for word (0355); null when it needs none or has one. */
   taxDeclaration?: string | null
+  /** A guest's email, for their status emails (0358); '' or null for none. */
+  payeeEmail?: string | null
 }
 
 export async function raiseClaim(d: ClaimDraft): Promise<string> {
@@ -360,8 +365,8 @@ export function categoryOptions(categories: ClaimCategory[], keep?: string | nul
 }
 
 /** A category added at the end of the list; whoever decides claims (0352). */
-export async function addClaimCategory(name: string, receiptExpected: boolean, position: number): Promise<void> {
-  const { error } = await supabase.from('expense_claim_categories').insert({ name: name.trim(), receipt_expected: receiptExpected, position })
+export async function addClaimCategory(name: string, receiptExpected: boolean, position: number, taxDeclaration = false): Promise<void> {
+  const { error } = await supabase.from('expense_claim_categories').insert({ name: name.trim(), receipt_expected: receiptExpected, position, tax_declaration: taxDeclaration })
   if (error) throw error
 }
 
@@ -431,6 +436,78 @@ export function taxDeclarationText(payee: string | null, church: string = CHURCH
 export async function declareTax(claimId: string, words: string): Promise<void> {
   const { error } = await supabase.rpc('expense_claim_declare', { p_claim: claimId, p_wording: words })
   if (error) throw error
+}
+
+// -- a guest's status emails and page (0358) ---------------------------------------------
+
+/** A plain check of an email address: something@somewhere.tld, no spaces. The database asks the same. */
+export function looksLikeEmail(text: string): boolean {
+  const t = text.trim()
+  return t.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t)
+}
+
+/** Give a guest's claim their email, or take it off (null): its raiser, or the Owner. They are emailed from then on. */
+export async function setPayeeEmail(claimId: string, email: string | null): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_set_payee_email', { p_claim: claimId, p_email: email?.trim() || null })
+  if (error) throw error
+}
+
+/** The address each guest was last emailed at, from the claims this person can read: offered again on their next claim. */
+export function lastGuestEmails(claims: Pick<ExpenseClaim, 'owed_guest' | 'payee_email' | 'created_at'>[]): Record<string, string> {
+  const out: Record<string, { email: string; at: string }> = {}
+  for (const c of claims) {
+    if (!c.owed_guest || !c.payee_email) continue
+    const seen = out[c.owed_guest]
+    if (!seen || c.created_at > seen.at) out[c.owed_guest] = { email: c.payee_email, at: c.created_at }
+  }
+  return Object.fromEntries(Object.entries(out).map(([guest, v]) => [guest, v.email]))
+}
+
+/** The status page's path for a claim: what its link says. */
+export const CLAIM_STATUS_PATH = '/claim'
+export function claimStatusUrl(token: string, origin: string = window.location.origin): string {
+  return `${origin}${CLAIM_STATUS_PATH}/${encodeURIComponent(token)}`
+}
+
+export const CLAIM_STAGES = ['waiting', 'question', 'approved', 'paid', 'not_approved'] as const
+export type ClaimStage = (typeof CLAIM_STAGES)[number]
+
+const claimStatusSchema = z.object({
+  number: z.number(),
+  payee: z.string(),
+  raised_by: z.string(),
+  amount_pence: z.number(),
+  what_for: z.string(),
+  category: z.string().nullable(),
+  spent_on: z.string(),
+  raised_on: z.string(),
+  stage: z.enum(CLAIM_STAGES),
+  paid_on: z.string().nullable(),
+  account_last4: z.string().nullable(),
+})
+export type ClaimStatusView = z.infer<typeof claimStatusSchema>
+
+/** A guest's claim as its status page shows it, by the link's code; null for a wrong or finished link. Needs no account. */
+export async function fetchClaimStatus(token: string): Promise<ClaimStatusView | null> {
+  if (!/^[0-9a-f]{32}$/.test(token)) return null
+  const { data, error } = await supabase.rpc('expense_claim_status_view', { p_token: token })
+  if (error) throw error
+  return data ? claimStatusSchema.parse(data) : null
+}
+
+/** The three steps a guest sees, and which they are on. Not approved ends at the second. */
+export function claimStatusSteps(stage: ClaimStage): { key: string; label: string; state: 'done' | 'current' | 'todo' }[] {
+  const at = stage === 'paid' ? 3 : stage === 'approved' ? 2 : 1
+  if (stage === 'not_approved')
+    return [
+      { key: 'sent', label: 'Sent', state: 'done' },
+      { key: 'decided', label: 'Not approved', state: 'current' },
+    ]
+  return [
+    { key: 'sent', label: 'Sent', state: at > 1 ? 'done' : 'current' },
+    { key: 'approved', label: 'Approved', state: at > 2 ? 'done' : at === 2 ? 'current' : 'todo' },
+    { key: 'paid', label: 'Paid', state: at === 3 ? 'done' : 'todo' },
+  ]
 }
 
 /** Say why a claim has no receipt, or take the reason off (null); its raiser's, until it is decided (0351). */

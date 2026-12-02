@@ -14,6 +14,7 @@ import {
   editSendsBack,
   fetchClaimCategories,
   formatPounds,
+  looksLikeEmail,
   parsePounds,
   needsTaxDeclaration,
   receiptKind,
@@ -31,7 +32,7 @@ const today = () => new Date().toLocaleDateString('en-CA')
 /** How a guest is told from an account in the one list of who can be owed. */
 const GUEST = 'guest:'
 
-type Spot = 'team' | 'category' | 'amount' | 'spentOn' | 'whatFor' | 'accountName' | 'sortCode' | 'accountNumber' | 'reason' | 'declaration'
+type Spot = 'team' | 'category' | 'payeeEmail' | 'amount' | 'spentOn' | 'whatFor' | 'accountName' | 'sortCode' | 'accountNumber' | 'reason' | 'declaration'
 
 /**
  * Raising a claim, or changing one still waiting (0343).
@@ -55,6 +56,7 @@ export function ExpenseClaimForm({
   onDone,
   onCancel,
   submit,
+  guestEmails = {},
 }: {
   myId: string
   /** The teams this person is on, heads or leads. */
@@ -65,6 +67,8 @@ export function ExpenseClaimForm({
   onDone: () => void
   onCancel: () => void
   submit: (draft: ClaimDraft, files: File[]) => Promise<void>
+  /** The address each guest was last emailed at (0358), offered again when they are chosen. */
+  guestEmails?: Record<string, string>
 }) {
   const errorText = useErrorText()
   const ids = useId()
@@ -79,6 +83,8 @@ export function ExpenseClaimForm({
   const [reason, setReason] = useState(editing?.no_receipt_reason ?? '')
   const [categoryId, setCategoryId] = useState(editing?.category_id ?? '')
   const [declared, setDeclared] = useState(false)
+  // A guest's email, optional (0358): they are emailed where the claim stands, with a link to look it up.
+  const [payeeEmail, setPayeeEmail] = useState(editing?.payee_email ?? '')
   const [files, setFiles] = useState<File[]>([])
   const [fileNote, setFileNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -154,6 +160,7 @@ export function ExpenseClaimForm({
   if (!sort) problems.push({ spot: 'sortCode', text: sortCode.trim() ? 'A sort code is six digits, like 12-34-56.' : 'The sort code is missing.' })
   if (!account) problems.push({ spot: 'accountNumber', text: accountNumber.trim() ? 'An account number is eight digits.' : 'The account number is missing.' })
   if (noReceipt && !reason.trim()) problems.push({ spot: 'reason', text: 'There is no receipt: add one, or say why there isn’t one.' })
+  if (forGuest && payeeEmail.trim() && !looksLikeEmail(payeeEmail)) problems.push({ spot: 'payeeEmail', text: 'That email address doesn’t look right: like name@example.com.' })
   if (declaring && !declared) problems.push({ spot: 'declaration', text: 'Accept the tax declaration: whoever is paid looks after their own tax.' })
 
   const of = (spot: Spot) => (tried ? (problems.find((p) => p.spot === spot) ?? null) : null)
@@ -206,6 +213,7 @@ export function ExpenseClaimForm({
           noReceiptReason: noReceipt ? reason.trim() : null,
           categoryId: categoryId || null,
           taxDeclaration: declaring ? taxDeclarationText(payee) : null,
+          payeeEmail: forGuest ? payeeEmail.trim() || null : null,
         },
         files,
       )
@@ -254,8 +262,41 @@ export function ExpenseClaimForm({
                   : 'They are told at each step.'
             }
           >
-            <Select value={owed} onChange={setOwed} options={owedOptions} aria-label="Who is owed" search={owedCount > 8} />
+            <Select
+              value={owed}
+              onChange={(v) => {
+                setOwed(v)
+                // The address this guest was last emailed at, if the field is empty.
+                const guest = v.startsWith(GUEST) ? v.slice(GUEST.length) : null
+                if (guest && !payeeEmail.trim() && guestEmails[guest]) setPayeeEmail(guestEmails[guest])
+              }}
+              options={owedOptions}
+              aria-label="Who is owed"
+              search={owedCount > 8}
+            />
           </Field>
+        </div>
+      )}
+      {forGuest && (
+        <div ref={at('payeeEmail')} className="flex flex-col gap-2">
+          <Field
+            label="Their email (optional)"
+            hint="They are emailed when it is sent, approved and paid, with a link to see where it stands. They don’t need an account."
+          >
+            <input
+              className={`${inputClasses} ${ring('payeeEmail')}`}
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              value={payeeEmail}
+              maxLength={254}
+              onChange={(e) => setPayeeEmail(e.target.value)}
+              placeholder="name@example.com"
+              aria-label="Their email (optional)"
+              {...marked('payeeEmail')}
+            />
+          </Field>
+          {under('payeeEmail')}
         </div>
       )}
       {categoryList.length > 0 && (

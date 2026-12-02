@@ -154,6 +154,8 @@ const router = createBrowserRouter(
       <Route path="/privacy" lazy={page(() => import('./pages/PrivacyPage'), 'PrivacyPage')} />
       <Route path="/register/:slug" lazy={page(() => import('./pages/RegisterPage'), 'RegisterPage')} />
       <Route path="/ticket/:code" lazy={page(() => import('./pages/TicketPage'), 'TicketPage')} />
+      {/* Where a guest's expense claim stands (0358): the link in their emails, for somebody not in the app. */}
+      <Route path="/claim/:token" lazy={page(() => import('./pages/ClaimStatusPage'), 'ClaimStatusPage')} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route path="/" element={<DashboardPage />} />

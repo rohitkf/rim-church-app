@@ -21,6 +21,8 @@ import {
   claimsSheet,
   fetchClaimCategories,
   declareTax,
+  lastGuestEmails,
+  setPayeeEmail,
   setClaimCategory,
   deleteClaim,
   mayDeleteClaim,
@@ -122,6 +124,9 @@ export function ExpenseClaimsPage() {
     // The tax declaration its raiser accepted (0355). If it does not get through, the claim asks for it again.
     let undeclared = false
     if (draft.taxDeclaration) await declareTax(id, draft.taxDeclaration).catch(() => void (undeclared = true))
+    // A guest's email (0358), before they are told it was sent: that first email goes when it is announced.
+    let unemailed = false
+    if (draft.payeeEmail) await setPayeeEmail(id, draft.payeeEmail).catch(() => void (unemailed = true))
     // Its receipts are on it (or could not be): now everybody is told, and the email carries them (0347).
     // If this does not get through, the database announces the claim itself within five minutes.
     await announceClaim(id).catch(() => undefined)
@@ -131,9 +136,11 @@ export function ExpenseClaimsPage() {
         ? `Claim sent, but ${failed.join(', ')} did not upload — add it from the claim.`
         : undeclared
           ? 'Claim sent, but the tax declaration did not save — accept it again on the claim.'
-          : 'Claim sent. The Pastor and the accounts have been told.',
-      failed.length || undeclared ? 'error' : 'success',
-      failed.length || undeclared ? 6000 : 2600,
+          : unemailed
+            ? 'Claim sent, but their email did not save — add it with Change.'
+            : 'Claim sent. The Pastor and the accounts have been told.',
+      failed.length || undeclared || unemailed ? 'error' : 'success',
+      failed.length || undeclared || unemailed ? 6000 : 2600,
     )
   }
 
@@ -143,6 +150,7 @@ export function ExpenseClaimsPage() {
     if ((draft.categoryId ?? null) !== (editing.category_id ?? null)) await setClaimCategory(editing.id, draft.categoryId ?? null)
     if (!editing.files.length && (draft.noReceiptReason ?? null) !== (editing.no_receipt_reason ?? null)) await setNoReceiptReason(editing.id, draft.noReceiptReason ?? null)
     if (draft.taxDeclaration) await declareTax(editing.id, draft.taxDeclaration)
+    if (editing.owed_guest && (draft.payeeEmail ?? null) !== (editing.payee_email ?? null)) await setPayeeEmail(editing.id, draft.payeeEmail ?? null)
     await refresh()
     // A change after a check or an approval sent it back (0351): say so, it is not the usual outcome.
     showToast(editSendsBack(editing) ? 'Claim changed. It waits to be approved again.' : 'Claim changed')
@@ -233,6 +241,7 @@ export function ExpenseClaimsPage() {
                     anyTeam={sees}
                     editing={editing ?? undefined}
                     submit={editing ? (d) => submitEdit(d) : submitNew}
+                    guestEmails={lastGuestEmails(query.data ?? [])}
                     onDone={() => {
                       setRaising(false)
                       setEditing(null)
