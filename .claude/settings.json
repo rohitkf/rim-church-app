@@ -1,0 +1,20 @@
+{
+  "extraKnownMarketplaces": {
+    "ecc": {
+      "source": {
+        "source": "github",
+        "repo": "affaan-m/ECC"
+      }
+    },
+    "bla": {
+      "source": {
+        "source": "github",
+        "repo": "qybaihe/bla"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "ecc@ecc": true,
+    "bla@bla": true
+  }
+}
