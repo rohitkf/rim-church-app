@@ -489,10 +489,10 @@ export function ExpenseClaimCard({
                     ask({
                       title: `${withdraw ? 'Withdraw' : 'Delete'} claim ${claim.number}?`,
                       body: kept
-                        ? `Claim ${claim.number} was paid: it is the church’s record of ${formatPounds(claim.amount_pence)} paid out. Deleting it removes that record, its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history for good, and cannot be undone. Export first if the accounts need it.`
-                        : `The claim for ${formatPounds(claim.amount_pence)}, its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history are removed for good. This cannot be undone${
-                            withdraw ? '.' : `, and ${claim.raised_by_name} is told. Export first if the church’s accounts need a record of it.`
-                          }${emailed && !emailed.complete ? ' Nobody has every receipt by email yet: save them first if they are needed.' : ''}`,
+                        ? `Claim ${claim.number} was paid: it is the church’s record of ${formatPounds(claim.amount_pence)} paid out. It goes to Recently deleted, with its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history, for 30 days — put it back from there if it was a mistake — and then it is gone for good. Export first if the accounts need it.`
+                        : `The claim for ${formatPounds(claim.amount_pence)} goes to Recently deleted, with its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history: it can be put back from there for 30 days, then it is gone for good${
+                            withdraw ? '.' : `. ${claim.raised_by_name} is told. Export first if the church’s accounts need a record of it.`
+                          }${emailed && !emailed.complete ? ' Nobody has every receipt by email yet: save them before the 30 days are up if they are needed.' : ''}`,
                       confirmLabel: withdraw ? 'Withdraw the claim' : 'Delete the claim',
                       onConfirm: () => {
                         setBusy(true)

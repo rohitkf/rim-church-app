@@ -46,6 +46,17 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'recently-deleted',
+    date: '2026-12-02',
+    title: 'Deleted by mistake? Put it back',
+    lead: 'A deleted expense claim, call request or diary entry is kept for 30 days, and can be put back as it was.',
+    points: [
+      'Press Undo on the message that says it was deleted.',
+      'Or open Recently deleted at the foot of the page, and Put back.',
+      'It comes back with its number, its history and its receipts. After 30 days it is gone for good.',
+    ],
+  },
+  {
     key: 'guest-claim-emails',
     date: '2026-12-02',
     title: 'Expense claims: guests are kept up to date',
