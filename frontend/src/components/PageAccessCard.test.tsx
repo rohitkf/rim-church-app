@@ -70,7 +70,9 @@ describe('who sees what', () => {
     // each the Owner's and a Pastor's out of the box (0327), and an Admin's only when given.
     expect(labels).toContain('DBS Checks: cannot open')
     expect(labels).toContain('Families: cannot open')
-    for (const label of labels.filter((l) => !/^(Registrations|Reception|DBS Checks|Families)/.test(l ?? ''))) expect(label).toMatch(/can open$/)
+    // The Pastor's Diary (0354) opens by "Keep a diary", a Pastor's out of the box: an Admin keeps none until given it.
+    expect(labels).toContain('Pastor’s Diary: cannot open')
+    for (const label of labels.filter((l) => !/^(Registrations|Reception|DBS Checks|Families|Pastor’s Diary)/.test(l ?? ''))) expect(label).toMatch(/can open$/)
   })
 
   it('arrives with the church’s saved choices, and marks what moved from the app’s own', async () => {

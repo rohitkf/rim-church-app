@@ -46,6 +46,46 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'call-requests',
+    date: '2026-12-02',
+    title: 'Call Requests',
+    lead: 'Need the Pastor to ring you and cannot get through? Ask for a call, and it is not missed.',
+    points: [
+      'Press Ask for a call: your number, what it is about, how soon, and the best times to ring.',
+      'The Pastor is told at once, and it waits on the Dashboard until somebody says they will call.',
+      'You see where it stands — waiting, who will call, called — and can withdraw it.',
+    ],
+    link: { to: '/calls', label: 'Open Call Requests' },
+    page: '/calls',
+  },
+  {
+    key: 'pastors-diary',
+    date: '2026-12-02',
+    title: 'The Pastor’s Diary',
+    lead: 'A diary of your own beside the Calendar: appointments, and when you are away or free.',
+    points: [
+      'Add an appointment, a time you are unavailable, or office hours, once or every week.',
+      'The church’s services and events sit beside each day, and the top line says where you are now.',
+      'Nobody else sees it.',
+    ],
+    link: { to: '/diary', label: 'Open the Pastor’s Diary' },
+    page: '/diary',
+    holds: ['diary.keep'],
+  },
+  {
+    key: 'claim-categories',
+    date: '2026-12-02',
+    title: 'Expense claims: categories',
+    lead: 'Every claim now says what kind of spending it is, and Pastors and Admins can raise claims too.',
+    points: [
+      'Pick a category when you raise a claim: supplies, food, travel, gifts, honorarium, remuneration or other.',
+      'An honorarium or remuneration needs no receipt.',
+      'Export adds a By category sheet with the totals; whoever approves claims can add or rename categories.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'claims-kept-straight',
     date: '2026-12-02',
     title: 'Expense claims: a few safeguards',

@@ -641,3 +641,24 @@ export function WrenchIcon(props: IconProps) {
     </svg>
   )
 }
+
+/** A handset with a line going out: asking to be called back (Call Requests, 0353). */
+export function PhoneIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 6.9 6.9l1.3-2 4 1.6V19a2 2 0 0 1-2.2 2A17 17 0 0 1 3 6.2 2 2 0 0 1 5 4Z" />
+      <path d="M15 3.5a5.5 5.5 0 0 1 5.5 5.5M15 7a2 2 0 0 1 2 2" />
+    </svg>
+  )
+}
+
+/** A bound diary with a ribbon: the Pastor's own (0354). */
+export function DiaryIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+      <path d="M8 3v18M11 8h4M11 11.5h4" />
+      <path d="M14 3v4.5l1.5-1 1.5 1V3" />
+    </svg>
+  )
+}

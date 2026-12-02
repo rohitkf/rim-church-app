@@ -209,6 +209,12 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         body: 'Ask the church to pray, or ask the pastors alone, privately. Press Praying or Prayed on somebody’s request, and when a prayer is answered, share the testimony.',
       },
       {
+        path: '/calls',
+        target: 'page-title',
+        title: 'Call Requests',
+        body: 'For when you need to talk to the Pastor and cannot get through. Press Ask for a call: the number to ring you on, what it is about, how soon — as soon as possible, today or this week — and the best times. The Pastor is told at once, and it stays on the Pastor’s Dashboard until somebody says they will call. You see where it stands: waiting, who will call you, called, or closed with a reason, and you can withdraw it. Whoever takes calls sees every request, the most urgent first, with a button to ring the number: I’ll call, Couldn’t reach (you are told), Called, or Close without calling. Notes about a call are theirs alone. A request is cleared 90 days after it is finished.',
+      },
+      {
         path: '/feedback',
         target: 'page-title',
         title: 'Feedback',
@@ -345,7 +351,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
     // is on a page or in a room that opens only to whoever the grid names.
     key: 'events',
     standing: 'church',
-    title: 'Events, families, DBS and claims',
+    title: 'Events, families, DBS, claims and the diary',
     steps: [
       {
         path: '/registrations',
@@ -381,7 +387,13 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/expenses',
         target: 'page-title',
         title: 'Expense Claims',
-        body: 'Money spent for the church, claimed back. A Team Head or Assisting Head presses Raise a claim: how much, when, what for, the bank details to pay into, and photos or screenshots of the receipts (with none, why there isn’t one: a claim needs one or the other to be approved) — for themselves, for somebody on their team who spent it, or for somebody on the guest list, like a visiting worship leader. They see only their own claims and are told at each step. Whoever deals with claims sees every one, the ones waiting on them under To do: the accounts mark it checked and, once approved, Mark paid; the Pastor approves, rejects with a reason, and closes it once paid. Whoever approved a claim is not who pays it: somebody else presses Mark paid, so two people see every payment. Ask a question sends it back to whoever raised it until they answer; a change made to it then, after it was checked or approved, sends it back to be approved again. Nobody deals with a claim of their own. Everything is kept; the sort code and account number are wiped 30 days after payment. Whoever raised a claim can Withdraw it until it is approved, and whoever decides can Delete one until it is paid: the claim, its receipts and its history go for good, after being asked. A paid claim is the church’s record of money paid out, and is kept. Under each claim’s receipts a line says who has them by email — “Receipts emailed to Paul and you” — so you know before deleting that they are safe in somebody’s inbox; Email it to me sends you the claim and every receipt again, in case an email went astray. Export gives every claim as a spreadsheet for the accounts, with who checked, approved and paid each, and the payment’s reference. Under Email me about claims, add up to five addresses and every claims notification you get is emailed to each of them as well, set out with the claim’s details and its receipts attached the first time, and you get a copy of a claim you raise; Send a test checks it arrives.',
+        body: 'Money spent for the church, claimed back. A Team Head, Assisting Head, Admin or Pastor presses Raise a claim: what kind of claim it is (a category, like Gifts, Honorarium or Travel), how much, when, what for, the bank details to pay into, and photos or screenshots of the receipts (with none, why there isn’t one: a claim needs one or the other to be approved, unless its category expects no receipt, as an honorarium does) — for themselves, for somebody on their team who spent it, or for somebody on the guest list, like a visiting worship leader. They see only their own claims and are told at each step. Whoever deals with claims sees every one, the ones waiting on them under To do: the accounts mark it checked and, once approved, Mark paid; the Pastor approves, rejects with a reason, and closes it once paid. Whoever approved a claim is not who pays it: somebody else presses Mark paid, so two people see every payment. Ask a question sends it back to whoever raised it until they answer; a change made to it then, after it was checked or approved, sends it back to be approved again. Nobody deals with a claim of their own. Everything is kept; the sort code and account number are wiped 30 days after payment. Whoever raised a claim can Withdraw it until it is approved, and whoever decides can Delete one until it is paid: the claim, its receipts and its history go for good, after being asked. A paid claim is the church’s record of money paid out, and is kept. Under each claim’s receipts a line says who has them by email — “Receipts emailed to Paul and you” — so you know before deleting that they are safe in somebody’s inbox; Email it to me sends you the claim and every receipt again, in case an email went astray. Export gives every claim as a spreadsheet for the accounts, with who checked, approved and paid each, the payment’s reference, and a second sheet adding up each category. Whoever decides claims keeps the categories, at the foot of the page: rename one, say whether it expects a receipt, hide it, or add another; the accounts can put a claim under the right one. Under Email me about claims, add up to five addresses and every claims notification you get is emailed to each of them as well, set out with the claim’s details and its receipts attached the first time, and you get a copy of a claim you raise; Send a test checks it arrives.',
+      },
+      {
+        path: '/diary',
+        target: 'page-title',
+        title: 'Pastor’s Diary',
+        body: 'A tab beside the Calendar for whoever keeps a diary, a Pastor out of the box. Your own diary, which nobody else sees: appointments, and the times you are unavailable (a day off, away) or free (office hours). Add to the diary for any day, as a time or whole days, with where and notes, and every week until a date if it repeats. The top line says where you are now; the church’s services and events are shown beside each day, and the arrows move a week at a time.',
       },
     ],
   },

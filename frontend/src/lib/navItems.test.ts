@@ -24,7 +24,8 @@ describe('the menu for one person', () => {
 
   it('lights the Calendar on the planner’s pages, which are reached from it', () => {
     const calendar = menuItems(NAV_ITEMS, everything).find((i) => i.to === '/events')
-    expect(calendar?.covers).toEqual(['/service-planner'])
+    // The Pastor's Diary (0354) is a tab beside it, for whoever keeps one.
+    expect(calendar?.covers).toEqual(['/service-planner', '/diary'])
   })
 
   it('keeps the planner for somebody the Calendar is closed to, or they would have no way in', () => {
@@ -94,7 +95,7 @@ describe('the menu’s headings', () => {
     expect(under('Serving')).toEqual(['Availability', 'Team Rota', 'Checklists', 'Clock In', 'On my way'])
     expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'Countdown', 'After the Service'])
     expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
-    expect(under('Church Life')).toEqual(['Prayer Requests', 'Giving', 'Registrations', 'Expense Claims'])
+    expect(under('Church Life')).toEqual(['Prayer Requests', 'Call Requests', 'Giving', 'Registrations', 'Expense Claims'])
     expect(under('People & Teams')).toEqual(['Teams', 'People', 'Inventory'])
   })
 })
@@ -209,8 +210,10 @@ describe('the tabs across a page', () => {
     expect(pageTabs('/rota', everything)).toBeNull()
     expect(pageTabs('/registrations/abc', everything)).toBeNull()
     // Reached from the Calendar's Services chip, not from a tab.
-    expect(pageTabs('/events', everything)).toBeNull()
     expect(pageTabs('/service-planner', everything)).toBeNull()
+    // The Calendar has one tab beside it, the Pastor's Diary (0354), and only for whoever keeps one.
+    expect(pageTabs('/events', everything)?.tabs.map((t) => t.to)).toEqual(['/events', '/diary'])
+    expect(pageTabs('/events', (p) => p !== '/diary')).toBeNull()
   })
 
   it('name only pages that exist, each with a rule of its own', () => {

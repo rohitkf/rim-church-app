@@ -53,6 +53,8 @@ export const SAVE_ONCE_TABLES: ReadonlySet<string> = new Set([
   'service_session_assignees', 'service_session_comments', 'service_sessions', 'service_template_sessions', 'service_templates',
   'services', 'set_list_items', 'songs', 'stage_areas', 'stage_blocks', 'stage_comments', 'stage_layouts',
   'team_messages', 'team_poll_options', 'team_poll_votes', 'team_polls', 'user_roles',
+  // The church's claim categories (0352) and the Pastor's Diary (0354): the app inserts both.
+  'expense_claim_categories', 'diary_entries',
 ])
 
 /**
@@ -65,6 +67,8 @@ export const NOT_INSERTED_BY_THE_APP: ReadonlySet<string> = new Set([
   'activity', 'announcements', 'app_feedback', 'attendance', 'availability_history', 'church_updates',
   // Expense claims (0343): raised, stepped and filed only through their functions.
   'expense_claims', 'expense_claim_events', 'expense_claim_files',
+  // Call requests (0353): asked, stepped and withdrawn only through their functions.
+  'call_requests', 'call_request_events',
   'client_errors', 'clock_in_history', 'clock_in_requests', 'clock_ins', 'department_role_permanents',
   'family_link_requests', 'guest_availability_history', 'household_members', 'households', 'inventory_events',
   'invitations', 'notifications', 'ownership_transfers', 'permission_changes', 'permission_grants',

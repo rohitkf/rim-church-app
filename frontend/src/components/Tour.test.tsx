@@ -42,9 +42,9 @@ vi.mock('../lib/usePageAccess', () => ({
     // Registrations and Reception open by a right, not a standing: shut
     // to the people in these tests unless one is given the door.
     // Families and DBS Checks (0327) are the Owner's and a Pastor's: nobody here is either.
-    // Nor does anybody here raise or deal with expense claims (0343).
+    // Nor does anybody here raise or deal with expense claims (0343), or keep a Pastor's Diary (0354).
     canOpen: (path: string) =>
-      path === '/registrations' || path === '/families' || path === '/dbs' || path === '/expenses'
+      path === '/registrations' || path === '/families' || path === '/dbs' || path === '/expenses' || path === '/diary'
         ? false
         : path === '/door'
           ? access.door
@@ -91,7 +91,7 @@ function show(at = '/') {
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[at]}>
         <Routes>
-          {['/', '/service-planner', '/events', '/updates', '/polls', '/giving', '/prayer', '/feedback', '/stage', '/settings/profile', '/settings/account', '/departments', '/availability', '/rota', '/checklists', '/messages', '/team-chat', '/set-lists', '/inventory', '/debriefs', '/issues', '/registrations', '/door'].map(
+          {['/', '/service-planner', '/events', '/updates', '/polls', '/giving', '/prayer', '/calls', '/feedback', '/stage', '/settings/profile', '/settings/account', '/departments', '/availability', '/rota', '/checklists', '/messages', '/team-chat', '/set-lists', '/inventory', '/debriefs', '/issues', '/registrations', '/door'].map(
             (p) => (
               <Route key={p} path={p} element={<Page name={p} />} />
             ),
@@ -151,7 +151,7 @@ describe('starting itself', () => {
     show()
     expect(await screen.findByText('Reception')).toBeInTheDocument()
     expect(screen.getByTestId('where')).toHaveTextContent('/door')
-    expect(dialog().textContent).toContain('Events, families, DBS and claims · Part 1 of 1')
+    expect(dialog().textContent).toContain('Events, families, DBS, claims and the diary · Part 1 of 1')
   })
 
   it('starts over from the welcome when the tour was sent after it was seen', async () => {
@@ -199,8 +199,8 @@ describe('walking it', () => {
     expect(await within(dialog()).findByText('Calendar')).toBeInTheDocument()
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/events$/)
 
-    // Through to the end: eleven steps for somebody on no team (Prayer Requests joined it, then Your account).
-    for (let i = 0; i < 11; i += 1) await user.click(await screen.findByRole('button', { name: /Next/ }))
+    // Through to the end: twelve steps for somebody on no team (Prayer Requests joined it, then Your account, then Call Requests).
+    for (let i = 0; i < 12; i += 1) await user.click(await screen.findByRole('button', { name: /Next/ }))
     expect(await screen.findByText('That’s the tour.')).toBeInTheDocument()
     expect(db.marked).toEqual([['church']])
 

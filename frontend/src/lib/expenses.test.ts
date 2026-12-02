@@ -15,6 +15,10 @@ import {
   standingStep,
   editSendsBack,
   waitsForReceipt,
+  receiptExpected,
+  categoryOptions,
+  claimsByCategorySheet,
+  type ClaimCategory,
   tidyAccountNumber,
   tidySortCode,
   RECEIPT_MAX_SIDE,
@@ -229,6 +233,7 @@ describe('the spreadsheet', () => {
       'Team',
       'Spent on',
       'What for',
+      'Category',
       'Amount (£)',
       'Status',
       'Checked by',
@@ -243,22 +248,22 @@ describe('the spreadsheet', () => {
       'Reason not approved',
     ])
     expect(sheet.rows[0]).toEqual([
-      12, '2026-11-27', 'Hana Head', 'Hana Head', 'Media', '2026-11-26', 'HDMI cables', 42.5, 'Paid',
+      12, '2026-11-27', 'Hana Head', 'Hana Head', 'Media', '2026-11-26', 'HDMI cables', '', 42.5, 'Paid',
       'Ada Accounts', 'Paul Pastor', '2026-11-27', 'Ada Accounts', '2026-11-28', 'Faster payment 991', 'H Head ••••5678', 1, '', '',
     ])
-    expect(sheet.rows[1][7]).toBe(19.99)
-    expect(sheet.rows[1][8]).toBe('Not approved')
-    expect(sheet.rows[1][18]).toBe('Team budget')
+    expect(sheet.rows[1][8]).toBe(19.99)
+    expect(sheet.rows[1][9]).toBe('Not approved')
+    expect(sheet.rows[1][19]).toBe('Team budget')
     expect(JSON.stringify(sheet.rows)).not.toContain('12345678')
     expect(JSON.stringify(sheet.rows)).not.toContain('123456')
   })
 
   it('says why there is no receipt, where there is none', () => {
     const sheet = claimsSheet([claim({ files: [], no_receipt_reason: 'Paid cash at a market stall' }), claim({ no_receipt_reason: 'Left over from before' })])
-    expect(sheet.rows[0][16]).toBe(0)
-    expect(sheet.rows[0][17]).toBe('Paid cash at a market stall')
+    expect(sheet.rows[0][17]).toBe(0)
+    expect(sheet.rows[0][18]).toBe('Paid cash at a market stall')
     // A receipt came in after all: the reason no longer stands.
-    expect(sheet.rows[1][17]).toBe('')
+    expect(sheet.rows[1][18]).toBe('')
   })
 
   it('does not name an approval that a later change undid, nor one a refusal ended', () => {
@@ -269,15 +274,15 @@ describe('the spreadsheet', () => {
       ev('answered', 'Hana Head', 'Argos', '2026-11-27T14:01:00Z'),
     ]
     expect(standingStep({ events }, 'approved')).toBeNull()
-    expect(claimsSheet([claim({ status: 'raised', events })]).rows[0][10]).toBe('')
+    expect(claimsSheet([claim({ status: 'raised', events })]).rows[0][11]).toBe('')
     // Approved again: that one stands.
     const again = [...events, ev('approved', 'Quinn Pastor', null, '2026-11-27T15:00:00Z')]
     expect(standingStep({ events: again }, 'approved')?.by_name).toBe('Quinn Pastor')
-    expect(claimsSheet([claim({ status: 'approved', events: again })]).rows[0][10]).toBe('Quinn Pastor')
+    expect(claimsSheet([claim({ status: 'approved', events: again })]).rows[0][11]).toBe('Quinn Pastor')
     // An ordinary change while it waits undoes nothing.
     expect(standingStep({ events: [ev('checked', 'Ada Accounts', null, '2026-11-27T11:00:00Z'), ev('edited', 'Hana Head', null, '2026-11-27T12:00:00Z')] }, 'checked')?.by_name).toBe('Ada Accounts')
     // Approved, then rejected: not shown as approved.
-    expect(claimsSheet([claim({ status: 'rejected', reject_reason: 'No', events: [ev('approved', 'Paul Pastor', null, '2026-11-27T12:00:00Z')] })]).rows[0][10]).toBe('')
+    expect(claimsSheet([claim({ status: 'rejected', reject_reason: 'No', events: [ev('approved', 'Paul Pastor', null, '2026-11-27T12:00:00Z')] })]).rows[0][11]).toBe('')
   })
 })
 
@@ -363,5 +368,57 @@ describe('who the receipts were emailed to (0349)', () => {
 
   it('never counts more than the claim holds, after one is taken off', () => {
     expect(receiptsEmailed(1, [sent(PAUL, 'Paul Pastor', 1)], PAUL)?.text).toBe('Receipt emailed to you')
+  })
+})
+
+describe('categories (0352)', () => {
+  const HONORARIUM = { id: 'k5', name: 'Honorarium', receipt_expected: false }
+  const GIFTS = { id: 'k4', name: 'Gifts', receipt_expected: true }
+  const list: ClaimCategory[] = [
+    { ...GIFTS, position: 4, hidden: false },
+    { ...HONORARIUM, position: 5, hidden: false },
+    { id: 'k9', name: 'Old heading', receipt_expected: true, position: 9, hidden: true },
+  ]
+
+  it('approves an honorarium with no receipt and no reason, and still waits on a gift without one', () => {
+    const steps = (c: ExpenseClaim) => stepsFor(c, pastor).map((s) => s.step)
+    const honorarium = claim({ files: [], category_id: 'k5', category: HONORARIUM })
+    expect(receiptExpected(honorarium)).toBe(false)
+    expect(waitsForReceipt(honorarium)).toBe(false)
+    expect(steps(honorarium)).toEqual(['approve', 'check', 'ask', 'reject'])
+    const gift = claim({ files: [], category_id: 'k4', category: GIFTS })
+    expect(waitsForReceipt(gift)).toBe(true)
+    expect(steps(gift)).toEqual(['check', 'ask', 'reject'])
+    // A claim from before categories expects a receipt, as it always did.
+    expect(receiptExpected(claim({ files: [] }))).toBe(true)
+  })
+
+  it('offers the categories in use, and a hidden one only to the claim that has it', () => {
+    expect(categoryOptions(list).map((o) => o.label)).toEqual(['Gifts', 'Honorarium'])
+    expect(categoryOptions(list, 'k9').map((o) => o.label)).toEqual(['Gifts', 'Honorarium', 'Old heading'])
+  })
+
+  it('puts the category on each row of the spreadsheet', () => {
+    expect(claimsSheet([claim({ category_id: 'k5', category: HONORARIUM })]).rows[0][7]).toBe('Honorarium')
+  })
+
+  it('adds up each category on a second sheet, paid, to pay, waiting and not approved', () => {
+    const sheet = claimsByCategorySheet(
+      [
+        claim({ id: 'a', category_id: 'k5', category: HONORARIUM, amount_pence: 15000, status: 'paid' }),
+        claim({ id: 'b', category_id: 'k5', category: HONORARIUM, amount_pence: 10000, status: 'approved' }),
+        claim({ id: 'c', category_id: 'k4', category: GIFTS, amount_pence: 2500, status: 'raised' }),
+        claim({ id: 'd', category_id: 'k4', category: GIFTS, amount_pence: 1000, status: 'rejected' }),
+        claim({ id: 'e', amount_pence: 500, status: 'question', held_status: 'checked' }),
+      ],
+      list,
+    )
+    expect(sheet.name).toBe('By category')
+    expect(sheet.columns.map((c) => c.label)).toEqual(['Category', 'Claims', 'Paid (£)', 'Approved, to pay (£)', 'Waiting (£)', 'Not approved (£)'])
+    expect(sheet.rows).toEqual([
+      ['Gifts', 2, 0, 0, 25, 10],
+      ['Honorarium', 2, 150, 100, 0, 0],
+      ['No category', 1, 0, 0, 5, 0],
+    ])
   })
 })

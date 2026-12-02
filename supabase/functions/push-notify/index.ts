@@ -81,6 +81,7 @@ const NOTIFICATIONS: Record<string, { label: string; href: string }> = {
   session_description: { label: 'There is a description for you about your session', href: '/' },
   celebration_wish: { label: 'Somebody wished you a happy day', href: '/' },
   expense_claim: { label: 'An expense claim', href: '/expenses' },
+  call_request: { label: 'Somebody asked the Pastor to call them', href: '/calls' },
   prayer_private: { label: 'A private prayer request has come in', href: '/prayer?tab=inbox' },
   prayer_assigned: { label: 'You have been asked to pray for somebody', href: '/prayer?tab=assigned' },
   prayer_listed: { label: 'A request was added to a prayer list you are on', href: '/prayer?tab=lists' },

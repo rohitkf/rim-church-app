@@ -69,6 +69,8 @@ const WASH: Record<string, string> = {
   '/issues': 'var(--color-accent-orange)',
   '/settings': 'var(--color-accent-indigo)',
   '/feedback': 'var(--color-accent-indigo)',
+  '/calls': 'var(--color-accent-green)',
+  '/diary': 'var(--color-accent-blue)',
 }
 
 function washFor(pathname: string) {

@@ -157,7 +157,7 @@ describe('the chapter cut by a right', () => {
   const events = TOUR_CHAPTERS.find((c) => c.key === 'events')!
 
   /** The five pages that open by a right and by nothing else. */
-  const BY_RIGHT = ['/registrations', '/door', '/families', '/dbs', '/expenses']
+  const BY_RIGHT = ['/registrations', '/door', '/families', '/dbs', '/expenses', '/diary']
   const opens = (...pages: string[]) => ({ ...everyone, canOpen: (p: string) => !BY_RIGHT.includes(p) || pages.includes(p), roomOpen: () => false })
 
   it('is shown to nobody who cannot open any of its pages', () => {
@@ -183,8 +183,13 @@ describe('the chapter cut by a right', () => {
     expect(stepsOf(events, opens('/expenses')).map((s) => s.title)).toEqual(['Expense Claims'])
   })
 
+  // The Pastor's Diary (0354): whoever keeps one, a Pastor out of the box.
+  it('shows somebody who keeps a diary the Pastor’s Diary alone', () => {
+    expect(stepsOf(events, opens('/diary')).map((s) => s.title)).toEqual(['Pastor’s Diary'])
+  })
+
   it('shows whoever opens all of them all of it', () => {
-    expect(stepsOf(events, everyone).map((s) => s.title)).toEqual(['Registrations', 'Reception', 'Who works the door', 'Families', 'DBS Checks', 'Expense Claims'])
+    expect(stepsOf(events, everyone).map((s) => s.title)).toEqual(['Registrations', 'Reception', 'Who works the door', 'Families', 'DBS Checks', 'Expense Claims', 'Pastor’s Diary'])
   })
 })
 

@@ -2,6 +2,8 @@ import type { DockItem } from '../components/DockNav'
 import {
   FamilyTreeIcon,
   ReceiptIcon,
+  PhoneIcon,
+  DiaryIcon,
   ShieldIcon,
   BoxIcon,
   UserCheckIcon,
@@ -223,6 +225,11 @@ export const NAV_ITEMS: NavItem[] = [
 
   // Asking for prayer, praying for each other, and what God has done (0197).
   { to: '/prayer', label: 'Prayer Requests', icon: PrayIcon, group: 'Church Life' },
+  // Asking the Pastor to call (0353), beside asking for prayer.
+  { to: '/calls', label: 'Call Requests', icon: PhoneIcon, group: 'Church Life' },
+  // The Pastor's own diary (0354): a tab beside the Calendar for whoever keeps one, so the two are one
+  // entry in the menu; somebody the Calendar is closed to finds it here, under Church Life.
+  { to: '/diary', label: 'Pastor’s Diary', icon: DiaryIcon, group: 'Church Life', within: '/events', tab: true },
   { to: '/giving', label: 'Giving', icon: GiftHeartIcon, group: 'Church Life' },
   // Events anybody can sign up for from a link (0244): the Owner's, and
   // whoever the grid gives "Run registrations".

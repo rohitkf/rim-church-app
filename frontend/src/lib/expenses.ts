@@ -66,6 +66,16 @@ const eventSchema = z.object({
   at: z.string(),
 })
 
+/** What a claim was for, as the church sorts its spending (0352): kept by whoever decides claims. */
+const categorySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  receipt_expected: z.boolean(),
+  position: z.number(),
+  hidden: z.boolean(),
+})
+export type ClaimCategory = z.infer<typeof categorySchema>
+
 const claimSchema = z.object({
   id: z.string(),
   number: z.number(),
@@ -92,6 +102,9 @@ const claimSchema = z.object({
   decided_by: z.string().nullable().optional(),
   // Why there is no receipt, in the raiser's words (0351): needed before a claim with none is approved.
   no_receipt_reason: z.string().nullable().optional(),
+  // Its category (0352), and whether that category expects a receipt. Absent from an answer older than that.
+  category_id: z.string().nullable().optional(),
+  category: z.object({ id: z.string(), name: z.string(), receipt_expected: z.boolean() }).nullable().optional(),
   created_at: z.string(),
   paid_at: z.string().nullable(),
   files: z.array(fileSchema),
@@ -107,7 +120,7 @@ export async function fetchExpenseClaims(): Promise<ExpenseClaim[]> {
   const { data, error } = await supabase
     .from('expense_claims')
     .select(
-      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
+      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected), created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -211,7 +224,12 @@ export function stepsFor(claim: ExpenseClaim, viewer: ClaimViewer): StepButton[]
  * can be approved (0351), as expense_claim_step() has it.
  */
 export function waitsForReceipt(claim: ExpenseClaim): boolean {
-  return claim.files.length === 0 && !claim.no_receipt_reason
+  return claim.files.length === 0 && !claim.no_receipt_reason && receiptExpected(claim)
+}
+
+/** Whether a claim's category expects a receipt (0352): an honorarium does not; no category, as before, does. */
+export function receiptExpected(claim: Pick<ExpenseClaim, 'category'>): boolean {
+  return claim.category?.receipt_expected ?? true
 }
 
 /** Whoever approved a claim is not who pays it (0351); the Owner aside, as everywhere. */
@@ -268,6 +286,8 @@ export interface ClaimDraft {
   accountNumber: string
   /** Why there is no receipt (0351), when there is none. */
   noReceiptReason?: string | null
+  /** Its category (0352). */
+  categoryId?: string | null
 }
 
 export async function raiseClaim(d: ClaimDraft): Promise<string> {
@@ -309,6 +329,42 @@ export async function editClaim(claimId: string, d: ClaimDraft): Promise<void> {
     p_sort_code: d.sortCode,
     p_account_number: d.accountNumber,
   })
+  if (error) throw error
+}
+
+export const CLAIM_CATEGORIES_KEY = [...EXPENSE_CLAIMS_KEY, 'categories'] as const
+
+/** The church's categories, in their order; hidden ones too, for the claims that have them. */
+export async function fetchClaimCategories(): Promise<ClaimCategory[]> {
+  const { data, error } = await supabase
+    .from('expense_claim_categories')
+    .select('id, name, receipt_expected, position, hidden')
+    .order('position')
+    .order('name')
+  if (error) throw error
+  return z.array(categorySchema).parse(data)
+}
+
+/** The categories a new claim can be given, as a picker's options. */
+export function categoryOptions(categories: ClaimCategory[], keep?: string | null): { value: string; label: string }[] {
+  return categories.filter((c) => !c.hidden || c.id === keep).map((c) => ({ value: c.id, label: c.name }))
+}
+
+/** A category added at the end of the list; whoever decides claims (0352). */
+export async function addClaimCategory(name: string, receiptExpected: boolean, position: number): Promise<void> {
+  const { error } = await supabase.from('expense_claim_categories').insert({ name: name.trim(), receipt_expected: receiptExpected, position })
+  if (error) throw error
+}
+
+/** Rename a category, say whether it expects a receipt, or hide it from new claims. */
+export async function changeClaimCategory(id: string, patch: Partial<Pick<ClaimCategory, 'name' | 'receipt_expected' | 'hidden'>>): Promise<void> {
+  const { error } = await supabase.from('expense_claim_categories').update(patch).eq('id', id)
+  if (error) throw error
+}
+
+/** Put a claim under a category: its raiser while it waits, whoever deals with claims until it is closed (0352). */
+export async function setClaimCategory(claimId: string, categoryId: string | null): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_set_category', { p_claim: claimId, p_category: categoryId })
   if (error) throw error
 }
 
@@ -527,6 +583,7 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
       { label: 'Team', width: 14 },
       { label: 'Spent on', width: 11 },
       { label: 'What for', width: 40 },
+      { label: 'Category', width: 20 },
       { label: 'Amount (£)', width: 11 },
       { label: 'Status', width: 14 },
       { label: 'Checked by', width: 18 },
@@ -554,6 +611,7 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
         c.team_name ?? '',
         c.spent_on,
         c.what_for,
+        c.category?.name ?? '',
         c.amount_pence / 100,
         STATUS_LABEL[c.status],
         checked?.by_name ?? '',
@@ -564,9 +622,43 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
         paid?.note ?? '',
         `${c.account_name} ••••${c.account_last4}`,
         c.files.length,
-        c.files.length ? '' : (c.no_receipt_reason ?? ''),
+        c.files.length || !receiptExpected(c) ? '' : (c.no_receipt_reason ?? ''),
         c.reject_reason ?? '',
       ]
     }),
+  }
+}
+
+/**
+ * What was claimed under each category (0352), for the accounts: paid,
+ * approved and still to pay, waiting on a decision, and not approved. One
+ * row a category in the church's order, then the claims with none.
+ */
+export function claimsByCategorySheet(claims: ExpenseClaim[], categories: ClaimCategory[]): ExportSheet {
+  const pounds = (list: ExpenseClaim[]) => list.reduce((sum, c) => sum + c.amount_pence, 0) / 100
+  const rowFor = (name: string, list: ExpenseClaim[]) => [
+    name,
+    list.length,
+    pounds(list.filter((c) => c.status === 'paid' || c.status === 'closed')),
+    pounds(list.filter((c) => c.status === 'approved' || (c.status === 'question' && c.held_status === 'approved'))),
+    pounds(list.filter((c) => c.status === 'raised' || c.status === 'checked' || (c.status === 'question' && c.held_status !== 'approved'))),
+    pounds(list.filter((c) => c.status === 'rejected')),
+  ]
+  const rows = categories
+    .map((k) => rowFor(k.name, claims.filter((c) => c.category_id === k.id)))
+    .filter((r) => (r[1] as number) > 0)
+  const none = claims.filter((c) => !c.category_id)
+  if (none.length) rows.push(rowFor('No category', none))
+  return {
+    name: 'By category',
+    columns: [
+      { label: 'Category', width: 24 },
+      { label: 'Claims', width: 8 },
+      { label: 'Paid (£)', width: 12 },
+      { label: 'Approved, to pay (£)', width: 18 },
+      { label: 'Waiting (£)', width: 12 },
+      { label: 'Not approved (£)', width: 16 },
+    ],
+    rows,
   }
 }

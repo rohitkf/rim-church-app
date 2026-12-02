@@ -92,6 +92,20 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
     day: (r) => (r.on_date ? shortServiceDay(r.on_date) : undefined),
     teams: (r) => teamsLeft(r.detail),
   },
+  // Call Requests (0353): waiting on whoever takes calls until somebody says they will call,
+  // and then on whoever said so until it is done.
+  call_request: {
+    eyebrow: 'Asked for a call',
+    action: 'Open',
+    href: () => '/calls',
+    detail: (r) => r.detail ?? undefined,
+  },
+  call_promised: {
+    eyebrow: 'You said you would call',
+    action: 'Open',
+    href: () => '/calls',
+    detail: (r) => r.detail ?? undefined,
+  },
   mention: {
     eyebrow: 'You were mentioned',
     action: 'Open',

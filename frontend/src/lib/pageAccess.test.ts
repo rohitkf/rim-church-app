@@ -103,7 +103,8 @@ describe('who may open what', () => {
       if (PAGE_RULES[path].default === 'owner') continue
       expect(mayOpen(path, 'admin', { inventory: 'leads', messages: 'leads' }), path).toBe(true)
     }
-    expect(Object.keys(PAGE_RULES).filter((p) => PAGE_RULES[p].default === 'owner')).toEqual(['/families', '/expenses', '/dbs'])
+    // Call Requests (0353) and the Pastor's Diary (0354) open by their own rights in the same way.
+    expect(Object.keys(PAGE_RULES).filter((p) => PAGE_RULES[p].default === 'owner')).toEqual(['/families', '/expenses', '/calls', '/diary', '/dbs'])
   })
 
   it('ignores a stored choice the page does not offer, rather than trusting it', () => {

@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import { dayStart, draftOf, draftTimes, localIso, occurrencesBetween, nextUp, onDay, plusDays, standingNow, weekOf, type PastorDiaryEntry } from './pastorDiary'
+
+const at = (iso: string, hm: string) => {
+  const [h, m] = hm.split(':').map(Number)
+  const d = dayStart(iso)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m)
+}
+const entry = (over: Partial<PastorDiaryEntry> & { from: Date; to: Date }): PastorDiaryEntry => {
+  const { from, to, ...rest } = over
+  return { id: 'e1', kind: 'appointment', title: 'Hospital visit', starts_at: from.toISOString(), ends_at: to.toISOString(), all_day: false, place: null, notes: null, repeat_weekly_until: null, ...rest }
+}
+
+describe('weeks and days', () => {
+  it('starts a week on the Monday', () => {
+    expect(localIso(weekOf(dayStart('2026-12-02')))).toBe('2026-11-30') // a Wednesday
+    expect(localIso(weekOf(dayStart('2026-11-30')))).toBe('2026-11-30')
+    expect(localIso(weekOf(dayStart('2026-12-06')))).toBe('2026-11-30') // the Sunday
+  })
+})
+
+describe('what is on', () => {
+  const week = dayStart('2026-11-30')
+  const next = plusDays(week, 7)
+
+  it('finds a one-off entry in its week, and not in the next', () => {
+    const e = entry({ from: at('2026-12-02', '10:00'), to: at('2026-12-02', '11:00') })
+    expect(occurrencesBetween([e], week, next)).toHaveLength(1)
+    expect(occurrencesBetween([e], next, plusDays(next, 7))).toHaveLength(0)
+  })
+
+  it('repeats weekly up to and including the last day, at the same time of day', () => {
+    const e = entry({ id: 'off', kind: 'unavailable', title: 'Day off', from: at('2026-11-30', '00:00'), to: at('2026-12-01', '00:00'), all_day: true, repeat_weekly_until: '2027-01-11' })
+    const all = occurrencesBetween([e], dayStart('2026-11-01'), dayStart('2027-03-01'))
+    expect(all.map((o) => localIso(o.start))).toEqual(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04', '2027-01-11'])
+  })
+
+  it('keeps a weekly 10:00 at 10:00 across the clocks going forward', () => {
+    const e = entry({ from: at('2027-03-21', '10:00'), to: at('2027-03-21', '11:00'), repeat_weekly_until: '2027-04-04' })
+    const all = occurrencesBetween([e], dayStart('2027-03-01'), dayStart('2027-05-01'))
+    expect(all.map((o) => `${localIso(o.start)} ${o.start.getHours()}:${String(o.start.getMinutes()).padStart(2, '0')}`)).toEqual(['2027-03-21 10:00', '2027-03-28 10:00', '2027-04-04 10:00'])
+  })
+
+  it('puts a day’s whole-day entries first, then the rest by time', () => {
+    const list = occurrencesBetween(
+      [
+        entry({ id: 'b', from: at('2026-12-02', '14:00'), to: at('2026-12-02', '15:00') }),
+        entry({ id: 'a', from: at('2026-12-02', '09:00'), to: at('2026-12-02', '10:00') }),
+        entry({ id: 'away', kind: 'unavailable', title: 'Conference', all_day: true, from: dayStart('2026-12-01'), to: dayStart('2026-12-04') }),
+      ],
+      week,
+      next,
+    )
+    expect(onDay(list, '2026-12-02').map((o) => o.entry.id)).toEqual(['away', 'a', 'b'])
+    expect(onDay(list, '2026-12-04').map((o) => o.entry.id)).toEqual([])
+  })
+})
+
+describe('where the Pastor is now', () => {
+  it('says unavailable over an appointment over free time, and nothing between entries', () => {
+    const free = entry({ id: 'free', kind: 'available', title: 'Office hours', from: at('2026-12-02', '09:00'), to: at('2026-12-02', '17:00') })
+    const visit = entry({ id: 'visit', from: at('2026-12-02', '11:00'), to: at('2026-12-02', '12:00') })
+    const list = occurrencesBetween([free, visit], dayStart('2026-12-02'), dayStart('2026-12-03'))
+    expect(standingNow(list, at('2026-12-02', '10:00'))?.entry.id).toBe('free')
+    expect(standingNow(list, at('2026-12-02', '11:30'))?.entry.id).toBe('visit')
+    expect(standingNow(list, at('2026-12-02', '18:00'))).toBeNull()
+  })
+
+  it('names what starts next, and nothing once the last has begun', () => {
+    const visit = entry({ id: 'visit', from: at('2026-12-02', '11:00'), to: at('2026-12-02', '12:00') })
+    const meeting = entry({ id: 'meeting', from: at('2026-12-02', '15:00'), to: at('2026-12-02', '16:00') })
+    const list = occurrencesBetween([meeting, visit], dayStart('2026-12-02'), dayStart('2026-12-03'))
+    expect(nextUp(list, at('2026-12-02', '09:00'))?.entry.id).toBe('visit')
+    expect(nextUp(list, at('2026-12-02', '13:00'))?.entry.id).toBe('meeting')
+    expect(nextUp(list, at('2026-12-02', '15:30'))).toBeNull()
+  })
+})
+
+describe('writing an entry', () => {
+  it('turns a day and two times into a start and an end, and refuses an end before the start', () => {
+    const t = draftTimes({ date: '2026-12-02', endDate: '', allDay: false, startTime: '10:00', endTime: '11:30' })!
+    expect([t.start.getHours(), t.end.getHours(), t.end.getMinutes()]).toEqual([10, 11, 30])
+    expect(draftTimes({ date: '2026-12-02', endDate: '', allDay: false, startTime: '11:00', endTime: '10:00' })).toBeNull()
+  })
+
+  it('makes a run of whole days end at midnight after the last, and reads it back the same', () => {
+    const t = draftTimes({ date: '2026-12-01', endDate: '2026-12-03', allDay: true, startTime: '', endTime: '' })!
+    expect(localIso(t.start)).toBe('2026-12-01')
+    expect(localIso(t.end)).toBe('2026-12-04')
+    const back = draftOf(entry({ all_day: true, from: t.start, to: t.end }))
+    expect([back.date, back.endDate, back.allDay]).toEqual(['2026-12-01', '2026-12-03', true])
+  })
+})
