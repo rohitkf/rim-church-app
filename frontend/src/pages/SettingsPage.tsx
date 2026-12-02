@@ -9,6 +9,9 @@ import { RotaLookCard } from '../components/RotaLookCard'
 import { GivingSettingsCard } from '../components/GivingSettingsCard'
 import { NavLayoutCard } from '../components/NavLayoutCard'
 import { PermissionsCard } from '../components/PermissionsCard'
+import { AccessByPage } from '../components/AccessByPage'
+import { AccessSearch } from '../components/AccessSearch'
+import type { AccessTarget } from '../lib/accessIndex'
 import { PagesCard } from '../components/PagesCard'
 import { SendAlertCard } from '../components/SendAlertCard'
 import { AppLogoCard } from '../components/AppLogoCard'
@@ -302,74 +305,72 @@ export function PagesPane() {
  * stories; a page at a time, with a team's own rules (0162), is Page by
  * page.
  */
-const ACCESS_TABS = ['rules', 'person', 'team', 'pages', 'history'] as const
+const ACCESS_TABS = ['page', 'rules', 'person', 'team', 'pages', 'history'] as const
 type AccessTab = (typeof ACCESS_TABS)[number]
+/** What each tab keeps in the address, so a link or the search box can open one thing in it. */
+const TAB_PARAMS: Record<AccessTab, string[]> = { page: ['page', 'cap'], rules: ['role'], person: ['person'], team: ['team'], pages: [], history: [] }
 
 export function AccessSettingsPane() {
-  // The tab, and By person's person, live in the address — so Volunteers
-  // and History can open one person's answer (?tab=person&person=<id>).
+  // The tab, and what it is open on, live in the address — so Volunteers,
+  // History and the search box can open one page, role, team or person.
   const [params, setParams] = useSearchParams()
   const asked = params.get('tab') as AccessTab | null
-  const tab: AccessTab = asked && ACCESS_TABS.includes(asked) ? asked : 'rules'
-  const setTab = (next: AccessTab) =>
+  const tab: AccessTab = asked && ACCESS_TABS.includes(asked) ? asked : 'page'
+  const open = (next: AccessTab, values: Record<string, string> = {}) =>
     setParams(
       (p) => {
         const n = new URLSearchParams(p)
         n.set('tab', next)
-        if (next !== 'person') n.delete('person')
-        if (next !== 'team') n.delete('team')
+        for (const k of Object.values(TAB_PARAMS).flat()) if (!(k in values)) n.delete(k)
+        for (const [k, v] of Object.entries(values)) n.set(k, v)
         return n
       },
       { replace: true },
     )
+  const setTab = (next: AccessTab) => open(next)
   const settings = useAppSettings()
   const levels = usePageLevels()
   const areas = withPageAccess(levels, settings.issues_raise_scope, settings.overwatch_pages)
+  const go = (target: AccessTarget) => {
+    if (target.kind === 'page') open('page', { page: target.path })
+    else if (target.kind === 'action') open('page', { page: target.path, cap: target.capability })
+    else if (target.kind === 'role') open('rules', { role: target.role })
+    else if (target.kind === 'team') open('team', { team: target.id })
+    else open('person', { person: target.id })
+  }
   return (
     <div className="flex flex-col gap-4">
-      {/* The two ways to give access, said first: the Owner asked where
-          one person's own access is set, and it was a tab nobody read. */}
-      <div aria-label="Two ways to give access" role="group" className="grid gap-3 sm:grid-cols-2">
-        <button
-          type="button"
-          onClick={() => setTab('rules')}
-          aria-pressed={tab === 'rules'}
-          className={`tap rounded-[var(--radius-row)] p-3.5 text-left hairline ${tab === 'rules' ? 'bg-raised' : 'bg-surface-lowest hover:bg-raised'}`}
-        >
-          <span className="block text-body-md font-medium text-on-surface">By role</span>
-          <span className="mt-0.5 block text-body-sm text-on-surface-variant">Set what everybody with a role may do — every Pastor, every Team Head, every Team Member.</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('person')}
-          aria-pressed={tab === 'person'}
-          className={`tap rounded-[var(--radius-row)] p-3.5 text-left hairline ${tab === 'person' ? 'bg-raised' : 'bg-surface-lowest hover:bg-raised'}`}
-        >
-          <span className="block text-body-md font-medium text-on-surface">By person</span>
-          <span className="mt-0.5 block text-body-sm text-on-surface-variant">Give one person something extra, without changing their role — for good, or until a date. See everything they may do, and why.</span>
-        </button>
-      </div>
-      <p className="px-1 text-body-sm text-on-surface-variant">
-        To set one page’s rules team by team — who on Worship may change answers, say — open{' '}
-        <Link to="/settings/pages" className="text-accent-blue-soft hover:underline">
-          Page by Page
-        </Link>
-        .
-      </p>
+      {/* December 2026, the Owner: "it's hard to find the proper permission
+          for a page or role or something and change and update it". One box
+          finds any of them and opens it where it is set. */}
+      <AccessSearch areas={areas} onGo={go} />
       <SegmentedControl
         label="Access"
         kind="tab"
         value={tab}
         onChange={setTab}
         options={[
+          { value: 'page', label: 'By page' },
           { value: 'rules', label: 'By role' },
           { value: 'person', label: 'By person' },
           { value: 'team', label: 'By team' },
-          { value: 'pages', label: 'Pages' },
+          { value: 'pages', label: 'Preview' },
           { value: 'history', label: 'History' },
         ]}
         className="self-start"
       />
+      <p className="px-1 text-body-sm text-on-surface-variant">
+        {
+          {
+            page: 'Everything about one page in one place: who can open it, and what each role may do there.',
+            rules: 'Everything one role may do, area by area, or every role side by side.',
+            person: 'Give one person something extra without changing their role, for good or until a date. See everything they may do, and why.',
+            team: 'What one team’s people may do, where it differs from the church’s rule.',
+            pages: 'Pick a role to see which pages it opens.',
+            history: 'Every change to who may do what: who made it, and when.',
+          }[tab]
+        }
+      </p>
       {tab === 'history' ? (
         <PermissionLogCard />
       ) : tab === 'team' ? (
@@ -378,8 +379,10 @@ export function AccessSettingsPane() {
         <PageAccessCard />
       ) : tab === 'person' ? (
         <PersonAccessCard onOpenRoles={() => setTab('rules')} />
+      ) : tab === 'rules' ? (
+        <PermissionsCard key={params.get('role') ?? ''} areas={areas} initialRole={params.get('role')} />
       ) : (
-        <PermissionsCard areas={areas} />
+        <AccessByPage areas={areas} />
       )}
     </div>
   )

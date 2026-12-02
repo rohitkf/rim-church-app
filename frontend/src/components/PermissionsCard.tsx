@@ -190,9 +190,10 @@ const somebody = (key: RoleKey) => {
   return /^[AEIOU]/.test(label) ? `an ${label}` : `a ${label}`
 }
 
-export function PermissionsCard({ areas = PERMISSIONS }: { areas?: PermissionArea[] } = {}) {
+export function PermissionsCard({ areas = PERMISSIONS, initialRole }: { areas?: PermissionArea[]; initialRole?: string | null } = {}) {
   const [view, setView] = useState<'role' | 'compare'>('role')
-  const [role, setRole] = useState<RoleKey>('member')
+  // The role the search box above every tab asked for (?role=pastor), when it did.
+  const [role, setRole] = useState<RoleKey>(() => (ROLES.find((r) => r.key === initialRole)?.key ?? 'member'))
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   const [onlyAllowed, setOnlyAllowed] = useState(false)
   // Areas whose rows the app sets are unfolded in Compare all.
