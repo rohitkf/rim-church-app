@@ -494,9 +494,6 @@ const claimStatusSchema = z.object({
 })
 export type ClaimStatusView = z.infer<typeof claimStatusSchema>
 
-/** 123456 as 12-34-56. */
-export const formatSortCode = (s: string) => s.replace(/^(\d\d)(\d\d)(\d\d)$/, '$1-$2-$3')
-
 /**
  * What a guest confirms from their link (0360), in their own words: the
  * account they will be paid into, and the tax declaration as theirs. Kept
@@ -506,7 +503,7 @@ export function payeeConfirmationText(v: ClaimStatusView): string {
   const account = v.check
     ? [
         `Name on the account: ${v.check.account_name ?? '-'}`,
-        v.check.sort_code ? `Sort code: ${formatSortCode(v.check.sort_code)}` : null,
+        v.check.sort_code ? `Sort code: ${showSortCode(v.check.sort_code)}` : null,
         v.check.account_last4 ? `Account ending: ${v.check.account_last4}` : null,
       ].filter(Boolean)
     : []

@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { UPLOAD_LIMIT_BYTES, limitText } from '../lib/uploadLimits'
 import { usePermissions } from '../lib/usePermissions'
 import { useErrorText } from '../lib/useErrorText'
+import { nextSortCode } from '../lib/sortCode'
 import {
   GIVING_BUCKET,
   GIVING_KEY,
@@ -106,6 +107,8 @@ function TextField({
   hint,
   maxLength,
   mono,
+  format,
+  inputMode,
 }: {
   label: string
   value: string
@@ -114,13 +117,17 @@ function TextField({
   hint?: string
   maxLength?: number
   mono?: boolean
+  /** Shape what is typed or pasted, from what the field held: a sort code's dashes. */
+  format?: (prev: string, raw: string) => string
+  inputMode?: 'numeric' | 'text'
 }) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-body-sm font-medium text-on-surface">{label}</span>
       <input
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        inputMode={inputMode}
+        onChange={(e) => onChange(format ? format(value, e.target.value) : e.target.value)}
         placeholder={placeholder}
         maxLength={maxLength}
         className={`${inputClasses} ${mono ? 'font-mono' : ''}`}
@@ -519,7 +526,7 @@ function AccountEditor({
         <TextField label="Account name" value={draft.account_name} onChange={set('account_name')} placeholder="Rehoboth International Ministries" maxLength={100} />
         <TextField label="Bank (optional)" value={draft.bank_name} onChange={set('bank_name')} placeholder="Barclays" maxLength={100} />
         <TextField label="Payment reference (optional)" value={draft.reference} onChange={set('reference')} placeholder="Your name + TITHE" maxLength={100} />
-        <TextField label="Sort code" value={draft.sort_code} onChange={set('sort_code')} placeholder="40-11-62" mono />
+        <TextField label="Sort code" value={draft.sort_code} onChange={set('sort_code')} format={nextSortCode} inputMode="numeric" placeholder="40-11-62" mono />
         <TextField label="Account number" value={draft.account_number} onChange={set('account_number')} placeholder="12345678" mono />
         <TextField label="IBAN (for giving from abroad)" value={draft.iban} onChange={set('iban')} placeholder="GB29 NWBK 6016 1331 9268 19" mono />
         <TextField label="BIC / SWIFT (optional)" value={draft.bic} onChange={set('bic')} placeholder="NWBKGB2L" mono />
