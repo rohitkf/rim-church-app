@@ -131,6 +131,23 @@ describe('raising a claim', () => {
   })
 })
 
+describe('the sort code', () => {
+  it('gets its dashes as it is typed, and when it is pasted', async () => {
+    const { user } = show()
+    const field = screen.getByRole('textbox', { name: 'Sort code' })
+    await user.type(field, '123')
+    expect(field).toHaveValue('12-3')
+    await user.type(field, '456')
+    expect(field).toHaveValue('12-34-56')
+    await user.clear(field)
+    await user.click(field)
+    await user.paste('40 11 62')
+    expect(field).toHaveValue('40-11-62')
+    await user.keyboard('{Backspace}{Backspace}')
+    expect(field).toHaveValue('40-11')
+  })
+})
+
 describe('changing a claim', () => {
   it('does not ask why there is no receipt when there is one', () => {
     show({ editing: existing() })

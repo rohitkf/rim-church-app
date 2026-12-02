@@ -26,6 +26,7 @@ import {
   type ClaimDraft,
   type ExpenseClaim,
 } from '../lib/expenses'
+import { nextSortCode } from '../lib/sortCode'
 import { useErrorText } from '../lib/useErrorText'
 
 const today = () => new Date().toLocaleDateString('en-CA')
@@ -372,9 +373,10 @@ export function ExpenseClaimForm({
                 inputMode="numeric"
                 autoComplete="off"
                 value={sortCode}
-                maxLength={8}
-                onChange={(e) => setSortCode(e.target.value)}
-                onBlur={() => sort && setSortCode(showSortCode(sort))}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setSortCode((prev) => nextSortCode(prev, raw))
+                }}
                 placeholder="12-34-56"
                 aria-label="Sort code"
                 {...marked('sortCode')}

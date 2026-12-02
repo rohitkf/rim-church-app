@@ -10,8 +10,8 @@ import {
   fetchClaimStatus,
   flagPayeeDetails,
   formatPounds,
-  formatSortCode,
   payeeConfirmationText,
+  showSortCode,
   taxDeclarationLines,
   type ClaimStatusView,
 } from '../lib/expenses'
@@ -82,7 +82,7 @@ function CheckDetails({ token, v }: { token: string; v: ClaimStatusView }) {
   const account: [string, string][] = v.check
     ? [
         ['Name on account', v.check.account_name ?? '—'],
-        ...(v.check.sort_code ? ([['Sort code', formatSortCode(v.check.sort_code)]] as [string, string][]) : []),
+        ...(v.check.sort_code ? ([['Sort code', showSortCode(v.check.sort_code)]] as [string, string][]) : []),
         ...(v.check.account_last4 ? ([['Account', `Ending ${v.check.account_last4}`]] as [string, string][]) : []),
       ]
     : []
