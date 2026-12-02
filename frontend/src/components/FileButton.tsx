@@ -12,13 +12,19 @@ import { useRef } from 'react'
 export function FileButton({
   accept,
   onFile,
+  onFiles,
+  multiple = false,
   label,
   chosen,
   'aria-label': ariaLabel,
   disabled,
 }: {
   accept: string
-  onFile: (file: File | null) => void
+  /** One file chosen (or none). */
+  onFile?: (file: File | null) => void
+  /** With `multiple`: every file chosen at once, as a list. */
+  onFiles?: (files: File[]) => void
+  multiple?: boolean
   /** What the button says: "Upload a picture". */
   label: string
   /** The chosen file's name, when the caller keeps one. */
@@ -45,14 +51,16 @@ export function FileButton({
         ref={input}
         type="file"
         accept={accept}
+        multiple={multiple}
         aria-label={ariaLabel ?? label}
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
-          const file = e.target.files?.[0] ?? null
+          const list = [...(e.target.files ?? [])]
           // Cleared, so choosing the same file again still counts as a choice.
           e.target.value = ''
-          onFile(file)
+          if (onFiles) onFiles(list)
+          else onFile?.(list[0] ?? null)
         }}
       />
     </span>

@@ -12,6 +12,9 @@ import {
   tidyEmail,
   showSortCode,
   stepsFor,
+  standingStep,
+  editSendsBack,
+  waitsForReceipt,
   tidyAccountNumber,
   tidySortCode,
   RECEIPT_MAX_SIDE,
@@ -23,6 +26,10 @@ const HANA = '00000000-0000-4000-8000-0000000000b1'
 const MIA = '00000000-0000-4000-8000-0000000000c1'
 const PAUL = '00000000-0000-4000-8000-0000000000a3'
 const ACC = '00000000-0000-4000-8000-0000000000c3'
+
+// An ordinary claim comes with its receipt; one without is said so where a test means it (0351).
+const RECEIPT = { id: 'f1', path: 'c1/receipt.jpg', file_name: 'receipt.jpg', mime: 'image/jpeg', bytes: 120_000, created_at: '2026-11-27T10:00:01Z' }
+const ev = (kind: string, by: string | null, note: string | null, at: string) => ({ id: `${kind}-${at}`, kind, by_id: null, by_name: by, note, at })
 
 const claim = (over: Partial<ExpenseClaim> = {}): ExpenseClaim => ({
   id: 'c1',
@@ -46,7 +53,7 @@ const claim = (over: Partial<ExpenseClaim> = {}): ExpenseClaim => ({
   reject_reason: null,
   created_at: '2026-11-27T10:00:00Z',
   paid_at: null,
-  files: [],
+  files: [RECEIPT],
   events: [],
   ...over,
 })
@@ -135,6 +142,35 @@ describe('the buttons each person is given', () => {
     expect(stepsFor(claim({ status: 'approved' }), accounts).find((s) => s.step === 'pay')?.note).toBe('optional')
   })
 
+  it('holds back approval of a claim with no receipt until its raiser says why (0351)', () => {
+    const bare = claim({ files: [] })
+    expect(waitsForReceipt(bare)).toBe(true)
+    expect(steps(bare, pastor)).toEqual(['check', 'ask', 'reject'])
+    expect(steps({ ...bare, status: 'checked' }, pastor)).toEqual(['ask', 'reject'])
+    const said = claim({ files: [], no_receipt_reason: 'Paid cash at a market stall' })
+    expect(waitsForReceipt(said)).toBe(false)
+    expect(steps(said, pastor)).toEqual(['approve', 'check', 'ask', 'reject'])
+    // Still in To do for whoever approves: their move is to ask for a receipt.
+    expect(claimNeedsMe({ ...bare, status: 'checked' }, pastor)).toBe(true)
+    expect(claimNeedsMe({ ...bare, status: 'checked' }, accounts)).toBe(false)
+  })
+
+  it('gives Mark paid to somebody other than whoever approved it — bar the Owner (0351)', () => {
+    const approved = claim({ status: 'approved', decided_by: PAUL })
+    expect(steps(approved, pastor)).toEqual(['ask', 'reject'])
+    expect(claimNeedsMe(approved, pastor)).toBe(false)
+    expect(steps(approved, accounts)).toEqual(['pay', 'ask'])
+    expect(steps(approved, { ...pastor, isOwner: true })).toEqual(['pay', 'ask', 'reject'])
+    expect(steps(claim({ status: 'approved', decided_by: ACC }), pastor)).toEqual(['pay', 'ask', 'reject'])
+  })
+
+  it('knows a change made while a question is open on a checked or approved claim sends it back (0351)', () => {
+    expect(editSendsBack({ status: 'question', held_status: 'approved' })).toBe(true)
+    expect(editSendsBack({ status: 'question', held_status: 'checked' })).toBe(true)
+    expect(editSendsBack({ status: 'question', held_status: 'raised' })).toBe(false)
+    expect(editSendsBack({ status: 'raised', held_status: null })).toBe(false)
+  })
+
   it('puts a claim in To do for whoever has a step on it that is not only a question', () => {
     expect(claimNeedsMe(claim(), pastor)).toBe(true)
     expect(claimNeedsMe(claim({ status: 'checked' }), accounts)).toBe(false)
@@ -170,9 +206,18 @@ describe('receipts', () => {
 })
 
 describe('the spreadsheet', () => {
-  it('has one row a claim, with the money as a number and no full bank details', () => {
+  it('has one row a claim, with the money as a number, who dealt with it, and no full bank details', () => {
     const sheet = claimsSheet([
-      claim({ status: 'paid', paid_at: '2026-11-28T12:00:00Z' }),
+      claim({
+        status: 'paid',
+        paid_at: '2026-11-28T12:00:00Z',
+        events: [
+          ev('raised', 'Hana Head', null, '2026-11-27T10:00:00Z'),
+          ev('checked', 'Ada Accounts', null, '2026-11-27T11:00:00Z'),
+          ev('approved', 'Paul Pastor', null, '2026-11-27T12:00:00Z'),
+          ev('paid', 'Ada Accounts', 'Faster payment 991', '2026-11-28T12:00:00Z'),
+        ],
+      }),
       claim({ id: 'c2', number: 13, owed_to: MIA, owed_to_name: 'Mia Media', amount_pence: 1999, status: 'rejected', reject_reason: 'Team budget' }),
     ])
     expect(sheet.name).toBe('Expense claims')
@@ -186,17 +231,53 @@ describe('the spreadsheet', () => {
       'What for',
       'Amount (£)',
       'Status',
+      'Checked by',
+      'Approved by',
+      'Approved',
+      'Paid by',
       'Paid',
+      'Payment reference',
       'Account',
       'Receipts',
+      'No receipt because',
       'Reason not approved',
     ])
-    expect(sheet.rows[0]).toEqual([12, '2026-11-27', 'Hana Head', 'Hana Head', 'Media', '2026-11-26', 'HDMI cables', 42.5, 'Paid', '2026-11-28', 'H Head ••••5678', 0, ''])
+    expect(sheet.rows[0]).toEqual([
+      12, '2026-11-27', 'Hana Head', 'Hana Head', 'Media', '2026-11-26', 'HDMI cables', 42.5, 'Paid',
+      'Ada Accounts', 'Paul Pastor', '2026-11-27', 'Ada Accounts', '2026-11-28', 'Faster payment 991', 'H Head ••••5678', 1, '', '',
+    ])
     expect(sheet.rows[1][7]).toBe(19.99)
     expect(sheet.rows[1][8]).toBe('Not approved')
-    expect(sheet.rows[1][12]).toBe('Team budget')
+    expect(sheet.rows[1][18]).toBe('Team budget')
     expect(JSON.stringify(sheet.rows)).not.toContain('12345678')
     expect(JSON.stringify(sheet.rows)).not.toContain('123456')
+  })
+
+  it('says why there is no receipt, where there is none', () => {
+    const sheet = claimsSheet([claim({ files: [], no_receipt_reason: 'Paid cash at a market stall' }), claim({ no_receipt_reason: 'Left over from before' })])
+    expect(sheet.rows[0][16]).toBe(0)
+    expect(sheet.rows[0][17]).toBe('Paid cash at a market stall')
+    // A receipt came in after all: the reason no longer stands.
+    expect(sheet.rows[1][17]).toBe('')
+  })
+
+  it('does not name an approval that a later change undid, nor one a refusal ended', () => {
+    const events = [
+      ev('approved', 'Paul Pastor', null, '2026-11-27T12:00:00Z'),
+      ev('asked', 'Ada Accounts', 'Which shop?', '2026-11-27T13:00:00Z'),
+      ev('edited', 'Hana Head', 'Changed after it was approved, so it waits to be approved again.', '2026-11-27T14:00:00Z'),
+      ev('answered', 'Hana Head', 'Argos', '2026-11-27T14:01:00Z'),
+    ]
+    expect(standingStep({ events }, 'approved')).toBeNull()
+    expect(claimsSheet([claim({ status: 'raised', events })]).rows[0][10]).toBe('')
+    // Approved again: that one stands.
+    const again = [...events, ev('approved', 'Quinn Pastor', null, '2026-11-27T15:00:00Z')]
+    expect(standingStep({ events: again }, 'approved')?.by_name).toBe('Quinn Pastor')
+    expect(claimsSheet([claim({ status: 'approved', events: again })]).rows[0][10]).toBe('Quinn Pastor')
+    // An ordinary change while it waits undoes nothing.
+    expect(standingStep({ events: [ev('checked', 'Ada Accounts', null, '2026-11-27T11:00:00Z'), ev('edited', 'Hana Head', null, '2026-11-27T12:00:00Z')] }, 'checked')?.by_name).toBe('Ada Accounts')
+    // Approved, then rejected: not shown as approved.
+    expect(claimsSheet([claim({ status: 'rejected', reject_reason: 'No', events: [ev('approved', 'Paul Pastor', null, '2026-11-27T12:00:00Z')] })]).rows[0][10]).toBe('')
   })
 })
 
@@ -233,9 +314,16 @@ describe('removing a claim (0348)', () => {
     for (const status of ['approved', 'paid', 'closed', 'rejected'] as const) expect(mayDeleteClaim(claim({ status }), head), status).toBe(false)
   })
 
-  it('lets whoever decides remove anybody else’s at any stage, and the accounts none', () => {
-    for (const status of ['raised', 'approved', 'paid', 'closed', 'rejected'] as const) expect(mayDeleteClaim(claim({ status }), pastor), status).toBe(true)
+  it('lets whoever decides remove anybody else’s until it is paid, and the accounts none', () => {
+    for (const status of ['raised', 'checked', 'approved', 'rejected'] as const) expect(mayDeleteClaim(claim({ status }), pastor), status).toBe(true)
     expect(mayDeleteClaim(claim(), accounts)).toBe(false)
+  })
+
+  it('keeps a paid or closed claim — the church’s record of money paid out — for all but the Owner (0351)', () => {
+    for (const status of ['paid', 'closed'] as const) {
+      expect(mayDeleteClaim(claim({ status }), pastor), status).toBe(false)
+      expect(mayDeleteClaim(claim({ status }), { ...pastor, isOwner: true }), status).toBe(true)
+    }
   })
 
   it('never one you are owed, and your own only as its raiser — bar the Owner', () => {

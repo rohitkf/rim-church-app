@@ -21,6 +21,8 @@ export const RECEIPTS_ON_RAISE = 5
 export const RECEIPT_MAX_SIDE = 1600
 /** The bucket's own limit (0343). */
 export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024
+/** What the picker offers: photos, screenshots and PDFs, as receiptKind() takes them. */
+export const RECEIPT_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
 
 export const CLAIM_STATUSES = ['raised', 'checked', 'question', 'approved', 'rejected', 'paid', 'closed'] as const
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number]
@@ -86,6 +88,10 @@ const claimSchema = z.object({
   status: z.enum(CLAIM_STATUSES),
   held_status: z.enum(['raised', 'checked', 'approved']).nullable(),
   reject_reason: z.string().nullable(),
+  // Who approved it, so they are not also who pays it (0351). Absent from an answer older than that.
+  decided_by: z.string().nullable().optional(),
+  // Why there is no receipt, in the raiser's words (0351): needed before a claim with none is approved.
+  no_receipt_reason: z.string().nullable().optional(),
   created_at: z.string(),
   paid_at: z.string().nullable(),
   files: z.array(fileSchema),
@@ -101,7 +107,7 @@ export async function fetchExpenseClaims(): Promise<ExpenseClaim[]> {
   const { data, error } = await supabase
     .from('expense_claims')
     .select(
-      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
+      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at), events:expense_claim_events(id, kind, by_id, by_name, note, at)',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -190,9 +196,9 @@ export function stepsFor(claim: ExpenseClaim, viewer: ClaimViewer): StepButton[]
   const deals = (viewer.handles || viewer.decides) && (!own || viewer.isOwner)
   if (deals) {
     const s = claim.status
-    if (viewer.decides && (s === 'raised' || s === 'checked')) out.push('approve')
+    if (viewer.decides && (s === 'raised' || s === 'checked') && !waitsForReceipt(claim)) out.push('approve')
     if (s === 'raised') out.push('check')
-    if (s === 'approved') out.push('pay')
+    if (s === 'approved' && !approvedBy(claim, viewer)) out.push('pay')
     if (viewer.decides && s === 'paid') out.push('close')
     if (s === 'raised' || s === 'checked' || s === 'approved') out.push('ask')
     if (viewer.decides && (s === 'raised' || s === 'checked' || s === 'approved' || s === 'question')) out.push('reject')
@@ -200,21 +206,51 @@ export function stepsFor(claim: ExpenseClaim, viewer: ClaimViewer): StepButton[]
   return out.map((step) => ({ step, ...BUTTON[step] }))
 }
 
-/** Whether a claim is this person's to move on: a step that is more than a question or a refusal. */
-export function claimNeedsMe(claim: ExpenseClaim, viewer: ClaimViewer): boolean {
-  return stepsFor(claim, viewer).some((s) => s.step !== 'ask' && s.step !== 'reject')
+/**
+ * A claim with no receipt and no reason for it waits on its raiser before it
+ * can be approved (0351), as expense_claim_step() has it.
+ */
+export function waitsForReceipt(claim: ExpenseClaim): boolean {
+  return claim.files.length === 0 && !claim.no_receipt_reason
+}
+
+/** Whoever approved a claim is not who pays it (0351); the Owner aside, as everywhere. */
+export function approvedBy(claim: ExpenseClaim, viewer: ClaimViewer): boolean {
+  return !viewer.isOwner && !!viewer.me && claim.decided_by === viewer.me
 }
 
 /**
- * Whether this person may remove a claim for good (0348), as
+ * Whether a claim is this person's to move on: a step that is more than a
+ * question or a refusal — or, for whoever approves, a waiting claim with
+ * nothing to show for it, whose next move is to ask for a receipt.
+ */
+export function claimNeedsMe(claim: ExpenseClaim, viewer: ClaimViewer): boolean {
+  const steps = stepsFor(claim, viewer)
+  if (steps.some((s) => s.step !== 'ask' && s.step !== 'reject')) return true
+  return viewer.decides && waitsForReceipt(claim) && (claim.status === 'raised' || claim.status === 'checked') && steps.some((s) => s.step === 'ask')
+}
+
+/**
+ * A change made while a question is open on a checked or approved claim
+ * sends it back to waiting (0351): what was checked and approved is no
+ * longer what is claimed. The form says so before it is saved.
+ */
+export function editSendsBack(claim: Pick<ExpenseClaim, 'status' | 'held_status'>): boolean {
+  return claim.status === 'question' && (claim.held_status === 'checked' || claim.held_status === 'approved')
+}
+
+/**
+ * Whether this person may remove a claim for good (0348, 0351), as
  * expense_claim_may_delete() has it: your own until it is approved; anybody
- * else's for whoever decides, never one you are owed; the Owner always.
+ * else's for whoever decides until it is paid, never one you are owed; the
+ * Owner always.
  */
 export function mayDeleteClaim(claim: ExpenseClaim, viewer: ClaimViewer): boolean {
   if (!viewer.me) return false
   if (viewer.isOwner) return true
   if (claim.raised_by === viewer.me) return claim.status === 'raised' || claim.status === 'checked' || claim.status === 'question'
-  return viewer.decides && claim.owed_to !== viewer.me
+  // A paid or closed claim is the church's record of money paid out, and is kept (0351).
+  return viewer.decides && claim.owed_to !== viewer.me && claim.status !== 'paid' && claim.status !== 'closed'
 }
 
 // -- doing it --------------------------------------------------------------------------
@@ -230,6 +266,8 @@ export interface ClaimDraft {
   accountName: string
   sortCode: string
   accountNumber: string
+  /** Why there is no receipt (0351), when there is none. */
+  noReceiptReason?: string | null
 }
 
 export async function raiseClaim(d: ClaimDraft): Promise<string> {
@@ -271,6 +309,12 @@ export async function editClaim(claimId: string, d: ClaimDraft): Promise<void> {
     p_sort_code: d.sortCode,
     p_account_number: d.accountNumber,
   })
+  if (error) throw error
+}
+
+/** Say why a claim has no receipt, or take the reason off (null); its raiser's, until it is decided (0351). */
+export async function setNoReceiptReason(claimId: string, reason: string | null): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_no_receipt', { p_claim: claimId, p_reason: reason })
   if (error) throw error
 }
 
@@ -450,6 +494,28 @@ export function owedToGuest(c: Pick<ExpenseClaim, 'owed_guest'>): boolean {
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : '')
 
 /** One row a claim, for the church's own accounts. Never a full sort code or account number. */
+/** The edit that undid a check or an approval (0351), as its history line says. */
+const UNDONE = 'Changed after it was '
+
+/**
+ * The step of this kind that still stands on a claim: its last, unless a
+ * change made since sent the claim back to be approved again (0351).
+ */
+export function standingStep(c: Pick<ExpenseClaim, 'events'>, kind: 'checked' | 'approved' | 'paid'): ClaimEvent | null {
+  let at = -1
+  c.events.forEach((e, i) => {
+    if (e.kind === kind) at = i
+  })
+  if (at < 0) return null
+  const undone = c.events.slice(at + 1).some((e) => e.kind === 'edited' && (e.note ?? '').startsWith(UNDONE))
+  return undone ? null : c.events[at]
+}
+
+/**
+ * The claims as a spreadsheet for the accounts: one row a claim, the money
+ * as a number, who checked, approved and paid it and the payment's
+ * reference, and never the full bank details.
+ */
 export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
   return {
     name: 'Expense claims',
@@ -463,26 +529,44 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
       { label: 'What for', width: 40 },
       { label: 'Amount (£)', width: 11 },
       { label: 'Status', width: 14 },
+      { label: 'Checked by', width: 18 },
+      { label: 'Approved by', width: 18 },
+      { label: 'Approved', width: 11 },
+      { label: 'Paid by', width: 18 },
       { label: 'Paid', width: 11 },
+      { label: 'Payment reference', width: 20 },
       { label: 'Account', width: 24 },
       { label: 'Receipts', width: 9 },
+      { label: 'No receipt because', width: 30 },
       { label: 'Reason not approved', width: 30 },
     ],
-    rows: claims.map((c) => [
-      c.number,
-      day(c.created_at),
-      c.raised_by_name,
-      // A guest has no account: say so, for whoever pays it.
-      owedToGuest(c) ? `${c.owed_to_name} (guest)` : c.owed_to_name,
-      c.team_name ?? '',
-      c.spent_on,
-      c.what_for,
-      c.amount_pence / 100,
-      STATUS_LABEL[c.status],
-      day(c.paid_at),
-      `${c.account_name} ••••${c.account_last4}`,
-      c.files.length,
-      c.reject_reason ?? '',
-    ]),
+    rows: claims.map((c) => {
+      const checked = standingStep(c, 'checked')
+      // An approval counts while the claim is still approved or on from there; a later refusal ends it.
+      const approved = c.status === 'approved' || c.status === 'paid' || c.status === 'closed' || (c.status === 'question' && c.held_status === 'approved') ? standingStep(c, 'approved') : null
+      const paid = c.status === 'paid' || c.status === 'closed' ? standingStep(c, 'paid') : null
+      return [
+        c.number,
+        day(c.created_at),
+        c.raised_by_name,
+        // A guest has no account: say so, for whoever pays it.
+        owedToGuest(c) ? `${c.owed_to_name} (guest)` : c.owed_to_name,
+        c.team_name ?? '',
+        c.spent_on,
+        c.what_for,
+        c.amount_pence / 100,
+        STATUS_LABEL[c.status],
+        checked?.by_name ?? '',
+        approved?.by_name ?? '',
+        day(approved?.at ?? null),
+        paid?.by_name ?? '',
+        day(c.paid_at),
+        paid?.note ?? '',
+        `${c.account_name} ••••${c.account_last4}`,
+        c.files.length,
+        c.files.length ? '' : (c.no_receipt_reason ?? ''),
+        c.reject_reason ?? '',
+      ]
+    }),
   }
 }
