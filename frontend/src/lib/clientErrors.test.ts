@@ -238,6 +238,8 @@ describe('the page it happened on', () => {
   it('never carries a ticket’s code, which is the key to the ticket', () => {
     expect(scrubPage('/ticket/ABCD1234EFGH')).toBe('/ticket/…')
     expect(scrubPage('/ticket/ABCD1234EFGH/print?x=1')).toBe('/ticket/…/print')
+    // A guest's claim link (0358) is as private as a ticket's.
+    expect(scrubPage('/claim/0123456789abcdef0123456789abcdef')).toBe('/claim/…')
   })
 
   it('leaves a public page’s name alone', () => {

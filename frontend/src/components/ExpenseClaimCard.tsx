@@ -21,6 +21,7 @@ import {
   receiptsEmailed,
   formatPounds,
   owedToGuest,
+  claimStatusUrl,
   receiptUrl,
   showSortCode,
   stepsFor,
@@ -264,6 +265,7 @@ export function ExpenseClaimCard({
           {claim.category && <> · {claim.category.name}</>}
           {claim.team_name && <> · {claim.team_name}</>} · spent {date(claim.spent_on)}
         </p>
+        {owedToGuest(claim) && (mine || deals) && <GuestUpdates claim={claim} canChange={!!onEdit} />}
       </div>
 
       {claim.files.length > 0 && (
@@ -560,5 +562,40 @@ function DeclarePanel({ payee, busy, onAccept, onCancel }: { payee: string | nul
         </ActionButton>
       </div>
     </section>
+  )
+}
+
+/**
+ * How a guest hears about their claim (0358): the address they are emailed
+ * at, and their status link to pass on by hand — or, with no address, that
+ * they are not told, and where to add one.
+ */
+function GuestUpdates({ claim, canChange }: { claim: ExpenseClaim; canChange: boolean }) {
+  const [copied, setCopied] = useState(false)
+  if (!claim.payee_email) {
+    return (
+      <p className="text-body-sm text-on-surface-faint">
+        {claim.owed_to_name} isn’t emailed about it: no email was given.{canChange && ' Add one with Change.'}
+      </p>
+    )
+  }
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-on-surface-variant">
+      <span className="min-w-0 break-all">Updates are emailed to {claim.payee_email}</span>
+      {claim.status_token && (
+        <button
+          type="button"
+          className="tap font-medium text-primary underline-offset-2 hover:underline"
+          onClick={() => {
+            void navigator.clipboard?.writeText(claimStatusUrl(claim.status_token!)).then(
+              () => setCopied(true),
+              () => setCopied(false),
+            )
+          }}
+        >
+          {copied ? 'Link copied' : 'Copy their status link'}
+        </button>
+      )}
+    </p>
   )
 }

@@ -24,6 +24,7 @@
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'jsr:@supabase/supabase-js@2.119.0'
 import { byDevice, endpointIsSane, failureLine, idsFrom, inPool, isGone, reasonFor, type Waiting } from './batch.ts'
+import { payeeEmail, payeeIdsFrom, type PayeeFacts, type PayeeKind } from './payee.ts'
 
 // Kept in step with frontend/src/lib/notificationLink.ts. Two copies is the
 // price of the sender living in Deno and the app in the browser; a type
@@ -166,7 +167,14 @@ Deno.serve(async (req) => {
     })
   }
 
-  const ids = idsFrom(await req.json().catch(() => null))
+  const body = await req.json().catch(() => null)
+  // A guest's claim emails (0358): their own call, `{ payee: [ids] }`, from the claim's triggers.
+  const payee = payeeIdsFrom(body)
+  if (payee.length > 0) {
+    const sent = await emailPayees(payee)
+    return new Response(JSON.stringify({ payee: sent }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+  const ids = idsFrom(body)
   if (ids.length === 0) return new Response('ignored', { status: 200 })
 
   // Expense claims go by email as well, to the addresses each person listed
@@ -484,6 +492,48 @@ async function emailClaims(ids: string[]): Promise<number> {
 }
 
 const CHURCH_NAME = 'Rehoboth International Ministries'
+
+/**
+ * Email a guest where their claim stands (0358): each row is one email the
+ * claim's triggers wrote, with what it says copied in. Each is marked sent,
+ * or failed with why; a failure is written to App Health too.
+ */
+async function emailPayees(ids: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc('expense_claim_payee_news_for', { p_ids: ids })
+  if (error || !data?.length) return 0
+  const key = Deno.env.get('RESEND_API_KEY')
+  const from = Deno.env.get('REGISTRATION_FROM')
+  if (!key || !from) {
+    await supabase.rpc('push_note_failures', { p_detail: 'A guest\'s claim email could not go: the email service is not set up (RESEND_API_KEY, REGISTRATION_FROM).' }).then(() => undefined, () => undefined)
+    return 0
+  }
+  const site = Deno.env.get('SITE_URL') ?? 'https://rim-church-app.vercel.app'
+  let sent = 0
+  let failed = 0
+  for (const row of data as { id: string; kind: PayeeKind; email: string; facts: PayeeFacts }[]) {
+    const mail = payeeEmail(row.kind, row.facts, site, CHURCH_NAME)
+    let ok = false
+    let detail: string | null = null
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to: [row.email], subject: mail.subject, text: mail.text, html: mail.html }),
+      })
+      ok = res.ok
+      if (!ok) detail = `resend ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`
+    } catch (err) {
+      detail = `could not reach resend: ${String(err).slice(0, 200)}`
+    }
+    await supabase.rpc('expense_claim_payee_news_done', { p_id: row.id, p_ok: ok, p_detail: detail }).then(() => undefined, () => undefined)
+    if (ok) sent += 1
+    else failed += 1
+  }
+  if (failed > 0) {
+    await supabase.rpc('push_note_failures', { p_detail: `${failed} ${failed === 1 ? 'email' : 'emails'} to a guest about their claim could not be sent.` }).then(() => undefined, () => undefined)
+  }
+  return sent
+}
 
 /** What a phone is sent for one notification: the words, where a tap goes, and what it replaces. */
 function payloadFor(row: Waiting): string {

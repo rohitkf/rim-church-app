@@ -16,7 +16,11 @@ vi.mock('../lib/queries', () => ({
   fetchDepartments: async () => [{ id: 'd1', name: 'Media' }],
   fetchMembersForDepartments: async () => [],
 }))
-vi.mock('../lib/guests', () => ({ useGuests: () => ({ data: [] }), pickable: () => [], guestLabel: () => '' }))
+// One guest on the roll (0346), for a claim raised for somebody not in the app (0358).
+vi.mock('../lib/guests', () => {
+  const roll = [{ id: 'g1', name: 'Godlee Cherian', title: 'Pastor', note: null, became_member: null }]
+  return { useGuests: () => ({ data: roll }), pickable: (list: typeof roll) => list, guestLabel: (g: { name: string; title?: string | null }) => (g.title ? `${g.title} ${g.name}` : g.name) }
+})
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
 // The church's categories (0352): one that expects a receipt, one that does not.
 vi.mock('../lib/supabaseClient', () => {
@@ -141,5 +145,42 @@ describe('changing a claim', () => {
   it('says nothing of the kind while it is only waiting', () => {
     show({ editing: existing({ status: 'question', held_status: 'raised' }) })
     expect(screen.queryByText(/sends it back/)).not.toBeInTheDocument()
+  })
+})
+
+// 0358: a guest's email, optional, for their status emails and link.
+describe('raising a claim for a guest', () => {
+  const fill = async (user: ReturnType<typeof userEvent.setup>) => {
+    await pickCategory(user, 'Honorarium')
+    await user.click(screen.getByRole('combobox', { name: 'Who is owed' }))
+    await user.click(await screen.findByRole('option', { name: 'Pastor Godlee Cherian' }))
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '150')
+    await user.type(screen.getByRole('textbox', { name: 'What it was for' }), 'Preaching at the anniversary')
+    await user.type(screen.getByRole('textbox', { name: 'Name on the account' }), 'G Cherian')
+    await user.type(screen.getByRole('textbox', { name: 'Sort code' }), '123456')
+    await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
+    await user.click(screen.getByRole('checkbox', { name: /agrees, and I accept this declaration/ }))
+  }
+
+  it('asks for their email only for a guest, offers the one they had before, and sends it', async () => {
+    const { user, submit } = show({ guestEmails: { g1: 'godlee@example.org' } })
+    expect(screen.queryByRole('textbox', { name: 'Their email (optional)' })).not.toBeInTheDocument()
+    await fill(user)
+    expect(screen.getByRole('textbox', { name: 'Their email (optional)' })).toHaveValue('godlee@example.org')
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ owedGuest: 'g1', payeeEmail: 'godlee@example.org' }), [])
+  })
+
+  it('refuses an address that does not look right, and sends none when it is left empty', async () => {
+    const { user, submit } = show()
+    await fill(user)
+    const email = screen.getByRole('textbox', { name: 'Their email (optional)' })
+    await user.type(email, 'godlee@example')
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(screen.getByRole('button', { name: 'That email address doesn’t look right: like name@example.com.' })).toBeInTheDocument()
+    expect(submit).not.toHaveBeenCalled()
+    await user.clear(email)
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ owedGuest: 'g1', payeeEmail: null }), [])
   })
 })

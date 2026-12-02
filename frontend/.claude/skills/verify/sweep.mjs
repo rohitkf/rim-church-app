@@ -205,7 +205,7 @@ const filed = (id) => { const c = T.expense_claim_categories.find((x) => x.id ==
 // The tax declaration (0355): the guest's claim has it, accepted; the honorarium (ec6) waits for it.
 Object.assign(T.expense_claims[0], filed('cat1'))
 Object.assign(T.expense_claims[3], filed('cat1'))
-Object.assign(T.expense_claims[1], { tax_declared_by_name: 'Grace Mensah', tax_declared_at: at(-3, 0),
+Object.assign(T.expense_claims[1], { payee_email: 'godlee.cherian@example.org', status_token: '0123456789abcdef0123456789abcdef', tax_declared_by_name: 'Grace Mensah', tax_declared_at: at(-3, 0),
   tax_declaration: 'Tax declaration\nI have shown these words to Pastor Godlee Cherian, and Pastor Godlee Cherian has agreed that:\n• Pastor Godlee Cherian is not employed by Rehoboth International Ministries, and this payment is not a wage.' })
 T.expense_claims.push({ id: 'ec6', number: 17, raised_by: 'u3', raised_by_name: 'Paul Pastor', owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', department_id: null, team_name: null,
   amount_pence: 15000, spent_on: day(-1), what_for: 'Honorarium for preaching at the anniversary service', account_name: 'G Cherian', sort_code: '404040', account_number: '87654321', account_last4: '4321',
@@ -229,6 +229,8 @@ T.call_requests = [
     best_times: 'After 5pm', status: 'waiting', created_at: at(0, -0.5) }),
 ]
 
+// A guest's claim status page (0358), as the link in their emails opens it.
+RPC.expense_claim_status_view = { number: 17, payee: 'Pastor Godlee Cherian', raised_by: 'Paul Pastor', amount_pence: 15000, what_for: 'Honorarium for preaching at the anniversary service, and the train fare from Manchester Piccadilly', category: 'Honorarium', spent_on: day(-1), raised_on: day(-1), stage: 'approved', paid_on: null, account_last4: null }
 // Whose diary the Owner may open (0356): the sweep signs in as the Owner, so the page offers the Pastor's.
 RPC.diary_keepers = [{ id: 'u3', name: 'Paul Pastor' }]
 // The Pastor's Diary (0354): this week's office hours every week, a visit today, and a day off.
@@ -252,7 +254,7 @@ T.guests = [
 
 const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists', '/debriefs', '/issues', '/set-lists',
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
-  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
+  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
   '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/logo',
   '/settings/data',
