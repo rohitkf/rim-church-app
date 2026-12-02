@@ -3,7 +3,8 @@
  * in the app — a visiting preacher, a guest musician — whose claim carries
  * their address. One email a step that matters to them (sent, approved,
  * paid, not approved, withdrawn), each with the link to the plain status
- * page, which needs no account.
+ * page, which needs no account — where, since 0360, they check their
+ * details and confirm them — and their copy of the claim as a PDF.
  *
  * Kept apart from index.ts, and free of anything only Deno has, so the
  * app's tests can run it (frontend/src/lib/payeeEmail.test.ts).
@@ -52,7 +53,8 @@ function said(kind: PayeeKind, f: PayeeFacts): { headline: string; word: string;
       return {
         headline: `${f.raised_by} has sent an expense claim for you.`,
         word: 'sent',
-        more: 'It is with the church to check and approve. You will be emailed when it is approved and when it is paid.',
+        more:
+          'It is with the church to check and approve. Please check the name, the amount and your bank details on its page, and confirm them if they are right — or say if anything is wrong. It does not hold up the payment. You will be emailed when it is approved and when it is paid.',
       }
     case 'approved':
       return { headline: 'Your expense claim has been approved.', word: 'approved', more: 'It will be paid soon. You will be emailed when it is.' }
@@ -70,9 +72,12 @@ function said(kind: PayeeKind, f: PayeeFacts): { headline: string; word: string;
 }
 
 /** The email: a subject that says which claim and where it stands, the facts, and the link (none once withdrawn). */
-export function payeeEmail(kind: PayeeKind, f: PayeeFacts, site: string, church: string): { subject: string; text: string; html: string } {
+export function payeeEmail(kind: PayeeKind, f: PayeeFacts, site: string, church: string, pdf = false): { subject: string; text: string; html: string } {
   const { headline, word, more } = said(kind, f)
   const link = kind === 'withdrawn' ? null : statusLink(site, f.token)
+  // On a new claim the page is where they check and confirm (0360); after that, where it stands.
+  const button = kind === 'sent' ? 'Check and confirm your details' : 'See where it stands'
+  const attached = !pdf ? '' : kind === 'paid' ? 'Your payment confirmation is attached as a PDF, for your records.' : 'A copy of the claim is attached as a PDF.'
   const why = `You are sent this because ${f.raised_by} gave this address for the claim. You do not need an account.`
   const lines: [string, string][] = [
     ['Claim', `${f.number}`],
@@ -86,7 +91,8 @@ export function payeeEmail(kind: PayeeKind, f: PayeeFacts, site: string, church:
     headline,
     more,
     lines.map(([k, v]) => `${k}: ${v}`).join('\n'),
-    link ? `See where it stands: ${link}` : '',
+    attached,
+    link ? `${button}: ${link}` : '',
     why,
   ]
     .filter(Boolean)
@@ -101,8 +107,9 @@ export function payeeEmail(kind: PayeeKind, f: PayeeFacts, site: string, church:
     `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px">${lines
       .map(([k, v]) => `<tr><td style="${cell};color:#666;white-space:nowrap">${esc(k)}</td><td style="${cell};color:#111">${esc(v)}</td></tr>`)
       .join('')}</table>` +
+    (attached ? `<p style="font:15px/1.5 system-ui,sans-serif;color:#333;margin:0 0 16px">${esc(attached)}</p>` : '') +
     (link
-      ? `<p style="margin:0 0 20px"><a href="${esc(link)}" style="display:inline-block;background:#0b63ce;color:#fff;text-decoration:none;font:600 15px/1 system-ui,sans-serif;padding:12px 20px;border-radius:999px">See where it stands</a></p>`
+      ? `<p style="margin:0 0 20px"><a href="${esc(link)}" style="display:inline-block;background:#0b63ce;color:#fff;text-decoration:none;font:600 15px/1 system-ui,sans-serif;padding:12px 20px;border-radius:999px">${esc(button)}</a></p>`
       : '') +
     `<p style="font:13px/1.5 system-ui,sans-serif;color:#666;margin:0">${esc(why)}</p>` +
     `</div>`

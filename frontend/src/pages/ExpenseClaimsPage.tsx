@@ -32,6 +32,8 @@ import {
   editClaim,
   editSendsBack,
   emailClaimToMe,
+  fetchClaimPdf,
+  claimPdfFileName,
   fetchClaimEmails,
   fetchExpenseClaims,
   formatPounds,
@@ -43,6 +45,7 @@ import {
   type ExpenseClaim,
 } from '../lib/expenses'
 import { showToast } from '../lib/toast'
+import { downloadFile } from '../lib/downloadFile'
 import { useListSearch } from '../lib/useListSearch'
 import { useMyTeams } from '../lib/useMyTeams'
 import { usePermissions } from '../lib/usePermissions'
@@ -210,6 +213,14 @@ export function ExpenseClaimsPage() {
                 showToast(n === 1 ? 'On its way to your address' : `On its way to your ${n} addresses`)
               }
             : undefined
+        }
+        onDownloadPdf={
+          // As the person signed in sees it: a preview would download the Owner's copy, not the role's.
+          viewAs
+            ? undefined
+            : async () => {
+                downloadFile(await fetchClaimPdf(c.id), claimPdfFileName(c.number), 'application/pdf')
+              }
         }
         onDelete={
           mayDeleteClaim(c, viewer)

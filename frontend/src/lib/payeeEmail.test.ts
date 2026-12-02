@@ -21,7 +21,7 @@ type Kind = 'sent' | 'approved' | 'paid' | 'not_approved' | 'withdrawn'
 interface Payee {
   payeeIdsFrom: (body: unknown) => string[]
   statusLink: (site: string, token: string) => string
-  payeeEmail: (kind: Kind, f: Facts, site: string, church: string) => { subject: string; text: string; html: string }
+  payeeEmail: (kind: Kind, f: Facts, site: string, church: string, pdf?: boolean) => { subject: string; text: string; html: string }
 }
 const [payee] = Object.values(import.meta.glob('../../../supabase/functions/push-notify/payee.ts', { eager: true })) as Payee[]
 
@@ -50,7 +50,9 @@ describe('a guest’s claim emails', () => {
     expect(mail.subject).toBe('Grace Church: your expense claim for £150.00 — sent')
     expect(mail.text).toContain('Dear Pastor Godlee Cherian,')
     expect(mail.text).toContain('Hana Head has sent an expense claim for you.')
-    expect(mail.text).toContain(`See where it stands: https://church.example/claim/${facts.token}`)
+    expect(mail.text).toContain('Please check the name, the amount and your bank details on its page, and confirm them if they are right')
+    expect(mail.text).toContain('It does not hold up the payment.')
+    expect(mail.text).toContain(`Check and confirm your details: https://church.example/claim/${facts.token}`)
     expect(mail.text).toContain('You do not need an account.')
   })
 
@@ -58,6 +60,15 @@ describe('a guest’s claim emails', () => {
     const mail = payee.payeeEmail('paid', facts, SITE, 'Grace Church')
     expect(mail.subject).toMatch(/— paid$/)
     expect(mail.text).toContain('£150.00 has been paid into the account ending 4321.')
+    expect(mail.text).toContain(`See where it stands: https://church.example/claim/${facts.token}`)
+  })
+
+  it('says what is attached: a copy of the claim, and once paid the payment confirmation', () => {
+    expect(payee.payeeEmail('sent', facts, SITE, 'Grace Church', true).text).toContain('A copy of the claim is attached as a PDF.')
+    const paid = payee.payeeEmail('paid', facts, SITE, 'Grace Church', true)
+    expect(paid.text).toContain('Your payment confirmation is attached as a PDF, for your records.')
+    expect(paid.html).toContain('Your payment confirmation is attached')
+    expect(payee.payeeEmail('paid', facts, SITE, 'Grace Church').text).not.toContain('attached')
   })
 
   it('points to whoever raised it when it is not approved or withdrawn, and a withdrawn one has no link', () => {

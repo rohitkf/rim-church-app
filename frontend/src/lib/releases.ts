@@ -46,6 +46,21 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claim-pdf-and-guest-confirms',
+    date: '2026-12-02',
+    title: 'Expense claims: a PDF, and guests confirm their details',
+    lead: 'Every claim can now be downloaded as a PDF, and a guest can check and confirm their own details.',
+    points: [
+      'Download PDF on a claim, and on every claims email: its details, the account, the receipts, the tax declaration and its history.',
+      'A guest gets their copy by email, and once it is paid, a payment confirmation.',
+      'From their link, a guest checks their bank details and the declaration and confirms them, or says something is wrong. Paying it doesn’t wait for it.',
+      'Whoever deals with claims is told when a claim is changed or a receipt added after it was sent.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+    holds: ['claims.raise', 'claims.decide'],
+  },
+  {
     key: 'recently-deleted',
     date: '2026-12-02',
     title: 'Deleted by mistake? Put it back',
