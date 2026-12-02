@@ -26,7 +26,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2.119.0'
 import { byDevice, endpointIsSane, failureLine, idsFrom, inPool, isGone, reasonFor, type Waiting } from './batch.ts'
 import { PDFDocument, StandardFonts, rgb } from 'npm:pdf-lib@1.17.1'
 import { payeeEmail, payeeIdsFrom, statusLink, type PayeeFacts, type PayeeKind } from './payee.ts'
-import { claimPdf, claimPdfName, type PdfFacts, type PdfReader } from './claimPdf.ts'
+import { claimPdf, claimPdfName, type PdfFacts, type PdfReader, type PdfReceipt } from './claimPdf.ts'
 
 // Kept in step with frontend/src/lib/notificationLink.ts. Two copies is the
 // price of the sender living in Deno and the app in the browser; a type
@@ -561,14 +561,61 @@ const CORS = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Draw a claim for one reader, as the facts the database gives that reader. None if they may not read it, or it cannot be drawn. */
+/** All the receipts one PDF may carry, together; any past it are named as on the claim in the app. */
+const PDF_RECEIPTS_LIMIT_BYTES = 12 * 1024 * 1024
+
+/** A claim's receipt files, read once a call however many PDFs of it are drawn (one per person emailed). */
+const receiptsRead = new Map<string, Promise<{ receipts: PdfReceipt[]; left: number }>>()
+function receiptsOf(claim: string): Promise<{ receipts: PdfReceipt[]; left: number }> {
+  let read = receiptsRead.get(claim)
+  if (!read) {
+    read = (async () => {
+      const { data, error } = await supabase.rpc('expense_claim_pdf_files', { p_claim: claim })
+      if (error || !data) return { receipts: [], left: 0 }
+      const receipts: PdfReceipt[] = []
+      let weight = 0
+      let left = 0
+      for (const file of data as { name: string; path: string; mime: string; bytes: number }[]) {
+        if (weight + (file.bytes ?? 0) > PDF_RECEIPTS_LIMIT_BYTES) {
+          left += 1
+          continue
+        }
+        const got = await supabase.storage.from('expense-receipts').download(file.path)
+        if (got.error || !got.data) {
+          console.error('could not read a receipt for a PDF', file.path, got.error?.message)
+          continue
+        }
+        const bytes = new Uint8Array(await got.data.arrayBuffer())
+        weight += bytes.length
+        receipts.push({ name: file.name, mime: file.mime, bytes })
+      }
+      return { receipts, left }
+    })()
+    receiptsRead.set(claim, read)
+  }
+  return read
+}
+
+/**
+ * Draw a claim for one reader, as the facts the database gives that reader, with its receipts (0361) —
+ * asked for only once the facts say the reader may see the claim. None if they may not, or it cannot be
+ * drawn; a PDF that cannot take its receipts is drawn without them rather than not at all.
+ */
 async function drawClaim(claim: string, reader: string | null, mode: 'download' | 'email' | 'guest', as: PdfReader, site?: string): Promise<{ facts: PdfFacts; bytes: Uint8Array } | null> {
   const { data, error } = await supabase.rpc('expense_claim_pdf_facts', { p_claim: claim, p_for: reader, p_mode: mode })
   if (error || !data) return null
   const facts = data as PdfFacts
+  const link = as === 'guest' && facts.link && site ? statusLink(site, facts.link) : null
+  const lib = { PDFDocument, StandardFonts, rgb }
+  const options = { church: CHURCH_NAME, reader: as, made: new Date(), link }
   try {
-    const link = as === 'guest' && facts.link && site ? statusLink(site, facts.link) : null
-    const bytes = await claimPdf({ PDFDocument, StandardFonts, rgb }, facts, { church: CHURCH_NAME, reader: as, made: new Date(), link })
-    return { facts, bytes }
+    const { receipts, left } = await receiptsOf(claim)
+    return { facts, bytes: await claimPdf(lib, facts, { ...options, receipts, receiptsLeft: left }) }
+  } catch (err) {
+    console.error('could not draw a claim PDF with its receipts', claim, err)
+  }
+  try {
+    return { facts, bytes: await claimPdf(lib, facts, options) }
   } catch (err) {
     console.error('could not draw a claim PDF', claim, err)
     return null

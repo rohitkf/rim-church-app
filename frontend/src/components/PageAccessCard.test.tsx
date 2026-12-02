@@ -66,13 +66,12 @@ describe('who sees what', () => {
     // Reception (0247) the same, plus whoever it gives "Work the door".
     expect(labels).toContain('Registrations: cannot open')
     expect(labels).toContain('Reception: cannot open')
-    // DBS Checks (0324) opens by "Safeguarding details" and Families (0326) by "Link families":
-    // each the Owner's and a Pastor's out of the box (0327), and an Admin's only when given.
-    expect(labels).toContain('DBS Checks: cannot open')
-    expect(labels).toContain('Families: cannot open')
+    // DBS Checks (0324) and Families (0326) open by their own rights, which an Admin holds out of the box since 0361.
+    expect(labels).toContain('DBS Checks: can open')
+    expect(labels).toContain('Families: can open')
     // The Pastor's Diary (0354) opens by "Keep a diary" or, since 0357, "Open others' diaries" — an Admin's out of the box.
     expect(labels).toContain('Pastor’s Diary: can open')
-    for (const label of labels.filter((l) => !/^(Registrations|Reception|DBS Checks|Families)/.test(l ?? ''))) expect(label).toMatch(/can open$/)
+    for (const label of labels.filter((l) => !/^(Registrations|Reception)/.test(l ?? ''))) expect(label).toMatch(/can open$/)
   })
 
   it('arrives with the church’s saved choices, and marks what moved from the app’s own', async () => {

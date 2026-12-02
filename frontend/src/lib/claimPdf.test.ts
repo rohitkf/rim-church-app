@@ -12,8 +12,13 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
  */
 type Facts = Record<string, unknown> & { number: number; status: string; paid_at: string | null; history: unknown[] }
 interface ClaimPdf {
-  claimPdf: (lib: unknown, f: Facts, o: { church: string; reader: 'church' | 'guest'; made: Date; link?: string | null }) => Promise<Uint8Array>
+  claimPdf: (
+    lib: unknown,
+    f: Facts,
+    o: { church: string; reader: 'church' | 'guest'; made: Date; link?: string | null; receipts?: { name: string; mime: string; bytes: Uint8Array }[]; receiptsLeft?: number },
+  ) => Promise<Uint8Array>
   claimPdfName: (f: Facts, reader: 'church' | 'guest') => string
+  signOff: (f: Facts, reader: 'church' | 'guest') => [string, string][]
   isPaymentConfirmation: (f: Facts, reader: 'church' | 'guest') => boolean
   winAnsi: (text: string) => string
   longDay: (iso: string) => string
@@ -58,11 +63,11 @@ const titleOf = async (bytes: Uint8Array) => (await PDFDocument.load(bytes)).get
 const pagesOf = async (bytes: Uint8Array) => (await PDFDocument.load(bytes)).getPageCount()
 
 describe('a claim as a PDF', () => {
-  it('draws the church’s copy as one A4 page, titled with the claim', async () => {
+  it('draws the church’s copy on A4, titled with the claim, in a page or two before any receipts', async () => {
     const bytes = await pdf.claimPdf(lib, facts(), { church, reader: 'church', made })
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-')
     expect(await titleOf(bytes)).toBe(`Expense claim 31 · ${church}`)
-    expect(await pagesOf(bytes)).toBe(1)
+    expect(await pagesOf(bytes)).toBeLessThanOrEqual(2)
     expect(pdf.claimPdfName(facts(), 'church')).toBe('Expense claim 31.pdf')
   })
 
@@ -80,7 +85,7 @@ describe('a claim as a PDF', () => {
   it('draws what the fonts cannot, as near as they can', async () => {
     expect(pdf.winAnsi('Café £40 — “ok” 🙏 Łódź')).toBe('Café £40 — “ok” ? Lódz')
     const bytes = await pdf.claimPdf(lib, facts({ what_for: 'Flowers 💐 for Ζωή', owed_to: 'Łukasz' }), { church, reader: 'church', made })
-    expect(await pagesOf(bytes)).toBe(1)
+    expect(await pagesOf(bytes)).toBeLessThanOrEqual(2)
   })
 
   it('runs a long history onto more pages, and a word too long for a line onto the next', async () => {
@@ -98,5 +103,80 @@ describe('a claim as a PDF', () => {
   it('writes dates the way the church does, in London time', () => {
     expect(pdf.longDay('2026-11-27')).toBe('27 November 2026')
     expect(pdf.moment('2026-07-01T18:30:00Z')).toBe('1 Jul 2026, 19:30')
+  })
+})
+
+// A photographed receipt (JPEG, as the app keeps every photo), a PNG, and a two-page PDF.
+const bytesOf = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+const JPG = bytesOf('/9j/4AAQSkZJRgABAQAAAAAAAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCACgAHgDASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAAcEBgX/xAAsEAEAAAQFAwMCBwAAAAAAAAAAAQIEBQMVFlTREpOjBhFBE7IhIjE1NnOC/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAEC/8QAFhEBAQEAAAAAAAAAAAAAAAAAABEB/9oADAMBAAIRAxEAPwDswcbf75cqO8Y+BT1PRhSdPTL0Sx9veWEfmDbLshPdTXfd+OTg1Nd9345OAihCe6mu+78cnBqa77vxycBFCE91Nd9345ODU133fjk4CKEJ7qa77vxycGprvu/HJwEUIT3U133fjk4NTXfd+OTgIoQnuprvu/HJw0W71DdMe40uFiVXVJPjSSzQ+nLD3hGMIR+AjugAE99U/wAhqv8AH2QUJwvqSgrMe+VOJg0mPiSR6faaTDjGEfyw+fYMeANmV3HYVXZm4MruOwquzNwqsY2ZXcdhVdmbgyu47Cq7M3AMY2ZXcdhVdmbgyu47Cq7M3AMY2ZXcdhVdmbgyu47Cq7M3AMY2ZXcdhVdmbgyu47Cq7M3AMbZaf3ei/vw/ugZXcdhVdmbhptdtrsO6Uk89FUyyy40kYzRwpoQhDqh+P6AogCIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//9k=')
+const PNG = bytesOf('iVBORw0KGgoAAAANSUhEUgAAACgAAAAoAQMAAAC2MCouAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGUExURfDgwP///+7Srx0AAAABYktHRAH/Ai3eAAAAB3RJTUUH6gwCFRMSnEnmjwAAAAxJREFUCNdjYBhZAAAA8AAB17eWogAAAABJRU5ErkJggg==')
+async function twoPagePdf() {
+  const d = await PDFDocument.create()
+  d.addPage([300, 400])
+  d.addPage([300, 400])
+  return d.save()
+}
+
+describe('what was uploaded, in the PDF (0361)', () => {
+  it('puts each receipt after the claim, a page each, a PDF receipt as its own pages', async () => {
+    const one = await pdf.claimPdf(lib, facts({ receipts: [] }), { church, reader: 'church', made })
+    const base = await pagesOf(one)
+    const receipts = [
+      { name: 'ticket.jpg', mime: 'image/jpeg', bytes: JPG },
+      { name: 'parking.png', mime: 'image/png', bytes: PNG },
+      { name: 'invoice.pdf', mime: 'application/pdf', bytes: await twoPagePdf() },
+    ]
+    const bytes = await pdf.claimPdf(lib, facts({ receipts: receipts.map((r) => r.name) }), { church, reader: 'church', made, receipts })
+    expect(await pagesOf(bytes)).toBe(base + 1 + 1 + 2)
+  })
+
+  it('names a receipt it could not draw as on the claim in the app, and draws the rest', async () => {
+    const one = await pdf.claimPdf(lib, facts(), { church, reader: 'church', made })
+    const receipts = [
+      { name: 'broken.jpg', mime: 'image/jpeg', bytes: new Uint8Array([1, 2, 3, 4]) },
+      { name: 'ticket.jpg', mime: 'image/jpeg', bytes: JPG },
+    ]
+    const bytes = await pdf.claimPdf(lib, facts({ receipts: receipts.map((r) => r.name) }), { church, reader: 'church', made, receipts, receiptsLeft: 1 })
+    expect(await pagesOf(bytes)).toBe((await pagesOf(one)) + 1)
+  })
+})
+
+describe('who checked, approved and paid it (0361)', () => {
+  const history = [
+    { at: '2026-12-01T10:00:00Z', kind: 'raised', by: 'Hana Head', note: null },
+    { at: '2026-12-01T11:00:00Z', kind: 'checked', by: 'Ada Accounts', note: null },
+    { at: '2026-12-01T12:00:00Z', kind: 'approved', by: 'Paul Pastor', note: null },
+    { at: '2026-12-02T09:30:00Z', kind: 'paid', by: 'Ada Accounts', note: 'Faster payment 991' },
+  ]
+
+  it('says who did each, when, and the payment’s reference', () => {
+    expect(pdf.signOff(facts({ status: 'paid', paid_at: '2026-12-02T09:30:00Z', history }), 'church')).toEqual([
+      ['Checked', 'Ada Accounts, 1 Dec 2026, 11:00'],
+      ['Approved', 'Paul Pastor, 1 Dec 2026, 12:00'],
+      ['Paid', 'Ada Accounts, 2 Dec 2026, 09:30 · Faster payment 991'],
+    ])
+  })
+
+  it('says what is still to come', () => {
+    expect(pdf.signOff(facts({ status: 'checked', history: history.slice(0, 2) }), 'church')).toEqual([
+      ['Checked', 'Ada Accounts, 1 Dec 2026, 11:00'],
+      ['Approved', 'Not yet'],
+      ['Paid', 'Not yet'],
+    ])
+    // A question holds it where it was.
+    expect(pdf.signOff(facts({ status: 'question', held_status: 'approved', history: history.slice(0, 3) }), 'church')[1]).toEqual(['Approved', 'Paul Pastor, 1 Dec 2026, 12:00'])
+  })
+
+  it('tells a guest when, but not who, and nothing of the church’s own checking', () => {
+    expect(pdf.signOff(facts({ status: 'paid', paid_at: '2026-12-02T09:30:00Z', history: history.map((h) => ({ ...h, by: null, note: null })) }), 'guest')).toEqual([
+      ['Approved', '1 Dec 2026, 12:00'],
+      ['Paid', '2 Dec 2026, 09:30'],
+    ])
+  })
+
+  it('says who did not approve it', () => {
+    expect(pdf.signOff(facts({ status: 'rejected', history: [...history.slice(0, 2), { at: '2026-12-01T12:00:00Z', kind: 'rejected', by: 'Paul Pastor', note: 'Not a church expense' }] }), 'church')).toEqual([
+      ['Not approved', 'Paul Pastor, 1 Dec 2026, 12:00'],
+    ])
   })
 })

@@ -337,7 +337,7 @@ describe('PermissionsCard', () => {
   })
 
   describe('the answers it gives', () => {
-    it('keeps everybody else’s visa and DBS to the Owner and a Pastor out of the box, and lets the church give it (0277, 0327)', async () => {
+    it('gives everybody else’s visa and DBS to the Owner, an Admin and a Pastor out of the box, and lets the church take it away (0277, 0327, 0361)', async () => {
       // Verified against production (0126 dry run): a Head, and an Admin
       // who is not the Owner, reading profile_sensitive get exactly their
       // own row and zero of anybody else's; the Owner gets every row. Since
@@ -346,21 +346,22 @@ describe('PermissionsCard', () => {
       await compare(user)
       const row = within(rowFor('See everybody’s visa and DBS details, and mark a DBS verified'))
       expect(within(row.getAllByRole('cell')[0]).getByLabelText('Yes')).toBeInTheDocument() // Owner
-      for (const role of ['Admin', 'Team Head', 'Team Member']) {
+      // An Admin starts with everything since 0361 (the Owner: "Admins also could have the same permissions but owner can remove them").
+      expect(row.getByRole('combobox', { name: /— Admin$/ })).toHaveTextContent('All')
+      for (const role of ['Team Head', 'Team Member']) {
         expect(row.getByRole('combobox', { name: new RegExp(`— ${role}$`) }), role).toHaveTextContent('No')
       }
       // A Pastor's too since 0327 (the Owner: "As well as pastor"), and still a choice.
       expect(row.getByRole('combobox', { name: /— Pastor$/ })).toHaveTextContent('All')
     })
 
-    it('keeps everybody else’s email addresses and phone numbers to the Owner out of the box, and lets the church give them (0277)', async () => {
+    it('gives everybody else’s email addresses and phone numbers to the Owner and an Admin out of the box, and lets the church change that (0277, 0361)', async () => {
       const user = show()
       await compare(user)
       const row = within(rowFor('See everybody’s email address, phone number and household'))
       expect(within(row.getAllByRole('cell')[0]).getByLabelText('Yes')).toBeInTheDocument() // Owner
-      for (const role of ['Admin', 'Team Member']) {
-        expect(row.getByRole('combobox', { name: new RegExp(`— ${role}$`) }), role).toHaveTextContent('No')
-      }
+      expect(row.getByRole('combobox', { name: /— Admin$/ })).toHaveTextContent('All')
+      expect(row.getByRole('combobox', { name: /— Team Member$/ })).toHaveTextContent('No')
     })
 
     it('gives the Coordinator, out of the box, the Sunday morning and nothing else', () => {

@@ -147,3 +147,18 @@ describe('a guest’s own confirmation, and the PDF', () => {
     expect(screen.queryByRole('button', { name: 'Download PDF' })).not.toBeInTheDocument()
   })
 })
+
+describe('looking at the PDF first (0361)', () => {
+  it('offers Preview PDF beside Download PDF', async () => {
+    const onPreviewPdf = vi.fn()
+    const { user } = show(claim(), pastor, { onPreviewPdf, onDownloadPdf: async () => {} })
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Preview PDF' }))
+    expect(onPreviewPdf).toHaveBeenCalled()
+  })
+
+  it('offers no preview where the page gives none (a preview of a role)', () => {
+    show(claim(), pastor)
+    expect(screen.queryByRole('button', { name: 'Preview PDF' })).not.toBeInTheDocument()
+  })
+})

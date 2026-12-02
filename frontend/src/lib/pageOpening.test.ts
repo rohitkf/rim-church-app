@@ -140,26 +140,26 @@ describe('the pages that had one level and no choice (0277)', () => {
 describe('the pages that open by one right', () => {
   const withPastor = (path: string, overrides: Overrides) => ([...everyone, 'pastor'] as const).filter((p) => opens(p, path, overrides))
 
-  // The Owner, November 2026: "I hope only owner has access to this ... As well as pastor.
-  // The rest of the access can be controlled later in settings." (0327)
-  it('opens Families to the Owner and a Pastor out of the box, and to whoever else is given it', () => {
-    expect(withPastor('/families', {})).toEqual(['owner', 'pastor'])
-    expect(withPastor('/families', { 'people.family': { pastor: 'none' } })).toEqual(['owner'])
-    expect(withPastor('/families', { 'people.family': { admin: 'all' } })).toEqual(['owner', 'admin', 'pastor'])
-    expect(withPastor('/families', { 'people.family': { head: 'all' } })).toEqual(['owner', 'head', 'pastor'])
+  // The Owner, November 2026: the Owner's and a Pastor's (0327); since 0361 an Admin starts with
+  // everything too, and the Owner takes it away where it should not be.
+  it('opens Families to the Owner, an Admin and a Pastor out of the box, and to whoever else is given it', () => {
+    expect(withPastor('/families', {})).toEqual(['owner', 'admin', 'pastor'])
+    expect(withPastor('/families', { 'people.family': { pastor: 'none', admin: 'none' } })).toEqual(['owner'])
+    expect(withPastor('/families', { 'people.family': { admin: 'none' } })).toEqual(['owner', 'pastor'])
+    expect(withPastor('/families', { 'people.family': { head: 'all' } })).toEqual(['owner', 'admin', 'head', 'pastor'])
   })
 
-  it('opens DBS Checks to the Owner and a Pastor out of the box, and to whoever else is given it', () => {
-    expect(withPastor('/dbs', {})).toEqual(['owner', 'pastor'])
-    expect(withPastor('/dbs', { 'people.compliance': { pastor: 'none' } })).toEqual(['owner'])
-    expect(withPastor('/dbs', { 'people.compliance': { admin: 'all' } })).toEqual(['owner', 'admin', 'pastor'])
+  it('opens DBS Checks to the Owner, an Admin and a Pastor out of the box, and to whoever else is given it', () => {
+    expect(withPastor('/dbs', {})).toEqual(['owner', 'admin', 'pastor'])
+    expect(withPastor('/dbs', { 'people.compliance': { pastor: 'none', admin: 'none' } })).toEqual(['owner'])
+    expect(withPastor('/dbs', { 'people.compliance': { admin: 'none' } })).toEqual(['owner', 'pastor'])
   })
 
   it('opens neither by a page’s level, nor by the other page’s right', () => {
-    expect(withPastor('/dbs', { 'people.family': { admin: 'all' }, 'people.compliance': { pastor: 'none' } })).toEqual(['owner'])
-    expect(withPastor('/families', { 'people.compliance': { member: 'all' }, 'people.family': { pastor: 'none' } })).toEqual(['owner'])
-    expect(who('/families', {})).toEqual(['owner'])
-    expect(who('/dbs', {})).toEqual(['owner'])
+    expect(withPastor('/dbs', { 'people.family': { admin: 'all' }, 'people.compliance': { pastor: 'none', admin: 'none' } })).toEqual(['owner'])
+    expect(withPastor('/families', { 'people.compliance': { member: 'all' }, 'people.family': { pastor: 'none', admin: 'none' } })).toEqual(['owner'])
+    expect(who('/families', { 'people.family': { admin: 'none' } })).toEqual(['owner'])
+    expect(who('/dbs', { 'people.compliance': { admin: 'none' } })).toEqual(['owner'])
   })
 })
 

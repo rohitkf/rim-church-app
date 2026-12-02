@@ -127,6 +127,7 @@ export function ExpenseClaimCard({
   onDelete,
   onEmailMe,
   onDownloadPdf,
+  onPreviewPdf,
 }: {
   claim: ExpenseClaim
   viewer: ClaimViewer
@@ -149,6 +150,8 @@ export function ExpenseClaimCard({
   onEmailMe?: () => Promise<void>
   /** Download the claim as a PDF (0360); not while previewing a role, which would get the real person's copy. */
   onDownloadPdf?: () => Promise<void>
+  /** Look at the PDF in the app first (0361); offered where Download PDF is. */
+  onPreviewPdf?: () => void
 }) {
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
@@ -305,6 +308,11 @@ export function ExpenseClaimCard({
               }}
             >
               Email it to me
+            </button>
+          )}
+          {onPreviewPdf && (
+            <button type="button" className="tap text-label-md text-accent-blue-soft hover:underline disabled:opacity-60" disabled={busy} onClick={onPreviewPdf}>
+              Preview PDF
             </button>
           )}
           {onDownloadPdf && (

@@ -127,10 +127,10 @@ describe('Page by Page', () => {
     expect(screen.getByRole('switch', { name: /Upcoming services start open/ })).toBeInTheDocument()
   })
 
-  it('points to the Owner’s Feedback room only for the Owner', async () => {
+  it('points to the Feedback room for whoever may open it: an Admin out of the box since 0361, and the Owner', async () => {
     const user = await show()
     await user.click(section('Feedback'))
-    expect(screen.queryByRole('link', { name: /Settings › Feedback/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Settings › Feedback/ })).toHaveAttribute('href', '/settings/feedback')
     cleanup()
     viewer = { ...viewer, owner: true }
     const owner = await show()

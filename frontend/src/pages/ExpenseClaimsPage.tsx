@@ -5,6 +5,7 @@ import { ClaimCategoriesCard } from '../components/ClaimCategoriesCard'
 import { ClaimEmailsCard } from '../components/ClaimEmailsCard'
 import { ExpenseClaimCard } from '../components/ExpenseClaimCard'
 import { ExpenseClaimForm } from '../components/ExpenseClaimForm'
+import { ClaimPdfPreview } from '../components/ClaimPdfPreview'
 import { ListSearch } from '../components/ListSearch'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
 import { RECYCLE_BIN_KEY, deletedWithUndo } from '../lib/recycleBin'
@@ -80,6 +81,8 @@ export function ExpenseClaimsPage() {
 
   const [raising, setRaising] = useState(false)
   const [editing, setEditing] = useState<ExpenseClaim | null>(null)
+  // The claim whose PDF is open to look at (0361).
+  const [previewing, setPreviewing] = useState<ExpenseClaim | null>(null)
   const [show, setShow] = useState<Show>('todo')
   // '' every category, 'none' the claims with none, else one category's id (0352).
   const [kind, setKind] = useState('')
@@ -222,6 +225,7 @@ export function ExpenseClaimsPage() {
                 downloadFile(await fetchClaimPdf(c.id), claimPdfFileName(c.number), 'application/pdf')
               }
         }
+        onPreviewPdf={viewAs ? undefined : () => setPreviewing(c)}
         onDelete={
           mayDeleteClaim(c, viewer)
             ? async () => {
@@ -349,6 +353,7 @@ export function ExpenseClaimsPage() {
           {/* Your own addresses (0345): not a preview's to show, since they are yours. */}
           {/* The church's categories (0352): the Pastor's to keep, as whoever decides claims. */}
           <RecentlyDeleted kind="expense_claim" noun="claim" onPutBack={refresh} />
+          {previewing && <ClaimPdfPreview claimId={previewing.id} number={previewing.number} onClose={() => setPreviewing(null)} />}
           {decides && <ClaimCategoriesCard />}
           {(raises || sees) && !viewAs && <ClaimEmailsCard />}
         </div>

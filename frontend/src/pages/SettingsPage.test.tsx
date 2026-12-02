@@ -9,6 +9,8 @@ import { SETTINGS_SECTIONS } from '../lib/settingsSections'
 let standing = { isAdmin: false, isSuperAdmin: false }
 /** Rights given to this person by name (permission_grants), for the tests that give one. */
 let given: string[] = []
+/** The church's own settings in the grid, for the tests that close a room to Admins. */
+let grid: Record<string, Record<string, string>> = {}
 const profile = { first_name: 'Grace', last_name: 'Mensah', email: 'grace@example.test' }
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ ...standing, profile }) }))
@@ -19,7 +21,7 @@ vi.mock('../lib/usePermissions', async () => {
     usePermissions: () => ({
       can: (cap: Parameters<typeof decide>[2]) =>
         decide(
-          {},
+          grid as never,
           {
             myId: 'me',
             owner: standing.isSuperAdmin,
@@ -41,8 +43,9 @@ function Where() {
   return <p data-testid="where">{useLocation().pathname + useLocation().hash}</p>
 }
 
-function show(at: string, as: Partial<typeof standing> = {}) {
+function show(at: string, as: Partial<typeof standing> = {}, closed: Record<string, Record<string, string>> = {}) {
   standing = { isAdmin: false, isSuperAdmin: false, ...as }
+  grid = closed
   render(
     <MemoryRouter initialEntries={[at]}>
       <Routes>
@@ -89,12 +92,19 @@ describe('the Settings hall', () => {
     expect(screen.queryByRole('heading', { name: 'The app itself' })).toBeNull()
   })
 
-  it('gives an Admin access, the church, its pages and the tools, but not the owner’s', () => {
+  it('gives an Admin every room out of the box, the Owner’s old ones included (0361)', () => {
     show('/settings', { isAdmin: true })
+    for (const heading of ['You', 'Access', 'Church', 'Pages', 'Tools', 'The app itself']) {
+      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
+    }
+    expect(roomLinks()).toHaveLength(SETTINGS_SECTIONS.length)
+  })
+
+  it('gives an Admin access, the church, its pages and the tools, but not what the Owner closes to Admins', () => {
+    show('/settings', { isAdmin: true }, { 'settings.erase': { admin: 'none' }, 'settings.logo': { admin: 'none' } })
     for (const heading of ['You', 'Access', 'Church', 'Pages', 'Tools']) {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
     }
-    expect(screen.queryByRole('heading', { name: 'The app itself' })).toBeNull()
     const hrefs = roomLinks().map((a) => a.getAttribute('href'))
     expect(hrefs).toEqual(
       expect.arrayContaining(['/settings/pages', '/settings/rota', '/settings/giving', '/settings/menu']),
@@ -124,8 +134,7 @@ describe('the Settings hall', () => {
   })
 
   it('keeps an Admin out of a room the church closed to Admins (0277)', () => {
-    // The grid at its defaults gives an Admin no room that was the Owner's.
-    show('/settings/logo', { isAdmin: true })
+    show('/settings/logo', { isAdmin: true }, { 'settings.logo': { admin: 'none' } })
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings$/)
     expect(screen.queryByText('App Logo pane')).toBeNull()
   })
@@ -173,7 +182,7 @@ describe('a Settings room', () => {
     const nav = screen.getByRole('navigation', { name: 'Settings sections' })
     expect(within(nav).getByText('Pages')).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'Giving' })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).queryByRole('link', { name: 'Erase Data' })).toBeNull()
+    expect(within(nav).getByRole('link', { name: 'Erase Data' })).toBeInTheDocument()
   })
 
   it('sends somebody without the key back to the hall rather than an empty room', () => {
@@ -182,8 +191,8 @@ describe('a Settings room', () => {
     expect(screen.queryByText('Page by Page pane')).toBeNull()
   })
 
-  it('keeps the erase room to the Owner, whatever an Admin types', () => {
-    show('/settings/data', { isAdmin: true })
+  it('keeps the erase room to the Owner, whatever an Admin types, once the Owner closes it to Admins', () => {
+    show('/settings/data', { isAdmin: true }, { 'settings.erase': { admin: 'none' } })
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings$/)
   })
 })

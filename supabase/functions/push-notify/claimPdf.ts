@@ -60,6 +60,53 @@ export interface PdfOptions {
   made: Date
   /** The guest's status page, where they check and confirm. */
   link?: string | null
+  /** The receipt files themselves (0361), each drawn on a page of its own after the claim: photos and PDFs. */
+  receipts?: PdfReceipt[]
+  /** Receipts left out, for being too large together: named as on the claim in the app. */
+  receiptsLeft?: number
+}
+
+/** One receipt file, as read from the bucket. */
+export interface PdfReceipt {
+  name: string
+  mime: string
+  bytes: Uint8Array
+}
+
+/** What a receipt file is, by its first bytes rather than its name. */
+export function receiptKind(r: { mime: string; bytes: Uint8Array }): 'jpg' | 'png' | 'pdf' | null {
+  const b = r.bytes
+  if (b[0] === 0xff && b[1] === 0xd8) return 'jpg'
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'png'
+  if (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) return 'pdf'
+  return null
+}
+
+/** A receipt's PDF pages beyond this are left out: a statement of fifty pages is not a receipt. */
+const RECEIPT_PAGES_MAX = 10
+
+/** Where a step stands, as the sign-off section says it: who and when, or not yet. */
+export function signOff(f: PdfFacts, reader: PdfReader): [string, string][] {
+  const guest = reader === 'guest'
+  const last = (kind: string) => [...f.history].reverse().find((h) => h.kind === kind)
+  const said = (kind: string, withNote = false) => {
+    const h = last(kind)
+    if (!h) return 'Yes'
+    const who = !guest && h.by ? `${h.by}, ` : ''
+    const note = withNote && !guest && h.note ? ` · ${h.note}` : ''
+    return `${who}${moment(h.at)}${note}`
+  }
+  // Where it has got to, the question set aside: a claim asked about holds where it was.
+  const at = f.status === 'question' ? (f.held_status ?? 'raised') : f.status
+  if (at === 'rejected') return [['Not approved', said('rejected')]]
+  const reached = (steps: string[]) => steps.includes(at)
+  const rows: [string, string][] = []
+  if (!guest) rows.push(['Checked', reached(['checked', 'approved', 'paid', 'closed']) && last('checked') ? said('checked') : 'Not yet'])
+  rows.push(['Approved', reached(['approved', 'paid', 'closed']) ? said('approved') : 'Not yet'])
+  const paidAt = at === 'paid' || (at === 'closed' && f.paid_at !== null)
+  rows.push(['Paid', paidAt ? said('paid', true) : 'Not yet'])
+  if (!guest && at === 'closed') rows.push(['Closed', said('closed')])
+  return rows
 }
 
 const ZONE = 'Europe/London'
@@ -165,6 +212,24 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
   doc.setCreationDate(o.made)
   const regular = await doc.embedFont(lib.StandardFonts.Helvetica)
   const bold = await doc.embedFont(lib.StandardFonts.HelveticaBold)
+
+  // The receipts, read before anything is drawn, so the claim can say which follow it.
+  type Ready = { name: string; image?: Awaited<ReturnType<typeof doc.embedJpg>>; pages?: PDFPage[] }
+  const ready: (Ready | { name: string; failed: true })[] = []
+  for (const r of o.receipts ?? []) {
+    try {
+      const kind = receiptKind(r)
+      if (kind === 'jpg') ready.push({ name: r.name, image: await doc.embedJpg(r.bytes) })
+      else if (kind === 'png') ready.push({ name: r.name, image: await doc.embedPng(r.bytes) })
+      else if (kind === 'pdf') {
+        const src = await lib.PDFDocument.load(r.bytes, { ignoreEncryption: true })
+        const count = Math.min(src.getPageCount(), RECEIPT_PAGES_MAX)
+        ready.push({ name: r.name, pages: await doc.copyPages(src, Array.from({ length: count }, (_, i) => i)) })
+      } else ready.push({ name: r.name, failed: true })
+    } catch {
+      ready.push({ name: r.name, failed: true })
+    }
+  }
 
   const ink = lib.rgb(0.07, 0.07, 0.08)
   const muted = lib.rgb(0.4, 0.4, 0.43)
@@ -282,16 +347,18 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
   }
 
   // -- the claim -------------------------------------------------------------------------------
+  // Its number and amount are in the heading, and who raised it in the line under it.
   heading('The claim')
-  row('Claim', `${f.number}`)
-  row('Amount', f.amount)
   row('What for', f.what_for)
   if (f.category) row('Category', f.category)
   row('Spent on', longDay(f.spent_on))
   row('Owed to', `${f.owed_to}${f.guest ? ' (a guest)' : ''}`)
-  if (!guest || f.for_somebody) row('Raised by', `${f.raised_by} on ${longDay(f.raised_on)}`)
   if (f.team) row('Team', f.team)
   if (f.status === 'rejected' && f.reject_reason) row('Why not approved', f.reject_reason)
+
+  // -- who checked, approved and paid it -------------------------------------------------------
+  heading(guest ? 'Approved and paid' : 'Checked, approved and paid')
+  for (const [step, said] of signOff(f, o.reader)) row(step, said, said === 'Not yet' ? muted : ink)
 
   // -- the account -----------------------------------------------------------------------------
   heading(confirmation ? 'Paid into' : 'Pay into')
@@ -306,8 +373,16 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
 
   // -- the receipts ----------------------------------------------------------------------------
   heading('Receipts')
-  if (f.receipts.length > 0) f.receipts.forEach((name, i) => row(`${i + 1}`, name))
-  else if (f.no_receipt_reason) row('No receipt', f.no_receipt_reason)
+  if (f.receipts.length > 0) {
+    const shown = (name: string) => ready.find((r) => r.name === name && !('failed' in r))
+    f.receipts.forEach((name, i) => row(`${i + 1}`, ready.length === 0 || shown(name) ? name : `${name} (on the claim in the app)`))
+    const drawn = ready.filter((r) => !('failed' in r)).length
+    if (drawn > 0) {
+      y -= 2
+      para(drawn === 1 ? 'The receipt follows, on its own page.' : 'Each receipt follows, on a page of its own.', 10, muted)
+    }
+    if ((o.receiptsLeft ?? 0) > 0) para(`${o.receiptsLeft === 1 ? 'One receipt is' : `${o.receiptsLeft} receipts are`} too large to put here, and on the claim in the app.`, 10, muted)
+  } else if (f.no_receipt_reason) row('No receipt', f.no_receipt_reason)
   else para('None on the claim.', 10.5, muted)
 
   // -- the tax declaration ---------------------------------------------------------------------
@@ -379,10 +454,36 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
     }
   }
 
+  // -- the receipts themselves, a page each ---------------------------------------------------
+  const copied = new Set<PDFPage>()
+  const shownReceipts = ready.filter((r): r is Ready => !('failed' in r))
+  shownReceipts.forEach((r, i) => {
+    const label = `Receipt ${i + 1} of ${shownReceipts.length} · ${r.name}`
+    if (r.pages) {
+      for (const p of r.pages) {
+        doc.addPage(p)
+        copied.add(p)
+      }
+      return
+    }
+    if (!r.image) return
+    fresh()
+    text(label, M, y - 11, 11, bold, ink)
+    y -= 26
+    const boxW = W - 2 * M
+    const boxH = y - FOOT
+    const scale = Math.min(boxW / r.image.width, boxH / r.image.height, 1)
+    const w = r.image.width * scale
+    const h = r.image.height * scale
+    page.drawImage(r.image, { x: M + (boxW - w) / 2, y: y - h, width: w, height: h })
+  })
+
   // -- the foot of every page ------------------------------------------------------------------
   const pages = doc.getPages()
   const foot = `${o.church} · Expense claim ${f.number} · Made ${moment(o.made.toISOString())}`
   pages.forEach((p, i) => {
+    // A receipt that came as a PDF is left as it was: its own page, of its own size.
+    if (copied.has(p)) return
     p.drawLine({ start: { x: M, y: 44 }, end: { x: W - M, y: 44 }, thickness: 0.6, color: rule })
     p.drawText(winAnsi(foot), { x: M, y: 30, size: 8.5, font: regular, color: muted })
     const n = `Page ${i + 1} of ${pages.length}`

@@ -99,6 +99,8 @@ vi.mock('../lib/supabaseClient', () => ({
             : [],
       ),
     storage: { from: () => stub(null) },
+    // An Admin is sent contacts out of the box since 0361 (people_contacts()); this page's tests are about where things sit.
+    rpc: () => stub([]),
   },
 }))
 

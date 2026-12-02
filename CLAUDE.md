@@ -10,7 +10,7 @@ already carries an apology in its own source for two lists of notification
 types that fell out of step — a second list of house rules would go the
 same way.
 
-## The seven that apply every session
+## The eight that apply every session
 
 1. **Work on `develop`, and only `develop`.** Never create a branch. Never
    push to `main` — it is protected and moves only by a pull request.
@@ -46,3 +46,8 @@ same way.
 7. **The app cannot boot here** — there is no `.env`. So nothing can be
    verified by eye. Check claims against real output (tests, the build,
    `dist/`, the live schema) and say plainly what is still unverified.
+8. **The Owner has everything; an Admin starts with everything.** The
+   Owner sees every page and may do everything, findable where they would
+   look. An Admin's cell starts at Yes on every right that can be given;
+   the Owner takes away. A new page or right follows this from the start
+   (the Owner, 2 December 2026; AGENTS.md §6).

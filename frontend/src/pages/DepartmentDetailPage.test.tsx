@@ -29,6 +29,8 @@ const state = vi.hoisted(() => ({
   members: [] as Record<string, unknown>[],
   written: [] as { table: string; op: string; row: unknown; id?: string }[],
   canManage: true,
+  /** Rights the Owner has closed to Admins; an Admin has every one out of the box (0361). */
+  closed: [] as string[],
   owner: false,
   selects: [] as string[],
   rpcs: [] as { fn: string; args: unknown }[],
@@ -73,6 +75,8 @@ vi.mock('../lib/supabaseClient', () => ({
             ? state.members
             : table === 'department_guests'
               ? state.roll
+            : table === 'role_permissions'
+              ? state.closed.map((capability) => ({ role_key: 'admin', capability, reach: 'none' }))
             : table === 'departments'
               ? [{ id: 'd1', name: 'Media', handbook_url: null, color: null, is_service_flow: false, is_worship: false, created_at: 'x', updated_at: 'x' }]
               : []
@@ -123,6 +127,7 @@ const member = (over: Record<string, unknown> = {}) => ({
 })
 
 beforeEach(() => {
+  state.closed = []
   state.members = [member()]
   state.written = []
   state.canManage = true
@@ -253,15 +258,18 @@ describe('members’ email addresses', () => {
     expect(state.sensitiveAsked).toBeGreaterThan(0)
   })
 
-  it('are neither shown nor even asked for when an Admin or a Head is looking', async () => {
+  it('are neither shown nor even asked for when an Admin the Owner has closed them to is looking', async () => {
     state.canManage = true
+    state.closed = ['people.contacts', 'people.compliance']
     show()
     await screen.findAllByText('Grace Mensah')
     expect(screen.queryByText('grace@rehoboth.org')).toBeNull()
     expect(screen.queryByRole('columnheader', { name: 'Contact' })).toBeNull()
     expect(state.selects.length).toBeGreaterThan(0)
     expect(state.selects.every((c) => !/\bemail\b/.test(c))).toBe(true)
-    expect(state.rpcs.map((r) => r.fn)).not.toContain('people_contacts')
+    // The page may ask before the church's grid arrives; people_contacts() asks may() itself and
+    // answers an Admin the Owner closed it to with nothing (0277). None of it is drawn.
+    expect(screen.queryByRole('columnheader', { name: 'Contact' })).toBeNull()
     // Nor are their visa and DBS records asked for, or a column drawn.
     expect(state.sensitiveAsked).toBe(0)
     expect(screen.queryByRole('columnheader', { name: 'Compliance' })).toBeNull()

@@ -46,6 +46,31 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'admins-start-with-everything',
+    date: '2026-12-02',
+    title: 'Admins can now do everything the Owner can',
+    lead: 'Out of the box, an Admin now has every permission. The Owner can take any of them away.',
+    points: [
+      'New for Admins: the Pastor’s Diary, DBS and family details, contacts, pastoral prayer, the Service Planner’s live buttons, and the Settings rooms that were the Owner’s.',
+      'Change it in Settings › Access & privileges.',
+      'The Pastor’s Diary now has its own place in the menu, under Church Life.',
+    ],
+    holds: ['app.permissions'],
+  },
+  {
+    key: 'claim-pdf-preview-and-receipts',
+    date: '2026-12-02',
+    title: 'Expense claims: look at the PDF, receipts and all',
+    lead: 'Preview PDF on a claim shows the whole document before you download it.',
+    points: [
+      'Every receipt is in the PDF now, a page each: photos and PDFs alike.',
+      'It says who checked, approved and paid the claim, and when, with the payment’s reference.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+    holds: ['claims.raise', 'claims.decide'],
+  },
+  {
     key: 'claim-pdf-and-guest-confirms',
     date: '2026-12-02',
     title: 'Expense claims: a PDF, and guests confirm their details',

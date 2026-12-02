@@ -146,13 +146,13 @@ describe('the permission catalog', () => {
     for (const cap of asked) expect(CAPABILITY_KEYS, cap).toContain(cap)
   })
 
-  it('starts the keys where they were fixed, and leaves them the church’s to give (0277)', () => {
+  it('starts the keys where they were fixed, and leaves them the church’s to give (0277, 0361)', () => {
     // The grid itself: every Admin out of the box, nobody else — and every cell a choice.
     expect(CATALOG['app.permissions'].admin).toEqual({ reaches: ['none', 'all'], byDefault: 'all' })
     for (const role of GRANT_ROLES.filter((r) => r !== 'admin')) {
       expect(CATALOG['app.permissions'][role], role).toEqual({ reaches: ['none', 'all'], byDefault: 'none' })
     }
-    // What was an Admin's by standing starts as every Admin's; what was the Owner's alone, as nobody's.
+    // What was an Admin's by standing starts as every Admin's; what was the Owner's alone, since 0361 as every Admin's too.
     const admins = ['people.roles', 'people.admins', 'settings.general', 'settings.menu', 'settings.pages', 'settings.rota', 'settings.stage', 'settings.clockin', 'settings.prayer', 'settings.overwatch'] as const
     const owners = ['people.unadmin', 'settings.logo', 'settings.video', 'settings.feedback', 'settings.erase', 'feedback.manage', 'people.contacts', 'people.compliance'] as const
     for (const cap of admins) expect(CATALOG[cap].admin.byDefault, cap).toBe('all')
@@ -164,12 +164,13 @@ describe('the permission catalog', () => {
           expect(ruleFor(cap, role).byDefault, `${cap} ${role}`).toBe('all')
           continue
         }
-        if (role !== 'admin' || owners.includes(cap as (typeof owners)[number])) expect(ruleFor(cap, role).byDefault, `${cap} ${role}`).toBe('none')
+        // An Admin starts with everything since 0361, the Owner's old rooms included; nobody else does.
+        expect(ruleFor(cap, role).byDefault, `${cap} ${role}`).toBe(role === 'admin' ? 'all' : 'none')
       }
     }
-    // Linking families (0319) started as every Admin's; since 0327 it is the Owner's and a Pastor's, and an Admin's to be given.
-    expect(GRID_ROLES.filter((role) => ruleFor('people.family', role).byDefault === 'all')).toEqual(['pastor'])
-    expect(GRID_ROLES.filter((role) => ruleFor('people.compliance', role).byDefault === 'all')).toEqual(['pastor'])
+    // Linking families and DBS: the Owner's and a Pastor's since 0327, and an Admin's again since 0361.
+    expect(GRID_ROLES.filter((role) => ruleFor('people.family', role).byDefault === 'all')).toEqual(['admin', 'pastor'])
+    expect(GRID_ROLES.filter((role) => ruleFor('people.compliance', role).byDefault === 'all')).toEqual(['admin', 'pastor'])
     for (const role of GRID_ROLES) expect(ruleFor('people.family', role).reaches, role).toEqual(['none', 'all'])
     // Sending feedback was anybody's on a team.
     expect(GRID_ROLES.filter((role) => ruleFor('feedback.send', role).byDefault === 'all')).toEqual(['admin', 'head', 'assistant', 'member'])

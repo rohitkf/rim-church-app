@@ -995,9 +995,27 @@ export function overwatchLocked(cap: string): boolean {
   return cap === 'clockin.view' || cap === 'avail.history' || cap.startsWith('page.')
 }
 
+/**
+ * An Admin starts with everything (0361). The Owner, 2 December 2026: "Owner
+ * should by default be able to see everything and have all the permissions.
+ * Admins also could have the same permissions but owner can remove them if
+ * needed." So every Admin cell that can be Yes starts at Yes, whatever the
+ * row says for the others; the Owner (who always passes) turns off what an
+ * Admin should not have. Only a cell fixed at No — a thing only Overwatch
+ * does, as Overwatch — stays No.
+ */
+const ADMIN_RULES = new Map<string, Rule>()
+function adminRule(cap: CapabilityKey, rule: Rule): Rule {
+  if (rule.byDefault === 'all' || !rule.reaches.includes('all')) return rule
+  let out = ADMIN_RULES.get(cap)
+  if (!out) ADMIN_RULES.set(cap, (out = { reaches: rule.reaches, byDefault: 'all' }))
+  return out
+}
+
 /** One cell's rule. A column a capability does not name is a fixed No — or, a Pastor's (0268) or Overwatch's (0270), the church's choice. */
 export function ruleFor(cap: CapabilityKey, role: GridRole): Rule {
   const entry: Partial<Record<GridRole, Rule>> = CATALOG[cap]
+  if (role === 'admin' && entry.admin) return adminRule(cap, entry.admin)
   if (entry[role]) return entry[role]
   if (role === 'pastor' && !PASTOR_LOCKED.includes(cap)) return PASTOR_CELL
   if (role === 'overwatch' && !overwatchLocked(cap)) return PASTOR_CELL
