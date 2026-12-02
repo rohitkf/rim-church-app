@@ -20,6 +20,7 @@ import {
   takeCallStep,
   tidyPhone,
   withdrawCall,
+  deleteCallRequest,
   type CallButton,
   type CallRequest,
   type CallViewer,
@@ -173,6 +174,11 @@ export function CallRequestsPage() {
                       <AskerCard
                         request={r}
                         now={now}
+                        onDelete={async () => {
+                          await deleteCallRequest(r.id)
+                          await refresh()
+                          showToast('Deleted')
+                        }}
                         onWithdraw={async () => {
                           await withdrawCall(r.id)
                           await refresh()
@@ -312,7 +318,7 @@ function TakerCard({ request: r, viewer, now, onStep }: { request: CallRequest; 
 }
 
 /** One of your own requests: where it stands, and withdrawing it while it is open. */
-function AskerCard({ request: r, now, onWithdraw }: { request: CallRequest; now: number; onWithdraw: () => Promise<void> }) {
+function AskerCard({ request: r, now, onWithdraw, onDelete }: { request: CallRequest; now: number; onWithdraw: () => Promise<void>; onDelete: () => Promise<void> }) {
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
   const [busy, setBusy] = useState(false)
@@ -327,8 +333,8 @@ function AskerCard({ request: r, now, onWithdraw }: { request: CallRequest; now:
       </div>
       <p className="whitespace-pre-line break-words text-body-md text-on-surface">{r.about}</p>
       <p className="text-body-sm text-on-surface-variant">{standingWords(r)}</p>
-      {isOpen(r) && (
-        <div>
+      <div className="flex flex-wrap gap-2">
+        {isOpen(r) && (
           <ActionButton
             tone="ghost"
             size="sm"
@@ -350,8 +356,33 @@ function AskerCard({ request: r, now, onWithdraw }: { request: CallRequest; now:
           >
             Withdraw
           </ActionButton>
-        </div>
-      )}
+        )}
+        {/* Gone for good, at any stage (0357): withdrawing keeps it on record, deleting does not. */}
+        <ActionButton
+          tone="ghost"
+          size="sm"
+          className="text-accent-red-soft"
+          disabled={busy}
+          onClick={() =>
+            ask({
+              title: 'Delete this request?',
+              body: isOpen(r)
+                ? 'It is removed for good, with its history, and whoever was going to call you is told there is no need.'
+                : 'It is removed for good, with its history. This cannot be undone.',
+              confirmLabel: 'Delete it',
+              onConfirm: () => {
+                setBusy(true)
+                setError(null)
+                onDelete()
+                  .catch((err: unknown) => setError(errorText(err, 'It could not be deleted.')))
+                  .finally(() => setBusy(false))
+              },
+            })
+          }
+        >
+          Delete
+        </ActionButton>
+      </div>
       {error && (
         <p role="alert" className="rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
           {error}

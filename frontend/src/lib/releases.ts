@@ -46,6 +46,29 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'calls-and-diary-for-admins',
+    date: '2026-12-02',
+    title: 'Call Requests and the Pastor’s Diary, for Admins',
+    lead: 'Admins now help the Pastor with both.',
+    points: [
+      'Every call request reaches the Admins as well as the Pastor: say you will call, mark it called, or close it.',
+      'Open the Pastor’s Diary from the Calendar: add, change or remove what is in it. What you add shows your name.',
+    ],
+    link: { to: '/calls', label: 'Open Call Requests' },
+    page: '/calls',
+    holds: ['diary.others'],
+  },
+  {
+    key: 'delete-call-requests',
+    date: '2026-12-02',
+    title: 'Delete a call request',
+    lead: 'A request you made can now be deleted for good, at any stage.',
+    points: ['Open Call Requests and press Delete on it. If somebody had said they would call, they are told there is no need.'],
+    link: { to: '/calls', label: 'Open Call Requests' },
+    page: '/calls',
+    holds: ['calls.ask'],
+  },
+  {
     key: 'claim-tax-declaration',
     date: '2026-12-02',
     title: 'Expense claims: the tax declaration',

@@ -187,7 +187,16 @@ export async function fetchDiaryKeepers(): Promise<{ id: string; name: string }[
   return z.array(z.object({ id: z.string(), name: z.string() })).parse(data ?? [])
 }
 
-/** Add an entry to a diary — the keeper's own, or theirs by the Owner — or change one. */
+/** Who wrote entries in somebody else's diary, by name (0357): the Owner, or whoever may open it. */
+export async function fetchWriterNames(ids: string[]): Promise<Record<string, string>> {
+  if (!ids.length) return {}
+  const { data, error } = await supabase.from('profiles').select('id, first_name, last_name').in('id', ids)
+  if (error) throw error
+  const rows = z.array(z.object({ id: z.string(), first_name: z.string().nullable(), last_name: z.string().nullable() })).parse(data ?? [])
+  return Object.fromEntries(rows.map((r) => [r.id, `${r.first_name ?? ''} ${r.last_name ?? ''}`.trim()]))
+}
+
+/** Add an entry to a diary — the keeper's own, or theirs by whoever may open it — or change one. */
 export async function saveDiaryEntry(d: DiaryDraft, id: string | undefined, keeper: string): Promise<void> {
   const times = draftTimes(d)
   if (!times) throw new Error('The end has to be after the start.')

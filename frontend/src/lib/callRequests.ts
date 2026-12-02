@@ -182,6 +182,12 @@ export async function takeCallStep(id: string, step: CallStep, note: string | nu
   if (error) throw error
 }
 
+/** Delete a request for good, history and all: whoever asked, at any stage (0357). Whoever was to call is told. */
+export async function deleteCallRequest(id: string): Promise<void> {
+  const { error } = await supabase.rpc('call_request_delete', { p_request: id })
+  if (error) throw error
+}
+
 export async function withdrawCall(id: string): Promise<void> {
   const { error } = await supabase.rpc('call_request_withdraw', { p_request: id })
   if (error) throw error

@@ -212,7 +212,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/calls',
         target: 'page-title',
         title: 'Call Requests',
-        body: 'For when you need to talk to the Pastor and cannot get through. Press Ask for a call: the number to ring you on, what it is about, how soon — as soon as possible, today or this week — and the best times. The Pastor is told at once, and it stays on the Pastor’s Dashboard until somebody says they will call. You see where it stands: waiting, who will call you, called, or closed with a reason, and you can withdraw it. Whoever takes calls sees every request, the most urgent first, with a button to ring the number: I’ll call, Couldn’t reach (you are told), Called, or Close without calling. Notes about a call are theirs alone. A request is cleared 90 days after it is finished.',
+        body: 'For when you need to talk to the Pastor and cannot get through. Press Ask for a call: the number to ring you on, what it is about, how soon — as soon as possible, today or this week — and the best times. The Pastor is told at once, and it stays on the Pastor’s Dashboard until somebody says they will call. You see where it stands: waiting, who will call you, called, or closed with a reason, and you can withdraw it, or delete it for good. Whoever takes calls — a Pastor and an Admin out of the box — sees every request, the most urgent first, with a button to ring the number: I’ll call, Couldn’t reach (you are told), Called, or Close without calling. Notes about a call are theirs alone. A request is cleared 90 days after it is finished.',
       },
       {
         path: '/feedback',
@@ -393,7 +393,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/diary',
         target: 'page-title',
         title: 'Pastor’s Diary',
-        body: 'A tab beside the Calendar for whoever keeps a diary, a Pastor out of the box. Your own diary, which only you and the Owner see (the Owner chooses whose diary at the top, and what they add says so): appointments, and the times you are unavailable (a day off, away) or free (office hours). Add to the diary for any day, as a time or whole days, with where and notes, and every week until a date if it repeats. The top line says where you are now; the church’s services and events are shown beside each day, and the arrows move a week at a time.',
+        body: 'A tab beside the Calendar for whoever keeps a diary, a Pastor out of the box. Your own diary, which only you, the Owner and the Admins see (they choose whose diary at the top, and what they add says who added it): appointments, and the times you are unavailable (a day off, away) or free (office hours). Add to the diary for any day, as a time or whole days, with where and notes, and every week until a date if it repeats. The top line says where you are now; the church’s services and events are shown beside each day, and the arrows move a week at a time.',
       },
     ],
   },
