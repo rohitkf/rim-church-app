@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { onTestFinished, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -212,6 +212,11 @@ describe('the services listed under the calendar', () => {
   })
 
   it('lists three weeks of upcoming services out of the box (0223)', async () => {
+    // Today is 26 Sep, as the services below assume: only the clock is pinned, so the page's waits still run.
+    // Without it the test passed only until the real date reached December, when the month on show holds Christmas.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-09-26T09:00:00Z'))
+    onTestFinished(() => void vi.useRealTimers())
     auth.isAdmin = true
     // Twelve Sundays from 27 Sep, then Christmas. Today is 26 Sep.
     planner.services = [

@@ -46,6 +46,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'access-by-page',
+    date: '2026-12-02',
+    title: 'Access & Privileges, easier to find your way round',
+    lead: 'A search box finds any page, action, role, team or person, and a new By page tab shows everything about one page in one place.',
+    points: [
+      'Type “expense”, “approve claim”, “Pastor” or somebody’s name at the top of Access & Privileges, and go straight to where it is set.',
+      'By page lists every page under its menu heading: who can open it, and what each role may do there, with a picker beside each role.',
+      'Narrow every row to one role with “Show”, to see at a glance what, say, a Team Head may do on a page.',
+      'It changes the same rules as before; nothing about who may do what has changed.',
+    ],
+    holds: ['app.permissions'],
+  },
+  {
     key: 'notices-above-the-dock',
     date: '2026-11-29',
     title: 'Update notices no longer move the page',
