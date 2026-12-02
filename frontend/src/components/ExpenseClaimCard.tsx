@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, MailIcon } from './icons'
 import { ActionButton, Tile, inputClasses } from './Surface'
+import { FileButton } from './FileButton'
 import {
   CLAIMS_EMAILED_KEY,
+  RECEIPT_ACCEPT,
+  approvedBy,
+  waitsForReceipt,
   STATUS_LABEL,
   STATUS_TONE,
   fetchClaimsEmailed,
@@ -107,6 +111,7 @@ export function ExpenseClaimCard({
   onStep,
   onAnswer,
   onAddReceipts,
+  onReason,
   onEdit,
   onDelete,
   onEmailMe,
@@ -118,6 +123,8 @@ export function ExpenseClaimCard({
   onStep: (step: Exclude<ClaimStep, 'answer'>, note: string | null) => Promise<void>
   onAnswer: (note: string) => Promise<void>
   onAddReceipts: (files: File[]) => Promise<void>
+  /** Why there is no receipt, said or changed by whoever raised it (0351); null takes it off. */
+  onReason: (reason: string | null) => Promise<void>
   onEdit?: () => void
   /** Remove the claim for good, for whoever may (0348). Asked first. */
   onDelete?: () => Promise<void>
@@ -131,12 +138,17 @@ export function ExpenseClaimCard({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [bankShown, setBankShown] = useState(false)
-  const picker = useRef<HTMLInputElement>(null)
+  const [reasoning, setReasoning] = useState(false)
   const steps = stepsFor(claim, viewer)
   const question = claim.status === 'question' ? [...claim.events].reverse().find((e) => e.kind === 'asked') : undefined
   const forSomebody = claim.owed_to !== claim.raised_by
   const mine = claim.raised_by === viewer.me
   const open = !['rejected', 'closed'].includes(claim.status)
+  // Before it is decided, whoever raised it can still say why there is no receipt (0351).
+  const reasonOpen = mine && (claim.status === 'raised' || claim.status === 'checked' || claim.status === 'question')
+  const deals = viewer.handles || viewer.decides
+  const kept = claim.status === 'paid' || claim.status === 'closed'
+  const withdraw = mine && !kept && claim.status !== 'approved' && claim.status !== 'rejected'
 
   const run = async (button: StepButton, words: string | null) => {
     setBusy(true)
@@ -161,17 +173,30 @@ export function ExpenseClaimCard({
     }
   }
 
-  const add = async (list: FileList | null) => {
-    if (!list?.length) return
+  const add = async (list: File[]) => {
+    if (!list.length) return
     setBusy(true)
     setError(null)
     try {
-      await onAddReceipts([...list])
+      await onAddReceipts(list)
     } catch (err) {
       setError(errorText(err, 'The receipt could not be added.'))
     } finally {
       setBusy(false)
-      if (picker.current) picker.current.value = ''
+    }
+  }
+
+  const saveReason = async (words: string | null) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await onReason(words)
+      setReasoning(false)
+      setNote('')
+    } catch (err) {
+      setError(errorText(err, 'The reason could not be saved.'))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -244,6 +269,22 @@ export function ExpenseClaimCard({
         </div>
       )}
 
+      {claim.files.length === 0 &&
+        (claim.no_receipt_reason ? (
+          <p className="text-body-sm text-on-surface-variant">
+            <span className="font-medium text-on-surface">No receipt:</span> {claim.no_receipt_reason}
+          </p>
+        ) : (
+          waitsForReceipt(claim) &&
+          (reasonOpen || (deals && !mine && (claim.status === 'raised' || claim.status === 'checked'))) && (
+            <p className="rounded-[var(--radius-chip)] bg-accent-orange/10 px-3 py-2 text-body-sm text-on-surface">
+              {reasonOpen
+                ? 'No receipt yet. Add one, or say why there isn’t one: it can’t be approved without.'
+                : `No receipt, and no reason given. It can be approved once ${claim.raised_by_name} adds one or says why.`}
+            </p>
+          )
+        ))}
+
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
         <span>
           Pay into {claim.account_name}
@@ -274,6 +315,9 @@ export function ExpenseClaimCard({
           <span className="font-medium">{question.by_name ?? 'Somebody'} asks:</span> {question.note}
         </p>
       )}
+      {claim.status === 'approved' && deals && approvedBy(claim, viewer) && (
+        <p className="text-body-sm text-on-surface-variant">You approved it, so somebody else marks it paid: two people see every payment.</p>
+      )}
 
       {writing ? (
         <div className="flex flex-col gap-2">
@@ -299,51 +343,90 @@ export function ExpenseClaimCard({
             </ActionButton>
           </div>
         </div>
-      ) : (
-        (steps.length > 0 || (mine && open) || onEdit || onDelete) && (
+      ) : reasoning ? (
+        <div className="flex flex-col gap-2">
+          <textarea
+            autoFocus
+            className={`${inputClasses} min-h-16 py-2.5`}
+            value={note}
+            maxLength={500}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Like: paid cash at a market stall"
+            aria-label="Why there is no receipt"
+          />
           <div className="flex flex-wrap gap-2">
-            {steps.map((s) => (
-              <ActionButton key={s.step} tone={s.tone === 'danger' ? 'danger-quiet' : s.tone} disabled={busy} onClick={() => press(s)}>
-                {s.label}
-              </ActionButton>
-            ))}
-            {open && (mine || sees) && (
-              <label className="tap inline-flex cursor-pointer items-center rounded-full bg-raised px-4 py-2 text-label-md text-on-surface hairline hover:border-secondary">
-                Add a receipt
-                <input ref={picker} type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={(e) => void add(e.target.files)} disabled={busy} />
-              </label>
-            )}
-            {onEdit && (
-              <ActionButton tone="ghost" disabled={busy} onClick={onEdit}>
-                Change
-              </ActionButton>
-            )}
-            {onDelete && (
-              <ActionButton
-                tone="ghost"
-                disabled={busy}
-                onClick={() =>
-                  ask({
-                    title: `${mine ? 'Withdraw' : 'Delete'} claim ${claim.number}?`,
-                    body: `The claim for ${formatPounds(claim.amount_pence)}, its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history are removed for good. This cannot be undone${
-                      mine ? '.' : `, and ${claim.raised_by_name} is told. Export first if the church’s accounts need a record of it.`
-                    }${emailed && !emailed.complete ? ' Nobody has every receipt by email yet: save them first if they are needed.' : ''}`,
-                    confirmLabel: mine ? 'Withdraw the claim' : 'Delete the claim',
-                    onConfirm: () => {
-                      setBusy(true)
-                      setError(null)
-                      onDelete()
-                        .catch((err: unknown) => setError(errorText(err, 'The claim could not be removed.')))
-                        .finally(() => setBusy(false))
-                    },
-                  })
-                }
-              >
-                {mine ? 'Withdraw' : 'Delete'}
-              </ActionButton>
-            )}
+            <ActionButton disabled={busy || !note.trim()} onClick={() => void saveReason(note.trim())}>
+              Save the reason
+            </ActionButton>
+            <ActionButton tone="quiet" disabled={busy} onClick={() => setReasoning(false)}>
+              Cancel
+            </ActionButton>
           </div>
-        )
+        </div>
+      ) : (
+        <>
+          {/* What moves the claim on, first and full size; then what looks after it, smaller, with removing it at the far end. */}
+          {steps.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {steps.map((s) => (
+                <ActionButton key={s.step} tone={s.tone === 'danger' ? 'danger-quiet' : s.tone} disabled={busy} onClick={() => press(s)}>
+                  {s.label}
+                </ActionButton>
+              ))}
+            </div>
+          )}
+          {((open && (mine || sees)) || onEdit || onDelete || (reasonOpen && claim.files.length === 0)) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {open && (mine || sees) && <FileButton accept={RECEIPT_ACCEPT} multiple onFiles={(f) => void add(f)} label="Add a receipt" disabled={busy} />}
+              {reasonOpen && claim.files.length === 0 && (
+                <ActionButton
+                  tone="quiet"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => {
+                    setNote(claim.no_receipt_reason ?? '')
+                    setReasoning(true)
+                  }}
+                >
+                  {claim.no_receipt_reason ? 'Change the reason' : 'Say why there’s no receipt'}
+                </ActionButton>
+              )}
+              {onEdit && (
+                <ActionButton tone="quiet" size="sm" disabled={busy} onClick={onEdit}>
+                  Change
+                </ActionButton>
+              )}
+              {onDelete && (
+                <ActionButton
+                  tone="ghost"
+                  size="sm"
+                  className="ml-auto"
+                  disabled={busy}
+                  onClick={() =>
+                    ask({
+                      title: `${withdraw ? 'Withdraw' : 'Delete'} claim ${claim.number}?`,
+                      body: kept
+                        ? `Claim ${claim.number} was paid: it is the church’s record of ${formatPounds(claim.amount_pence)} paid out. Deleting it removes that record, its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history for good, and cannot be undone. Export first if the accounts need it.`
+                        : `The claim for ${formatPounds(claim.amount_pence)}, its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history are removed for good. This cannot be undone${
+                            withdraw ? '.' : `, and ${claim.raised_by_name} is told. Export first if the church’s accounts need a record of it.`
+                          }${emailed && !emailed.complete ? ' Nobody has every receipt by email yet: save them first if they are needed.' : ''}`,
+                      confirmLabel: withdraw ? 'Withdraw the claim' : 'Delete the claim',
+                      onConfirm: () => {
+                        setBusy(true)
+                        setError(null)
+                        onDelete()
+                          .catch((err: unknown) => setError(errorText(err, 'The claim could not be removed.')))
+                          .finally(() => setBusy(false))
+                      },
+                    })
+                  }
+                >
+                  {withdraw ? 'Withdraw' : 'Delete'}
+                </ActionButton>
+              )}
+            </div>
+          )}
+        </>
       )}
 
       {error && (

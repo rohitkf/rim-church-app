@@ -1,0 +1,83 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ExpenseClaimCard } from './ExpenseClaimCard'
+import type { ClaimViewer, ExpenseClaim } from '../lib/expenses'
+
+/*
+ * One claim on the Expense Claims page (0343, 0351): what it says about a
+ * missing receipt, who may pay it, and how hard it warns before a paid one
+ * is removed.
+ */
+
+vi.mock('../lib/supabaseClient', () => ({
+  supabase: {
+    from: () => ({ select: () => Promise.resolve({ data: [], error: null }) }),
+    rpc: () => Promise.resolve({ data: [], error: null }),
+    storage: { from: () => ({ createSignedUrl: () => Promise.resolve({ data: { signedUrl: 'blob:x' }, error: null }) }) },
+  },
+}))
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
+
+const HANA = '00000000-0000-4000-8000-0000000000b1'
+const PAUL = '00000000-0000-4000-8000-0000000000a3'
+const pastor: ClaimViewer = { me: PAUL, handles: false, decides: true, isOwner: false }
+const head: ClaimViewer = { me: HANA, handles: false, decides: false, isOwner: false }
+
+const claim = (over: Partial<ExpenseClaim> = {}): ExpenseClaim => ({
+  id: 'c1', number: 12, raised_by: HANA, raised_by_name: 'Hana Head', owed_to: HANA, owed_to_name: 'Hana Head', department_id: 'd1', team_name: 'Media',
+  amount_pence: 4250, spent_on: '2026-11-26', what_for: 'HDMI cables', account_name: 'H Head', sort_code: '123456', account_number: '12345678',
+  account_last4: '5678', bank_wiped_at: null, status: 'raised', held_status: null, reject_reason: null, created_at: '2026-11-27T10:00:00Z', paid_at: null,
+  files: [], events: [], ...over,
+})
+
+function show(c: ExpenseClaim, viewer: ClaimViewer, more: Partial<Parameters<typeof ExpenseClaimCard>[0]> = {}) {
+  const onReason = vi.fn(async () => {})
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <ExpenseClaimCard claim={c} viewer={viewer} sees={viewer.decides} onStep={async () => {}} onAnswer={async () => {}} onAddReceipts={async () => {}} onReason={onReason} {...more} />
+    </QueryClientProvider>,
+  )
+  return { user: userEvent.setup(), onReason }
+}
+
+describe('a claim with no receipt', () => {
+  it('asks its raiser for a receipt or a reason, and saves the reason', async () => {
+    const { user, onReason } = show(claim(), head)
+    expect(screen.getByText(/No receipt yet\. Add one, or say why there isn’t one/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Say why there’s no receipt' }))
+    await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt' }), 'Paid cash at a market stall')
+    await user.click(screen.getByRole('button', { name: 'Save the reason' }))
+    expect(onReason).toHaveBeenCalledWith('Paid cash at a market stall')
+  })
+
+  it('tells whoever approves why there is no Approve yet', () => {
+    show(claim(), pastor)
+    expect(screen.getByText(/No receipt, and no reason given\. It can be approved once Hana Head adds one or says why\./)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+  })
+
+  it('shows the reason once given, and Approve with it', () => {
+    show(claim({ no_receipt_reason: 'Paid cash at a market stall' }), pastor)
+    expect(screen.getByText('Paid cash at a market stall')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
+  })
+})
+
+describe('paying a claim', () => {
+  it('tells whoever approved it that somebody else marks it paid', () => {
+    show(claim({ status: 'approved', decided_by: PAUL, files: [{ id: 'f', path: 'c1/r.pdf', file_name: 'r.pdf', mime: 'application/pdf', bytes: 1, created_at: '2026-11-27T10:00:01Z' }] }), { ...pastor, handles: true })
+    expect(screen.getByText(/You approved it, so somebody else marks it paid/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mark paid' })).not.toBeInTheDocument()
+  })
+})
+
+describe('removing a paid claim (the Owner only)', () => {
+  it('calls it deleting, not withdrawing, and says it is the record of money paid out', async () => {
+    const { user } = show(claim({ status: 'paid', paid_at: '2026-11-28T12:00:00Z', no_receipt_reason: 'Cash' }), { ...head, isOwner: true }, { onDelete: async () => {} })
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(screen.getByText(/it is the church’s record of £42\.50 paid out/)).toBeInTheDocument()
+  })
+})

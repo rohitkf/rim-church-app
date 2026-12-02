@@ -162,7 +162,7 @@ const T = {
   ],
 }
 
-// Expense claims (0343): one waiting with a long description and two receipts, one asked about, one paid and wiped.
+// Expense claims (0343): one waiting with a long description and two receipts, one asked about, one paid and wiped, and two with no receipt (0351).
 const claimEvent = (id, kind, by, note, h) => ({ id, kind, by_id: null, by_name: by, note, at: at(0, h) })
 T.expense_claims = [
   { id: 'ec1', number: 14, raised_by: 'u9', raised_by_name: 'Grace Mensah', owed_to: 'p-long', owed_to_name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty',
@@ -181,6 +181,17 @@ T.expense_claims = [
     amount_pence: 4250, spent_on: day(-40), what_for: 'Gaffer tape', account_name: 'R Test', sort_code: null, account_number: null, account_last4: '4321',
     bank_wiped_at: at(-2, 0), status: 'paid', held_status: null, reject_reason: null, created_at: at(-40, 0), paid_at: at(-32, 0), files: [],
     events: [claimEvent('e6', 'raised', 'Rohit Test', null, -960), claimEvent('e7', 'paid', 'Ada Accounts', 'Faster payment 991', -770)] },
+  // 0351: one the viewer approved, with no receipt and the reason why (somebody else pays it);
+  // and one waiting with no receipt and no reason (it cannot be approved yet).
+  { id: 'ec4', number: 15, raised_by: 'u9', raised_by_name: 'Grace Mensah', owed_to: 'u9', owed_to_name: 'Grace Mensah', department_id: 'd1', team_name: 'Media',
+    amount_pence: 1850, spent_on: day(-3), what_for: 'Extension leads for the foyer', account_name: 'G Mensah', sort_code: '223344', account_number: '11112222', account_last4: '2222',
+    bank_wiped_at: null, status: 'approved', held_status: null, reject_reason: null, decided_by: 'u1', no_receipt_reason: 'Paid cash at the market; the stall gave no receipt',
+    created_at: at(-1, 0), paid_at: null, files: [],
+    events: [claimEvent('e8', 'raised', 'Grace Mensah', null, -26), claimEvent('e9', 'approved', 'Rohit Test', null, -20)] },
+  { id: 'ec5', number: 16, raised_by: 'u9', raised_by_name: 'Grace Mensah', owed_to: 'u9', owed_to_name: 'Grace Mensah', department_id: 'd2', team_name: 'Worship',
+    amount_pence: 2400, spent_on: day(-1), what_for: 'Batteries for the radio mics', account_name: 'G Mensah', sort_code: '223344', account_number: '11112222', account_last4: '2222',
+    bank_wiped_at: null, status: 'raised', held_status: null, reject_reason: null, created_at: at(0, -2), paid_at: null, files: [],
+    events: [claimEvent('e10', 'raised', 'Grace Mensah', null, -2)] },
 ]
 
 // Where the sweep's own claims notifications are emailed (0345).

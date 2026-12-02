@@ -1,0 +1,85 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ExpenseClaimForm } from './ExpenseClaimForm'
+import type { ExpenseClaim } from '../lib/expenses'
+
+/*
+ * Raising an expense claim (0343, 0351): pressed with something missing,
+ * the form says every problem by name and rings each field; with no
+ * receipt it asks why; changing a claim approved before a question says it
+ * goes back to be approved again.
+ */
+
+vi.mock('../lib/queries', () => ({
+  fetchDepartments: async () => [{ id: 'd1', name: 'Media' }],
+  fetchMembersForDepartments: async () => [],
+}))
+vi.mock('../lib/guests', () => ({ useGuests: () => ({ data: [] }), pickable: () => [], guestLabel: () => '' }))
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
+
+const ME = '00000000-0000-4000-8000-0000000000b1'
+
+function show(props: Partial<Parameters<typeof ExpenseClaimForm>[0]> = {}) {
+  const submit = vi.fn(async () => {})
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <ExpenseClaimForm myId={ME} myTeamIds={['d1']} anyTeam={false} submit={submit} onDone={() => {}} onCancel={() => {}} {...props} />
+    </QueryClientProvider>,
+  )
+  return { user: userEvent.setup(), submit }
+}
+
+const existing = (over: Partial<ExpenseClaim> = {}): ExpenseClaim => ({
+  id: 'c1', number: 12, raised_by: ME, raised_by_name: 'Hana Head', owed_to: ME, owed_to_name: 'Hana Head', department_id: 'd1', team_name: 'Media',
+  amount_pence: 4250, spent_on: '2026-11-26', what_for: 'HDMI cables', account_name: 'H Head', sort_code: '123456', account_number: '12345678',
+  account_last4: '5678', bank_wiped_at: null, status: 'raised', held_status: null, reject_reason: null, created_at: '2026-11-27T10:00:00Z', paid_at: null,
+  files: [{ id: 'f1', path: 'c1/r.jpg', file_name: 'r.jpg', mime: 'image/jpeg', bytes: 1, created_at: '2026-11-27T10:00:01Z' }], events: [],
+  ...over,
+})
+
+describe('raising a claim', () => {
+  it('names every problem at once, rings each field, and sends nothing', async () => {
+    const { user, submit } = show()
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    const box = screen.getByRole('alert', { name: 'What to put right' })
+    for (const words of ['The amount is missing.', 'Say what it was for.', 'The name on the account to pay into is missing.', 'The sort code is missing.', 'The account number is missing.', 'There is no receipt: add one, or say why there isn’t one.'])
+      expect(within(box).getByRole('button', { name: words })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveFocus()
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('sends the reason there is no receipt, and tidies what was typed', async () => {
+    const { user, submit } = show()
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '12.5')
+    await user.type(screen.getByRole('textbox', { name: 'What it was for' }), 'Batteries')
+    await user.type(screen.getByRole('textbox', { name: 'Name on the account' }), 'H Head')
+    await user.type(screen.getByRole('textbox', { name: 'Sort code' }), '123456')
+    await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
+    await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt' }), 'Paid cash at a market stall')
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveValue('12.50')
+    expect(screen.getByRole('textbox', { name: 'Sort code' })).toHaveValue('12-34-56')
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ amountPence: 1250, sortCode: '123456', noReceiptReason: 'Paid cash at a market stall' }), [])
+  })
+})
+
+describe('changing a claim', () => {
+  it('does not ask why there is no receipt when there is one', () => {
+    show({ editing: existing() })
+    expect(screen.queryByRole('textbox', { name: 'Why there is no receipt' })).not.toBeInTheDocument()
+  })
+
+  it('says a change sends an approved claim back to be approved again', () => {
+    show({ editing: existing({ status: 'question', held_status: 'approved' }) })
+    expect(screen.getByText(/It was approved before the question\. Saving a change sends it back/)).toBeInTheDocument()
+  })
+
+  it('says nothing of the kind while it is only waiting', () => {
+    show({ editing: existing({ status: 'question', held_status: 'raised' }) })
+    expect(screen.queryByText(/sends it back/)).not.toBeInTheDocument()
+  })
+})

@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claims-kept-straight',
+    date: '2026-12-02',
+    title: 'Expense claims: a few safeguards',
+    lead: 'Small changes so every claim is paid as it was approved, by somebody who did not approve it.',
+    points: [
+      'No receipt? Say why when you raise the claim. A claim needs a receipt or a reason before it can be approved.',
+      'Whoever approved a claim no longer marks it paid: somebody else does, so two people see every payment.',
+      'Change a claim after it was approved, while answering a question, and it goes back to be approved again.',
+      'A paid claim is kept as the church’s record, and Export now lists who checked, approved and paid each one.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'access-by-page',
     date: '2026-12-02',
     title: 'Access & Privileges, easier to find your way round',

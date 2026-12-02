@@ -18,11 +18,13 @@ import {
   deleteClaim,
   mayDeleteClaim,
   editClaim,
+  editSendsBack,
   emailClaimToMe,
   fetchClaimEmails,
   fetchExpenseClaims,
   formatPounds,
   raiseClaim,
+  setNoReceiptReason,
   takeStep,
   type ClaimDraft,
   type ClaimViewer,
@@ -97,6 +99,8 @@ export function ExpenseClaimsPage() {
         failed.push(file.name)
       }
     }
+    // No receipt: why not, so it can be approved without one (0351).
+    if (!files.length && draft.noReceiptReason) await setNoReceiptReason(id, draft.noReceiptReason).catch(() => undefined)
     // Its receipts are on it (or could not be): now everybody is told, and the email carries them (0347).
     // If this does not get through, the database announces the claim itself within five minutes.
     await announceClaim(id).catch(() => undefined)
@@ -111,8 +115,10 @@ export function ExpenseClaimsPage() {
   const submitEdit = async (draft: ClaimDraft) => {
     if (!editing) return
     await editClaim(editing.id, draft)
+    if (!editing.files.length && (draft.noReceiptReason ?? null) !== (editing.no_receipt_reason ?? null)) await setNoReceiptReason(editing.id, draft.noReceiptReason ?? null)
     await refresh()
-    showToast('Claim changed')
+    // A change after a check or an approval sent it back (0351): say so, it is not the usual outcome.
+    showToast(editSendsBack(editing) ? 'Claim changed. It waits to be approved again.' : 'Claim changed')
   }
 
   const card = (c: ExpenseClaim) => (
@@ -133,6 +139,11 @@ export function ExpenseClaimsPage() {
           await refresh()
           showToast('Answer sent')
         }}
+        onReason={async (reason) => {
+          await setNoReceiptReason(c.id, reason)
+          await refresh()
+          showToast('Reason saved')
+        }}
         onAddReceipts={async (files) => {
           for (const file of files) await attachReceipt(c.id, file)
           await refresh()
@@ -152,7 +163,7 @@ export function ExpenseClaimsPage() {
             ? async () => {
                 await deleteClaim(c)
                 await refresh()
-                showToast(c.raised_by === myId ? 'Claim withdrawn' : 'Claim deleted')
+                showToast(c.raised_by === myId && ['raised', 'checked', 'question'].includes(c.status) ? 'Claim withdrawn' : 'Claim deleted')
               }
             : undefined
         }
@@ -212,11 +223,12 @@ export function ExpenseClaimsPage() {
             <section aria-label="Every claim" className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-headline-sm text-on-surface">{raises ? 'Everybody’s claims' : 'Claims'}</h2>
-                {others.length > 0 && (
+                {readable.length > 0 && (
                   <ActionButton
                     tone="quiet"
                     size="sm"
-                    onClick={() => void writeWorkbook([claimsSheet(others)], `expense-claims-${new Date().toLocaleDateString('en-CA')}.xlsx`)}
+                    // Every claim this person may read, their own included: the accounts need the whole ledger.
+                    onClick={() => void writeWorkbook([claimsSheet(readable)], `expense-claims-${new Date().toLocaleDateString('en-CA')}.xlsx`)}
                   >
                     Export
                   </ActionButton>

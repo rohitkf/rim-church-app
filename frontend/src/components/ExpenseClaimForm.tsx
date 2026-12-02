@@ -1,15 +1,19 @@
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ActionButton, Field, inputClasses } from './Surface'
+import { ActionButton, Field, FieldGroup, inputClasses } from './Surface'
+import { FileButton } from './FileButton'
 import { Select } from './Select'
 import { DateField } from './DateTimeFields'
 import { fetchDepartments, fetchMembersForDepartments } from '../lib/queries'
 import { guestLabel, pickable, useGuests } from '../lib/guests'
 import {
   RECEIPTS_ON_RAISE,
+  RECEIPT_ACCEPT,
+  editSendsBack,
   formatPounds,
   parsePounds,
   receiptKind,
+  showSortCode,
   tidyAccountNumber,
   tidySortCode,
   type ClaimDraft,
@@ -21,13 +25,19 @@ const today = () => new Date().toLocaleDateString('en-CA')
 /** How a guest is told from an account in the one list of who can be owed. */
 const GUEST = 'guest:'
 
+type Spot = 'team' | 'amount' | 'spentOn' | 'whatFor' | 'accountName' | 'sortCode' | 'accountNumber' | 'reason'
+
 /**
  * Raising a claim, or changing one still waiting (0343).
  *
  * Everything the accounts need to pay it in one go: how much, when, what
  * for, and where to send it — so nobody has to come back and ask. A Head
  * may claim for somebody on their team who spent the money; that person
- * is told at each step.
+ * is told at each step. With no receipt, it asks why (0351): a claim needs
+ * one or the other before it is approved.
+ *
+ * Pressed with something missing, it says every problem by name, rings
+ * each field with its reason under it, and goes to the first (AGENTS §5).
  */
 export function ExpenseClaimForm({
   myId,
@@ -49,18 +59,22 @@ export function ExpenseClaimForm({
   submit: (draft: ClaimDraft, files: File[]) => Promise<void>
 }) {
   const errorText = useErrorText()
+  const ids = useId()
   const [team, setTeam] = useState(editing?.department_id ?? (myTeamIds.length === 1 ? myTeamIds[0] : ''))
   const [owed, setOwed] = useState(editing?.owed_to && editing.owed_to !== myId ? editing.owed_to : 'me')
   const [amount, setAmount] = useState(editing ? (editing.amount_pence / 100).toFixed(2) : '')
   const [spentOn, setSpentOn] = useState(editing?.spent_on ?? today())
   const [whatFor, setWhatFor] = useState(editing?.what_for ?? '')
   const [accountName, setAccountName] = useState(editing?.account_name ?? '')
-  const [sortCode, setSortCode] = useState(editing?.sort_code ?? '')
+  const [sortCode, setSortCode] = useState(editing?.sort_code ? showSortCode(editing.sort_code) : '')
   const [accountNumber, setAccountNumber] = useState(editing?.account_number ?? '')
+  const [reason, setReason] = useState(editing?.no_receipt_reason ?? '')
   const [files, setFiles] = useState<File[]>([])
+  const [fileNote, setFileNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
-  const picker = useRef<HTMLInputElement>(null)
+  const spots = useRef<Partial<Record<Spot, HTMLDivElement | null>>>({})
 
   const departments = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments })
   const teamOptions = useMemo(
@@ -95,36 +109,54 @@ export function ExpenseClaimForm({
   const owedCount = (members.data?.length ?? 0) + (guestRoll.data?.length ?? 0)
 
   const pence = parsePounds(amount)
+  const sort = tidySortCode(sortCode)
+  const account = tidyAccountNumber(accountNumber)
+  // No receipt on the claim, and none being sent with it: then it says why (0351).
+  const noReceipt = editing ? editing.files.length === 0 : files.length === 0
+  const sendsBack = !!editing && editSendsBack(editing)
 
-  const pick = (list: FileList | null) => {
-    if (!list) return
-    const taken = [...list].filter((f) => receiptKind(f))
-    const refused = [...list].filter((f) => !receiptKind(f))
+  const problems: { spot: Spot; text: string }[] = []
+  if (!editing && owed !== 'me' && !owedGuest && !team) problems.push({ spot: 'team', text: 'Choose the team, to claim for somebody on it.' })
+  if (!pence) problems.push({ spot: 'amount', text: amount.trim() ? 'That is not an amount the app can read: write it like 12.50, up to £100,000.' : 'The amount is missing.' })
+  if (!spentOn) problems.push({ spot: 'spentOn', text: 'The date it was spent is missing.' })
+  else if (spentOn > today()) problems.push({ spot: 'spentOn', text: 'The date it was spent cannot be in the future.' })
+  if (!whatFor.trim()) problems.push({ spot: 'whatFor', text: 'Say what it was for.' })
+  if (!accountName.trim()) problems.push({ spot: 'accountName', text: 'The name on the account to pay into is missing.' })
+  if (!sort) problems.push({ spot: 'sortCode', text: sortCode.trim() ? 'A sort code is six digits, like 12-34-56.' : 'The sort code is missing.' })
+  if (!account) problems.push({ spot: 'accountNumber', text: accountNumber.trim() ? 'An account number is eight digits.' : 'The account number is missing.' })
+  if (noReceipt && !reason.trim()) problems.push({ spot: 'reason', text: 'There is no receipt: add one, or say why there isn’t one.' })
+
+  const of = (spot: Spot) => (tried ? (problems.find((p) => p.spot === spot) ?? null) : null)
+  const errorId = (spot: Spot) => `${ids}-${spot}-error`
+  const marked = (spot: Spot) => (of(spot) ? { 'aria-invalid': true as const, 'aria-describedby': errorId(spot) } : {})
+  const ring = (spot: Spot) => (of(spot) ? 'field-error' : '')
+  // The reason sits outside the field's <label>: inside it, it would become part of the field's name.
+  const under = (spot: Spot) => {
+    const p = of(spot)
+    return p ? (
+      <p id={errorId(spot)} className="text-label-md font-medium text-accent-red-soft">
+        {p.text}
+      </p>
+    ) : null
+  }
+  const at = (spot: Spot) => (el: HTMLDivElement | null) => void (spots.current[spot] = el)
+  const goTo = (spot: Spot) => {
+    const box = spots.current[spot]
+    box?.querySelector<HTMLElement>('input:not([type=file]), textarea, button')?.focus({ preventScroll: true })
+    box?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }
+
+  const pick = (list: File[]) => {
+    const taken = list.filter((f) => receiptKind(f))
+    const refused = list.filter((f) => !receiptKind(f))
     setFiles((now) => [...now, ...taken].slice(0, RECEIPTS_ON_RAISE))
-    setError(refused.length ? `${refused.map((f) => f.name).join(', ')}: only photos, screenshots and PDFs.` : null)
-    if (picker.current) picker.current.value = ''
+    setFileNote(refused.length ? `${refused.map((f) => f.name).join(', ')}: only photos, screenshots and PDFs.` : null)
   }
 
   const send = async () => {
-    const sort = tidySortCode(sortCode)
-    const account = tidyAccountNumber(accountNumber)
-    const problem = !pence
-      ? 'Give the amount, like 12.50.'
-      : !whatFor.trim()
-        ? 'Say what it was for.'
-        : !spentOn || spentOn > today()
-          ? 'Give the date it was spent; it cannot be in the future.'
-          : !accountName.trim()
-            ? 'Give the name on the account to pay into.'
-            : !sort
-              ? 'A sort code is six digits, like 12-34-56.'
-              : !account
-                ? 'An account number is eight digits.'
-                : owed !== 'me' && !owedGuest && !team
-                  ? 'Say which team, to claim for somebody else.'
-                  : null
-    if (problem) {
-      setError(problem)
+    setTried(true)
+    if (problems.length > 0) {
+      goTo(problems[0].spot)
       return
     }
     setBusy(true)
@@ -141,6 +173,7 @@ export function ExpenseClaimForm({
           accountName: accountName.trim(),
           sortCode: sort!,
           accountNumber: account!,
+          noReceiptReason: noReceipt ? reason.trim() : null,
         },
         files,
       )
@@ -155,6 +188,7 @@ export function ExpenseClaimForm({
   return (
     <form
       className="flex flex-col gap-4"
+      noValidate
       onSubmit={(e) => {
         e.preventDefault()
         void send()
@@ -162,19 +196,22 @@ export function ExpenseClaimForm({
     >
       {!editing && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Team">
-            <Select
-              value={team}
-              onChange={(v) => {
-                setTeam(v)
-                // Somebody on the last team is not on this one; a guest is on neither, and stays.
-                if (!owedGuest) setOwed('me')
-              }}
-              options={teamOptions}
-              placeholder={teamOptions.length ? 'Choose the team' : 'No team'}
-              aria-label="Team"
-            />
-          </Field>
+          <div ref={at('team')} className="flex flex-col gap-2">
+            <Field label="Team">
+              <Select
+                value={team}
+                onChange={(v) => {
+                  setTeam(v)
+                  // Somebody on the last team is not on this one; a guest is on neither, and stays.
+                  if (!owedGuest) setOwed('me')
+                }}
+                options={teamOptions}
+                placeholder={teamOptions.length ? 'Choose the team' : 'No team'}
+                aria-label="Team"
+              />
+            </Field>
+            {under('team')}
+          </div>
           <Field
             label="Who is owed"
             hint={
@@ -190,94 +227,165 @@ export function ExpenseClaimForm({
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Amount" hint={pence ? formatPounds(pence) : 'In pounds, like 12.50'}>
-          <input
-            className={inputClasses}
-            inputMode="decimal"
-            autoComplete="off"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="£0.00"
-            aria-label="Amount"
+        <div ref={at('amount')} className="flex flex-col gap-2">
+          <Field label="Amount" hint={pence ? formatPounds(pence) : 'In pounds, like 12.50'}>
+            <input
+              className={`${inputClasses} ${ring('amount')}`}
+              inputMode="decimal"
+              autoComplete="off"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              onBlur={() => pence && setAmount((pence / 100).toFixed(2))}
+              placeholder="£0.00"
+              aria-label="Amount"
+              {...marked('amount')}
+            />
+          </Field>
+          {under('amount')}
+        </div>
+        <div ref={at('spentOn')} className="flex flex-col gap-2">
+          <Field label="Spent on">
+            <DateField value={spentOn} onChange={setSpentOn} max={today()} clearable={false} aria-label="Spent on" />
+          </Field>
+          {under('spentOn')}
+        </div>
+      </div>
+      <div ref={at('whatFor')} className="flex flex-col gap-2">
+        <Field label="What it was for">
+          <textarea
+            className={`${inputClasses} min-h-20 py-2.5 ${ring('whatFor')}`}
+            value={whatFor}
+            maxLength={500}
+            onChange={(e) => setWhatFor(e.target.value)}
+            placeholder="Two HDMI cables for the projector, from Argos"
+            aria-label="What it was for"
+            {...marked('whatFor')}
           />
         </Field>
-        <Field label="Spent on">
-          <DateField value={spentOn} onChange={setSpentOn} max={today()} clearable={false} aria-label="Spent on" />
-        </Field>
+        {under('whatFor')}
       </div>
-      <Field label="What it was for">
-        <textarea
-          className={`${inputClasses} min-h-20 py-2.5`}
-          value={whatFor}
-          maxLength={500}
-          onChange={(e) => setWhatFor(e.target.value)}
-          placeholder="Two HDMI cables for the projector, from Argos"
-          aria-label="What it was for"
-        />
-      </Field>
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-2 text-label-md text-on-surface">Pay it into</legend>
-        <Field label="Name on the account">
-          <input className={inputClasses} autoComplete="name" value={accountName} maxLength={70} onChange={(e) => setAccountName(e.target.value)} aria-label="Name on the account" />
-        </Field>
+        <div ref={at('accountName')} className="flex flex-col gap-2">
+          <Field label="Name on the account">
+            <input
+              className={`${inputClasses} ${ring('accountName')}`}
+              autoComplete="name"
+              value={accountName}
+              maxLength={70}
+              onChange={(e) => setAccountName(e.target.value)}
+              aria-label="Name on the account"
+              {...marked('accountName')}
+            />
+          </Field>
+          {under('accountName')}
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Sort code">
-            <input
-              className={inputClasses}
-              inputMode="numeric"
-              autoComplete="off"
-              value={sortCode}
-              maxLength={8}
-              onChange={(e) => setSortCode(e.target.value)}
-              placeholder="12-34-56"
-              aria-label="Sort code"
-            />
-          </Field>
-          <Field label="Account number">
-            <input
-              className={inputClasses}
-              inputMode="numeric"
-              autoComplete="off"
-              value={accountNumber}
-              maxLength={9}
-              onChange={(e) => setAccountNumber(e.target.value)}
-              placeholder="12345678"
-              aria-label="Account number"
-            />
-          </Field>
+          <div ref={at('sortCode')} className="flex flex-col gap-2">
+            <Field label="Sort code">
+              <input
+                className={`${inputClasses} ${ring('sortCode')}`}
+                inputMode="numeric"
+                autoComplete="off"
+                value={sortCode}
+                maxLength={8}
+                onChange={(e) => setSortCode(e.target.value)}
+                onBlur={() => sort && setSortCode(showSortCode(sort))}
+                placeholder="12-34-56"
+                aria-label="Sort code"
+                {...marked('sortCode')}
+              />
+            </Field>
+            {under('sortCode')}
+          </div>
+          <div ref={at('accountNumber')} className="flex flex-col gap-2">
+            <Field label="Account number">
+              <input
+                className={`${inputClasses} ${ring('accountNumber')}`}
+                inputMode="numeric"
+                autoComplete="off"
+                value={accountNumber}
+                maxLength={9}
+                onChange={(e) => setAccountNumber(e.target.value)}
+                onBlur={() => account && setAccountNumber(account)}
+                placeholder="12345678"
+                aria-label="Account number"
+                {...marked('accountNumber')}
+              />
+            </Field>
+            {under('accountNumber')}
+          </div>
         </div>
         <p className="text-body-sm text-on-surface-variant">
           Seen only by you and whoever deals with claims. The sort code and account number are wiped 30 days after it is paid.
         </p>
       </fieldset>
       {!editing && (
-        <Field label="Receipts or screenshots" hint={`Up to ${RECEIPTS_ON_RAISE}: photos, screenshots or PDFs. Photos are made smaller before they are sent.`}>
-          <div className="flex flex-col gap-2">
-            {files.length > 0 && (
-              <ul className="flex flex-wrap gap-2">
-                {files.map((f, i) => (
-                  <li key={`${f.name}-${i}`} className="flex max-w-full items-center gap-1 rounded-full bg-raised py-1 pl-3 pr-1 text-body-sm text-on-surface">
-                    <span className="min-w-0 truncate">{f.name}</span>
-                    <button
-                      type="button"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-raised-strong"
-                      aria-label={`Take off ${f.name}`}
-                      onClick={() => setFiles((now) => now.filter((_, j) => j !== i))}
-                    >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {files.length < RECEIPTS_ON_RAISE && (
-              <label className="tap inline-flex w-fit cursor-pointer items-center rounded-full bg-raised px-4 py-2 text-label-md text-on-surface hairline hover:border-secondary">
-                {files.length ? 'Add another' : 'Add a receipt'}
-                <input ref={picker} type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={(e) => pick(e.target.files)} />
-              </label>
-            )}
-          </div>
-        </Field>
+        // A group, not a <label>: a label round these buttons would press the first of them.
+        <FieldGroup label="Receipts or screenshots">
+          {files.length > 0 && (
+            <ul className="flex flex-wrap gap-2">
+              {files.map((f, i) => (
+                <li key={`${f.name}-${i}`} className="flex max-w-full items-center gap-1 rounded-full bg-raised py-1 pl-3 pr-1 text-body-sm text-on-surface">
+                  <span className="min-w-0 truncate">{f.name}</span>
+                  <button
+                    type="button"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-raised-strong"
+                    aria-label={`Take off ${f.name}`}
+                    onClick={() => setFiles((now) => now.filter((_, j) => j !== i))}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {files.length < RECEIPTS_ON_RAISE && (
+            <FileButton accept={RECEIPT_ACCEPT} multiple onFiles={pick} label={files.length ? 'Add another' : 'Add a receipt'} />
+          )}
+          <span className="text-label-sm text-on-surface-faint">
+            Up to {RECEIPTS_ON_RAISE}: photos, screenshots or PDFs. Photos are made smaller before they are sent.
+          </span>
+          {fileNote && <p className="text-label-md font-medium text-accent-red-soft">{fileNote}</p>}
+        </FieldGroup>
+      )}
+      {noReceipt && (
+        <div ref={at('reason')} className="flex flex-col gap-2">
+          <Field
+            label="Why there is no receipt"
+            hint="A claim needs a receipt, or a reason there isn’t one, before it can be approved. Like: paid cash at a market stall."
+          >
+            <textarea
+              className={`${inputClasses} min-h-16 py-2.5 ${ring('reason')}`}
+              value={reason}
+              maxLength={500}
+              onChange={(e) => setReason(e.target.value)}
+              aria-label="Why there is no receipt"
+              {...marked('reason')}
+            />
+          </Field>
+          {under('reason')}
+        </div>
+      )}
+      {sendsBack && (
+        <p className="rounded-[var(--radius-chip)] bg-accent-orange/10 px-3 py-2 text-body-sm text-on-surface">
+          It was {editing!.held_status === 'approved' ? 'approved' : 'checked'} before the question. Saving a change sends it back to wait to be approved again.
+        </p>
+      )}
+      {tried && problems.length > 0 && (
+        <div role="alert" aria-label="What to put right" className="rounded-[var(--radius-chip)] bg-error-container px-3.5 py-3 text-body-sm text-on-error-container">
+          <p className="font-semibold">{editing ? 'Not saved yet:' : 'Not sent yet:'}</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {problems.map((p) => (
+              <li key={p.spot}>
+                {/* A block, so a reason that runs to two lines keeps its bullet on the first. */}
+                <button type="button" onClick={() => goTo(p.spot)} className="block text-left font-medium underline underline-offset-2">
+                  {p.text}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {error && (
         <p role="alert" className="rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
@@ -286,7 +394,7 @@ export function ExpenseClaimForm({
       )}
       <div className="flex flex-wrap gap-2">
         <ActionButton type="submit" disabled={busy}>
-          {busy ? 'Sending…' : editing ? 'Save the changes' : 'Send the claim'}
+          {busy ? (editing ? 'Saving…' : 'Sending…') : editing ? 'Save the changes' : 'Send the claim'}
         </ActionButton>
         <ActionButton tone="quiet" onClick={onCancel} disabled={busy}>
           Cancel
