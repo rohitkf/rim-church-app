@@ -123,6 +123,8 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'call_request_events', keys: ['call-requests'] },
   // The Pastor's Diary (0354), on the phone and the computer alike.
   { table: 'diary_entries', keys: ['pastor-diary'] },
+  // Meetings asked for in it (0362): the asker's screen and the keeper's.
+  { table: 'diary_bookings', keys: ['pastor-diary'] },
   // The church's claim categories (0352): its name and whether a receipt is expected show on every claim.
   { table: 'expense_claim_categories', keys: ['expense-claims'] },
   { table: 'expense_claim_email_to', keys: ['expense-claim-emails'] },

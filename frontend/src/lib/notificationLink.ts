@@ -47,6 +47,7 @@ export const NOTIFICATION_TYPES = [
   'celebration_wish',
   'expense_claim',
   'call_request',
+  'diary_booking',
   'prayer_private',
   'prayer_assigned',
   'prayer_listed',
@@ -129,6 +130,8 @@ const NOTIFICATIONS: Record<NotificationType, { label: string; href: string }> =
   celebration_wish: { label: 'Somebody wished you a happy day', href: '/' },
   expense_claim: { label: 'An expense claim', href: '/expenses' },
   call_request: { label: 'Somebody asked the Pastor to call them', href: '/calls' },
+  // A meeting asked for in the Pastor's diary, answered, moved or cancelled (0362). Each carries its own sentence.
+  diary_booking: { label: 'About a meeting in the Pastor’s diary', href: '/diary' },
   // Each carries its own sentence (0198).
   prayer_private: { label: 'A private prayer request has come in', href: '/prayer?tab=inbox' },
   prayer_assigned: { label: 'You have been asked to pray for somebody', href: '/prayer?tab=assigned' },

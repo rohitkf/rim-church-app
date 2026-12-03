@@ -930,6 +930,17 @@ export const CATALOG = {
   'diary.keep': { ...given('none'), pastor: offer('none all', 'all') },
   // Opening and changing the diary of whoever keeps one (0357): an Admin's out of the box, and the Owner's.
   'diary.others': given('all'),
+  // Asking for time in a keeper's diary (0362): everybody, in every column, as asking for a call is.
+  'diary.book': {
+    admin: offer('none all', 'all'),
+    head: offer('none all', 'all'),
+    assistant: offer('none all', 'all'),
+    coordinator: offer('none all', 'all'),
+    member: offer('none all', 'all'),
+    newcomer: offer('none all', 'all'),
+    pastor: offer('none all', 'all'),
+    overwatch: offer('none all', 'all'),
+  },
   // Opening a page (0215), one per page with a choice of who may.
   'page.service_planner': page('everyone team leads', 'everyone'),
   'page.rota': page('everyone team leads', 'team'),

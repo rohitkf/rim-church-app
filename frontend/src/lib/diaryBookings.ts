@@ -1,0 +1,141 @@
+import { z } from 'zod'
+import { supabase } from './supabaseClient'
+
+/**
+ * Asking for time in the Pastor's diary (0362). Whoever keeps a diary marks
+ * when they are free; anybody given "Book time in a diary" — everybody, out
+ * of the box — sees only that free time (never what is in the diary) and
+ * asks for a meeting inside it. The keeper, or whoever opens their diary,
+ * says yes or no; yes puts the meeting in the diary, which blocks the time.
+ *
+ * The limits are the database's (diary_book_request()), said here so the
+ * page can say them before anybody runs into one.
+ */
+export const DIARY_BOOKINGS_KEY = ['pastor-diary', 'bookings'] as const
+
+export const BOOKING_RULES = {
+  /** Requests waiting with one keeper at a time. */
+  waiting: 1,
+  /** Meetings booked ahead with one keeper. */
+  ahead: 2,
+  maxMinutes: 120,
+  stepMinutes: 15,
+  noticeHours: 2,
+  weeksAhead: 6,
+} as const
+
+export const MEETING_HOWS = ['in_person', 'phone', 'video'] as const
+export type MeetingHow = (typeof MEETING_HOWS)[number]
+export const HOW_LABEL: Record<MeetingHow, string> = { in_person: 'In person', phone: 'By phone', video: 'By video call' }
+
+export const BOOKING_STATUSES = ['waiting', 'approved', 'declined', 'cancelled'] as const
+export type BookingStatus = (typeof BOOKING_STATUSES)[number]
+export const STATUS_LABEL: Record<BookingStatus, string> = { waiting: 'Waiting for an answer', approved: 'Booked', declined: 'Not possible', cancelled: 'Cancelled' }
+
+const bookingSchema = z.object({
+  id: z.string(),
+  keeper_id: z.string(),
+  keeper_name: z.string(),
+  asked_by: z.string(),
+  asked_by_name: z.string(),
+  starts_at: z.string(),
+  ends_at: z.string(),
+  about: z.string(),
+  how: z.enum(MEETING_HOWS),
+  status: z.enum(BOOKING_STATUSES),
+  reply: z.string().nullable(),
+  entry_id: z.string().nullable(),
+  created_at: z.string(),
+})
+export type DiaryBooking = z.infer<typeof bookingSchema>
+
+const COLUMNS = 'id, keeper_id, keeper_name, asked_by, asked_by_name, starts_at, ends_at, about, how, status, reply, entry_id, created_at'
+
+/** The requests for one keeper's time: theirs to answer, or an Admin's who opens their diary. Row security keeps them to those. */
+export async function fetchKeeperBookings(keeper: string): Promise<DiaryBooking[]> {
+  const { data, error } = await supabase.from('diary_bookings').select(COLUMNS).eq('keeper_id', keeper).order('starts_at')
+  if (error) throw error
+  return z.array(bookingSchema).parse(data ?? [])
+}
+
+/** Your own requests, newest first. */
+export async function fetchMyBookings(me: string): Promise<DiaryBooking[]> {
+  const { data, error } = await supabase.from('diary_bookings').select(COLUMNS).eq('asked_by', me).order('starts_at', { ascending: false })
+  if (error) throw error
+  return z.array(bookingSchema).parse(data ?? [])
+}
+
+export interface FreeSlot {
+  start: Date
+  end: Date
+}
+
+/** A keeper's free time between two moments: what they marked Free, less anything else in the diary. */
+export async function fetchFreeSlots(keeper: string, from: Date, to: Date): Promise<FreeSlot[]> {
+  const { data, error } = await supabase.rpc('diary_free_slots', { p_keeper: keeper, p_from: from.toISOString(), p_to: to.toISOString() })
+  if (error) throw error
+  return z
+    .array(z.object({ starts_at: z.string(), ends_at: z.string() }))
+    .parse(data ?? [])
+    .map((s) => ({ start: new Date(s.starts_at), end: new Date(s.ends_at) }))
+}
+
+/** Whose diary has time to ask for: everybody who keeps one and has free time ahead, but you. */
+export async function fetchBookable(): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await supabase.rpc('diary_bookable')
+  if (error) throw error
+  return z.array(z.object({ id: z.string(), name: z.string() })).parse(data ?? [])
+}
+
+export async function requestBooking(keeper: string, start: Date, end: Date, about: string, how: MeetingHow): Promise<string> {
+  const { data, error } = await supabase.rpc('diary_book_request', {
+    p_keeper: keeper,
+    p_start: start.toISOString(),
+    p_end: end.toISOString(),
+    p_about: about,
+    p_how: how,
+  })
+  if (error) throw error
+  return String(data)
+}
+
+export async function decideBooking(id: string, approve: boolean, reply: string | null): Promise<void> {
+  const { error } = await supabase.rpc('diary_book_decide', { p_booking: id, p_approve: approve, p_reply: reply })
+  if (error) throw error
+}
+
+export async function cancelBooking(id: string): Promise<void> {
+  const { error } = await supabase.rpc('diary_book_cancel', { p_booking: id })
+  if (error) throw error
+}
+
+/** Snap a moment down to the quarter hour. */
+export function toStep(d: Date): Date {
+  const step = BOOKING_RULES.stepMinutes * 60_000
+  return new Date(Math.floor(d.getTime() / step) * step)
+}
+
+/**
+ * The meeting a press or a drag on the free time asks for: inside the free
+ * slot it began in, on the quarter hour, half an hour unless more was
+ * dragged, two hours at most. Null when it began outside free time.
+ */
+export function meetingFrom(slots: FreeSlot[], start: Date, end: Date): { slot: FreeSlot; start: Date; end: Date } | null {
+  const slot = slots.find((s) => s.start <= start && s.end > start)
+  if (!slot) return null
+  const from = new Date(Math.max(toStep(start).getTime(), slot.start.getTime()))
+  const wanted = end.getTime() - start.getTime() > 30 * 60_000 ? end : new Date(from.getTime() + 30 * 60_000)
+  const to = new Date(Math.min(wanted.getTime(), slot.end.getTime(), from.getTime() + BOOKING_RULES.maxMinutes * 60_000))
+  return to > from ? { slot, start: from, end: to } : null
+}
+
+/** Whether a request may still be cancelled by whoever asked: while it waits, or until a booked one begins. */
+export function mayCancel(b: Pick<DiaryBooking, 'status' | 'starts_at'>, now: Date): boolean {
+  return b.status === 'waiting' || (b.status === 'approved' && new Date(b.starts_at) > now)
+}
+
+/** "Tuesday 8 December, 10:00–10:30". */
+export function meetingWhen(start: Date, end: Date): string {
+  const t = (d: Date) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  return `${start.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}, ${t(start)}–${t(end)}`
+}
