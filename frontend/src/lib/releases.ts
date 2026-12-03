@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'guest-visit-ask-for-days',
+    date: '2026-12-03',
+    title: 'Ask a guest pastor for the days',
+    lead: 'Adding a visit no longer needs its days. Choose “Ask them”, send the form, and the visit takes the days they give.',
+    points: [
+      'On a guest pastor’s page: Add a visit, then “Ask them”.',
+      'They say the day they arrive and the day they leave. The times can follow later.',
+      'To fix the days yourself afterwards, use “Change the visit”.',
+    ],
+    link: { to: '/guest-pastors', label: 'Open Guest Pastors' },
+    page: '/guest-pastors',
+    holds: ['guests.pastors'],
+  },
+  {
     key: 'guest-form-as-the-paper',
     date: '2026-12-03',
     title: 'The guest form now asks what the paper form asks',

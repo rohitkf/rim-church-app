@@ -80,7 +80,7 @@ export function GuestVisitCard({ record, visit, today, startOpen = false, onChan
           <span className="min-w-0">
             <span className="block break-words text-body-lg font-semibold text-on-surface">{visitDays(visit.from_date, visit.to_date)}</span>
             <span className="block break-words text-body-sm text-on-surface-variant">
-              {[visit.occasion, when === 'now' ? 'Here now' : when === 'coming' ? 'Still to come' : null].filter(Boolean).join(' · ') || 'A visit'}
+              {[visit.occasion, !visit.from_date ? 'They are asked for the days' : when === 'now' ? 'Here now' : when === 'coming' ? 'Still to come' : null].filter(Boolean).join(' · ') || 'A visit'}
             </span>
             {/* Under the words, not beside them: beside, on a phone, it squeezed "anniversary" onto two lines. */}
             <span className={`mt-2 inline-block rounded-full px-2.5 py-1 font-mono text-label-sm ${STATE_TONE[state]}`}>{FORM_STATE_LABEL[state]}</span>
@@ -163,6 +163,13 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
       )}
 
       <Part title="Their form">
+        {visit.days_theirs && (
+          <p className="rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-body-sm text-on-surface">
+            {visit.from_date
+              ? 'These days are the ones they gave on the form. If they change them there, the visit follows; “Change the visit” fixes them here.'
+              : 'This visit has no days yet: the form asks them when they arrive and leave, and the visit takes those days.'}
+          </p>
+        )}
         {visit.answers ? (
           <>
             <p className="text-body-sm text-on-surface-variant">
@@ -392,7 +399,7 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
           disabled={busy}
           onClick={() =>
             ask({
-              title: `Remove the visit of ${visitDays(visit.from_date, visit.to_date)}?`,
+              title: visit.from_date ? `Remove the visit of ${visitDays(visit.from_date, visit.to_date)}?` : 'Remove this visit?',
               body: 'Their form, your notes, the services, the money and the files for this visit are deleted for good, and its link stops working.',
               confirmLabel: 'Remove the visit',
               onConfirm: () => void act(() => removeVisit(visit.id), 'The visit is removed.'),

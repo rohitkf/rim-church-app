@@ -14,6 +14,8 @@ import {
   type Diet,
   type FormProblem,
   type GuestAnswers,
+  dayAndTime,
+  joinDayAndTime,
 } from '../lib/guestForm'
 
 /**
@@ -65,6 +67,7 @@ export function GuestFormFields({
   onPhoneStatus,
   showErrors,
   voice,
+  asksDays = false,
   afterPersonal,
 }: {
   a: GuestAnswers
@@ -80,6 +83,8 @@ export function GuestFormFields({
   showErrors: boolean
   /** Whose hand is on the form: the pastor's own, or the church's for them. */
   voice: 'pastor' | 'church'
+  /** The church asked the pastor for the days (0368): the visit takes them from the arrival and the departure. */
+  asksDays?: boolean
   /** Under the personal details: the pastor's own photo, on their page. */
   afterPersonal?: ReactNode
 }) {
@@ -93,6 +98,8 @@ export function GuestFormFields({
     onChange: (e: { target: { value: string } }) => set(k, e.target.value),
   })
   const diet = a.diet ?? []
+  const arrival = dayAndTime(a.arrival)
+  const departure = dayAndTime(a.departure)
   const toggleDiet = (d: Diet) => set('diet', diet.includes(d) ? diet.filter((x) => x !== d) : [...diet, d])
   const problem = (spot: keyof GuestAnswers) => {
     const said = problems.find((p) => p.spot === spot)?.text
@@ -146,21 +153,37 @@ export function GuestFormFields({
       </Block>
 
       <Block title="Travel Details">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Ask id="gf-arrival" label="Arrival Date and time">
-            <input id="gf-arrival" type="datetime-local" className={inputClasses} value={a.arrival ?? ''} onChange={(e) => set('arrival', e.target.value)} />
+        {asksDays && (
+          <p className="rounded-[var(--radius-chip)] bg-raised px-4 py-3 text-body-sm text-on-surface">
+            {theirs ? 'Please tell us the day you arrive and the day you leave: these are the days of your visit. The times can wait until you know them.' : 'The day they arrive and the day they leave become the days of this visit.'}
+          </p>
+        )}
+        {/* A day, and a time where it is known: somebody asked when they are coming often knows the day and not yet the train.
+            One under the other on a phone: side by side, the time box cut "07:00 PM" short. */}
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Ask id="gf-arrival" label="Arrival Date">
+            <input id="gf-arrival" type="date" className={inputClasses} value={arrival.day} onChange={(e) => set('arrival', joinDayAndTime(e.target.value, arrival.time))} />
           </Ask>
-          <Ask id="gf-arrival_from" label="Arriving from" hint="The place the journey to us starts.">
-            <input {...text('arrival_from')} />
-          </Ask>
-          <Ask id="gf-departure" label="Departure Date and time">
-            <input id="gf-departure" type="datetime-local" className={inputClasses} value={a.departure ?? ''} min={a.arrival || undefined} onChange={(e) => set('departure', e.target.value)} />
-            {problem('departure')}
-          </Ask>
-          <Ask id="gf-departure_to" label="Going on to" hint="Where the journey goes after us.">
-            <input {...text('departure_to')} />
+          <Ask id="gf-arrival-time" label="Arrival time">
+            <input id="gf-arrival-time" type="time" className={inputClasses} value={arrival.time} disabled={!arrival.day} onChange={(e) => set('arrival', joinDayAndTime(arrival.day, e.target.value))} />
           </Ask>
         </div>
+        {problem('arrival')}
+        <Ask id="gf-arrival_from" label="Arriving from" hint="The place the journey to us starts.">
+          <input {...text('arrival_from')} />
+        </Ask>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Ask id="gf-departure" label="Departure Date">
+            <input id="gf-departure" type="date" className={inputClasses} value={departure.day} min={arrival.day || undefined} onChange={(e) => set('departure', joinDayAndTime(e.target.value, departure.time))} />
+          </Ask>
+          <Ask id="gf-departure-time" label="Departure time">
+            <input id="gf-departure-time" type="time" className={inputClasses} value={departure.time} disabled={!departure.day} onChange={(e) => set('departure', joinDayAndTime(departure.day, e.target.value))} />
+          </Ask>
+        </div>
+        {problem('departure')}
+        <Ask id="gf-departure_to" label="Going on to" hint="Where the journey goes after us.">
+          <input {...text('departure_to')} />
+        </Ask>
         <div role="radiogroup" aria-label="Preferred Mode of Travel" className="flex flex-col gap-2">
           <Sub>Preferred Mode of Travel</Sub>
           <div className="grid gap-2 sm:grid-cols-2">

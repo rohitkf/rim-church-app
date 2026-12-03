@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONFIRMATION, answerHeadline, answerSections, entryProblems, formProblems, tidyAnswers, whenWords, type GuestAnswers } from './guestForm'
+import { CONFIRMATION, answerHeadline, answerSections, dayAndTime, entryProblems, formProblems, joinDayAndTime, tidyAnswers, whenWords, type GuestAnswers } from './guestForm'
 
 /*
  * The church's guest form (0366): what stops it being sent, what is sent,
@@ -43,6 +43,26 @@ describe('what stops the form being sent', () => {
     expect(formProblems({ ...filled, phone: '' }, true)).toEqual([{ spot: 'phone', text: 'That phone number does not look right for the country chosen.' }])
   })
 
+  // The church asked them for the days (0368): the visit takes them from the form.
+  it('needs the day they arrive and the day they leave, where the church asked for the days', () => {
+    const undated: GuestAnswers = { ...filled, arrival: undefined, departure: undefined }
+    expect(formProblems(undated)).toEqual([])
+    expect(formProblems(undated, false, true).map((p) => [p.spot, p.text])).toEqual([
+      ['arrival', 'Give the day you arrive.'],
+      ['departure', 'Give the day you leave.'],
+    ])
+    // The day alone is enough: the time can wait.
+    expect(formProblems({ ...undated, arrival: '2027-06-04', departure: '2027-06-07' }, false, true)).toEqual([])
+  })
+
+  it('sets a day with no time against one with: its start for arriving, its end for leaving', () => {
+    // Arriving at ten and leaving "that day" is not leaving before arriving.
+    expect(formProblems({ ...filled, arrival: '2027-06-04T10:00', departure: '2027-06-04' })).toEqual([])
+    expect(formProblems({ ...filled, arrival: '2027-06-04', departure: '2027-06-04T08:00' })).toEqual([])
+    expect(formProblems({ ...filled, arrival: '2027-06-05', departure: '2027-06-04' }).map((p) => p.spot)).toEqual(['departure'])
+    expect(formProblems({ ...filled, arrival: '2027-06-04T10:00', departure: '2027-06-04T09:00' }).map((p) => p.spot)).toEqual(['departure'])
+  })
+
   it('catches an email that is not one and a departure before the arrival', () => {
     expect(formProblems({ ...filled, email: 'godlee at example' }).map((p) => p.spot)).toEqual(['email'])
     expect(formProblems({ ...filled, departure: '2027-06-03T09:00' }).map((p) => p.spot)).toEqual(['departure'])
@@ -73,6 +93,23 @@ describe('what is sent', () => {
     const entered = tidyAnswers({ ...filled, signature: 'M1 2 L3 4' }, 'church')
     for (const k of ['confirmed', 'signed_name', 'signature', 'signed_on']) expect(entered, k).not.toHaveProperty(k)
     expect(entered).toMatchObject({ full_name: 'Pastor Godlee Cherian', accommodation: 'hotel' })
+  })
+})
+
+describe('a day, and a time where it is known', () => {
+  it('comes apart into the two boxes the form has, and goes back together', () => {
+    expect(dayAndTime('2027-06-04T14:30')).toEqual({ day: '2027-06-04', time: '14:30' })
+    expect(dayAndTime('2027-06-04')).toEqual({ day: '2027-06-04', time: '' })
+    expect(dayAndTime(undefined)).toEqual({ day: '', time: '' })
+    expect(joinDayAndTime('2027-06-04', '14:30')).toBe('2027-06-04T14:30')
+    expect(joinDayAndTime('2027-06-04', '')).toBe('2027-06-04')
+    // A time with no day says nothing.
+    expect(joinDayAndTime('', '14:30')).toBe('')
+  })
+
+  it('reads back as the day alone where no time was given', () => {
+    expect(whenWords('2027-06-04')).toBe('Friday 4 June 2027')
+    expect(answerHeadline({ arrival: '2027-06-04' })).toBe('Arrives Friday 4 June 2027')
   })
 })
 

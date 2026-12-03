@@ -298,6 +298,114 @@ describe('the form, from a pastor’s link', () => {
 })
 
 /*
+ * A visit the pastor dates (0368): "Add a visit" can ask them instead of
+ * being told the days, and the form they are sent says them.
+ */
+describe('asking the pastor for the days', () => {
+  it('adds a visit with no days, to be said on the form', async () => {
+    rpcData.guest_visit_save = 'new-visit'
+    const user = show('/guest-pastors/p1')
+    await user.click(await screen.findByRole('button', { name: 'Add a visit' }))
+    const sheet = await screen.findByRole('dialog', { name: 'A visit by Pastor Godlee Cherian' })
+    await user.type(within(sheet).getByRole('textbox', { name: /^What for/ }), 'Convention')
+    // Knowing the days is how it starts; asking takes the two day boxes away.
+    expect(within(sheet).getByRole('radio', { name: /We know the days/ })).toBeChecked()
+    await user.click(within(sheet).getByRole('radio', { name: /Ask them/ }))
+    expect(within(sheet).getByText(/email them the link, or copy it/)).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('button', { name: 'Add the visit' }))
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_visit_save')).toBe(true))
+    expect(calls.find((c) => c.fn === 'guest_visit_save')!.args).toEqual({ p_id: null, p_pastor: 'p1', p_occasion: 'Convention', p_from: null, p_to: null, p_notes: '', p_ask: true })
+  })
+
+  it('still wants the first day when the days are ours to say', async () => {
+    const user = show('/guest-pastors/p1')
+    await user.click(await screen.findByRole('button', { name: 'Add a visit' }))
+    const sheet = await screen.findByRole('dialog', { name: 'A visit by Pastor Godlee Cherian' })
+    await user.click(within(sheet).getByRole('button', { name: 'Add the visit' }))
+    expect(await within(sheet).findByText('Say the first day of the visit.')).toBeInTheDocument()
+    expect(calls.some((c) => c.fn === 'guest_visit_save')).toBe(false)
+  })
+
+  it('shows such a visit with no days yet, its link ready to send', async () => {
+    rows.guest_pastor_visits = [visit('asked', 0, 0, { from_date: null, to_date: null, days_theirs: true, occasion: 'Convention' })]
+    const user = show('/guest-pastors/p1')
+    const card = (await screen.findAllByRole('article'))[0]
+    expect(within(card).getByText('No days yet')).toBeInTheDocument()
+    expect(within(card).getByText('Convention · They are asked for the days')).toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: /No days yet/ }))
+    expect(within(card).getByText(/the form asks them when they arrive and leave/)).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Email them the link' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Copy the link' })).toBeInTheDocument()
+  })
+
+  it('says in the list that they are coming and the days are still to be said', async () => {
+    rows.guest_pastor_visits = [visit('asked', 0, 0, { from_date: null, to_date: null, days_theirs: true, occasion: 'Convention' })]
+    show('/guest-pastors')
+    const links = await screen.findAllByRole('link')
+    expect(within(links[0]).getByText('Coming, days to be said · Convention')).toBeInTheDocument()
+  })
+
+  it('says the days are theirs once they have given them, and keeps asking unless we fix them', async () => {
+    rows.guest_pastor_visits = [visit('asked', 10, 12, { days_theirs: true, occasion: 'Convention', answers, answered_at: '2026-11-30T10:00:00Z' })]
+    const user = show('/guest-pastors/p1')
+    const card = (await screen.findAllByRole('article'))[0]
+    await user.click(within(card).getByRole('button', { name: /Convention/ }))
+    expect(within(card).getByText(/These days are the ones they gave on the form/)).toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: 'Change the visit' }))
+    const sheet = await screen.findByRole('dialog', { name: 'The visit' })
+    expect(within(sheet).getByRole('radio', { name: /Ask them/ })).toBeChecked()
+    // Changing only the notes leaves the days theirs.
+    await user.click(within(sheet).getByRole('button', { name: 'Save the changes' }))
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_visit_save')).toBe(true))
+    expect(calls.find((c) => c.fn === 'guest_visit_save')!.args).toMatchObject({ p_id: 'asked', p_from: null, p_to: null, p_ask: true })
+  })
+
+  it('does not offer asking on a visit the church has dated', async () => {
+    const user = show('/guest-pastors/p1')
+    const cards = await screen.findAllByRole('article')
+    await user.click(within(cards[0]).getByRole('button', { name: /Anniversary weekend/ }))
+    await user.click(within(cards[0]).getByRole('button', { name: 'Change the visit' }))
+    const sheet = await screen.findByRole('dialog', { name: 'The visit' })
+    expect(within(sheet).queryByRole('radio', { name: /Ask them/ })).toBeNull()
+  })
+})
+
+describe('the form, where the church asked for the days', () => {
+  const asked = { state: 'open', name: 'Pastor Godlee Cherian', occasion: 'Convention', from: null, to: null, asks_days: true, sent: false, sent_at: null, from_last_time: false, has_photo: false, answers: { full_name: 'Pastor Godlee Cherian', email: 'godlee@example.org' } }
+
+  it('says so, names no days, and will not be sent without them', async () => {
+    rpcData.guest_form_view = asked
+    const user = show(`/guest-form/${TOKEN}`)
+    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    expect(screen.getByText(/for Convention\. Please tell us the days you can come/)).toBeInTheDocument()
+    expect(screen.getByText(/these are the days of your visit/)).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Godlee Cherian')
+    await user.click(screen.getByRole('button', { name: 'Send to the church' }))
+    expect(screen.getByRole('button', { name: 'Give the day you arrive.' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Give the day you leave.' })).toBeInTheDocument()
+    expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(false)
+  })
+
+  it('sends the days alone, or with a time where one is given', async () => {
+    rpcData.guest_form_view = asked
+    const user = show(`/guest-form/${TOKEN}`)
+    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    // The time waits for the day.
+    expect(screen.getByLabelText('Arrival time')).toBeDisabled()
+    await user.type(screen.getByLabelText('Arrival Date'), iso(30))
+    expect(screen.getByLabelText('Arrival time')).toBeEnabled()
+    await user.type(screen.getByLabelText('Arrival time'), '19:00')
+    await user.type(screen.getByLabelText('Departure Date'), iso(32))
+    await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Godlee Cherian')
+    await user.click(screen.getByRole('button', { name: 'Send to the church' }))
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(true))
+    expect(calls.find((c) => c.fn === 'guest_form_submit')!.args.p_answers).toMatchObject({ arrival: `${iso(30)}T19:00`, departure: iso(32) })
+  })
+})
+
+/*
  * A form that came back on paper (0367): the church fills it in on the
  * visit, without the confirmation, which is the pastor's to give.
  */

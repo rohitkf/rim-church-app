@@ -107,8 +107,33 @@ export interface FormProblem {
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
+/**
+ * An arrival or a departure is a day, with a time where it is known:
+ * "2026-12-03T14:30" or "2026-12-03" (0368). Set against each other, a day
+ * alone is its start for an arrival and its end for a departure: arriving
+ * at ten and leaving "that day" is not leaving before arriving.
+ */
+function leavesBeforeArriving(a: GuestAnswers): boolean {
+  const [from, to] = [a.arrival?.trim(), a.departure?.trim()]
+  if (!from || !to) return false
+  const at = (v: string, end: boolean) => (v.includes('T') ? v : `${v}T${end ? '23:59' : '00:00'}`)
+  return at(to, true) < at(from, false)
+}
+
+/** The day and the time of an arrival or departure, apart: what the two boxes on the form hold. */
+export function dayAndTime(when: string | undefined): { day: string; time: string } {
+  const [day = '', time = ''] = (when ?? '').split('T')
+  return { day, time }
+}
+
+/** Put back together: the day alone where no time is given, nothing where there is no day. */
+export function joinDayAndTime(day: string, time: string): string {
+  if (!day) return ''
+  return time ? `${day}T${time}` : day
+}
+
 /** What stops the form being sent, in the form's order: the same rules the database holds it to. */
-export function formProblems(a: GuestAnswers, phoneWrong = false): FormProblem[] {
+export function formProblems(a: GuestAnswers, phoneWrong = false, asksDays = false): FormProblem[] {
   const out: FormProblem[] = []
   const has = (v: string | undefined) => !!v && v.trim() !== ''
   if (!has(a.full_name)) out.push({ spot: 'full_name', text: 'Give your name.' })
@@ -117,7 +142,10 @@ export function formProblems(a: GuestAnswers, phoneWrong = false): FormProblem[]
   else if (!has(a.phone) && !has(a.email)) out.push({ spot: 'phone', text: 'Give a phone number or an email, so the church can reach you.' })
   if (has(a.phone) && a.phone!.trim().length < 5) out.push({ spot: 'phone', text: 'That phone number looks too short.' })
   if (has(a.email) && !EMAIL.test(a.email!.trim())) out.push({ spot: 'email', text: 'That email does not look right.' })
-  if (has(a.arrival) && has(a.departure) && a.departure! < a.arrival!) out.push({ spot: 'departure', text: 'Your departure is before your arrival.' })
+  // The church asked them for the days (0368): the visit takes them from these two.
+  if (asksDays && !has(a.arrival)) out.push({ spot: 'arrival', text: 'Give the day you arrive.' })
+  if (asksDays && !has(a.departure)) out.push({ spot: 'departure', text: 'Give the day you leave.' })
+  if (leavesBeforeArriving(a)) out.push({ spot: 'departure', text: 'Your departure is before your arrival.' })
   if (!a.confirmed) out.push({ spot: 'confirmed', text: 'Tick the confirmation.' })
   if (!has(a.signed_name)) out.push({ spot: 'signed_name', text: 'Type your name to sign.' })
   return out
@@ -133,7 +161,7 @@ export function entryProblems(a: GuestAnswers, phoneWrong = false): FormProblem[
   const has = (v: string | undefined) => !!v && v.trim() !== ''
   if (phoneWrong) out.push({ spot: 'phone', text: 'That phone number does not look right for the country chosen.' })
   if (has(a.email) && !EMAIL.test(a.email!.trim())) out.push({ spot: 'email', text: 'That email does not look right.' })
-  if (has(a.arrival) && has(a.departure) && a.departure! < a.arrival!) out.push({ spot: 'departure', text: 'The departure is before the arrival.' })
+  if (leavesBeforeArriving(a)) out.push({ spot: 'departure', text: 'The departure is before the arrival.' })
   if (Object.keys(tidyAnswers(a, 'church')).length === 0) out.push({ spot: 'full_name', text: 'Nothing is filled in yet.' })
   return out
 }

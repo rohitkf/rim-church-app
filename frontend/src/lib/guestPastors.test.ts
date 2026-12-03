@@ -11,6 +11,7 @@ import {
   summarise,
   visitDays,
   visitWhen,
+  type GuestDirectory,
   type GuestMail,
   type GuestPastor,
   type GuestVisit,
@@ -38,6 +39,7 @@ const visit = (id: string, pastorId: string, from: string, to: string, over: Par
   occasion: null,
   from_date: from,
   to_date: to,
+  days_theirs: false,
   token: 'a'.repeat(32),
   answers: null,
   submitted_at: null,
@@ -69,12 +71,16 @@ describe('a visit’s days', () => {
     expect(visitDays('2026-01-26', '2026-01-28')).toBe('26 to 28 Jan 2026')
     expect(visitDays('2026-01-30', '2026-02-02')).toBe('30 Jan to 2 Feb 2026')
     expect(visitDays('2026-12-30', '2027-01-02')).toBe('30 Dec 2026 to 2 Jan 2027')
+    // The pastor has been asked for the days and has not said (0368).
+    expect(visitDays(null, null)).toBe('No days yet')
   })
 
   it('is to come, on now, or over', () => {
     expect(visitWhen({ from_date: '2026-12-05', to_date: '2026-12-07' }, TODAY)).toBe('coming')
     expect(visitWhen({ from_date: '2026-12-01', to_date: '2026-12-03' }, TODAY)).toBe('now')
     expect(visitWhen({ from_date: '2026-11-01', to_date: '2026-12-02' }, TODAY)).toBe('past')
+    // No days yet: still to come, so its link is offered and its form awaited.
+    expect(visitWhen({ from_date: null, to_date: null }, TODAY)).toBe('coming')
   })
 })
 
@@ -107,6 +113,35 @@ describe('the money on a visit', () => {
     const claim = (id: string, on: string) => ({ id, number: 1, amount_pence: 100, spent_on: on, what_for: 'x', status: 'paid' })
     const got = claimsFor({ from_date: '2026-06-05', to_date: '2026-06-07' }, [claim('before', '2026-05-22'), claim('during', '2026-06-06'), claim('after', '2026-06-21'), claim('early', '2026-05-21'), claim('late', '2026-06-22')])
     expect(got.map((c) => c.id)).toEqual(['before', 'during', 'after'])
+    // A visit with no days yet has no fortnight to look in (0368).
+    expect(claimsFor({ from_date: null, to_date: null }, [claim('any', '2026-06-06')])).toEqual([])
+  })
+})
+
+/*
+ * A visit the pastor dates (0368): added with no days, they say them on
+ * the form. Until they do it is still to come, and still wants its form.
+ */
+describe('a visit with no days yet', () => {
+  const asked = (id: string, pastorId: string, over: Partial<GuestVisit> = {}) => visit(id, pastorId, '', '', { from_date: null, to_date: null, days_theirs: true, ...over })
+
+  it('is waiting on its form like any visit that is coming', () => {
+    expect(formState(asked('v1', 'p1'), [], TODAY)).toBe('not_sent')
+  })
+
+  it('puts its pastor among those coming, after the ones whose days are known, and says the form is wanted', () => {
+    const d: GuestDirectory = {
+      pastors: [pastor('asked', 'Asked Pastor'), pastor('soon', 'Soon Pastor'), pastor('past', 'Past Pastor')],
+      visits: [asked('a1', 'asked'), visit('s1', 'soon', '2026-12-10', '2026-12-12', { answers: { full_name: 'x' } }), visit('p1', 'past', '2025-01-01', '2025-01-02')],
+    }
+    const rows = summarise(d, TODAY)
+    expect(rows.map((r) => r.pastor.id)).toEqual(['soon', 'asked', 'past'])
+    expect(rows.find((r) => r.pastor.id === 'asked')).toMatchObject({ when: 'coming', needs: 'form' })
+  })
+
+  it('is the nearest only when no dated visit is ahead of it', () => {
+    const d: GuestDirectory = { pastors: [pastor('p', 'P')], visits: [asked('a1', 'p'), visit('d1', 'p', '2027-01-10', '2027-01-12')] }
+    expect(summarise(d, TODAY)[0].nearest?.id).toBe('d1')
   })
 })
 

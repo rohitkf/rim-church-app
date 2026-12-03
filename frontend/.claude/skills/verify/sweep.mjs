@@ -305,6 +305,8 @@ T.guest_pastors = [
 const gv = (id, pastor, from, to, over = {}) => ({ id, pastor_id: pastor, occasion: null, from_date: day(from), to_date: day(to), token: 'ab'.repeat(16), answers: null,
   submitted_at: null, answered_at: null, notes: null, maybe_same_as: null, created_at: now, ...over })
 T.guest_pastor_visits = [
+  // The pastor has been asked for the days (0368): none yet.
+  { ...gv('gvD', 'gp1', 0, 0, { occasion: 'New Year convention', days_theirs: true }), from_date: null, to_date: null },
   gv('gvA', 'gp1', 20, 22, { occasion: 'Church anniversary weekend' }),
   gv('gvB', 'gp1', -12, -9, { occasion: 'Missions conference', answers: gAnswers, submitted_at: at(-30, 0), answered_at: at(-29, 0),
     notes: 'Stayed with Pastor Paul. Took him to the airport on the Monday.', maybe_same_as: 'gp2' }),
@@ -435,8 +437,9 @@ for (const route of routes) {
   await p.waitForTimeout(2200)
   // CLICK="Raise a claim,Who is owed": press each button of that name, in turn, before anything is measured.
   // An option in an open list counts too: CLICK="Raise a claim,Category,Honorarium" chooses one.
+  // So does one of a set of choices: CLICK="Add a visit,Ask them".
   for (const name of (process.env.CLICK ?? '').split(',').filter(Boolean)) {
-    await p.getByRole('button', { name, exact: false }).or(p.getByRole('tab', { name, exact: true })).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).first().click()
+    await p.getByRole('button', { name, exact: false }).or(p.getByRole('tab', { name, exact: true })).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).or(p.getByRole('radio', { name, exact: false })).first().click()
     await p.waitForTimeout(350)
   }
   // TYPE="Find somebody=godlee": type into the box with that label before anything is measured.

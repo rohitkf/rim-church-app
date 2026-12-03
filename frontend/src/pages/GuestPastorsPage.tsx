@@ -14,8 +14,10 @@ import { GUEST_BUCKET, GUEST_PASTORS_KEY, fetchDirectory, pastorName, summarise,
 /** What the list says about somebody's nearest visit. */
 function visitLine(s: PastorSummary): string {
   if (!s.nearest) return 'No visits written down yet'
-  const days = visitDays(s.nearest.from_date, s.nearest.to_date)
   const what = s.nearest.occasion ? ` · ${s.nearest.occasion}` : ''
+  // Asked for the days, and not said yet (0368).
+  if (!s.nearest.from_date) return `Coming, days to be said${what}`
+  const days = visitDays(s.nearest.from_date, s.nearest.to_date)
   if (s.when === 'now') return `Here now · ${days}${what}`
   if (s.when === 'coming') return `Coming ${days}${what}`
   return `Last here ${days}${what}`
