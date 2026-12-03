@@ -160,4 +160,22 @@ describe('DockNav on a screen too narrow for every destination', () => {
     expect(lit).toHaveLength(1)
     expect(lit[0]).toHaveAttribute('href', '/events')
   })
+
+  // Giving Records (0364) begins with /giving, and is not the Giving page.
+  it('lights only the page you are on, not another whose address starts the same', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/giving-records']}>
+        <DockNav
+          items={[
+            { to: '/giving', label: 'Giving', icon: GridIcon },
+            { to: '/giving-records', label: 'Giving Records', icon: CalendarIcon },
+          ]}
+          trailing={<button type="button">Ask</button>}
+        />
+      </MemoryRouter>,
+    )
+    const lit = container.querySelectorAll('[data-dock-active="true"]')
+    expect(lit).toHaveLength(1)
+    expect(lit[0]).toHaveAttribute('href', '/giving-records')
+  })
 })

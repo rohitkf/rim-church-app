@@ -19,6 +19,8 @@ export const givingPageSchema = z.object({
   intro: z.string().nullable(),
   qr_image_path: z.string().nullable(),
   qr_image_caption: z.string().nullable(),
+  // The church's name as a charity, for a Gift Aid declaration's wording (0364).
+  charity_name: z.string().nullable().optional(),
 })
 export type GivingPage = z.infer<typeof givingPageSchema>
 
@@ -53,11 +55,11 @@ export interface Giving {
   accounts: BankAccount[]
 }
 
-const EMPTY_PAGE: GivingPage = { intro: null, qr_image_path: null, qr_image_caption: null }
+const EMPTY_PAGE: GivingPage = { intro: null, qr_image_path: null, qr_image_caption: null, charity_name: null }
 
 export async function fetchGiving(): Promise<Giving> {
   const [page, links, accounts] = await Promise.all([
-    supabase.from('giving_page').select('intro, qr_image_path, qr_image_caption').maybeSingle(),
+    supabase.from('giving_page').select('intro, qr_image_path, qr_image_caption, charity_name').maybeSingle(),
     supabase
       .from('giving_links')
       .select('id, label, url, note, show_qr, sort_order')

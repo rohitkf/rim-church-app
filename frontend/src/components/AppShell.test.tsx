@@ -163,8 +163,8 @@ describe('AppShell dock', () => {
       'People & Teams',
     ])
     expect(under('Serving')).toEqual(['Availability', 'Team Rota', 'Checklists'])
-    // Songs is a tab of Set Lists, and Debriefs and Issues are one entry.
-    expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'Countdown', 'After the Service'])
+    // Songs is a tab of Set Lists; the Countdown and Issues are During the Service, Debriefs After it.
+    expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'During the Service', 'After the Service'])
     expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
   })
 
@@ -299,8 +299,9 @@ describe('AppShell dock', () => {
       // Songs is a tab of Set Lists.
       'Set Lists',
       'Stage Layout',
-      'Countdown',
-      // Debriefs and Issues.
+      // The Countdown and Issues.
+      'During the Service',
+      // Debriefs.
       'After the Service',
       'Church Updates',
       // The Message Board and Team Chat.

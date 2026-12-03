@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest'
+import {
+  giftAidOn,
+  guessColumns,
+  hmrcDate,
+  hmrcScheduleRows,
+  parseBankAmount,
+  parseBankDate,
+  parseCsv,
+  recentTaxYears,
+  referenceIn,
+  statementCsv,
+  statementLines,
+  summarise,
+  taxYearOf,
+  toCsv,
+  type Gift,
+  type Giver,
+} from './givingRecords'
+
+const giver = (over: Partial<Giver> = {}): Giver => ({
+  id: 'v1',
+  number: 42,
+  reference: 'GIVE0042',
+  user_id: null,
+  title: 'Mrs',
+  first_name: 'Grace',
+  last_name: 'Oyelaran',
+  house: '14',
+  postcode: 'SE15 4QT',
+  address: null,
+  email: null,
+  phone: null,
+  notes: null,
+  created_at: '2026-04-01T00:00:00Z',
+  ...over,
+})
+const gift = (over: Partial<Gift> = {}): Gift => ({
+  id: 'g1',
+  giver_id: 'v1',
+  amount_pence: 2500,
+  given_on: '2026-05-03',
+  method: 'bank',
+  fund: 'Tithe',
+  aidable: true,
+  note: null,
+  bank_text: null,
+  claim_id: null,
+  created_at: '2026-05-03T10:00:00Z',
+  ...over,
+})
+
+describe('the UK tax year', () => {
+  it('runs from 6 April to 5 April', () => {
+    expect(taxYearOf('2026-04-05')).toMatchObject({ start: 2025, from: '2025-04-06', to: '2026-04-05', label: '2025–26' })
+    expect(taxYearOf('2026-04-06')).toMatchObject({ start: 2026, label: '2026–27' })
+    expect(taxYearOf('2027-01-10').start).toBe(2026)
+  })
+
+  it('offers this year and the six before it, which HMRC wants kept', () => {
+    expect(recentTaxYears('2026-12-03').map((y) => y.start)).toEqual([2026, 2025, 2024, 2023, 2022, 2021, 2020])
+  })
+
+  it('works out Gift Aid at 25p in the pound, down to the penny', () => {
+    expect(giftAidOn(10000)).toBe(2500)
+    expect(giftAidOn(1001)).toBe(250)
+  })
+})
+
+describe('a bank statement', () => {
+  it('reads quoted cells, doubled quotes and line breaks inside quotes', () => {
+    expect(parseCsv('﻿Date,Description,Amount\r\n03/12/2026,"SMITH, J ""TITHE""",25.00\n\n04/12/2026,"two\nlines",-3')).toEqual([
+      ['Date', 'Description', 'Amount'],
+      ['03/12/2026', 'SMITH, J "TITHE"', '25.00'],
+      ['04/12/2026', 'two\nlines', '-3'],
+    ])
+  })
+
+  it('reads the dates UK banks write', () => {
+    expect(parseBankDate('03/12/2026')).toBe('2026-12-03')
+    expect(parseBankDate('3/12/26')).toBe('2026-12-03')
+    expect(parseBankDate('2026-12-03')).toBe('2026-12-03')
+    expect(parseBankDate('03 Dec 2026')).toBe('2026-12-03')
+    expect(parseBankDate('3-Dec-26')).toBe('2026-12-03')
+    expect(parseBankDate('31/02/2026')).toBeNull()
+    expect(parseBankDate('Opening balance')).toBeNull()
+  })
+
+  it('reads amounts in and out', () => {
+    expect(parseBankAmount('1,250.00')).toBe(125000)
+    expect(parseBankAmount('£12.5')).toBe(1250)
+    expect(parseBankAmount('-3.00')).toBe(-300)
+    expect(parseBankAmount('(3.00)')).toBe(-300)
+    expect(parseBankAmount('')).toBeNull()
+    expect(parseBankAmount('n/a')).toBeNull()
+  })
+
+  it('guesses which column is which from the heading row', () => {
+    expect(guessColumns(['Date', 'Type', 'Description', 'Paid out', 'Paid in', 'Balance'])).toEqual({ date: 0, amount: 4, text: [2] })
+    expect(guessColumns(['Transaction Date', 'Reference', 'Amount'])).toEqual({ date: 0, amount: 2, text: [1] })
+  })
+
+  it('keeps the money that came in and counts what it left out', () => {
+    const rows = [
+      ['03/12/2026', 'GIVE 0042 TITHE', '50.00'],
+      ['03/12/2026', 'BANK FEE', '-4.00'],
+      ['', 'Opening balance', '100.00'],
+    ]
+    expect(statementLines(rows, { date: 0, amount: 2, text: [1] })).toEqual({ lines: [{ on: '2026-12-03', pence: 5000, text: 'GIVE 0042 TITHE' }], left: 2 })
+  })
+
+  it('finds a giver’s reference however the bank spaced it', () => {
+    expect(referenceIn('give 0042 tithe')).toBe(42)
+    expect(referenceIn('FP GIVE-0042 REF')).toBe(42)
+    expect(referenceIn('J SMITH')).toBeNull()
+  })
+})
+
+describe('HMRC’s schedule', () => {
+  it('writes dates as DD/MM/YY', () => {
+    expect(hmrcDate('2026-12-03')).toBe('03/12/26')
+  })
+
+  it('is one row per gift, in date order, in HMRC’s columns, with names they accept', () => {
+    const givers = new Map([['v1', giver({ first_name: 'Grace (Gigi)', last_name: 'Oyelaran-Smith' })]])
+    const rows = hmrcScheduleRows([gift({ id: 'b', given_on: '2026-06-01', amount_pence: 1000 }), gift({ id: 'a' }), gift({ id: 'c', giver_id: null })], givers)
+    expect(rows).toEqual([
+      ['Mrs', 'Grace Gigi', 'Oyelaran-Smith', '14', 'SE15 4QT', '', '', '03/05/26', '25.00'],
+      ['Mrs', 'Grace Gigi', 'Oyelaran-Smith', '14', 'SE15 4QT', '', '', '01/06/26', '10.00'],
+    ])
+  })
+
+  it('quotes cells that need it and never hands a spreadsheet a formula', () => {
+    expect(toCsv([['a,b', 'say "hi"', '=SUM(A1)', '-3.00']])).toBe('"a,b","say ""hi""",\'=SUM(A1),-3.00\r\n')
+  })
+})
+
+describe('the year added up', () => {
+  const year = taxYearOf('2026-12-03')
+  const gifts = [
+    gift({ id: 'g1', amount_pence: 5000, given_on: '2026-04-10', fund: 'Tithe' }),
+    gift({ id: 'g2', amount_pence: 2000, given_on: '2026-04-12', method: 'cash', fund: 'Offering' }),
+    gift({ id: 'g3', amount_pence: 1000, given_on: '2026-11-01', giver_id: null, method: 'cash', fund: 'Offering' }),
+    gift({ id: 'g4', amount_pence: 4000, given_on: '2026-11-02', claim_id: 'c1' }),
+  ]
+  const s = summarise(gifts, { g1: 'claimable', g2: 'no_declaration', g3: 'no_giver', g4: 'claimed' }, year)
+
+  it('says how much, how many and from how many people', () => {
+    expect(s).toMatchObject({ total: 12000, count: 4, givers: 1, unmatched: 1, claimable: 5000, claimed: 4000 })
+  })
+
+  it('has every month of the year, April first', () => {
+    expect(s.byMonth).toHaveLength(12)
+    expect(s.byMonth[0]).toEqual({ month: '2026-04', pence: 7000 })
+    expect(s.byMonth[7]).toEqual({ month: '2026-11', pence: 5000 })
+    expect(s.byMonth[11].month).toBe('2027-03')
+  })
+
+  it('splits it by fund and by how it came, largest first', () => {
+    expect(s.byFund).toEqual([
+      { fund: 'Tithe', pence: 9000 },
+      { fund: 'Offering', pence: 3000 },
+    ])
+    expect(s.byMethod.map((m) => m.method)).toEqual(['bank', 'cash'])
+  })
+
+  it('counts small cash gifts Gift Aid is not claimed on, for the small donations scheme', () => {
+    expect(s.smallCash).toBe(3000)
+  })
+})
+
+describe('a member’s statement', () => {
+  it('holds the year’s gifts and the total', () => {
+    const csv = statementCsv(giver(), [gift(), gift({ id: 'x', given_on: '2025-01-01' })], taxYearOf('2026-12-03'))
+    expect(csv).toContain('Mrs Grace Oyelaran,GIVE0042')
+    expect(csv).toContain('3 May 2026,£25.00,Bank transfer,Tithe')
+    expect(csv).toContain('Total,£25.00')
+    expect(csv).not.toContain('2025')
+  })
+})

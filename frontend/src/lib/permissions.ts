@@ -923,6 +923,10 @@ export const CATALOG = {
     pastor: offer('none all', 'all'),
     overwatch: offer('none all', 'all'),
   },
+  // Giving records and Gift Aid (0364): every gift, every giver's details and
+  // declaration, bringing in bank statements and making the claims to HMRC.
+  // A Pastor and an Admin out of the box; a treasurer as the church gives it.
+  'giving.records': { ...given('all'), pastor: offer('none all', 'all') },
   // A Pastor and an Admin out of the box (0357, the Owner: "accessible by owner and admin").
   'calls.take': { ...given('all'), pastor: offer('none all', 'all') },
   // The Pastor's Diary (0354): keeping a diary of one's own, which only its

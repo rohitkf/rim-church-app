@@ -62,7 +62,7 @@ export function QuickNavButton({
   activeRef.current = active
 
   const here =
-    items.find((i) => (i.to === '/' ? location.pathname === '/' : location.pathname.startsWith(i.to)))?.to ?? null
+    items.find((i) => (i.to === '/' ? location.pathname === '/' : location.pathname === i.to || location.pathname.startsWith(`${i.to}/`)))?.to ?? null
 
   const clearTimer = () => {
     if (timer.current !== null) window.clearTimeout(timer.current)

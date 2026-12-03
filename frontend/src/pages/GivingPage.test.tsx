@@ -19,6 +19,7 @@ vi.mock('../lib/supabaseClient', () => ({
     from: (table: string) => {
       const list = {
         order: () => list,
+        eq: () => list,
         then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows[table] ?? [], error: null }).then(ok),
         maybeSingle: () => Promise.resolve({ data: (rows[table] ?? [])[0] ?? null, error: null }),
       }
@@ -37,6 +38,7 @@ vi.mock('../lib/supabaseClient', () => ({
         delete: () => ({ eq: () => Promise.resolve({ error: null }) }),
       }
     },
+    rpc: () => Promise.resolve({ data: null, error: null }),
     storage: {
       from: () => ({
         createSignedUrl: () => Promise.resolve({ data: { signedUrl: 'https://signed/qr.png' }, error: null }),

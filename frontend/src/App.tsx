@@ -240,6 +240,7 @@ const router = createBrowserRouter(
             <Route path="/dbs" lazy={page(() => import('./pages/DbsPage'), 'DbsPage')} />
             <Route path="/expenses" lazy={page(() => import('./pages/ExpenseClaimsPage'), 'ExpenseClaimsPage')} />
             {/* Asking the Pastor to call (0353): whoever may ask, or take the requests. */}
+            <Route path="/giving-records" lazy={page(() => import('./pages/GivingRecordsPage'), 'GivingRecordsPage')} />
             <Route path="/calls" lazy={page(() => import('./pages/CallRequestsPage'), 'CallRequestsPage')} />
             {/* The Pastor's own diary (0354): whoever keeps one; a tab beside the Calendar. */}
             <Route path="/diary" lazy={page(() => import('./pages/PastorDiaryPage'), 'PastorDiaryPage')} />

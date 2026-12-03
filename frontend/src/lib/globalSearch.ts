@@ -140,6 +140,7 @@ export const PAGE_WORDS: Record<string, { detail: string; also: string }> = {
   '/door': { detail: 'Checking people in at an event', also: 'reception door check in scan tickets arrivals' },
   '/departments': { detail: 'Teams, their roles and handbooks', also: 'teams departments handbook roles join' },
   '/volunteers': { detail: 'Everyone, their teams and what they may do', also: 'volunteers people members admin permissions invite' },
+  '/giving-records': { detail: 'Every gift and giver, and Gift Aid', also: 'giving records gifts givers donations tithes offerings gift aid hmrc tax claim treasurer accounts bank statement money paid' },
   '/calls': { detail: 'Ask the Pastor to call you back', also: 'call calls phone ring pastor talk speak call back callback urgent emergency request' },
   '/diary': { detail: 'Your own diary: appointments, free and unavailable', also: 'diary pastor appointments availability available unavailable day off away calendar schedule' },
   '/expenses': { detail: 'Claim back what you spent for the church', also: 'expense expenses claim claims receipt receipts refund reimburse money spent pay back bank' },

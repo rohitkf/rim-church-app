@@ -839,6 +839,19 @@ export const PERMISSIONS: PermissionArea[] = [
     ],
   },
   {
+    area: 'Giving records',
+    pages: ['/giving-records'],
+    capabilities: [
+      {
+        action: 'Keep the giving records: every gift and giver, Gift Aid declarations, bank statements and claims to HMRC',
+        key: 'giving.records',
+        short: 'Keep the giving records',
+        can: granted('giving.records'),
+        note: 'A Pastor and an Admin out of the box (0364); give it to a treasurer by name. They see what everybody has given and the names and addresses behind Gift Aid, so it is for the few who keep the books. Everybody sees their own giving on the Giving page, and makes their own Gift Aid declaration there, without this.',
+      },
+    ],
+  },
+  {
     area: 'Call requests',
     pages: ['/calls'],
     capabilities: [

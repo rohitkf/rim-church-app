@@ -1,0 +1,585 @@
+import { z } from 'zod'
+import { supabase } from './supabaseClient'
+import { pounds } from './money'
+
+/**
+ * Giving records and Gift Aid (0364).
+ *
+ * The app takes no money. Gifts reach the church's bank or its card
+ * provider as before; this is the record of them, kept by whoever holds
+ * "Keep the giving records" (a Pastor and an Admin out of the box), and
+ * what HMRC needs before the church may claim Gift Aid: 25p on every £1
+ * given by a UK taxpayer who has said so in a declaration.
+ *
+ * A member sees their own: their giving reference (to put on a bank
+ * transfer, which is how a statement line finds them), their declaration,
+ * and what they have given in each tax year. Everything here is written
+ * through the database's functions; this file reads, and does the sums.
+ */
+export const GIVING_RECORDS_KEY = ['giving-records'] as const
+
+export const GIFT_METHODS = ['bank', 'standing_order', 'card', 'cash', 'cheque', 'other'] as const
+export type GiftMethod = (typeof GIFT_METHODS)[number]
+export const METHOD_LABEL: Record<GiftMethod, string> = {
+  bank: 'Bank transfer',
+  standing_order: 'Standing order',
+  card: 'Card',
+  cash: 'Cash',
+  cheque: 'Cheque',
+  other: 'Other',
+}
+
+/** What gifts are usually for. A gift may be for anything; these are offered first. */
+export const COMMON_FUNDS = ['Tithe', 'Offering', 'Building fund', 'Missions', 'Thanksgiving', 'General'] as const
+
+export const DECLARATION_HOWS = ['app', 'paper', 'spoken'] as const
+export type DeclarationHow = (typeof DECLARATION_HOWS)[number]
+export const HOW_LABEL: Record<DeclarationHow, string> = { app: 'In the app', paper: 'On paper', spoken: 'Said out loud' }
+
+export const STANDINGS = ['claimable', 'claimed', 'not_aidable', 'no_giver', 'no_declaration', 'no_address'] as const
+export type Standing = (typeof STANDINGS)[number]
+export const STANDING_LABEL: Record<Standing, string> = {
+  claimable: 'Gift Aid can be claimed',
+  claimed: 'In a claim',
+  not_aidable: 'No Gift Aid on this gift',
+  no_giver: 'Nobody matched yet',
+  no_declaration: 'No declaration',
+  no_address: 'Address missing',
+}
+
+const giverSchema = z.object({
+  id: z.string(),
+  number: z.number(),
+  reference: z.string(),
+  user_id: z.string().nullable(),
+  title: z.string().nullable(),
+  first_name: z.string(),
+  last_name: z.string(),
+  house: z.string().nullable(),
+  postcode: z.string().nullable(),
+  address: z.string().nullable(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  notes: z.string().nullable(),
+  created_at: z.string(),
+})
+export type Giver = z.infer<typeof giverSchema>
+
+const declarationSchema = z.object({
+  id: z.string(),
+  giver_id: z.string(),
+  made_on: z.string(),
+  covers_from: z.string(),
+  how: z.enum(DECLARATION_HOWS),
+  wording: z.string(),
+  cancelled_on: z.string().nullable(),
+})
+export type Declaration = z.infer<typeof declarationSchema>
+
+const giftSchema = z.object({
+  id: z.string(),
+  giver_id: z.string().nullable(),
+  amount_pence: z.number(),
+  given_on: z.string(),
+  method: z.enum(GIFT_METHODS),
+  fund: z.string(),
+  aidable: z.boolean(),
+  note: z.string().nullable(),
+  bank_text: z.string().nullable(),
+  claim_id: z.string().nullable(),
+  created_at: z.string(),
+})
+export type Gift = z.infer<typeof giftSchema>
+
+const claimSchema = z.object({
+  id: z.string(),
+  number: z.number(),
+  period_from: z.string(),
+  period_to: z.string(),
+  gifts: z.number(),
+  total_pence: z.number(),
+  aid_pence: z.number(),
+  made_by_name: z.string().nullable(),
+  made_at: z.string(),
+  sent_on: z.string().nullable(),
+  hmrc_reference: z.string().nullable(),
+})
+export type GiftAidClaim = z.infer<typeof claimSchema>
+
+const GIVER_COLUMNS = 'id, number, reference, user_id, title, first_name, last_name, house, postcode, address, email, phone, notes, created_at'
+const DECLARATION_COLUMNS = 'id, giver_id, made_on, covers_from, how, wording, cancelled_on'
+const GIFT_COLUMNS = 'id, giver_id, amount_pence, given_on, method, fund, aidable, note, bank_text, claim_id, created_at'
+
+// ---- tax years -------------------------------------------------------------------------
+
+/** "2026-04-06": the day as the church writes it, without a time zone moving it. */
+export function isoDay(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export interface TaxYear {
+  /** The year it starts in: 2026 for 6 April 2026 to 5 April 2027. */
+  start: number
+  from: string
+  to: string
+  label: string
+}
+
+/** The UK tax year a day is in: 6 April to 5 April. */
+export function taxYearOf(day: string): TaxYear {
+  const [y, m, d] = day.split('-').map(Number)
+  const start = m > 4 || (m === 4 && d >= 6) ? y : y - 1
+  return taxYear(start)
+}
+
+export function taxYear(start: number): TaxYear {
+  return { start, from: `${start}-04-06`, to: `${start + 1}-04-05`, label: `${start}–${String((start + 1) % 100).padStart(2, '0')}` }
+}
+
+/** This tax year and the six before it: HMRC wants the records kept six years. */
+export function recentTaxYears(today: string, count = 7): TaxYear[] {
+  const now = taxYearOf(today).start
+  return Array.from({ length: count }, (_, i) => taxYear(now - i))
+}
+
+/** Gift Aid on a sum: 25p in the pound, rounded down to the penny as HMRC does. */
+export function giftAidOn(pence: number): number {
+  return Math.floor(pence / 4)
+}
+
+// ---- reading ---------------------------------------------------------------------------
+
+export interface GivingBook {
+  givers: Giver[]
+  declarations: Declaration[]
+  gifts: Gift[]
+  claims: GiftAidClaim[]
+  standings: Record<string, Standing>
+}
+
+/** Everything for one tax year, for whoever keeps the records. */
+export async function fetchGivingBook(year: TaxYear): Promise<GivingBook> {
+  const [givers, declarations, gifts, claims, standings] = await Promise.all([
+    supabase.from('givers').select(GIVER_COLUMNS).order('last_name').order('first_name'),
+    supabase.from('gift_aid_declarations').select(DECLARATION_COLUMNS).order('made_on', { ascending: false }),
+    supabase.from('gifts').select(GIFT_COLUMNS).gte('given_on', year.from).lte('given_on', year.to).order('given_on', { ascending: false }).order('created_at', { ascending: false }),
+    supabase.from('gift_aid_claims').select('id, number, period_from, period_to, gifts, total_pence, aid_pence, made_by_name, made_at, sent_on, hmrc_reference').order('number', { ascending: false }),
+    supabase.rpc('gift_aid_standings', { p_from: year.from, p_to: year.to }),
+  ])
+  for (const r of [givers, declarations, gifts, claims, standings]) if (r.error) throw r.error
+  const standingRows = z.array(z.object({ gift_id: z.string(), standing: z.enum(STANDINGS) })).parse(standings.data ?? [])
+  return {
+    givers: z.array(giverSchema).parse(givers.data ?? []),
+    declarations: z.array(declarationSchema).parse(declarations.data ?? []),
+    gifts: z.array(giftSchema).parse(gifts.data ?? []),
+    claims: z.array(claimSchema).parse(claims.data ?? []),
+    standings: Object.fromEntries(standingRows.map((s) => [s.gift_id, s.standing])),
+  }
+}
+
+export interface MyGiving {
+  /** Null until they ask for a reference or make a declaration: nobody is put on the records for opening a page. */
+  giver: Giver | null
+  declaration: Declaration | null
+  gifts: Gift[]
+}
+
+/** Your own: your record, your declaration, your gifts. Row security keeps it to yours. */
+export async function fetchMyGiving(me: string): Promise<MyGiving> {
+  const giver = await supabase.from('givers').select(GIVER_COLUMNS).eq('user_id', me).maybeSingle()
+  if (giver.error) throw giver.error
+  if (!giver.data) return { giver: null, declaration: null, gifts: [] }
+  const id = giver.data.id as string
+  const [declarations, gifts] = await Promise.all([
+    supabase.from('gift_aid_declarations').select(DECLARATION_COLUMNS).eq('giver_id', id).order('made_on', { ascending: false }),
+    supabase.from('gifts').select(GIFT_COLUMNS).eq('giver_id', id).order('given_on', { ascending: false }),
+  ])
+  for (const r of [declarations, gifts]) if (r.error) throw r.error
+  const all = z.array(declarationSchema).parse(declarations.data ?? [])
+  return {
+    giver: giverSchema.parse(giver.data),
+    declaration: all.find((d) => !d.cancelled_on) ?? null,
+    gifts: z.array(giftSchema).parse(gifts.data ?? []),
+  }
+}
+
+/** Put yourself on the records, for a giving reference to use. */
+export const becomeGiver = () => call<string>('giving_me', {})
+
+export async function fetchWording(past: boolean): Promise<string> {
+  const { data, error } = await supabase.rpc('gift_aid_wording', { p_past: past })
+  if (error) throw error
+  return String(data)
+}
+
+// ---- writing ---------------------------------------------------------------------------
+
+async function call<T = unknown>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(fn, args)
+  if (error) throw error
+  return data as T
+}
+
+export interface AddressParts {
+  title: string
+  first: string
+  last: string
+  house: string
+  postcode: string
+}
+
+export const declareMine = (a: AddressParts, past: boolean) =>
+  call('gift_aid_declare_mine', { p_title: a.title, p_first: a.first, p_last: a.last, p_house: a.house, p_postcode: a.postcode, p_past: past })
+export const cancelMine = () => call('gift_aid_cancel_mine', {})
+
+export interface GiverDraft extends AddressParts {
+  id: string | null
+  user: string | null
+  address: string
+  email: string
+  phone: string
+  notes: string
+}
+
+export const saveGiver = (g: GiverDraft) =>
+  call<string>('giver_save', {
+    p_id: g.id,
+    p_user: g.user,
+    p_title: g.title,
+    p_first: g.first,
+    p_last: g.last,
+    p_house: g.house,
+    p_postcode: g.postcode,
+    p_address: g.address,
+    p_email: g.email,
+    p_phone: g.phone,
+    p_notes: g.notes,
+  })
+export const removeGiver = (id: string) => call('giver_remove', { p_id: id })
+export const declareFor = (giver: string, madeOn: string, how: DeclarationHow, past: boolean) =>
+  call('gift_aid_declare_for', { p_giver: giver, p_made_on: madeOn, p_how: how, p_past: past })
+export const cancelDeclaration = (id: string, on: string) => call('gift_aid_cancel', { p_declaration: id, p_on: on })
+
+export interface GiftDraft {
+  id: string | null
+  giver: string | null
+  pence: number
+  on: string
+  method: GiftMethod
+  fund: string
+  aidable: boolean
+  note: string
+}
+export const saveGift = (g: GiftDraft) =>
+  call<string>('gift_save', { p_id: g.id, p_giver: g.giver, p_amount_pence: g.pence, p_given_on: g.on, p_method: g.method, p_fund: g.fund, p_aidable: g.aidable, p_note: g.note })
+export const removeGift = (id: string) => call('gift_remove', { p_id: id })
+
+export interface ImportResult {
+  lines: number
+  added: number
+  matched: number
+  skipped: number
+}
+export async function importLines(lines: StatementLine[], method: GiftMethod, fund: string): Promise<ImportResult> {
+  const r = await call<ImportResult>('gifts_import', { p_rows: lines, p_method: method, p_fund: fund })
+  return r
+}
+
+export const makeClaim = (from: string, to: string) => call<string>('gift_aid_claim_make', { p_from: from, p_to: to })
+export const markClaimSent = (id: string, on: string, reference: string) => call('gift_aid_claim_sent', { p_claim: id, p_on: on, p_reference: reference })
+export const undoClaim = (id: string) => call('gift_aid_claim_undo', { p_claim: id })
+
+// ---- bank statements -------------------------------------------------------------------
+
+/** A CSV file as rows of cells: quoted cells, doubled quotes, commas and line breaks inside quotes. */
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = []
+  let row: string[] = []
+  let cell = ''
+  let quoted = false
+  const src = text.replace(/^﻿/, '')
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i]
+    if (quoted) {
+      if (c === '"' && src[i + 1] === '"') {
+        cell += '"'
+        i++
+      } else if (c === '"') quoted = false
+      else cell += c
+    } else if (c === '"') quoted = true
+    else if (c === ',') {
+      row.push(cell)
+      cell = ''
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && src[i + 1] === '\n') i++
+      row.push(cell)
+      rows.push(row)
+      row = []
+      cell = ''
+    } else cell += c
+  }
+  if (cell !== '' || row.length) {
+    row.push(cell)
+    rows.push(row)
+  }
+  return rows.filter((r) => r.some((c) => c.trim() !== ''))
+}
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+/** A bank's date as "2026-12-03": 03/12/2026, 3/12/26, 2026-12-03, 03 Dec 2026, 3-Dec-26. Null when it is not one. */
+export function parseBankDate(raw: string): string | null {
+  const s = raw.trim()
+  let y: number, m: number, d: number
+  let hit: RegExpMatchArray | null
+  if ((hit = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) [y, m, d] = [Number(hit[1]), Number(hit[2]), Number(hit[3])]
+  else if ((hit = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/))) [d, m, y] = [Number(hit[1]), Number(hit[2]), Number(hit[3])]
+  else if ((hit = s.match(/^(\d{1,2})[\s-]([A-Za-z]{3})[A-Za-z]*[\s-](\d{2}|\d{4})$/))) {
+    const month = MONTHS.indexOf(hit[2].toLowerCase())
+    if (month < 0) return null
+    ;[d, m, y] = [Number(hit[1]), month + 1, Number(hit[3])]
+  } else return null
+  if (y < 100) y += 2000
+  const date = new Date(y, m - 1, d)
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null
+  return isoDay(date)
+}
+
+/** A bank's amount in pence: "1,250.00", "£12.50", "-3.00", "(3.00)". Null when it is not one. */
+export function parseBankAmount(raw: string): number | null {
+  let s = raw.trim().replace(/[£,\s]/g, '')
+  if (!s) return null
+  let sign = 1
+  if (/^\(.*\)$/.test(s)) {
+    sign = -1
+    s = s.slice(1, -1)
+  }
+  if (s.startsWith('-')) {
+    sign = -sign
+    s = s.slice(1)
+  } else if (s.startsWith('+')) s = s.slice(1)
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null
+  const [whole, frac = ''] = s.split('.')
+  return sign * (Number(whole) * 100 + Number(frac.padEnd(2, '0')))
+}
+
+export interface StatementColumns {
+  date: number
+  /** One column of amounts, money in positive; or the "paid in" column when the bank splits them. */
+  amount: number
+  /** The bank's words for the line: reference, description, payee. More than one is joined. */
+  text: number[]
+}
+
+/** The columns a statement's heading row most likely means. Null for any it cannot place. */
+export function guessColumns(header: string[]): { date: number | null; amount: number | null; text: number[] } {
+  const h = header.map((c) => c.trim().toLowerCase())
+  const find = (...words: RegExp[]) => {
+    for (const w of words) {
+      const at = h.findIndex((c) => w.test(c))
+      if (at >= 0) return at
+    }
+    return null
+  }
+  const date = find(/^date$/, /date/)
+  const amount = find(/paid in|money in|credit|^in$|deposit/, /^amount$/, /amount|value/)
+  const text = h
+    .map((c, i) => ({ c, i }))
+    .filter(({ c, i }) => i !== date && i !== amount && /reference|description|details|narrative|memo|payee|name|transaction/.test(c) && !/type|balance|date/.test(c))
+    .map(({ i }) => i)
+  return { date, amount, text }
+}
+
+export interface StatementLine {
+  on: string
+  pence: number
+  text: string
+}
+
+/**
+ * The money that came in, from a statement's rows (the heading row left
+ * out): each line with a day, an amount above nothing, and the bank's words.
+ * Money going out, and rows that are not lines (an opening balance with no
+ * date), are left out and counted.
+ */
+export function statementLines(rows: string[][], cols: StatementColumns): { lines: StatementLine[]; left: number } {
+  const lines: StatementLine[] = []
+  let left = 0
+  for (const row of rows) {
+    const on = parseBankDate(row[cols.date] ?? '')
+    const pence = parseBankAmount(row[cols.amount] ?? '')
+    if (!on || pence === null || pence <= 0) {
+      left++
+      continue
+    }
+    const text = cols.text.map((i) => (row[i] ?? '').trim()).filter(Boolean).join(' · ').slice(0, 200)
+    lines.push({ on, pence, text })
+  }
+  return { lines, left }
+}
+
+/** The giver number in a statement line's words, however the bank spaced it: "GIVE 0042" → 42. */
+export function referenceIn(text: string): number | null {
+  const hit = text.toUpperCase().replace(/[^A-Z0-9]/g, '').match(/GIVE(\d{4})/)
+  return hit ? Number(hit[1]) : null
+}
+
+// ---- HMRC ------------------------------------------------------------------------------
+
+/** The columns of HMRC's Charities Online Gift Aid schedule, in its order. */
+export const HMRC_SCHEDULE_HEADINGS = [
+  'Title',
+  'First name or initial',
+  'Last name',
+  'House name or number',
+  'Postcode',
+  'Aggregated donations',
+  'Sponsored event',
+  'Donation date',
+  'Amount',
+] as const
+
+/** HMRC's dates are DD/MM/YY. */
+export function hmrcDate(day: string): string {
+  const [y, m, d] = day.split('-')
+  return `${d}/${m}/${y.slice(2)}`
+}
+
+/**
+ * One row per gift in a claim, in HMRC's columns. Their spreadsheet takes
+ * at most 35 characters of a name and 40 of a house, no punctuation in a
+ * name bar hyphens, apostrophes and spaces; amounts with two decimals and
+ * no pound sign.
+ */
+export function hmrcScheduleRows(gifts: Gift[], givers: Map<string, Giver>): string[][] {
+  const name = (s: string, n: number) => s.replace(/[^A-Za-z0-9 '-]/g, '').trim().slice(0, n)
+  return [...gifts]
+    .sort((a, b) => a.given_on.localeCompare(b.given_on))
+    .flatMap((g) => {
+      const v = g.giver_id ? givers.get(g.giver_id) : undefined
+      if (!v) return []
+      return [[
+        name(v.title ?? '', 4),
+        name(v.first_name, 35),
+        name(v.last_name, 35),
+        (v.house ?? '').trim().slice(0, 40),
+        (v.postcode ?? '').toUpperCase(),
+        '',
+        '',
+        hmrcDate(g.given_on),
+        (g.amount_pence / 100).toFixed(2),
+      ]]
+    })
+}
+
+/** Rows as a CSV file, every cell quoted where it has to be. */
+export function toCsv(rows: (string | number)[][]): string {
+  const cell = (v: string | number) => {
+    const s = String(v)
+    // A cell a spreadsheet would read as a formula is written as text.
+    const safe = /^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s) ? `'${s}` : s
+    return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+  }
+  return rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n'
+}
+
+// ---- the sums --------------------------------------------------------------------------
+
+export interface GivingSummary {
+  total: number
+  count: number
+  givers: number
+  unmatched: number
+  claimable: number
+  claimed: number
+  byMonth: { month: string; pence: number }[]
+  byFund: { fund: string; pence: number }[]
+  byMethod: { method: GiftMethod; pence: number }[]
+  /**
+   * Cash gifts of £30 or less that Gift Aid is not claimed on: what the
+   * Gift Aid Small Donations Scheme may cover (up to £8,000 a year).
+   */
+  smallCash: number
+}
+
+/** The year's gifts added up every way the Pastor asked to see them. */
+export function summarise(gifts: Gift[], standings: Record<string, Standing>, year: TaxYear): GivingSummary {
+  const add = <K extends string>(m: Map<K, number>, k: K, p: number) => m.set(k, (m.get(k) ?? 0) + p)
+  const months = new Map<string, number>()
+  // Every month of the tax year, April first, even a month with nothing in it.
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(year.start, 3 + i, 1)
+    months.set(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, 0)
+  }
+  const funds = new Map<string, number>()
+  const methods = new Map<GiftMethod, number>()
+  const people = new Set<string>()
+  const out: GivingSummary = { total: 0, count: 0, givers: 0, unmatched: 0, claimable: 0, claimed: 0, byMonth: [], byFund: [], byMethod: [], smallCash: 0 }
+  for (const g of gifts) {
+    out.total += g.amount_pence
+    out.count++
+    if (g.giver_id) people.add(g.giver_id)
+    else out.unmatched++
+    const s = standings[g.id]
+    if (s === 'claimable') out.claimable += g.amount_pence
+    if (s === 'claimed' || g.claim_id) out.claimed += g.amount_pence
+    else if (g.method === 'cash' && g.amount_pence <= 3000) out.smallCash += g.amount_pence
+    const month = g.given_on.slice(0, 7)
+    if (months.has(month)) add(months, month, g.amount_pence)
+    add(funds, g.fund, g.amount_pence)
+    add(methods, g.method, g.amount_pence)
+  }
+  out.givers = people.size
+  out.byMonth = [...months].map(([month, pence]) => ({ month, pence }))
+  out.byFund = [...funds].map(([fund, pence]) => ({ fund, pence })).sort((a, b) => b.pence - a.pence)
+  out.byMethod = [...methods].map(([method, pence]) => ({ method, pence })).sort((a, b) => b.pence - a.pence)
+  return out
+}
+
+/** Each giver's year: what they gave, how many gifts, and whether Gift Aid stands behind it. */
+export function giverTotals(gifts: Gift[]): Map<string, { pence: number; count: number; last: string }> {
+  const m = new Map<string, { pence: number; count: number; last: string }>()
+  for (const g of gifts) {
+    if (!g.giver_id) continue
+    const t = m.get(g.giver_id) ?? { pence: 0, count: 0, last: g.given_on }
+    t.pence += g.amount_pence
+    t.count++
+    if (g.given_on > t.last) t.last = g.given_on
+    m.set(g.giver_id, t)
+  }
+  return m
+}
+
+/** The declaration standing behind a giver now: the open one, if any. */
+export function openDeclaration(declarations: Declaration[], giver: string): Declaration | null {
+  return declarations.find((d) => d.giver_id === giver && !d.cancelled_on) ?? null
+}
+
+export const giverName = (v: Pick<Giver, 'title' | 'first_name' | 'last_name'>) => [v.title, v.first_name, v.last_name].filter(Boolean).join(' ')
+
+/** "March 2027" for "2027-03". */
+export function monthWords(month: string): string {
+  const [y, m] = month.split('-').map(Number)
+  return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' })
+}
+
+/** "3 Dec 2026". */
+export function dayWords(day: string): string {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/** A member's statement for one tax year, as a CSV they can keep. */
+export function statementCsv(giver: Giver, gifts: Gift[], year: TaxYear): string {
+  const mine = gifts.filter((g) => g.given_on >= year.from && g.given_on <= year.to).sort((a, b) => a.given_on.localeCompare(b.given_on))
+  const total = mine.reduce((n, g) => n + g.amount_pence, 0)
+  return toCsv([
+    ['Giving statement', `Tax year ${year.label}`],
+    ['Giver', giverName(giver), giver.reference],
+    [],
+    ['Date', 'Amount', 'How', 'For'],
+    ...mine.map((g) => [dayWords(g.given_on), pounds(g.amount_pence), METHOD_LABEL[g.method], g.fund]),
+    [],
+    ['Total', pounds(total)],
+  ])
+}

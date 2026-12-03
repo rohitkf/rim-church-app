@@ -46,6 +46,41 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'giving-records-and-gift-aid',
+    date: '2026-12-03',
+    title: 'Giving records and Gift Aid',
+    lead: 'Every gift, giver and Gift Aid claim, one tax year at a time, under Leadership › Giving Records.',
+    points: [
+      'Add gifts one at a time, or bring in a bank statement. Lines with a giver’s reference find their giver.',
+      'Month by month, by fund and by how it came, and what each giver gave.',
+      'Make a Gift Aid claim, download the rows for HMRC, and mark it sent.',
+    ],
+    link: { to: '/giving-records', label: 'Open Giving Records' },
+    page: '/giving-records',
+    holds: ['giving.records'],
+  },
+  {
+    key: 'my-giving-and-gift-aid',
+    date: '2026-12-03',
+    title: 'Gift Aid, and your own giving',
+    lead: 'If you pay UK tax, the church can claim 25p on every £1 you give. Say so on the Giving page.',
+    points: [
+      'Get your giving reference to put on a bank transfer.',
+      'Make or cancel your Gift Aid declaration.',
+      'See and download what the church has recorded from you each tax year.',
+    ],
+    link: { to: '/giving', label: 'Open Giving' },
+    page: '/giving',
+  },
+  {
+    key: 'menu-during-after-leadership',
+    date: '2026-12-03',
+    title: 'The menu, rearranged',
+    lead: 'Service Related Issues are under During the Service, beside the Countdown; Debriefs are After the Service.',
+    points: ['Pastors and Admins: the pages only you open are together under a new Leadership heading — On my way, Clock In, People, Giving Records and Registrations.'],
+    page: '/issues',
+  },
+  {
     key: 'diary-grid-and-booking',
     date: '2026-12-03',
     title: 'Ask the Pastor for a time to meet',

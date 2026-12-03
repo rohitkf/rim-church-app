@@ -43,6 +43,7 @@ export function GivingSettingsCard() {
             No money passes through this app — every link opens the provider’s own page.
           </p>
           <IntroSection intro={giving.data.page.intro} />
+          <CharityNameSection name={giving.data.page.charity_name ?? null} />
           <LinksSection links={giving.data.links} />
           <QrImageSection
             path={giving.data.page.qr_image_path}
@@ -164,6 +165,35 @@ function IntroSection({ intro }: { intro: string | null }) {
       <div className="mt-2 flex justify-end">
         <ActionButton size="sm" onClick={() => mutation.mutate(text)} disabled={!changed || mutation.isPending}>
           {mutation.isPending ? 'Saving…' : 'Save welcome line'}
+        </ActionButton>
+      </div>
+      <ErrorLine error={error} />
+    </SectionTile>
+  )
+}
+
+/* ---- the name Gift Aid declarations give (0364) ------------------- */
+function CharityNameSection({ name }: { name: string | null }) {
+  const [typed, setText] = useState<string | null>(null)
+  const text = typed ?? name ?? ''
+  const { mutation, error } = useGivingWrite(
+    (value: string) => check(supabase.from('giving_page').update({ charity_name: value.trim() || null }).eq('id', true)),
+    'Could not save the charity’s name.',
+    () => setText(null),
+  )
+  const changed = (text.trim() || null) !== (name ?? null)
+  return (
+    <SectionTile title="Name for Gift Aid" hint="The church’s name as a charity, as HMRC knows it. A Gift Aid declaration says the gift is to this name.">
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value.slice(0, 120))}
+        aria-label="Name for Gift Aid"
+        placeholder="The church"
+        className={inputClasses}
+      />
+      <div className="mt-2 flex justify-end">
+        <ActionButton size="sm" onClick={() => mutation.mutate(text)} disabled={!changed || mutation.isPending}>
+          {mutation.isPending ? 'Saving…' : 'Save the name'}
         </ActionButton>
       </div>
       <ErrorLine error={error} />
