@@ -55,7 +55,7 @@ export type NavItem = DockItem & {
   tab?: true
   /**
    * What the menu calls this page while it holds tabs: "People" for
-   * Volunteers with Families and DBS Checks beside it. Left out where the
+   * Volunteers with DBS Checks beside it. Left out where the
    * page's own name already covers what is inside (Set Lists, with Songs).
    */
   family?: string
@@ -254,11 +254,12 @@ export const NAV_ITEMS: NavItem[] = [
   // Who has arrived, and when: the watchers' page, not the volunteers'
   // (they clock in from the Dashboard).
   { to: '/clock-in', label: 'Clock In', icon: MapPinIcon, group: 'Leadership' },
-  // Three lists of the same people: what they may do, who they are
-  // related to, and where their DBS stands.
+  // Two lists of the same people: what they may do, and where their DBS stands.
   { to: '/volunteers', label: 'Volunteers', icon: IdCardIcon, group: 'Leadership', family: 'People' },
-  // Who is linked to whom, drawn as a tree, and linking more (0326): whoever may link families.
-  { to: '/families', label: 'Families', icon: FamilyTreeIcon, group: 'Leadership', within: '/volunteers', tab: true },
+  // Who is linked to whom, drawn as a graph, and linking more (0326): whoever may link families.
+  // An entry of its own, straight after People (the Owner, 3 December 2026): it was a tab
+  // beside Volunteers and DBS Checks, and a page about families is not looked for under a list of roles.
+  { to: '/families', label: 'Families', icon: FamilyTreeIcon, group: 'Leadership' },
   // Everybody's DBS and marking one verified (0324): the Owner's, and whoever is given it.
   { to: '/dbs', label: 'DBS Checks', icon: ShieldIcon, group: 'Leadership', within: '/volunteers', tab: true },
   // What was given, by whom, and the Gift Aid on it (0364): whoever keeps the church's books.

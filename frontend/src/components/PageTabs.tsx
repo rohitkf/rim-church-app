@@ -8,8 +8,8 @@ import { segmentClasses, segmentTrackClasses } from './Surface'
  * The tabs across the top of pages that are one entry in the menu.
  *
  * Debriefs and Issues are both about a service that has happened, team by
- * team; Volunteers, Families and DBS Checks are three lists of the same
- * people. Each pair or three was a separate trip to the menu. They are one
+ * team; Volunteers and DBS Checks are two lists of the same people.
+ * Each pair was a separate trip to the menu. They are one
  * entry now, and this strip is how you move between them (the Owner,
  * November 2026). Which pages go together is lib/navItems' (`within`,
  * `tab`), so the menu and the strip cannot disagree.

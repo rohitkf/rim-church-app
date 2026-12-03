@@ -14,6 +14,12 @@ import { PAGE_RULES } from './pageAccess'
 const open = (...paths: string[]) => (path: string) => paths.includes(path)
 const everything = () => true
 const paths = (canOpen: (path: string) => boolean) => menuItems(NAV_ITEMS, canOpen).map((i) => i.to)
+/**
+ * The menu as it was while Families was a tab beside Volunteers and DBS
+ * Checks. No entry holds three pages today, and what three do together
+ * (who leads when the first is closed) is still the mechanism's to get right.
+ */
+const THREE_TOGETHER = NAV_ITEMS.map((i) => (i.to === '/families' ? { ...i, within: '/volunteers', tab: true as const } : i))
 
 describe('the menu for one person', () => {
   it('has the Calendar and not the planner beside it, for somebody who may open both', () => {
@@ -80,13 +86,15 @@ describe('the menu’s headings', () => {
     expect(NAV_ITEMS.slice(0, 2).every((i) => !i.group)).toBe(true)
   })
 
-  // Leadership holds six since the Guest Pastors directory joined it (0366).
-  it('hold more than one entry each, and none more than six, for somebody who may open everything', () => {
+  // Leadership holds seven since the Owner asked for Families as an entry of its own
+  // (3 December 2026); it held six from the Guest Pastors directory (0366). Only whoever
+  // opens every one of them sees seven, and that is the Owner, a Pastor and the Admins.
+  it('hold more than one entry each, and none more than seven, for somebody who may open everything', () => {
     const menu = menuItems(NAV_ITEMS, everything)
     for (const heading of HEADINGS) {
       const entries = menu.filter((i) => i.group === heading)
       expect(entries.length, heading).toBeGreaterThan(1)
-      expect(entries.length, heading).toBeLessThanOrEqual(6)
+      expect(entries.length, heading).toBeLessThanOrEqual(7)
     }
   })
 
@@ -100,7 +108,7 @@ describe('the menu’s headings', () => {
     expect(under('Church Life')).toEqual(['Prayer Requests', 'Call Requests', 'Pastor’s Diary', 'Giving', 'Expense Claims'])
     expect(under('People & Teams')).toEqual(['Teams', 'Inventory'])
     // What only the Pastor, the Admins and the Owner open out of the box (the Owner, 3 December 2026).
-    expect(under('Leadership')).toEqual(['On my way', 'Clock In', 'People', 'Giving Records', 'Guest Pastors', 'Registrations'])
+    expect(under('Leadership')).toEqual(['On my way', 'Clock In', 'People', 'Families', 'Giving Records', 'Guest Pastors', 'Registrations'])
   })
 })
 
@@ -117,9 +125,18 @@ describe('pages that are one entry in the menu', () => {
     // One page, still under the entry's name.
     expect(entry(everything, '/debriefs')).toMatchObject({ label: 'After the Service' })
     expect(entry(everything, '/debriefs')?.covers).toBeUndefined()
-    expect(entry(everything, '/volunteers')).toMatchObject({ label: 'People', covers: ['/families', '/dbs'] })
+    expect(entry(everything, '/volunteers')).toMatchObject({ label: 'People', covers: ['/dbs'] })
     expect(entry(everything, '/messages')).toMatchObject({ label: 'Chat', covers: ['/team-chat'] })
-    for (const inside of ['/issues', '/families', '/dbs', '/team-chat', '/songs', '/door']) expect(entry(everything, inside), inside).toBeUndefined()
+    for (const inside of ['/issues', '/dbs', '/team-chat', '/songs', '/door']) expect(entry(everything, inside), inside).toBeUndefined()
+  })
+
+  it('leave Families an entry of its own, straight after People', () => {
+    // A tab beside Volunteers until the Owner asked for it in the menu (3 December 2026).
+    expect(entry(everything, '/families')).toMatchObject({ label: 'Families', group: 'Leadership' })
+    expect(entry(everything, '/families')?.covers).toBeUndefined()
+    const menu = paths(everything)
+    expect(menu[menu.indexOf('/volunteers') + 1]).toBe('/families')
+    expect(pageTabs('/families', everything)).toBeNull()
   })
 
   it('keep the page’s own name where that already says what is inside', () => {
@@ -137,10 +154,11 @@ describe('pages that are one entry in the menu', () => {
   })
 
   it('start from the first page that is open when the one they are reached from is not', () => {
-    // A Pastor with Families and DBS Checks and not the roles page: still one entry, not two.
+    // Somebody with two of three pages and not the one they hang from: still one entry, not two.
     const pastor = (path: string) => path !== '/volunteers'
-    expect(entry(pastor, '/families')).toMatchObject({ label: 'People', covers: ['/dbs'] })
-    expect(entry(pastor, '/dbs')).toBeUndefined()
+    const found = (to: string) => menuItems(THREE_TOGETHER, pastor).find((i) => i.to === to)
+    expect(found('/families')).toMatchObject({ label: 'People', covers: ['/dbs'] })
+    expect(found('/dbs')).toBeUndefined()
   })
 
   it('keep the name the church gave a page where the family has none of its own', () => {
@@ -167,14 +185,14 @@ describe('the church’s own name for an entry that holds tabs', () => {
   })
 
   it('is what the strip of tabs is called, and leaves each tab its page’s name', () => {
-    const found = pageTabs('/families', everything, names)
+    const found = pageTabs('/dbs', everything, names)
     expect(found?.name).toBe('Members')
-    expect(found?.tabs.map((t) => t.label)).toEqual(['Roles', 'Families', 'DBS Checks'])
+    expect(found?.tabs.map((t) => t.label)).toEqual(['Roles', 'DBS Checks'])
   })
 
   it('goes with the entry whichever page leads it', () => {
     const pastor = (path: string) => path !== '/volunteers'
-    expect(menuItems(NAV_ITEMS, pastor, names).find((i) => i.to === '/families')?.label).toBe('Members')
+    expect(menuItems(THREE_TOGETHER, pastor, names).find((i) => i.to === '/families')?.label).toBe('Members')
   })
 
   it('is not used for somebody who may open only one of the pages', () => {
@@ -198,14 +216,14 @@ describe('the tabs across a page', () => {
         { to: '/issues', label: 'Service Related Issues' },
       ],
     })
-    expect(pageTabs('/volunteers', everything)?.tabs.map((t) => t.to)).toEqual(['/volunteers', '/families', '/dbs'])
+    expect(pageTabs('/volunteers', everything)?.tabs.map((t) => t.to)).toEqual(['/volunteers', '/dbs'])
     // No family name: the strip is called what the church calls the page it is on.
     expect(pageTabs('/songs', everything, { '/set-lists': 'Worship Sets' })?.name).toBe('Worship Sets')
   })
 
   it('leave out a tab that is closed to this person', () => {
     const pastor = (path: string) => path !== '/volunteers'
-    expect(pageTabs('/families', pastor)?.tabs.map((t) => t.to)).toEqual(['/families', '/dbs'])
+    expect(pageTabs('/families', pastor, {}, THREE_TOGETHER)?.tabs.map((t) => t.to)).toEqual(['/families', '/dbs'])
   })
 
   it('are not drawn with one page left, or none', () => {

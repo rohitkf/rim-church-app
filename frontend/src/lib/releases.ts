@@ -46,6 +46,29 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'guest-form-as-the-paper',
+    date: '2026-12-03',
+    title: 'The guest form now asks what the paper form asks',
+    lead: 'Same headings, same questions, the same confirmation, and a line to sign on. On each visit under Guest Pastors.',
+    points: [
+      'New on it: where they arrive from and go on to, and a box for accessibility.',
+      'Phone numbers of any country: choose the country, or type the number with a plus.',
+      'A form that came back on paper: open the visit and press “Fill it in for them”.',
+    ],
+    link: { to: '/guest-pastors', label: 'Open Guest Pastors' },
+    page: '/guest-pastors',
+    holds: ['guests.pastors'],
+  },
+  {
+    key: 'families-own-entry',
+    date: '2026-12-03',
+    title: 'Families has its own place in the menu',
+    lead: 'It was a tab under People. It is now an entry of its own, under Leadership, straight after People.',
+    points: ['Nothing about the page has changed: the families, the picture of each one and linking are where they were.', 'People still holds Volunteers and DBS Checks.'],
+    link: { to: '/families', label: 'Open Families' },
+    page: '/families',
+  },
+  {
     key: 'guest-pastors-directory',
     date: '2026-12-03',
     title: 'A directory of guest pastors',

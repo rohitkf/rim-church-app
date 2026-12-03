@@ -293,7 +293,9 @@ const gAnswers = { full_name: 'Pastor Godlee Cherian', phone: '+91 98470 12345',
   place: 'Kochi, Kerala, India', meeting_times: 'Saturday afternoon, or Sunday after the second service', arrival: `${day(-12)}T14:30`, departure: `${day(-9)}T09:00`,
   travel_mode: 'airplane', travel_details: 'EK 17 into Manchester, then the train', assist_local: true, assist_notes: 'A lift from the station if somebody is free',
   accommodation: 'pastors_house', accessibility: 'A ground-floor room if possible', diet: ['vegetarian', 'allergies'], allergies: 'Peanuts and shellfish',
-  other_needs: 'A lectern, and a translator for the evening meeting', confirmed: true, signed_name: 'Godlee Cherian', signed_on: day(-30) }
+  other_needs: 'A lectern, and a translator for the evening meeting', confirmed: true, signed_name: 'Godlee Cherian', signed_on: day(-30),
+  arrival_from: 'Kochi, by way of Dubai', departure_to: 'Leicester', accessibility_needed: true,
+  signature: 'M60 96 L72 60 L90 44 L104 58 L96 96 L88 120 L120 92 L150 70 L160 96 L176 100 L196 74 L214 96 L240 88 L262 64 L270 100 L300 96 L330 80 L360 104 L420 92 L500 96 M300 120 L420 126' }
 T.guest_pastors = [
   { id: 'gp1', number: 1, title: 'Pastor', name: 'Godlee Cherian', email: 'godlee.cherian@gracechurch-kochi.example.org', phone: '+91 98470 12345', home_church: 'Grace Community Church',
     place: 'Kochi, Kerala, India', photo_path: null, notes: 'Preaches for forty minutes. Prefers tea to coffee.', guest_id: 'g1', created_at: now },
@@ -306,7 +308,9 @@ T.guest_pastor_visits = [
   gv('gvA', 'gp1', 20, 22, { occasion: 'Church anniversary weekend' }),
   gv('gvB', 'gp1', -12, -9, { occasion: 'Missions conference', answers: gAnswers, submitted_at: at(-30, 0), answered_at: at(-29, 0),
     notes: 'Stayed with Pastor Paul. Took him to the airport on the Monday.', maybe_same_as: 'gp2' }),
-  gv('gvC', 'gp2', 40, 41, {}),
+  // Filled in by the church from a paper form (0367): not signed.
+  gv('gvC', 'gp2', 40, 41, { answers: { full_name: 'Evangelist Bartholomew-Alexander Kunnumpurathu-Varghesekutty', phone: '+2348031234567', arrival_from: 'Lagos', diet: ['non_vegetarian'] },
+    answers_by: 'u-admin', submitted_at: at(-2, 0), answered_at: at(-2, 0) }),
 ]
 T.guest_pastor_talks = [{ id: 'gt1', visit_id: 'gvB', service_id: null, on_date: day(-10), service_name: 'Sunday Service', topic: 'Faith that moves mountains (Mark 11)' }]
 T.guest_pastor_money = [{ id: 'gm1', visit_id: 'gvB', kind: 'honorarium', amount_pence: 15000, note: 'In cash, by the treasurer', paid_on: day(-10) },

@@ -9,6 +9,7 @@ import { GuestAvatar } from '../components/GuestAvatar'
 import { GuestVisitCard } from '../components/GuestVisitCard'
 import { PastorSheet, VisitSheet } from '../components/GuestPastorSheets'
 import { showToast } from '../lib/toast'
+import { formatPhoneInternational } from '../lib/phone'
 import { useErrorText } from '../lib/useErrorText'
 import {
   FILE_TYPES,
@@ -96,7 +97,7 @@ function Record({ record, today, openVisit, onChanged }: { record: GuestRecord; 
             <dt className="text-on-surface-variant">Email</dt>
             <dd className="m-0 break-all text-on-surface">{pastor.email ? <a href={`mailto:${pastor.email}`} className="text-accent-blue-soft">{pastor.email}</a> : 'Not written down'}</dd>
             <dt className="text-on-surface-variant">Phone</dt>
-            <dd className="m-0 break-words text-on-surface">{pastor.phone ? <a href={`tel:${pastor.phone.replace(/[^\d+]/g, '')}`} className="text-accent-blue-soft">{pastor.phone}</a> : 'Not written down'}</dd>
+            <dd className="m-0 break-words text-on-surface">{pastor.phone ? <a href={`tel:${pastor.phone.replace(/[^\d+]/g, '')}`} className="text-accent-blue-soft">{formatPhoneInternational(pastor.phone)}</a> : 'Not written down'}</dd>
             <dt className="text-on-surface-variant">Home church</dt>
             <dd className="m-0 break-words text-on-surface">{pastor.home_church ?? 'Not written down'}</dd>
             <dt className="text-on-surface-variant">Place</dt>

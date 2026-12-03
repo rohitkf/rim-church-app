@@ -94,7 +94,7 @@ export function PrivacyPage() {
         <Part title="If you come as a guest pastor">
           <p>
             Filling in the church’s guest form needs no account. The church keeps what you send: how to reach you, your home church, your travel and where you stay, anything you need for
-            access, what you eat, and a photo if you send one. It is seen by the pastor and the people who arrange guests’ visits, with their own notes on your visit, and kept as the church’s
+            access, what you eat, your signature, and a photo if you send one. It is seen by the pastor and the people who arrange guests’ visits, with their own notes on your visit, and kept as the church’s
             record of who has ministered there. Ask the church to have it changed or removed.
           </p>
         </Part>

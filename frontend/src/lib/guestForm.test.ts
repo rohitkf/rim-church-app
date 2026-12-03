@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerHeadline, answerSections, formProblems, tidyAnswers, whenWords, type GuestAnswers } from './guestForm'
+import { CONFIRMATION, answerHeadline, answerSections, entryProblems, formProblems, tidyAnswers, whenWords, type GuestAnswers } from './guestForm'
 
 /*
  * The church's guest form (0366): what stops it being sent, what is sent,
@@ -39,6 +39,10 @@ describe('what stops the form being sent', () => {
     expect(formProblems({ ...filled, phone: '' })).toEqual([])
   })
 
+  it('says a number that is not one of its country is wrong, not missing', () => {
+    expect(formProblems({ ...filled, phone: '' }, true)).toEqual([{ spot: 'phone', text: 'That phone number does not look right for the country chosen.' }])
+  })
+
   it('catches an email that is not one and a departure before the arrival', () => {
     expect(formProblems({ ...filled, email: 'godlee at example' }).map((p) => p.spot)).toEqual(['email'])
     expect(formProblems({ ...filled, departure: '2027-06-03T09:00' }).map((p) => p.spot)).toEqual(['departure'])
@@ -58,24 +62,98 @@ describe('what is sent', () => {
     // The day it is signed is the database's to say.
     expect(sent).not.toHaveProperty('signed_on')
   })
+
+  it('keeps where from, where to and a drawn signature; and what they need only with the box ticked', () => {
+    const sent = tidyAnswers({ ...filled, arrival_from: ' Newtown ', departure_to: 'Leicester', accessibility_needed: true, accessibility: 'A ramp', signature: 'M1 2 L3 4' })
+    expect(sent).toMatchObject({ arrival_from: 'Newtown', departure_to: 'Leicester', accessibility_needed: true, accessibility: 'A ramp', signature: 'M1 2 L3 4' })
+    expect(tidyAnswers({ ...filled, accessibility_needed: false, accessibility: 'A ramp' })).not.toHaveProperty('accessibility')
+  })
+
+  it('leaves the confirmation and the signature out of a form the church fills in for them', () => {
+    const entered = tidyAnswers({ ...filled, signature: 'M1 2 L3 4' }, 'church')
+    for (const k of ['confirmed', 'signed_name', 'signature', 'signed_on']) expect(entered, k).not.toHaveProperty(k)
+    expect(entered).toMatchObject({ full_name: 'Pastor Godlee Cherian', accommodation: 'hotel' })
+  })
+})
+
+describe('the confirmation', () => {
+  it('is the paper’s, word for word', () => {
+    expect(CONFIRMATION).toBe('I confirm that the above information is accurate and authorize the organizing team to arrange my travel and stay based on this information.')
+  })
+})
+
+describe('what stops the church saving a form it fills in for a pastor', () => {
+  it('is less than the pastor is held to: a paper form comes back half filled', () => {
+    expect(entryProblems({ arrival_from: 'Kochi' })).toEqual([])
+    expect(entryProblems({ full_name: 'Pr. John Thomas', diet: ['non_vegetarian'] })).toEqual([])
+  })
+
+  it('still needs something written, an email that is one, a number that is one and days the right way round', () => {
+    expect(entryProblems({}).map((p) => p.text)).toEqual(['Nothing is filled in yet.'])
+    // A tick that is the pastor's to give is not something written.
+    expect(entryProblems({ confirmed: true, signed_name: 'X' }).map((p) => p.text)).toEqual(['Nothing is filled in yet.'])
+    expect(entryProblems({ full_name: 'A', email: 'nope' }).map((p) => p.spot)).toEqual(['email'])
+    expect(entryProblems({ full_name: 'A' }, true).map((p) => p.spot)).toEqual(['phone'])
+    expect(entryProblems({ arrival: '2027-06-04T10:00', departure: '2027-06-03T10:00' }).map((p) => p.spot)).toEqual(['departure'])
+  })
 })
 
 describe('a filled form, read back', () => {
   it('keeps the form’s order and leaves out what nobody answered', () => {
     const sections = answerSections({ ...filled, signed_on: '2027-05-20' })
-    expect(sections.map((s) => s.title)).toEqual(['Who they are', 'Meeting', 'Travel', 'Where they stay', 'Food', 'Anything else', 'Confirmation'])
-    const travel = sections.find((s) => s.title === 'Travel')!
-    expect(travel.rows).toEqual([
-      { label: 'Arrival', value: 'Friday 4 June 2027, 14:30' },
-      { label: 'Departure', value: 'Monday 7 June 2027, 09:00' },
-      { label: 'Travelling by', value: 'Airplane' },
-      { label: 'Travel details', value: 'EK 17 into Manchester' },
-      { label: 'Help needed', value: 'Local transport' },
+    // The paper's own headings, in the paper's order (the Owner's picture of it, 3 December 2026).
+    expect(sections.map((s) => s.title)).toEqual([
+      'Personal Information',
+      'Meeting Schedule',
+      'Travel Details',
+      'Accommodation Preferences',
+      'Dietary Requirements',
+      'Additional Needs or Preferences',
+      'Confirmation',
     ])
-    expect(sections.find((s) => s.title === 'Food')!.rows).toEqual([
-      { label: 'Diet', value: 'Vegetarian, Allergies' },
+    const travel = sections.find((s) => s.title === 'Travel Details')!
+    expect(travel.rows).toEqual([
+      { label: 'Arrival Date', value: 'Friday 4 June 2027, 14:30' },
+      { label: 'Departure Date', value: 'Monday 7 June 2027, 09:00' },
+      { label: 'Preferred Mode of Travel', value: 'Airplane' },
+      { label: 'Flight or train number', value: 'EK 17 into Manchester' },
+      { label: 'Travel Assistance Required', value: 'Local transportation' },
+    ])
+    // The allergy is said once, by name, not as a tick and then again.
+    expect(sections.find((s) => s.title === 'Dietary Requirements')!.rows).toEqual([
+      { label: 'Dietary Restrictions', value: 'Vegetarian' },
       { label: 'Allergies', value: 'Peanuts' },
     ])
+    expect(sections.find((s) => s.title === 'Confirmation')!.rows).toEqual([
+      { label: 'Date', value: 'Thursday 20 May 2027' },
+      { label: 'Signature', value: 'Godlee Cherian' },
+    ])
+  })
+
+  it('says where they arrive from and go on to, as the paper does on one line', () => {
+    const travel = answerSections({ arrival: '2026-08-23T19:00', arrival_from: 'Newtown', departure: '2026-08-25T18:00', departure_to: ' Leicester ' })[0]
+    expect(travel.rows).toEqual([
+      { label: 'Arrival Date', value: 'Sunday 23 August 2026, 19:00, from Newtown' },
+      { label: 'Departure Date', value: 'Tuesday 25 August 2026, 18:00, to Leicester' },
+    ])
+    // A place with no day yet is still worth knowing.
+    expect(answerSections({ arrival_from: 'Kochi' })[0].rows).toEqual([{ label: 'Arrival Date', value: 'from Kochi' }])
+  })
+
+  it('writes a phone number from any country the way it is dialled from abroad', () => {
+    const personal = (phone: string) => answerSections({ phone })[0].rows[0].value
+    expect(personal('+919074828460')).toBe('+91 90748 28460')
+    expect(personal('+2348031234567')).toBe('+234 803 123 4567')
+    expect(personal('+14155552671')).toBe('+1 415 555 2671')
+  })
+
+  it('says the accessibility box was ticked, with what they need where they said', () => {
+    const access = (a: GuestAnswers) => answerSections(a).flatMap((s) => s.rows).find((r) => r.label === 'Accessibility requirements')?.value
+    expect(access({ accessibility_needed: true })).toBe('Yes')
+    expect(access({ accessibility_needed: true, accessibility: 'A ramp' })).toBe('A ramp')
+    // A form from before the box had the words alone.
+    expect(access({ accessibility: 'A ramp' })).toBe('A ramp')
+    expect(access({})).toBeUndefined()
   })
 
   it('says what "other" was', () => {
