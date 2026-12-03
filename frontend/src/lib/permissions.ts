@@ -927,6 +927,10 @@ export const CATALOG = {
   // declaration, bringing in bank statements and making the claims to HMRC.
   // A Pastor and an Admin out of the box; a treasurer as the church gives it.
   'giving.records': { ...given('all'), pastor: offer('none all', 'all') },
+  // The guest pastors directory (0366): every visiting pastor, what they sent
+  // on the guest form, the church's notes, money and files, and emailing them
+  // their form link. A Pastor and an Admin out of the box.
+  'guests.pastors': { ...given('all'), pastor: offer('none all', 'all') },
   // A Pastor and an Admin out of the box (0357, the Owner: "accessible by owner and admin").
   'calls.take': { ...given('all'), pastor: offer('none all', 'all') },
   // The Pastor's Diary (0354): keeping a diary of one's own, which only its

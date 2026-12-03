@@ -121,8 +121,8 @@ describe('a menu saved while Serving was one entry', () => {
     // Families and DBS Checks (0326) are pages this saved menu has never seen, and it has no
     // "People & things" for them to land under: at the top, in sight, for the church to place.
     // So is On my way (0338), which a menu saved before it has never seen, and Expense Claims (0343),
-    // Call Requests (0353) and the Pastor's Diary (0354), and Giving Records (0364).
-    expect(menu.filter((i) => !i.group).map((i) => i.to)).toEqual(['/', '/clock-in', '/countdown', '/calls', '/diary', '/expenses', '/on-my-way', '/families', '/dbs', '/giving-records'])
+    // Call Requests (0353) and the Pastor's Diary (0354), Giving Records (0364) and Guest Pastors (0366).
+    expect(menu.filter((i) => !i.group).map((i) => i.to)).toEqual(['/', '/clock-in', '/countdown', '/calls', '/diary', '/expenses', '/on-my-way', '/families', '/dbs', '/giving-records', '/guest-pastors'])
   })
 
   it('works where Serving sat at the top, under no heading', () => {

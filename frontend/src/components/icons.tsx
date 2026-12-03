@@ -104,6 +104,18 @@ export function CakeIcon(props: IconProps) {
   )
 }
 
+/** Somebody at a lectern: Guest Pastors (0366). */
+export function PulpitIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="5" r="2.5" />
+      <path d="M7.5 13.5V12a4.5 4.5 0 0 1 9 0v1.5" />
+      <path d="M5 13.5h14l-1.5 3.5h-11Z" />
+      <path d="M9 17v4M15 17v4M7 21h10" />
+    </svg>
+  )
+}
+
 /** A stack of coins beside a ledger line: Giving Records (0364). */
 export function CoinsIcon(props: IconProps) {
   return (

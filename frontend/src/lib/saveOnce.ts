@@ -69,6 +69,8 @@ export const NOT_INSERTED_BY_THE_APP: ReadonlySet<string> = new Set([
   'expense_claims', 'expense_claim_events', 'expense_claim_files',
   // Call requests (0353): asked, stepped and withdrawn only through their functions.
   'call_requests', 'call_request_events', 'expense_claim_payee_news', 'recycle_bin', 'diary_bookings',
+  // The guest pastors directory (0366): kept only through its functions.
+  'guest_pastors', 'guest_pastor_visits', 'guest_pastor_talks', 'guest_pastor_money', 'guest_pastor_files', 'guest_pastor_mail',
   // Giving records (0364): kept only through their functions.
   'givers', 'gift_aid_declarations', 'gift_aid_claims', 'gifts',
   'client_errors', 'clock_in_history', 'clock_in_requests', 'clock_ins', 'department_role_permanents',
