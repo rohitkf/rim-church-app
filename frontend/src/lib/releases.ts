@@ -46,6 +46,34 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'diary-grid-and-booking',
+    date: '2026-12-03',
+    title: 'Ask the Pastor for a time to meet',
+    lead: 'The Pastor’s Diary shows when the Pastor is free. Tap a free time to ask for a meeting.',
+    points: [
+      'Say what it is about, and whether in person, by phone or by video call.',
+      'The Pastor says yes or no. A yes puts it in their diary, and you are told.',
+      'One request waiting at a time, and up to two meetings booked ahead. Cancel from Your requests.',
+    ],
+    link: { to: '/diary', label: 'Open the Pastor’s Diary' },
+    page: '/diary',
+    holds: ['diary.book'],
+  },
+  {
+    key: 'diary-week-grid',
+    date: '2026-12-03',
+    title: 'Pastor’s Diary: drag to add, and repeats',
+    lead: 'The diary is a week of hours now. Drag down a day to add free time, time away or an appointment.',
+    points: [
+      'On a phone, press and hold, then drag. Or press a day’s date.',
+      'It repeats every day, every weekday, every week or every two weeks, until a date.',
+      'Mark time Free, and people can ask for a meeting in it. Requests show at the top to answer.',
+    ],
+    link: { to: '/diary', label: 'Open the Pastor’s Diary' },
+    page: '/diary',
+    holds: ['diary.keep', 'diary.others'],
+  },
+  {
     key: 'admins-start-with-everything',
     date: '2026-12-02',
     title: 'Admins can now do everything the Owner can',

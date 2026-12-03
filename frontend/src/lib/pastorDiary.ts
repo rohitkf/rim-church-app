@@ -28,6 +28,9 @@ const entrySchema = z.object({
   place: z.string().nullable(),
   notes: z.string().nullable(),
   repeat_weekly_until: z.string().nullable(),
+  // Which days of the week it repeats on (0362), 1 Monday … 7 Sunday; none is the day it starts. Every week, or every other.
+  repeat_days: z.array(z.number()).nullable().optional(),
+  repeat_every: z.number().optional(),
   // Who wrote it (0356): the keeper, or the Owner, who keeps the diary with them. Absent from an answer older than that.
   added_by: z.string().nullable().optional(),
 })
@@ -41,7 +44,7 @@ export type PastorDiaryEntry = z.infer<typeof entrySchema>
 export async function fetchPastorDiary(keeper: string): Promise<PastorDiaryEntry[]> {
   const { data, error } = await supabase
     .from('diary_entries')
-    .select('id, kind, title, starts_at, ends_at, all_day, place, notes, repeat_weekly_until, added_by')
+    .select('id, kind, title, starts_at, ends_at, all_day, place, notes, repeat_weekly_until, repeat_days, repeat_every, added_by')
     .eq('owner_id', keeper)
     .order('starts_at')
   if (error) throw error
@@ -81,21 +84,40 @@ export interface Occurrence {
   key: string
 }
 
-/** Every time an entry falls between `from` and `to`, repeats included, in order. */
+/** 1 Monday … 7 Sunday, as the database counts the days of the week. */
+export const isoDay = (d: Date) => ((d.getDay() + 6) % 7) + 1
+
+/**
+ * Every time an entry falls between `from` and `to`, repeats included, in
+ * order. A repeat falls on each of its days of the week (0362: the day it
+ * starts, unless it names others), every week or every other week counted
+ * from the week it starts, until the end of its "until" day — the same
+ * rule as diary_occurrences() in the database.
+ */
 export function occurrencesBetween(entries: PastorDiaryEntry[], from: Date, to: Date): Occurrence[] {
   const out: Occurrence[] = []
   for (const entry of entries) {
     const first = new Date(entry.starts_at)
     const length = new Date(entry.ends_at).getTime() - first.getTime()
-    // Up to the end of the "until" day; once, for an entry that does not repeat.
-    const last = entry.repeat_weekly_until ? plusDays(dayStart(entry.repeat_weekly_until), 1) : null
-    for (let i = 0; i < 520; i++) {
-      const start = plusDays(first, 7 * i)
-      if (i > 0 && (!last || start >= last)) break
-      if (start >= to) break
+    if (!entry.repeat_weekly_until) {
+      if (first < to && first.getTime() + length > from.getTime()) out.push({ entry, start: first, end: new Date(first.getTime() + length), key: `${entry.id}:0` })
+      continue
+    }
+    const last = plusDays(dayStart(entry.repeat_weekly_until), 1)
+    const days = entry.repeat_days?.length ? entry.repeat_days : [isoDay(first)]
+    const every = entry.repeat_every === 2 ? 2 : 1
+    const firstWeek = weekOf(first).getTime()
+    // From a month before the span (an entry may last that long), a day at a time, as far as the span or the last day.
+    const firstDay = new Date(first.getFullYear(), first.getMonth(), first.getDate())
+    let day = from > plusDays(firstDay, 32) ? plusDays(new Date(from.getFullYear(), from.getMonth(), from.getDate()), -32) : firstDay
+    for (let i = 0; i < 800 && day < to && day < last; i++, day = plusDays(day, 1)) {
+      if (!days.includes(isoDay(day))) continue
+      const weeks = Math.round((weekOf(day).getTime() - firstWeek) / (7 * 86_400_000))
+      if (weeks % every !== 0) continue
+      const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), first.getHours(), first.getMinutes())
+      if (start < first) continue
       const end = new Date(start.getTime() + length)
-      if (end > from) out.push({ entry, start, end, key: `${entry.id}:${i}` })
-      if (!last) break
+      if (start < to && end > from) out.push({ entry, start, end, key: `${entry.id}:${localIso(day)}` })
     }
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime())
@@ -141,8 +163,76 @@ export interface DiaryDraft {
   endTime: string
   place: string
   notes: string
-  /** Every week until this date, or "" for once. */
+  /** How it repeats (0362), and until when; "" for once. */
+  repeat: DiaryRepeat
   repeatUntil: string
+}
+
+/** How an entry repeats, as the sheet offers it. */
+export const DIARY_REPEATS = ['none', 'daily', 'weekdays', 'weekly', 'fortnightly'] as const
+export type DiaryRepeat = (typeof DIARY_REPEATS)[number]
+
+/** "Every week on Tuesday", for a draft starting on a day. */
+export function repeatLabel(r: DiaryRepeat, date: string): string {
+  const day = date ? dayStart(date).toLocaleDateString(undefined, { weekday: 'long' }) : 'that day'
+  switch (r) {
+    case 'none':
+      return 'Doesn’t repeat'
+    case 'daily':
+      return 'Every day'
+    case 'weekdays':
+      return 'Every weekday (Monday to Friday)'
+    case 'weekly':
+      return `Every week on ${day}`
+    case 'fortnightly':
+      return `Every two weeks on ${day}`
+  }
+}
+
+/** The columns a repeat is kept in. */
+export function repeatColumns(r: DiaryRepeat): { repeat_days: number[] | null; repeat_every: number } {
+  if (r === 'daily') return { repeat_days: [1, 2, 3, 4, 5, 6, 7], repeat_every: 1 }
+  if (r === 'weekdays') return { repeat_days: [1, 2, 3, 4, 5], repeat_every: 1 }
+  return { repeat_days: null, repeat_every: r === 'fortnightly' ? 2 : 1 }
+}
+
+/** How a saved entry repeats, as the sheet says it. */
+export function repeatOf(e: Pick<PastorDiaryEntry, 'repeat_weekly_until' | 'repeat_days' | 'repeat_every'>): DiaryRepeat {
+  if (!e.repeat_weekly_until) return 'none'
+  const days = [...(e.repeat_days ?? [])].sort().join(',')
+  if (days === '1,2,3,4,5,6,7') return 'daily'
+  if (days === '1,2,3,4,5') return 'weekdays'
+  return e.repeat_every === 2 ? 'fortnightly' : 'weekly'
+}
+
+/** A new entry's draft: a day, a time, how long, and what it is — from a drag on the grid, or Add. */
+export function newDraft(start: Date, end: Date, kind: DiaryKindOwn = 'available'): DiaryDraft {
+  const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  return {
+    kind,
+    title: '',
+    date: localIso(start),
+    endDate: localIso(start),
+    allDay: false,
+    startTime: hm(start),
+    endTime: localIso(end) === localIso(start) ? hm(end) : '23:59',
+    place: '',
+    notes: '',
+    repeat: 'none',
+    // Three months on, if it is made to repeat.
+    repeatUntil: localIso(plusDays(start, 91)),
+  }
+}
+
+/** The next whole hour from now (between seven and nine), for an hour: what Add starts with on a day; ten o'clock another day. */
+export function nextHourOn(iso: string, now: Date): { start: Date; end: Date } {
+  const day = dayStart(iso)
+  const today = localIso(now) === iso
+  // Within a working day: never a suggestion of one in the morning.
+  const next = now.getHours() + 1
+  const hour = today ? (next < 7 ? 9 : Math.min(next, 21)) : 10
+  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour)
+  return { start, end: new Date(start.getTime() + 3_600_000) }
 }
 
 /** The draft as the two instants it starts and ends; null when the end is not after the start. */
@@ -176,7 +266,8 @@ export function draftOf(e: PastorDiaryEntry): DiaryDraft {
     endTime: e.all_day ? '10:00' : hm(end),
     place: e.place ?? '',
     notes: e.notes ?? '',
-    repeatUntil: e.repeat_weekly_until ?? '',
+    repeat: repeatOf(e),
+    repeatUntil: e.repeat_weekly_until ?? localIso(plusDays(start, 91)),
   }
 }
 
@@ -208,7 +299,8 @@ export async function saveDiaryEntry(d: DiaryDraft, id: string | undefined, keep
     all_day: d.allDay,
     place: d.place.trim() || null,
     notes: d.notes.trim() || null,
-    repeat_weekly_until: d.repeatUntil || null,
+    repeat_weekly_until: d.repeat === 'none' ? null : d.repeatUntil || null,
+    ...repeatColumns(d.repeat),
   }
   const { error } = id ? await supabase.from('diary_entries').update(row).eq('id', id) : await supabase.from('diary_entries').insert({ ...row, owner_id: keeper })
   if (error) throw error

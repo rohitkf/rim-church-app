@@ -77,11 +77,13 @@ describe('the permission catalog', () => {
     expect(without.filter((c) => c.startsWith('page.')).length).toBe(CAPABILITY_KEYS.filter((c) => c.startsWith('page.')).length)
     // One row is fixed at No (0272): request_team_join() refuses Overwatch whatever a cell says.
     expect(ruleFor('team.request_join', 'overwatch')).toEqual({ reaches: ['none'], byDefault: 'none' })
-    for (const cap of CAPABILITY_KEYS.filter((c) => hasCell(c, 'overwatch') && !OVERWATCH_OWN.includes(c) && c !== 'team.request_join' && c !== 'calls.ask')) {
+    for (const cap of CAPABILITY_KEYS.filter((c) => hasCell(c, 'overwatch') && !OVERWATCH_OWN.includes(c) && c !== 'team.request_join' && c !== 'calls.ask' && c !== 'diary.book')) {
       expect(ruleFor(cap, 'overwatch'), cap).toEqual({ reaches: ['none', 'all'], byDefault: 'none' })
     }
     // Asking the Pastor to call is everybody's in every column (0356, the Owner's word): Overwatch too.
     expect(ruleFor('calls.ask', 'overwatch')).toEqual({ reaches: ['none', 'all'], byDefault: 'all' })
+    // And asking for time in a diary (0362), the same way.
+    expect(ruleFor('diary.book', 'overwatch')).toEqual({ reaches: ['none', 'all'], byDefault: 'all' })
     // A thing done as Overwatch is nobody else's to be given.
     for (const cap of ['issue.as_overwatch', 'debrief.as_overwatch'] as const) {
       for (const role of GRANT_ROLES) expect(CATALOG[cap][role].reaches, `${cap} / ${role}`).toEqual(['none'])
@@ -100,9 +102,9 @@ describe('the permission catalog', () => {
     // and everybody's visa and DBS details and linking families (0327: "As well as pastor"), every team's arrivals (0338),
     // and deciding on expense claims (0343: "goes to pastor to review and then approve or reject"),
     // and raising one (0352: "Pastor and admin and owner can raise claim too"); asking for a call and
-    // taking the requests (0353), and keeping a diary (0354).
+    // taking the requests (0353), keeping a diary (0354), and asking for time in one (0362).
     const yes = CAPABILITY_KEYS.filter((cap) => hasCell(cap, 'pastor') && ruleFor(cap, 'pastor').byDefault !== 'none').sort()
-    expect(yes).toEqual(['calls.ask', 'calls.take', 'claims.decide', 'claims.raise', 'diary.keep', 'page.on_my_way', 'people.compliance', 'people.family', 'prayer.assign', 'prayer.lists', 'prayer.pastoral', 'reg.door_view', 'reg.verify', 'reg.view', 'svc.comment'])
+    expect(yes).toEqual(['calls.ask', 'calls.take', 'claims.decide', 'claims.raise', 'diary.book', 'diary.keep', 'page.on_my_way', 'people.compliance', 'people.family', 'prayer.assign', 'prayer.lists', 'prayer.pastoral', 'reg.door_view', 'reg.verify', 'reg.view', 'svc.comment'])
     // Every other cell is a choice, and starts at No.
     for (const cap of CAPABILITY_KEYS.filter((c) => hasCell(c, 'pastor') && !yes.includes(c))) {
       expect(ruleFor(cap, 'pastor'), cap).toEqual({ reaches: ['none', 'all'], byDefault: 'none' })

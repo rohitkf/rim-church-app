@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayStart, draftOf, draftTimes, localIso, occurrencesBetween, nextUp, onDay, plusDays, standingNow, weekOf, type PastorDiaryEntry } from './pastorDiary'
+import { DIARY_REPEATS, dayStart, draftOf, draftTimes, localIso, newDraft, nextHourOn, occurrencesBetween, nextUp, onDay, plusDays, repeatColumns, repeatLabel, repeatOf, standingNow, weekOf, type PastorDiaryEntry } from './pastorDiary'
 
 const at = (iso: string, hm: string) => {
   const [h, m] = hm.split(':').map(Number)
@@ -89,5 +89,46 @@ describe('writing an entry', () => {
     expect(localIso(t.end)).toBe('2026-12-04')
     const back = draftOf(entry({ all_day: true, from: t.start, to: t.end }))
     expect([back.date, back.endDate, back.allDay]).toEqual(['2026-12-01', '2026-12-03', true])
+  })
+})
+
+// 0362: repeats beyond once a week, and a new entry from a drag on the grid.
+describe('how an entry repeats (0362)', () => {
+  const week = dayStart('2026-11-30') // a Monday
+  const days = (os: { start: Date }[]) => os.map((o) => localIso(o.start))
+
+  it('falls every weekday, every day, or every other week, until its last day', () => {
+    const start = { from: at('2026-11-30', '09:00'), to: at('2026-11-30', '10:00'), repeat_weekly_until: '2026-12-31' }
+    expect(days(occurrencesBetween([entry({ ...start, ...repeatColumns('weekdays') })], week, plusDays(week, 7)))).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'])
+    expect(occurrencesBetween([entry({ ...start, ...repeatColumns('daily') })], week, plusDays(week, 7))).toHaveLength(7)
+    expect(days(occurrencesBetween([entry({ ...start, ...repeatColumns('fortnightly') })], week, plusDays(week, 28)))).toEqual(['2026-11-30', '2026-12-14'])
+    expect(days(occurrencesBetween([entry({ ...start, ...repeatColumns('weekly') })], week, plusDays(week, 21)))).toEqual(['2026-11-30', '2026-12-07', '2026-12-14'])
+    // Not before it starts, nor after its last day.
+    const late = entry({ from: at('2026-12-02', '09:00'), to: at('2026-12-02', '10:00'), repeat_weekly_until: '2026-12-03', ...repeatColumns('daily') })
+    expect(days(occurrencesBetween([late], week, plusDays(week, 7)))).toEqual(['2026-12-02', '2026-12-03'])
+  })
+
+  it('keeps its time of day, and reads back as the choice it was made with', () => {
+    const e = entry({ from: at('2026-11-30', '19:30'), to: at('2026-11-30', '20:00'), repeat_weekly_until: '2026-12-31', ...repeatColumns('weekdays') })
+    expect(occurrencesBetween([e], week, plusDays(week, 7)).every((o) => o.start.getHours() === 19 && o.start.getMinutes() === 30)).toBe(true)
+    for (const r of DIARY_REPEATS) {
+      const saved = r === 'none' ? { repeat_weekly_until: null } : { repeat_weekly_until: '2026-12-31', ...repeatColumns(r) }
+      expect(repeatOf(saved), r).toBe(r)
+    }
+    expect(repeatLabel('weekly', '2026-12-01')).toMatch(/^Every week on Tuesday$/)
+  })
+
+  it('starts a new entry where the grid was dragged, as free time, ready to repeat three months', () => {
+    const d = newDraft(at('2026-12-01', '10:00'), at('2026-12-01', '11:30'))
+    expect(d).toMatchObject({ kind: 'available', date: '2026-12-01', startTime: '10:00', endTime: '11:30', repeat: 'none', repeatUntil: '2027-03-02' })
+  })
+
+  it('starts Add on a day at the next whole hour today, or ten o’clock another day', () => {
+    const now = at('2026-12-01', '14:20')
+    expect(nextHourOn('2026-12-01', now).start.getHours()).toBe(15)
+    expect(nextHourOn('2026-12-05', now).start.getHours()).toBe(10)
+    // Not at one in the morning, nor at midnight.
+    expect(nextHourOn('2026-12-01', at('2026-12-01', '00:20')).start.getHours()).toBe(9)
+    expect(nextHourOn('2026-12-01', at('2026-12-01', '23:10')).start.getHours()).toBe(21)
   })
 })

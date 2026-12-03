@@ -876,6 +876,13 @@ export const PERMISSIONS: PermissionArea[] = [
         can: granted('diary.others'),
         note: 'An Admin out of the box, and the Owner (0357). They choose whose diary at the top of the page, and may add, change and delete; what they add shows who added it. Never the Owner’s own diary.',
       },
+      {
+        action: 'See when a diary’s keeper is free, and ask for a time to meet',
+        key: 'diary.book',
+        short: 'Ask for time in a diary',
+        can: granted('diary.book'),
+        note: 'Everybody out of the box (0362). They see only the time the keeper marked free — never what is in the diary — and ask for a meeting in it; the keeper says yes or no. One request waiting at a time, two meetings booked ahead at most.',
+      },
     ],
   },
   {

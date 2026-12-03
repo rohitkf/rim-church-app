@@ -1,0 +1,101 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { DiaryAnswerSheet, DiaryRequestSheet, DiaryRequestsWaiting, MyDiaryRequests } from './DiaryBookingParts'
+import type { DiaryBooking } from '../lib/diaryBookings'
+
+/*
+ * Asking for time in the Pastor's diary (0362), on screen: asking, inside
+ * the free slot; the keeper answering; and the asker's own list, with
+ * Cancel while it can be.
+ */
+const calls = vi.hoisted(() => [] as { fn: string; args: Record<string, unknown> }[])
+vi.mock('../lib/supabaseClient', () => ({
+  supabase: {
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      calls.push({ fn, args })
+      return Promise.resolve({ data: 'b1', error: null })
+    },
+  },
+}))
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
+
+const t = (hm: string) => new Date(`2026-12-08T${hm}:00`)
+const booking = (over: Partial<DiaryBooking> = {}): DiaryBooking => ({
+  id: 'b1', keeper_id: 'p1', keeper_name: 'Paul Pastor', asked_by: 'm1', asked_by_name: 'Mia Member',
+  starts_at: t('10:00').toISOString(), ends_at: t('10:30').toISOString(), about: 'A word about the youth weekend',
+  how: 'phone', status: 'waiting', reply: null, entry_id: null, created_at: t('08:00').toISOString(), ...over,
+})
+
+describe('asking for a meeting', () => {
+  it('offers times inside the free slot only, and sends what it is about and how', async () => {
+    calls.length = 0
+    const onDone = vi.fn(async () => {})
+    render(<DiaryRequestSheet keeper="p1" keeperName="Paul Pastor" slot={{ start: t('10:00'), end: t('11:00') }} start={t('10:00')} end={t('10:30')} onDone={onDone} onClose={() => {}} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Ask for this time' }))
+    expect(screen.getByText('Say what it is about, in a few words.')).toBeInTheDocument()
+    expect(calls).toEqual([])
+    // An hour at most: the slot ends at 11:00.
+    await user.click(screen.getByRole('combobox', { name: 'For' }))
+    expect(screen.queryByRole('option', { name: '90 minutes' })).toBeNull()
+    expect(screen.getByRole('option', { name: 'An hour' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('radio', { name: 'By phone' }))
+    await user.type(screen.getByRole('textbox', { name: 'What it is about' }), 'A word about the youth weekend')
+    await user.click(screen.getByRole('button', { name: 'Ask for this time' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(calls[0]).toEqual({
+      fn: 'diary_book_request',
+      args: { p_keeper: 'p1', p_start: t('10:00').toISOString(), p_end: t('10:30').toISOString(), p_about: 'A word about the youth weekend', p_how: 'phone' },
+    })
+  })
+})
+
+describe('the keeper answering', () => {
+  it('lists who is asking, and says yes with a word back', async () => {
+    calls.length = 0
+    const onAnswer = vi.fn()
+    const { unmount } = render(<DiaryRequestsWaiting bookings={[booking(), booking({ id: 'b2', status: 'approved' })]} onAnswer={onAnswer} />)
+    expect(screen.getByRole('heading', { name: 'One person is asking for your time' })).toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Answer Mia Member' }))
+    expect(onAnswer).toHaveBeenCalledWith(expect.objectContaining({ id: 'b1' }))
+    unmount()
+    const onDone = vi.fn(async () => {})
+    render(<DiaryAnswerSheet booking={booking()} onDone={onDone} onClose={() => {}} />)
+    await user.type(screen.getByRole('textbox', { name: 'A word back' }), 'See you then')
+    await user.click(screen.getByRole('button', { name: 'Yes, meet them' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith('In the diary'))
+    expect(calls).toEqual([{ fn: 'diary_book_decide', args: { p_booking: 'b1', p_approve: true, p_reply: 'See you then' } }])
+  })
+
+  it('shows nothing when nobody is asking', () => {
+    const { container } = render(<DiaryRequestsWaiting bookings={[booking({ status: 'declined' })]} onAnswer={() => {}} />)
+    expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('your own requests', () => {
+  it('says where each stands and what was said back, and cancels one still to come', async () => {
+    calls.length = 0
+    const onChanged = vi.fn(async () => {})
+    render(
+      <MyDiaryRequests
+        bookings={[booking({ status: 'approved', reply: 'See you then' }), booking({ id: 'b3', status: 'declined', starts_at: t('12:00').toISOString(), ends_at: t('12:30').toISOString() })]}
+        now={t('07:00')}
+        onChanged={onChanged}
+      />,
+    )
+    expect(screen.getByText('Booked')).toBeInTheDocument()
+    expect(screen.getByText('Not possible')).toBeInTheDocument()
+    expect(screen.getByText('“See you then”')).toBeInTheDocument()
+    const user = userEvent.setup()
+    const cancels = screen.getAllByRole('button', { name: /^Cancel the request for / })
+    expect(cancels).toHaveLength(1)
+    await user.click(cancels[0])
+    await user.click(screen.getByRole('button', { name: 'Cancel it' }))
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith('Cancelled'))
+    expect(calls).toEqual([{ fn: 'diary_book_cancel', args: { p_booking: 'b1' } }])
+  })
+})

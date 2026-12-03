@@ -244,6 +244,22 @@ T.diary_entries = [
   { id: 'de3', kind: 'unavailable', title: 'Day off', starts_at: hour(2, 0), ends_at: hour(3, 0), all_day: true, place: null, notes: null, repeat_weekly_until: null },
 ]
 
+// Meetings asked for in the diary (0362): one waiting on the Pastor, and one of the sweep's own, booked.
+const halfPast = (n, h) => { const d = new Date(hour(n, h)); d.setMinutes(30); return d.toISOString() }
+T.diary_bookings = [
+  { id: 'bk1', keeper_id: 'u3', keeper_name: 'Paul Pastor', asked_by: 'u7', asked_by_name: 'Grace Mensah', starts_at: hour(0, 11), ends_at: halfPast(0, 11),
+    about: 'Advice about baptism for my son, and which Sunday would suit the family', how: 'in_person', status: 'waiting', reply: null, entry_id: null, created_at: hour(-1, 9) },
+  { id: 'bk2', keeper_id: 'u3', keeper_name: 'Paul Pastor', asked_by: 'u1', asked_by_name: 'Rohit Test', starts_at: hour(1, 10), ends_at: halfPast(1, 10),
+    about: 'Talking through the youth weekend', how: 'phone', status: 'approved', reply: 'See you then', entry_id: null, created_at: hour(-1, 10) },
+]
+// Whose diary has free time, and when (0362): what somebody booking sees.
+RPC.diary_bookable = [{ id: 'u3', name: 'Paul Pastor' }]
+RPC.diary_free_slots = [
+  { starts_at: halfPast(1, 10), ends_at: hour(1, 12) },
+  { starts_at: hour(2, 14), ends_at: hour(2, 16) },
+  { starts_at: hour(4, 18), ends_at: halfPast(4, 19) },
+]
+
 // Where the sweep's own claims notifications are emailed (0345).
 T.expense_claim_email_to = [{ email: 'rohit.test@example.com' }, { email: 'church.office@example.org' }]
 

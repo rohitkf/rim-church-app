@@ -84,9 +84,12 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
       ? { open: true, via: 'grant', level }
       : { open: false, level }
   }
-  // The Pastor's Diary (0354): whoever keeps one, whoever may open others' (0357: an Admin), and the Owner.
+  // The Pastor's Diary (0354): whoever keeps one, whoever may open others' (0357: an Admin), the Owner,
+  // and whoever may ask for time in one (0362: everybody), who sees only the free time.
   if (path === '/diary') {
-    return who.isOwner || !!who.opens?.('diary.keep') || !!who.opens?.('diary.others') ? { open: true, via: 'grant', level } : { open: false, level }
+    return who.isOwner || (['diary.keep', 'diary.others', 'diary.book'] as CapabilityKey[]).some((c) => !!who.opens?.(c))
+      ? { open: true, via: 'grant', level }
+      : { open: false, level }
   }
   if (path === '/dbs') {
     return who.isOwner || !!who.opens?.('people.compliance') ? { open: true, via: 'grant', level } : { open: false, level }

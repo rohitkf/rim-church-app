@@ -256,8 +256,8 @@ export const PAGE_RULES: Record<string, PageRule> = {
     default: 'owner',
     choices: ['owner'],
     enforcement: 'permission',
-    by: ['diary.keep', 'diary.others'],
-    note: 'The Pastor’s Diary (0354): whoever Access & Privileges gives “Keep a diary” — a Pastor out of the box — or “Open others’ diaries” — an Admin out of the box (0357) — and the Owner.',
+    by: ['diary.keep', 'diary.others', 'diary.book'],
+    note: 'The Pastor’s Diary (0354): whoever Access & Privileges gives “Keep a diary” — a Pastor out of the box — or “Open others’ diaries” — an Admin out of the box (0357) — and the Owner; and since 0362 whoever may “Ask for time in a diary” — everybody out of the box — who sees only the keeper’s free time.',
   },
   '/dbs': {
     default: 'owner',
