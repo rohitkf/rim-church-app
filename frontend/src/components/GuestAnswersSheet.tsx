@@ -31,13 +31,14 @@ export function GuestAnswersSheet({ pastor, visit, onClose, onSaved }: { pastor:
   )
   const [start] = useState(() => a.phone ?? '')
   const [phone, setPhone] = useState<PhoneStatus>('empty')
-  const [problems, setProblems] = useState<FormProblem[]>([])
   const [tried, setTried] = useState(false)
   const { busy, error, setError, run } = useSaving('The form could not be saved.')
 
+  // Said as it stands now, once a save has been tried: a line goes as soon as it is put right.
+  const problems: FormProblem[] = tried ? entryProblems(a, phone === 'invalid') : []
+
   const save = () => {
     const found = entryProblems(a, phone === 'invalid')
-    setProblems(found)
     setTried(true)
     if (found.length) {
       setError(found[0].text)
@@ -53,7 +54,7 @@ export function GuestAnswersSheet({ pastor, visit, onClose, onSaved }: { pastor:
         For a form that came back on paper or in a message. Fill in what they wrote and leave the rest. The confirmation and the signature are theirs to give: while the visit is still to come, their link
         opens with this filled in, for them to check, sign and send.
       </p>
-      <GuestFormFields a={a} change={setA} problems={problems} phoneStart={start} phoneWrong={phone === 'invalid'} onPhoneStatus={setPhone} showErrors={tried} voice="church" />
+      <GuestFormFields a={a} change={setA} problems={problems} phoneStart={start} phoneWrong={phone === 'invalid'} onPhoneStatus={setPhone} showErrors={tried} voice="church" asksDays={visit.days_theirs} />
     </FormSheet>
   )
 }

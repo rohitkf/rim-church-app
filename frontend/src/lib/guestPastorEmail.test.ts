@@ -11,8 +11,8 @@ import { FORM_PATH } from './guestPastors'
 interface Facts {
   name: string
   occasion: string | null
-  from: string
-  to: string
+  from: string | null
+  to: string | null
   token: string
   by: string | null
   returning: boolean
@@ -67,6 +67,22 @@ describe('a guest pastor’s emails', () => {
     const thanks = guest.guestEmail('received', { ...facts, by: null }, SITE, 'Grace Church')
     expect(thanks.subject).toBe('Grace Church: thank you, we have your details')
     expect(thanks.text).toContain('Change my details: https://church.example/guest-form/')
+  })
+
+  // A visit added by asking them for the days (0368): there are none to name yet.
+  it('asks for the days where the visit has none, and names no days it does not have', () => {
+    const asked = { ...facts, from: null, to: null }
+    const invite = guest.guestEmail('invite', asked, SITE, 'Grace Church')
+    expect(invite.subject).toBe('Grace Church: your visit')
+    expect(invite.text).toContain('(Anniversary weekend)')
+    expect(invite.text).toContain('the days you can come')
+    expect(invite.text).not.toMatch(/null|undefined|NaN/)
+    const reminder = guest.guestEmail('reminder', { ...asked, occasion: null }, SITE, 'Grace Church')
+    expect(reminder.subject).toBe('Grace Church: a reminder about your visit')
+    expect(reminder.text).toContain('the days you are coming first')
+    // Nothing to put in brackets: no empty pair is left behind.
+    expect(reminder.text).not.toContain('()')
+    expect(reminder.text).not.toMatch(/null|undefined|NaN/)
   })
 
   it('never puts a name into the page as markup', () => {

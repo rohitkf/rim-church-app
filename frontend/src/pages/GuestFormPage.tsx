@@ -56,16 +56,17 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
   const [phone, setPhone] = useState<PhoneStatus>('empty')
   const [photo, setPhoto] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
-  const [problems, setProblems] = useState<FormProblem[]>([])
   const [tried, setTried] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ photoMissed: boolean } | null>(null)
   const top = useRef<HTMLDivElement>(null)
   const [today] = useState(() => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))
 
+  // Once they have tried to send it, what is wrong is said as it stands now: a line goes as soon as its answer is given.
+  const problems: FormProblem[] = tried ? formProblems(a, phone === 'invalid', view.asks_days) : []
+
   const send = async () => {
-    const found = formProblems(a, phone === 'invalid')
-    setProblems(found)
+    const found = formProblems(a, phone === 'invalid', view.asks_days)
     setTried(true)
     setError(null)
     if (found.length) {
@@ -128,7 +129,10 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
         <h1 className="text-headline-lg text-on-surface">Dear {view.name},</h1>
         <p className="mt-2 text-body-md text-on-surface-variant">
           We are looking forward to having you with us at {CHURCH_NAME}
-          {view.occasion ? ` for ${view.occasion}` : ''}, {visitDays(view.from, view.to)}. So that we can host you well, please tell us about your travel, your stay and anything you need.
+          {view.occasion ? ` for ${view.occasion}` : ''}
+          {view.from && view.to
+            ? `, ${visitDays(view.from, view.to)}. So that we can host you well, please tell us about your travel, your stay and anything you need.`
+            : '. Please tell us the days you can come, and so that we can host you well, about your travel, your stay and anything you need.'}
         </p>
         {view.sent ? (
           <p className="mt-3 rounded-[var(--radius-chip)] bg-raised px-4 py-3 text-body-sm text-on-surface">You have already sent this form. Change anything that is different, sign again at the foot, and send it again.</p>
@@ -150,6 +154,7 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
         onPhoneStatus={setPhone}
         showErrors={tried}
         voice="pastor"
+        asksDays={view.asks_days}
         afterPersonal={
           <Ask id="gf-photo" label="A photo of you" hint={view.has_photo ? 'The church has one already. Choose another only if you would like it changed.' : 'If you would like, for the church to know you by. A JPEG or PNG picture.'}>
             <input

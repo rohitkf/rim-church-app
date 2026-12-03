@@ -19,12 +19,16 @@ import {
   saveTalk,
   saveVisit,
   todayIso,
+  visitDays,
   type GuestMoney,
   type GuestPastor,
   type GuestTalk,
   type GuestVisit,
   type MoneyKind,
 } from '../lib/guestPastors'
+
+/** One of two ways to do something, with a line under it saying what it means. */
+const choiceRow = 'flex min-h-11 items-start gap-3 rounded-[var(--radius-chip)] bg-raised px-3 py-2.5 text-body-md'
 
 /**
  * A guest pastor, added or changed. Adding somebody whose email or phone
@@ -135,13 +139,26 @@ export function VisitSheet({ pastor, visit, onClose, onSaved }: { pastor: GuestP
   const [from, setFrom] = useState(visit?.from_date ?? '')
   const [to, setTo] = useState(visit?.to_date ?? '')
   const [notes, setNotes] = useState(visit?.notes ?? '')
+  // Whose the days are to say (0368): ours, typed here; or theirs, on the form we send them.
+  const [asking, setAsking] = useState(visit?.days_theirs ?? false)
+  // A visit the church has dated cannot go back to asking: a new visit asks.
+  const mayAsk = !visit || visit.days_theirs
   const { busy, error, setError, run } = useSaving('The visit could not be saved.')
 
   const save = () => {
+    let id = ''
+    if (asking) {
+      void run(
+        async () => {
+          id = await saveVisit({ id: visit?.id ?? null, pastor: pastor.id, occasion, from: null, to: null, notes, ask: true })
+        },
+        () => onSaved(id),
+      )
+      return
+    }
     if (!from) return setError('Say the first day of the visit.')
     const last = to || from
     if (last < from) return setError('The last day is before the first.')
-    let id = ''
     void run(
       async () => {
         id = await saveVisit({ id: visit?.id ?? null, pastor: pastor.id, occasion, from, to: last, notes })
@@ -160,7 +177,35 @@ export function VisitSheet({ pastor, visit, onClose, onSaved }: { pastor: GuestP
       <Field label="What for" hint="Anniversary weekend, a conference, Sunday morning…">
         <input className={inputClasses} value={occasion} maxLength={120} onChange={(e) => setOccasion(e.target.value)} />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+      {mayAsk && (
+        <div role="radiogroup" aria-label="The days of the visit" className="flex flex-col gap-2">
+          <span className="text-body-sm font-medium text-on-surface">The days of the visit</span>
+          <label className={choiceRow}>
+            <input type="radio" name="visit-days" className="mt-1" checked={!asking} onChange={() => setAsking(false)} />
+            <span>
+              <span className="block font-medium text-on-surface">We know the days</span>
+              <span className="block text-body-sm text-on-surface-variant">Set the first and the last day here.</span>
+            </span>
+          </label>
+          <label className={choiceRow}>
+            <input type="radio" name="visit-days" className="mt-1" checked={asking} onChange={() => setAsking(true)} />
+            <span>
+              <span className="block font-medium text-on-surface">Ask them</span>
+              <span className="block text-body-sm text-on-surface-variant">Send them the form. They say when they arrive and leave, and the visit takes those days.</span>
+            </span>
+          </label>
+        </div>
+      )}
+      {asking && (
+        <p className="rounded-[var(--radius-chip)] bg-raised px-4 py-3 text-body-sm text-on-surface">
+          {visit?.from_date && visit.to_date
+            ? `They gave ${visitDays(visit.from_date, visit.to_date)}. If they change the days on the form, the visit follows. Choose “We know the days” to fix them yourself.`
+            : visit
+              ? 'They have not given the days yet. Email them the link from this visit’s card, or copy it.'
+              : 'Once it is added, open the visit’s card and email them the link, or copy it. The link works for six months.'}
+        </p>
+      )}
+      <div className={asking ? 'hidden' : 'grid gap-3 sm:grid-cols-2'}>
         <Field label="First day">
           <DateField
             value={from}
@@ -193,9 +238,11 @@ function RemoveButton({ busy, onRemove }: { busy: boolean; onRemove: () => void 
 
 /** A service they spoke at: picked from the calendar round the visit, or written by its day and name. */
 export function TalkSheet({ visit, talk, onRemove, onClose, onSaved }: { visit: GuestVisit; talk: GuestTalk | null; onRemove?: () => Promise<unknown>; onClose: () => void; onSaved: () => void }) {
-  const services = useQuery({ queryKey: [...GUEST_PASTORS_KEY, 'services', visit.from_date, visit.to_date], queryFn: () => fetchServicesAround(visit.from_date, visit.to_date) })
+  // A visit with no days yet (0368) has no calendar to look round: today stands in.
+  const [around] = useState(() => ({ from: visit.from_date ?? todayIso(), to: visit.to_date ?? todayIso() }))
+  const services = useQuery({ queryKey: [...GUEST_PASTORS_KEY, 'services', around.from, around.to], queryFn: () => fetchServicesAround(around.from, around.to) })
   const [service, setService] = useState(talk?.service_id ?? '')
-  const [on, setOn] = useState(talk?.on_date ?? visit.from_date)
+  const [on, setOn] = useState(talk?.on_date ?? around.from)
   const [name, setName] = useState(talk?.service_name ?? '')
   const [topic, setTopic] = useState(talk?.topic ?? '')
   const { busy, error, setError, run } = useSaving('That could not be saved.')

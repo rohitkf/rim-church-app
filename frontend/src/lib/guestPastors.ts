@@ -50,8 +50,11 @@ const visitSchema = z.object({
   id: z.string(),
   pastor_id: z.string(),
   occasion: z.string().nullable(),
-  from_date: z.string(),
-  to_date: z.string(),
+  /** Null while the days are the pastor's to say on the form, and they have not yet (0368). */
+  from_date: z.string().nullable(),
+  to_date: z.string().nullable(),
+  /** The visit takes its days from the arrival and departure on their form. False once the church sets them. */
+  days_theirs: z.boolean().default(false),
   token: z.string(),
   answers: guestAnswersSchema.nullable(),
   /** Whoever at the church filled the form in for them (0367). Null: they sent it from their link, or nobody has. */
@@ -85,7 +88,7 @@ const claimSchema = z.object({ id: z.string(), number: z.number(), amount_pence:
 export type GuestClaim = z.infer<typeof claimSchema>
 
 const PASTOR_COLUMNS = 'id, number, title, name, email, phone, home_church, place, photo_path, notes, guest_id, created_at'
-const VISIT_COLUMNS = 'id, pastor_id, occasion, from_date, to_date, token, answers, answers_by, submitted_at, answered_at, notes, maybe_same_as, created_at'
+const VISIT_COLUMNS = 'id, pastor_id, occasion, from_date, to_date, days_theirs, token, answers, answers_by, submitted_at, answered_at, notes, maybe_same_as, created_at'
 
 // ---- reading ---------------------------------------------------------------------------
 
@@ -222,11 +225,15 @@ export interface VisitDraft {
   id: string | null
   pastor: string
   occasion: string
-  from: string
-  to: string
+  /** Null with `ask`: the pastor says the days on the form (0368). */
+  from: string | null
+  to: string | null
   notes: string
+  /** The days are theirs to say: the visit is added without them, and takes them from the form. */
+  ask?: boolean
 }
-export const saveVisit = (v: VisitDraft) => call<string>('guest_visit_save', { p_id: v.id, p_pastor: v.pastor, p_occasion: v.occasion, p_from: v.from, p_to: v.to, p_notes: v.notes })
+export const saveVisit = (v: VisitDraft) =>
+  call<string>('guest_visit_save', { p_id: v.id, p_pastor: v.pastor, p_occasion: v.occasion, p_from: v.ask ? null : v.from, p_to: v.ask ? null : v.to, p_notes: v.notes, p_ask: !!v.ask })
 export const removeVisit = (id: string) => call('guest_visit_remove', { p_id: id })
 /** Emails the pastor their link: "invite" the first time, "reminder" after. */
 export const sendVisitLink = (id: string) => call<'invite' | 'reminder'>('guest_visit_send', { p_id: id })
@@ -291,8 +298,11 @@ const formViewSchema = z.discriminatedUnion('state', [
     state: z.literal('open'),
     name: z.string(),
     occasion: z.string().nullable(),
-    from: z.string(),
-    to: z.string(),
+    /** Null while the days are theirs to say and they have not yet. */
+    from: z.string().nullable(),
+    to: z.string().nullable(),
+    /** The form must give the day they arrive and the day they leave: the visit takes them (0368). */
+    asks_days: z.boolean().default(false),
     sent: z.boolean(),
     /** Filled in for them by the church, and not yet signed and sent by them (0367). */
     by_church: z.boolean().default(false),
@@ -357,8 +367,16 @@ const dayOf = (iso: string) => {
   return new Date(y, m - 1, d)
 }
 
-/** "26 Jan 2026", or "26 to 28 Jan 2026", "30 Jan to 2 Feb 2026": a visit's days, short enough for a card's title. */
-export function visitDays(from: string, to: string): string {
+/** What a visit is called while its days are still the pastor's to say. */
+export const NO_DAYS_YET = 'No days yet'
+
+/**
+ * "26 Jan 2026", or "26 to 28 Jan 2026", "30 Jan to 2 Feb 2026": a visit's
+ * days, short enough for a card's title. "No days yet" for a visit the
+ * pastor has been asked to date and has not (0368).
+ */
+export function visitDays(from: string | null, to: string | null): string {
+  if (!from || !to) return NO_DAYS_YET
   const a = dayOf(from)
   const b = dayOf(to)
   const last = b.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -370,8 +388,9 @@ export function visitDays(from: string, to: string): string {
 
 export type VisitWhen = 'coming' | 'now' | 'past'
 
-/** Whether a visit is still to come, on now, or over. `today` is "2026-12-03". */
+/** Whether a visit is still to come, on now, or over. `today` is "2026-12-03". One with no days yet is still to come. */
 export function visitWhen(v: Pick<GuestVisit, 'from_date' | 'to_date'>, today: string): VisitWhen {
+  if (!v.from_date || !v.to_date) return 'coming'
   if (v.to_date < today) return 'past'
   return v.from_date > today ? 'coming' : 'now'
 }
@@ -413,6 +432,7 @@ export function claimsFor(v: Pick<GuestVisit, 'from_date' | 'to_date'>, claims: 
     d.setDate(d.getDate() + days)
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   }
+  if (!v.from_date || !v.to_date) return []
   const from = shift(v.from_date, -14)
   const to = shift(v.to_date, 14)
   return claims.filter((c) => c.spent_on >= from && c.spent_on <= to)
@@ -432,7 +452,9 @@ export interface PastorSummary {
 export function summarise(d: GuestDirectory, today: string): PastorSummary[] {
   const rows = d.pastors.map((pastor): PastorSummary => {
     const mine = d.visits.filter((v) => v.pastor_id === pastor.id)
-    const ahead = mine.filter((v) => visitWhen(v, today) !== 'past').sort((a, b) => a.from_date.localeCompare(b.from_date))
+    // One with no days yet has nothing to be sorted by: after the ones that have.
+    const first = (v: GuestVisit) => v.from_date ?? '9999'
+    const ahead = mine.filter((v) => visitWhen(v, today) !== 'past').sort((a, b) => first(a).localeCompare(first(b)))
     const nearest = ahead[0] ?? mine[0] ?? null
     return {
       pastor,
@@ -445,7 +467,10 @@ export function summarise(d: GuestDirectory, today: string): PastorSummary[] {
   const rank = (s: PastorSummary) => (s.when === 'now' ? 0 : s.when === 'coming' ? 1 : s.when === 'past' ? 2 : 3)
   return rows.sort((a, b) => {
     if (rank(a) !== rank(b)) return rank(a) - rank(b)
-    if (a.nearest && b.nearest) return a.when === 'past' ? b.nearest.from_date.localeCompare(a.nearest.from_date) : a.nearest.from_date.localeCompare(b.nearest.from_date)
+    if (a.nearest && b.nearest) {
+      const [x, y] = [a.nearest.from_date ?? '9999', b.nearest.from_date ?? '9999']
+      return a.when === 'past' ? y.localeCompare(x) : x.localeCompare(y)
+    }
     return a.pastor.name.localeCompare(b.pastor.name)
   })
 }

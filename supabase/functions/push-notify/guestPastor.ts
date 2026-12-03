@@ -14,8 +14,9 @@ export interface GuestFacts {
   /** "Pastor Godlee Cherian" */
   name: string
   occasion: string | null
-  from: string
-  to: string
+  /** Null while the days are the pastor's to say on the form (0368). */
+  from: string | null
+  to: string | null
   token: string
   /** Who at the church sent it; null for the thank-you. */
   by: string | null
@@ -63,28 +64,34 @@ export function visitDays(from: string, to: string): string {
 /** The email: what it is about in the subject, a few plain lines, and the link. */
 export function guestEmail(kind: GuestMailKind, f: GuestFacts, site: string, church: string): { subject: string; text: string; html: string } {
   const link = guestFormLink(site, f.token)
-  const days = visitDays(f.from, f.to)
-  const what = f.occasion ? `${f.occasion}, ${days}` : days
+  // No days yet: the church has asked them to say when they are coming, on the form itself.
+  const days = f.from && f.to ? visitDays(f.from, f.to) : null
+  const what = [f.occasion, days].filter(Boolean).join(', ')
+  const about = what ? ` (${what})` : ''
   const said =
     kind === 'received'
       ? {
           subject: `${church}: thank you, we have your details`,
           headline: 'Thank you. We have your details.',
-          more: `They are with the people preparing for your visit (${what}). If anything changes — a flight, a time, something you need — use the same link to change it, up to the end of your visit.`,
+          more: `They are with the people preparing for your visit${about}. If anything changes — a flight, a time, something you need — use the same link to change it, up to the end of your visit.`,
           button: 'Change my details',
         }
       : kind === 'reminder'
         ? {
-            subject: `${church}: a reminder about your visit, ${days}`,
+            subject: days ? `${church}: a reminder about your visit, ${days}` : `${church}: a reminder about your visit`,
             headline: 'A gentle reminder about your visit.',
-            more: `We are looking forward to having you with us (${what}). When you have a few minutes, please fill in the short form below, so that we can arrange your travel, where you stay and your meals.`,
+            more: days
+              ? `We are looking forward to having you with us${about}. When you have a few minutes, please fill in the short form below, so that we can arrange your travel, where you stay and your meals.`
+              : `We are looking forward to having you with us${about}. When you have a few minutes, please fill in the short form below: the days you are coming first, so that we can arrange your travel, where you stay and your meals.`,
             button: 'Fill in the form',
           }
         : {
-            subject: `${church}: your visit, ${days}`,
+            subject: days ? `${church}: your visit, ${days}` : `${church}: your visit`,
             headline: 'We are looking forward to having you with us.',
             more:
-              `So that we can host you well (${what}), please fill in the short form below: when you arrive and leave, how you are travelling, where you would like to stay, what you eat, and anything else you need.` +
+              (days
+                ? `So that we can host you well${about}, please fill in the short form below: when you arrive and leave, how you are travelling, where you would like to stay, what you eat, and anything else you need.`
+                : `So that we can host you well${about}, please fill in the short form below: the days you can come, how you are travelling, where you would like to stay, what you eat, and anything else you need.`) +
               (f.returning ? ' What you told us last time is already filled in; please check it and change what is different.' : ''),
             button: 'Fill in the form',
           }
