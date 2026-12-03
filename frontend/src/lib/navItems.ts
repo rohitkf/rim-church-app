@@ -1,6 +1,7 @@
 import type { DockItem } from '../components/DockNav'
 import {
   FamilyTreeIcon,
+  CoinsIcon,
   ReceiptIcon,
   PhoneIcon,
   DiaryIcon,
@@ -97,7 +98,11 @@ export function menuItems<T extends NavItem>(items: T[], canOpen: (path: string)
     .filter((i) => canOpen(i.to) && !dropped.has(i.to))
     .map((i) => {
       const lead = leads.get(i.to)
-      return lead ? { ...i, covers: lead.covers, label: lead.label ?? i.label } : i
+      if (lead) return { ...i, covers: lead.covers, label: lead.label ?? i.label }
+      // An entry of one page that still has a name of its own: Debriefs,
+      // under "After the Service" (3 December 2026).
+      if (i.family && !hosts.includes(i.to)) return { ...i, label: names[entryNameKey(i.to)] ?? i.family }
+      return i
     })
 }
 
@@ -184,11 +189,6 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/availability', label: 'Availability', icon: HandIcon, group: 'Serving' },
   { to: '/rota', label: 'Team Rota', icon: ClipboardUserIcon, group: 'Serving' },
   { to: '/checklists', label: 'Checklists', icon: ChecklistIcon, group: 'Serving' },
-  // Who has arrived, and when: the watchers' page, not the volunteers'
-  // (they clock in from the Dashboard).
-  { to: '/clock-in', label: 'Clock In', icon: MapPinIcon, group: 'Serving' },
-  // Every team's arrivals on the day (0338): who is here, on the way, or not coming.
-  { to: '/on-my-way', label: 'On my way', icon: TimerIcon, group: 'Serving' },
 
   // What a service is made of. The planner's own entry is kept for
   // somebody the Calendar is closed to (`within`); everybody else reaches
@@ -200,15 +200,18 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/songs', label: 'Songs', icon: ListIcon, group: 'Services', within: '/set-lists', tab: true },
   // Where everything stands on the morning, drawn once for everybody.
   { to: '/stage', label: 'Stage Layout', icon: StageIcon, group: 'Services' },
-  // The running order's clock, large, for whoever keeps the time.
-  { to: '/countdown', label: 'Countdown', icon: TimerIcon, group: 'Services' },
+  // The service as it happens: the running order's clock, large, for
+  // whoever keeps the time, and what somebody noticed that a team has to
+  // put right. Teams always see the issues; everybody does once App
+  // settings let everybody raise one. Issues were a tab beside Debriefs
+  // until the church asked for them under "During the Service" and the
+  // debriefs under "After the Service" (3 December 2026).
+  { to: '/countdown', label: 'Countdown', icon: TimerIcon, group: 'Services', family: 'During the Service' },
+  { to: '/issues', label: 'Issues', icon: WarningIcon, group: 'Services', within: '/countdown', tab: true },
   // And what was said about it afterwards, which is the last step of a
-  // Sunday rather than a thing looked up.
+  // Sunday rather than a thing looked up. One page, still under the
+  // entry's name, so the menu reads During, then After.
   { to: '/debriefs', label: 'Debriefs', icon: NotebookIcon, group: 'Services', family: 'After the Service' },
-  // What somebody noticed that a team has to put right. Teams always see
-  // it; everybody does once App settings let everybody raise one. Both
-  // are about a service that has happened, team by team: one entry.
-  { to: '/issues', label: 'Issues', icon: WarningIcon, group: 'Services', within: '/debriefs', tab: true },
 
   // For everybody, Church Members included: what the church is saying.
   { to: '/updates', label: 'Church Updates', icon: MegaphoneIcon, group: 'Communications' },
@@ -231,12 +234,6 @@ export const NAV_ITEMS: NavItem[] = [
   // beside the Calendar, and the Owner could not find it there (2 December 2026).
   { to: '/diary', label: 'Pastor’s Diary', icon: DiaryIcon, group: 'Church Life' },
   { to: '/giving', label: 'Giving', icon: GiftHeartIcon, group: 'Church Life' },
-  // Events anybody can sign up for from a link (0244): the Owner's, and
-  // whoever the grid gives "Run registrations".
-  { to: '/registrations', label: 'Registrations', icon: UserCheckIcon, group: 'Church Life' },
-  // Reception (0247): the door of those events, for whoever works it. A
-  // tab beside them; somebody who only works the door has it on its own.
-  { to: '/door', label: 'Reception', icon: IdCardIcon, group: 'Church Life', within: '/registrations', tab: true },
   // Money spent for the church, asked back (0343): the Heads who raise
   // claims, and the accounts and the Pastor who deal with them.
   { to: '/expenses', label: 'Expense Claims', icon: ReceiptIcon, group: 'Church Life' },
@@ -244,12 +241,31 @@ export const NAV_ITEMS: NavItem[] = [
   // Looked up rather than lived in: the teams, the people who fill them,
   // and the cupboard they draw on.
   { to: '/departments', label: 'Teams', icon: UsersIcon, group: 'People & Teams' },
+  { to: '/inventory', label: 'Inventory', icon: BoxIcon, group: 'People & Teams' },
+
+  // The pages only the Pastor, the Admins and the Owner open out of the
+  // box, under one heading of their own (the Owner, 3 December 2026), so
+  // nobody else's menu grows a gap and theirs keeps them together. The
+  // church can give any of them to more people; they stay here.
+  //
+  // Every team's arrivals on the day (0338): who is here, on the way, or not coming.
+  { to: '/on-my-way', label: 'On my way', icon: TimerIcon, group: 'Leadership' },
+  // Who has arrived, and when: the watchers' page, not the volunteers'
+  // (they clock in from the Dashboard).
+  { to: '/clock-in', label: 'Clock In', icon: MapPinIcon, group: 'Leadership' },
   // Three lists of the same people: what they may do, who they are
   // related to, and where their DBS stands.
-  { to: '/volunteers', label: 'Volunteers', icon: IdCardIcon, group: 'People & Teams', family: 'People' },
+  { to: '/volunteers', label: 'Volunteers', icon: IdCardIcon, group: 'Leadership', family: 'People' },
   // Who is linked to whom, drawn as a tree, and linking more (0326): whoever may link families.
-  { to: '/families', label: 'Families', icon: FamilyTreeIcon, group: 'People & Teams', within: '/volunteers', tab: true },
+  { to: '/families', label: 'Families', icon: FamilyTreeIcon, group: 'Leadership', within: '/volunteers', tab: true },
   // Everybody's DBS and marking one verified (0324): the Owner's, and whoever is given it.
-  { to: '/dbs', label: 'DBS Checks', icon: ShieldIcon, group: 'People & Teams', within: '/volunteers', tab: true },
-  { to: '/inventory', label: 'Inventory', icon: BoxIcon, group: 'People & Teams' },
+  { to: '/dbs', label: 'DBS Checks', icon: ShieldIcon, group: 'Leadership', within: '/volunteers', tab: true },
+  // What was given, by whom, and the Gift Aid on it (0364): whoever keeps the church's books.
+  { to: '/giving-records', label: 'Giving Records', icon: CoinsIcon, group: 'Leadership' },
+  // Events anybody can sign up for from a link (0244): the Owner's, and
+  // whoever the grid gives "Run registrations".
+  { to: '/registrations', label: 'Registrations', icon: UserCheckIcon, group: 'Leadership' },
+  // Reception (0247): the door of those events, for whoever works it. A
+  // tab beside them; somebody who only works the door has it on its own.
+  { to: '/door', label: 'Reception', icon: IdCardIcon, group: 'Leadership', within: '/registrations', tab: true },
 ]

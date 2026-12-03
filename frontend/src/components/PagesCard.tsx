@@ -67,6 +67,7 @@ const TONES: Record<string, BadgeTone> = {
   Communications: 'indigo',
   'Church Life': 'green',
   'People & Teams': 'neutral',
+  Leadership: 'neutral',
   Everywhere: 'indigo',
 }
 

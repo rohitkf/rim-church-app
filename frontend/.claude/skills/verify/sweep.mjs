@@ -260,6 +260,33 @@ RPC.diary_free_slots = [
   { starts_at: hour(4, 18), ends_at: halfPast(4, 19) },
 ]
 
+// Giving records and Gift Aid (0364): the sweep is a giver with a declaration; another giver
+// with a long name and no address; a statement line nobody is matched to; a claim already sent.
+const g = (id, giver, pence, n, method, fund, over = {}) => ({ id, giver_id: giver, amount_pence: pence, given_on: day(n), method, fund,
+  aidable: true, note: null, bank_text: null, claim_id: null, created_at: now, ...over })
+T.givers = [
+  { id: 'gv1', number: 42, reference: 'GIVE0042', user_id: 'u1', title: 'Mr', first_name: 'Rohit', last_name: 'Test', house: '14', postcode: 'SE15 4QT',
+    address: null, email: null, phone: null, notes: null, created_at: now },
+  { id: 'gv2', number: 43, reference: 'GIVE0043', user_id: null, title: null, first_name: 'Bartholomew-Alexander', last_name: 'Kunnumpurathu-Varghesekutty',
+    house: null, postcode: null, address: null, email: null, phone: null, notes: null, created_at: now },
+]
+T.gift_aid_declarations = [{ id: 'gd1', giver_id: 'gv1', made_on: day(-200), covers_from: day(-1600), how: 'app',
+  wording: 'I want to Gift Aid my donation and any donations I make in the future or have made in the past 4 years to the church. I am a UK taxpayer…', cancelled_on: null }]
+T.gifts = [
+  g('gf1', 'gv1', 5000, -1, 'bank', 'Tithe'),
+  g('gf2', 'gv2', 125050, -3, 'cheque', 'Building fund'),
+  g('gf3', null, 2000, -2, 'bank', 'General', { bank_text: 'FP J SMITH SUNDAY OFFERING REF 99812' }),
+  g('gf4', 'gv1', 2500, -9, 'standing_order', 'Tithe', { claim_id: 'gc1' }),
+  g('gf5', null, 1500, -1, 'cash', 'Offering'),
+]
+T.gift_aid_claims = [{ id: 'gc1', number: 1, period_from: day(-40), period_to: day(-8), gifts: 1, total_pence: 2500, aid_pence: 625,
+  made_by_name: 'Rohit Test', made_at: now, sent_on: day(-7), hmrc_reference: 'X1234567' }]
+RPC.gift_aid_standings = [
+  { gift_id: 'gf1', standing: 'claimable' }, { gift_id: 'gf2', standing: 'no_declaration' }, { gift_id: 'gf3', standing: 'no_giver' },
+  { gift_id: 'gf4', standing: 'claimed' }, { gift_id: 'gf5', standing: 'no_giver' },
+]
+RPC.gift_aid_wording = 'I want to Gift Aid my donation and any donations I make in the future or have made in the past 4 years to the church. I am a UK taxpayer and understand that if I pay less Income Tax and/or Capital Gains Tax than the amount of Gift Aid claimed on all my donations in that tax year it is my responsibility to pay any difference.'
+
 // Where the sweep's own claims notifications are emailed (0345).
 T.expense_claim_email_to = [{ email: 'rohit.test@example.com' }, { email: 'church.office@example.org' }]
 
@@ -272,7 +299,7 @@ T.guests = [
 
 const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists', '/debriefs', '/issues', '/set-lists',
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
-  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
+  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/giving-records', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
   '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/logo',
   '/settings/data',
@@ -374,7 +401,7 @@ for (const route of routes) {
   // CLICK="Raise a claim,Who is owed": press each button of that name, in turn, before anything is measured.
   // An option in an open list counts too: CLICK="Raise a claim,Category,Honorarium" chooses one.
   for (const name of (process.env.CLICK ?? '').split(',').filter(Boolean)) {
-    await p.getByRole('button', { name, exact: false }).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).first().click()
+    await p.getByRole('button', { name, exact: false }).or(p.getByRole('tab', { name, exact: true })).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).first().click()
     await p.waitForTimeout(350)
   }
   // TYPE="Find somebody=godlee": type into the box with that label before anything is measured.

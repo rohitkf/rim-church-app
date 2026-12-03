@@ -104,6 +104,19 @@ export function CakeIcon(props: IconProps) {
   )
 }
 
+/** A stack of coins beside a ledger line: Giving Records (0364). */
+export function CoinsIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <ellipse cx="9" cy="6" rx="5" ry="2.2" />
+      <path d="M4 6v4c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2V6" />
+      <path d="M4 10v4c0 1.2 2.2 2.2 5 2.2" />
+      <path d="M4 14v4c0 1.2 2.2 2.2 5 2.2" />
+      <path d="M14 15h6M14 18.5h6" />
+    </svg>
+  )
+}
+
 /** A hand offering a heart: giving, not paying. */
 export function GiftHeartIcon(props: IconProps) {
   return (

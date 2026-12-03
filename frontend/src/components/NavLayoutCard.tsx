@@ -55,7 +55,7 @@ import { CloseIcon, UndoIcon } from './icons'
 type Row = { kind: 'item'; id: string; to: string; label: string; entry: string } | { kind: 'group'; id: string; name: string }
 
 /** The pages that hold others as tabs: the ones whose menu entry has a name of its own. */
-const HOSTS = new Set(NAV_ITEMS.flatMap((i) => (i.tab && i.within ? [i.within] : [])))
+const HOSTS = new Set([...NAV_ITEMS.flatMap((i) => (i.tab && i.within ? [i.within] : [])), ...NAV_ITEMS.flatMap((i) => (i.family ? [i.to] : []))])
 /** What the app calls a host's entry, where it calls it anything but the page's own name. */
 const familyName = (to: string) => NAV_ITEMS.find((i) => i.to === to)?.family
 

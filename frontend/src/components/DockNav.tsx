@@ -98,7 +98,8 @@ export function DockNav({
   /** The last place we measured, so a re-render is not a journey. */
   const measured = useRef<{ left: number; width: number } | null>(null)
 
-  const onPath = (to: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to))
+  // A page and the pages further in (/registrations/abc), never another page that starts the same (/giving-records is not /giving).
+  const onPath = (to: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`))
   const isCurrent = (item: DockItem) => onPath(item.to) || (item.covers ?? []).some(onPath)
   const activeIndex = items.findIndex((item) => isCurrent(item))
 

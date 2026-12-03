@@ -88,7 +88,7 @@ describe('PermissionsCard', () => {
     const giving = PERMISSIONS.find((a) => a.area === 'Giving')!
     const theirs = giving.capabilities.filter((c) => c.can.member !== 'no').length
     expect(
-      within(screen.getByRole('button', { name: /^Giving/ })).getByText(`${theirs} of ${giving.capabilities.length}`),
+      within(screen.getByRole('button', { name: /^Giving(?! records)/ })).getByText(`${theirs} of ${giving.capabilities.length}`),
     ).toBeInTheDocument()
   })
 
@@ -135,7 +135,7 @@ describe('PermissionsCard', () => {
   it('marks every area editable: none is kept fixed any more (0277)', () => {
     show()
     for (const area of PERMISSIONS) {
-      const button = screen.getByRole('button', { name: new RegExp(`^${area.area}`) })
+      const button = screen.getByRole('button', { name: new RegExp(`^${area.area}(?! records)`) })
       expect(within(button).getByText('Editable'), area.area).toBeInTheDocument()
     }
     // Feedback and the app itself were fixed here until 0277 made their rows the church's.

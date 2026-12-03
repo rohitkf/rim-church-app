@@ -245,6 +245,13 @@ export const PAGE_RULES: Record<string, PageRule> = {
     by: ['claims.raise', 'claims.handle', 'claims.decide'],
     note: 'Expense claims (0343): the Owner, and whoever Access & Privileges gives one of its three rows — Team Heads, Assisting Heads, Admins and Pastors raise, an Admin handles, a Pastor and an Admin decide. A Head sees only the claims they raised; whoever handles or decides sees every one, with its bank details.',
   },
+  '/giving-records': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['giving.records'],
+    note: 'Giving records (0364): the Owner, and whoever Access & Privileges gives “Keep the giving records” — a Pastor and an Admin out of the box. Every gift, every giver, Gift Aid declarations and the claims made to HMRC.',
+  },
   '/calls': {
     default: 'owner',
     choices: ['owner'],

@@ -125,6 +125,11 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'diary_entries', keys: ['pastor-diary'] },
   // Meetings asked for in it (0362): the asker's screen and the keeper's.
   { table: 'diary_bookings', keys: ['pastor-diary'] },
+  // Giving records and Gift Aid (0364): the keepers' page, and a member's own on the Giving page.
+  { table: 'givers', keys: ['giving-records'] },
+  { table: 'gift_aid_declarations', keys: ['giving-records'] },
+  { table: 'gift_aid_claims', keys: ['giving-records'] },
+  { table: 'gifts', keys: ['giving-records'] },
   // The church's claim categories (0352): its name and whether a receipt is expected show on every claim.
   { table: 'expense_claim_categories', keys: ['expense-claims'] },
   { table: 'expense_claim_email_to', keys: ['expense-claim-emails'] },

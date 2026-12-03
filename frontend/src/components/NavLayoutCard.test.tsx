@@ -60,7 +60,7 @@ describe('arranging the menu', () => {
     show()
     const list = await screen.findByRole('list', { name: 'Menu arrangement' })
     const groups = within(list).getAllByRole('textbox', { name: 'Group name' }).map((i) => (i as HTMLInputElement).value)
-    expect(groups).toEqual(['Serving', 'Services', 'Communications', 'Church Life', 'People & Teams'])
+    expect(groups).toEqual(['Serving', 'Services', 'Communications', 'Church Life', 'People & Teams', 'Leadership'])
     expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Dashboard')
   })
 
@@ -83,7 +83,7 @@ describe('arranging the menu', () => {
     const list = await screen.findByRole('list', { name: 'Menu arrangement' })
     expect(within(list).getByText('Opens from Calendar. In the menu only for somebody Calendar is closed to.')).toBeInTheDocument()
     // And a page that is a tab says whose tab it is.
-    expect(within(list).getByText('A tab of Debriefs. In the menu on its own only for somebody Debriefs is closed to.')).toBeInTheDocument()
+    expect(within(list).getByText('A tab of Countdown. In the menu on its own only for somebody Countdown is closed to.')).toBeInTheDocument()
     expect(within(list).getAllByText(/^A tab of Volunteers\./)).toHaveLength(2)
   })
 
@@ -99,6 +99,7 @@ describe('arranging the menu', () => {
       'Services',
       'Church Life',
       'People & Teams',
+      'Leadership',
     ])
     expect(lastWrite().groups[1].items).toEqual(['/updates', '/messages', '/team-chat', '/polls', '/feedback'])
   })
@@ -106,13 +107,13 @@ describe('arranging the menu', () => {
   it('moves a page into another group past its heading', async () => {
     const user = show()
     await screen.findByRole('list', { name: 'Menu arrangement' })
-    // Issues is last in Services; one place down is past the next heading.
-    screen.getByRole('button', { name: /Reorder Issues/ }).focus()
+    // Debriefs is last in Services; one place down is past the next heading.
+    screen.getByRole('button', { name: /Reorder Debriefs/ }).focus()
     await user.keyboard('{ArrowDown}')
     await user.click(screen.getByRole('button', { name: 'Save menu' }))
     await waitFor(() => expect(db.writes).toHaveLength(1))
-    expect(lastWrite().groups[1].items).not.toContain('/issues')
-    expect(lastWrite().groups[2].items[0]).toBe('/issues')
+    expect(lastWrite().groups[1].items).not.toContain('/debriefs')
+    expect(lastWrite().groups[2].items[0]).toBe('/debriefs')
   })
 
   it('adds a group and removes it again only while it is empty', async () => {

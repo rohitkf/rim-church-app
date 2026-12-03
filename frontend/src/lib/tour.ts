@@ -200,7 +200,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/giving',
         target: 'page-title',
         title: 'Giving',
-        body: 'Tithes and offerings: how to give, and where it goes.',
+        body: 'Tithes and offerings: how to give, and where it goes. Under it is your own: a giving reference to put on a bank transfer so the church knows the gift is yours, a Gift Aid declaration if you pay UK tax (the church claims 25p on every £1, at no cost to you), and what the church has recorded from you each tax year, to download.',
       },
       {
         path: '/prayer',
@@ -305,7 +305,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/countdown',
         target: 'page-title',
         title: 'Countdown',
-        body: 'The service’s clock, large: how long the session has left, green, then amber, then red as the end comes, and past zero how far over it is running. It follows the Service Planner as the running order changes, and sessions one after another that the same person takes are counted as one. Under it is the service itself: how long until it starts, and once it has, until the next one does.',
+        body: 'In the menu as During the Service, with Service Related Issues on the tab beside it. The service’s clock, large: how long the session has left, green, then amber, then red as the end comes, and past zero how far over it is running. It follows the Service Planner as the running order changes, and sessions one after another that the same person takes are counted as one. Under it is the service itself: how long until it starts, and once it has, until the next one does.',
       },
       {
         path: '/inventory',
@@ -317,13 +317,13 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/debriefs',
         target: 'page-title',
         title: 'Debriefs',
-        body: 'In the menu as After the Service, with Issues on the tab beside it. In the hours after a service, say how it went for your team. Your head reads it, and it is gone in a fortnight.',
+        body: 'In the menu as After the Service. In the hours after a service, say how it went for your team. Your head reads it, and it is gone in a fortnight.',
       },
       {
         path: '/issues',
         target: 'page-title',
         title: 'Issues',
-        body: 'The tab beside Debriefs. Something a team has to put right: a cable, a light, a slide. Raise it and that team hears about it.',
+        body: 'The tab beside the Countdown, under During the Service. Something a team has to put right: a cable, a light, a slide. Raise it and that team hears about it.',
       },
     ],
   },
@@ -436,7 +436,13 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/on-my-way',
         target: 'page-title',
         title: 'On my way',
-        body: 'Every team today, name by name: who is here, who is on the way and roughly when, who can’t make it, and who has said nothing. Only the times people gave, never where they are. Who may open it is set in Access & Privileges.',
+        body: 'Under Leadership in the menu, with the other pages only the Pastor, the Admins and the Owner open out of the box. Every team today, name by name: who is here, who is on the way and roughly when, who can’t make it, and who has said nothing. Only the times people gave, never where they are. Who may open it is set in Access & Privileges.',
+      },
+      {
+        path: '/giving-records',
+        target: 'page-title',
+        title: 'Giving Records',
+        body: 'What was given, by whom, one tax year at a time, for whoever keeps the books (a Pastor and an Admin out of the box; a treasurer as you choose). Overview adds it up month by month, by fund and by how it came, and says what is still to do. Gifts: add one, or bring in a bank statement as a CSV, and lines carrying a giver’s reference (GIVE0042) are matched to them. Givers: everybody on the records, what they gave and whether they have a Gift Aid declaration; record one made on paper. Gift Aid: make a claim for a period, download the rows for HMRC’s Charities Online, and mark it sent.',
       },
       {
         path: '/departments',

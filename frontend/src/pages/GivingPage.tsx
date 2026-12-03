@@ -1,10 +1,11 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePermissions } from '../lib/usePermissions'
 import { QueryState } from '../components/QueryState'
 import { QrCode } from '../components/QrCode'
 import { PageHeader, Panel, Tile } from '../components/Surface'
 import { Zoomable } from '../components/Zoomable'
+import { MyGiving } from '../components/MyGiving'
+import { CopyButton } from '../components/CopyButton'
 import {
   formatIban,
   formatSortCode,
@@ -95,6 +96,8 @@ export function GivingPage() {
           )
         )}
       </QueryState>
+      {/* Your own: your giving reference, Gift Aid and what you have given (0364). */}
+      <MyGiving />
     </div>
   )
 }
@@ -195,21 +198,3 @@ export function AccountCard({ account }: { account: BankAccount }) {
   )
 }
 
-/** Copy one detail, so nobody has to retype a sort code from a screen. */
-function CopyButton({ value, what }: { value: string; what: string }) {
-  const [copied, setCopied] = useState(false)
-  return (
-    <button
-      type="button"
-      aria-label={`Copy ${what}`}
-      onClick={() => {
-        void navigator.clipboard?.writeText(value.replace(/\s+/g, what === 'Account name' || what === 'Reference' ? ' ' : ''))
-        setCopied(true)
-        window.setTimeout(() => setCopied(false), 1500)
-      }}
-      className="tap shrink-0 rounded-full px-3 py-1.5 text-label-md text-accent-blue-soft hairline hover:bg-surface-low"
-    >
-      {copied ? 'Copied' : 'Copy'}
-    </button>
-  )
-}
