@@ -418,9 +418,13 @@ export function statementLines(rows: string[][], cols: StatementColumns): { line
   return { lines, left }
 }
 
-/** The giver number in a statement line's words, however the bank spaced it: "GIVE 0042" → 42. */
+/**
+ * The giver number in a statement line's words: "RIM-0042", "RIM 0042" or "RIM0042" → 42, banks keeping
+ * or dropping the hyphen as they like, and "GIVE0042" as references read before 0365. Only where it
+ * stands on its own: not the tail of another word, nor the head of a longer number.
+ */
 export function referenceIn(text: string): number | null {
-  const hit = text.toUpperCase().replace(/[^A-Z0-9]/g, '').match(/GIVE(\d{4})/)
+  const hit = text.toUpperCase().match(/(?:^|[^A-Z0-9])(?:RIM|GIVE)[^A-Z0-9]{0,3}(\d{4})(?:$|[^0-9])/)
   return hit ? Number(hit[1]) : null
 }
 

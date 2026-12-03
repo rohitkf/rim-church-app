@@ -135,6 +135,8 @@ export function matchesSearch(item: InventoryItem, term: string): boolean {
     matchScore(term, [
       { text: item.name, weight: 3 },
       { text: `${item.asset_tag ?? ''} ${item.brand ?? ''} ${item.model ?? ''}`, weight: 2 },
+      // The number on its label (0365), typed off a sticker that will not scan.
+      { text: item.label_code ?? '', weight: 2 },
       { text: `${item.serial_number ?? ''} ${item.location ?? ''} ${item.category ?? ''}` },
     ]) !== null
   )

@@ -18,6 +18,8 @@ import { fitBlock, textWidth } from './helveticaMetrics'
 export interface ItemLabel {
   /** The register's own code — the thing to search the app for. */
   assetTag: string | null
+  /** The label's own number (0365), which is what the QR says: printed under it, to type when it will not scan. */
+  labelCode?: string | null
   name: string
   brand: string | null
   /** The manufacturer's product name or model number. */
@@ -122,6 +124,10 @@ function drawSticker(ctx: Ctx, label: ItemLabel, x: number, y: number) {
   const qrX = x + W - pad - qr
   const qrY = y + pad
   drawQr(ctx, label.modules, qrX, qrY, qr)
+  // What the code says, in letters: a scuffed sticker can still be typed into the Inventory search.
+  if (label.labelCode) {
+    ctx.texts.push({ x: qrX + (qr - textWidth(label.labelCode, 7.5)) / 2, y: qrY + qr + 9, size: 7.5, text: label.labelCode, bold: true, color: INK })
+  }
 
   const colW = qrX - (x + pad) - 12
   let ty = y + pad + 15
@@ -157,7 +163,7 @@ function drawSticker(ctx: Ctx, label: ItemLabel, x: number, y: number) {
    */
   const ROW_H = 30
   const rows = Math.max(1, Math.ceil(Math.min(fields.length, 4) / 2))
-  const detailTop = Math.max(y + H - pad - rows * ROW_H + 6, ty + 14, qrY + qr + 14)
+  const detailTop = Math.max(y + H - pad - rows * ROW_H + 6, ty + 14, qrY + qr + (label.labelCode ? 23 : 14))
 
   ctx.lines.push({
     x1: x + pad,
@@ -183,7 +189,7 @@ function drawSticker(ctx: Ctx, label: ItemLabel, x: number, y: number) {
   if (fields.length === 0) {
     // Nothing but a name and a code: say what the square is for, so the
     // sticker still tells somebody holding it what to do.
-    const hint = 'Scan the code to open this item'
+    const hint = 'Scan it in the app: Inventory, Scan'
     ctx.texts.push({
       x: x + pad + (W - pad * 2 - textWidth(hint, 7.5)) / 2,
       y: detailTop + 9,

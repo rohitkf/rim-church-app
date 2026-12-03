@@ -4,13 +4,15 @@ import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
 import { QueryState } from '../components/QueryState'
 import { PageHeader } from '../components/Surface'
+import { labelCodeOf } from '../lib/qrLink'
 
 /**
  * Where a scanned label lands.
  *
- * The QR carries a link so any phone camera opens it, which means this
- * route is reached cold — often by someone who was not in the app a moment
- * ago. All it does is find which team's register holds the item and hand
+ * Labels printed before 0365 carry a link here so any phone camera opens
+ * it, which means this route is reached cold — often by someone who was
+ * not in the app a moment ago. Labels since carry the item's own number,
+ * read by the app's scanner; the same number after this address works too. All it does is find which team's register holds the item and hand
  * over to that page with the item named, so there is one place that knows
  * how to act on an item rather than two.
  */
@@ -20,10 +22,11 @@ export function InventoryScanPage() {
   const itemQuery = useQuery({
     queryKey: ['scanned-item', itemId],
     queryFn: async () => {
+      const code = labelCodeOf(itemId!)
       const { data, error } = await supabase
         .from('inventory_items')
         .select('id, department_id')
-        .eq('id', itemId!)
+        .eq(code ? 'label_code' : 'id', code ?? itemId!)
         .maybeSingle()
       if (error) throw error
       return data ? z.object({ id: z.string(), department_id: z.string() }).parse(data) : null

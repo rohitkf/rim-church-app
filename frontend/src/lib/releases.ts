@@ -46,6 +46,28 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'inventory-label-numbers',
+    date: '2026-12-03',
+    title: 'Inventory labels that cannot go stale',
+    lead: 'Every item now has a label number of its own, like INV-000042, and a new label’s QR code says just that.',
+    points: [
+      'Scan it in the app: Inventory, then Scan. Or type the number into the search.',
+      'It holds no web address, so it keeps working whatever happens to the app’s address.',
+      'Labels already printed still scan. Reprint one when it next needs replacing.',
+    ],
+    link: { to: '/inventory', label: 'Open Inventory' },
+    page: '/inventory',
+  },
+  {
+    key: 'giving-reference-rim',
+    date: '2026-12-03',
+    title: 'A tidier giving reference',
+    lead: 'Your giving reference now reads RIM-0042 instead of GIVE0042. The number is the same.',
+    points: ['Use the new form on bank transfers from now on. A standing order already set up with the old one is still matched to you.'],
+    link: { to: '/giving', label: 'Open Giving' },
+    page: '/giving',
+  },
+  {
     key: 'giving-records-and-gift-aid',
     date: '2026-12-03',
     title: 'Giving records and Gift Aid',

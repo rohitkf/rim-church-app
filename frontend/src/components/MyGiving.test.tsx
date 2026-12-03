@@ -50,7 +50,7 @@ vi.mock('../lib/supabaseClient', () => ({
 const giver = {
   id: 'v1',
   number: 42,
-  reference: 'GIVE0042',
+  reference: 'RIM-0042',
   user_id: 'me',
   title: 'Mrs',
   first_name: 'Grace',
@@ -109,7 +109,7 @@ describe('your own giving', () => {
   it('shows the reference to put on a transfer, and what was given this tax year', async () => {
     rows = { givers: [giver], gifts: [gift('g1', 5000, thisYear()), gift('g2', 2500, thisYear(), { claim_id: 'c1' })], gift_aid_declarations: [] }
     show(<MyGiving />)
-    expect(await screen.findByText('GIVE0042')).toBeInTheDocument()
+    expect(await screen.findByText('RIM-0042')).toBeInTheDocument()
     expect(screen.getByText(/£75\.00 in 2 gifts\. Gift Aid of £6\.25 has been claimed on it\./)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Download my statement' })).toBeEnabled()
   })
@@ -147,7 +147,7 @@ describe('the giving records', () => {
   beforeEach(() => {
     const on = thisYear()
     rows = {
-      givers: [giver, { ...giver, id: 'v2', number: 43, reference: 'GIVE0043', user_id: null, first_name: 'Tobi', last_name: 'Ade', title: null, house: null, postcode: null }],
+      givers: [giver, { ...giver, id: 'v2', number: 43, reference: 'RIM-0043', user_id: null, first_name: 'Tobi', last_name: 'Ade', title: null, house: null, postcode: null }],
       gifts: [gift('g1', 5000, on), gift('g2', 2000, on, { giver_id: 'v2', method: 'cash', fund: 'Offering' }), gift('g3', 1000, on, { giver_id: null, bank_text: 'J SMITH' })],
       gift_aid_declarations: [{ id: 'd1', giver_id: 'v1', made_on: '2026-05-01', covers_from: '2022-05-01', how: 'app', wording: 'I want to Gift Aid…', cancelled_on: null }],
       gift_aid_claims: [],

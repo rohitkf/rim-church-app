@@ -239,7 +239,7 @@ export async function fetchSearchIndex(opts: { contacts: boolean; volunteersOpen
       supabase.from('set_list_items').select('id, title, led_by, service_id').order('created_at', { ascending: false }).limit(HELD),
       supabase.from('songs').select('id, title, song_key').limit(HELD),
       supabase.from('church_events').select('id, title, event_date, location, series_id, category').order('event_date', { ascending: false }).limit(HELD),
-      supabase.from('inventory_items').select('id, name, asset_tag, model, brand, category, serial_number, location, department_id').limit(HELD),
+      supabase.from('inventory_items').select('id, name, asset_tag, label_code, model, brand, category, serial_number, location, department_id').limit(HELD),
       supabase.from('guests').select('id, name, title, note').limit(HELD),
       supabase.from('service_templates').select('id, name').limit(HELD),
       supabase.from('registration_events').select('id, title, location_name, status').limit(HELD),
@@ -367,7 +367,7 @@ export async function fetchSearchIndex(opts: { contacts: boolean; volunteersOpen
   }
 
   for (const k of rowsOf(
-    z.object({ id: z.string(), name: z.string(), asset_tag: text, model: text, brand: text, category: text, serial_number: text, location: text, department_id: z.string() }),
+    z.object({ id: z.string(), name: z.string(), asset_tag: text, label_code: text.optional(), model: text, brand: text, category: text, serial_number: text, location: text, department_id: z.string() }),
     kit.data,
   )) {
     things.push({
@@ -378,7 +378,8 @@ export async function fetchSearchIndex(opts: { contacts: boolean; volunteersOpen
       // The register opens on the item itself, as it does from a scanned label.
       to: `/inventory/${k.department_id}?item=${k.id}`,
       page: '/inventory',
-      also: `${k.serial_number ?? ''} ${k.category ?? ''} ${k.location ?? ''} ${teamName.get(k.department_id) ?? ''}`,
+      // Its label's own number too (0365), typed off a sticker.
+      also: `${k.label_code ?? ''} ${k.serial_number ?? ''} ${k.category ?? ''} ${k.location ?? ''} ${teamName.get(k.department_id) ?? ''}`,
     })
   }
 

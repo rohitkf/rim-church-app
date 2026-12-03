@@ -36,6 +36,13 @@ describe('labelSheetPages', () => {
     }
   })
 
+  // What the QR says, in letters under it (0365): a scuffed sticker can still be typed in.
+  it('prints the label’s own number under the code, once', () => {
+    const text = content(labelSheetPdf([label({ labelCode: 'INV-000042' })]))
+    expect(text.split('(INV-000042)').length - 1).toBe(1)
+    expect(content(labelSheetPdf([label()]))).not.toContain('INV-')
+  })
+
   it('prints a long code in full, wrapping onto a second line rather than cutting', () => {
     const code = 'MED-BRT-0001-SPARE-B'
     const [page] = labelSheetPages([label({ assetTag: code })])

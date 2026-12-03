@@ -438,6 +438,8 @@ export const inventoryItemSchema = z.object({
   // Added by the tracking migration; optional so the page still renders
   // against a database that hasn't had it applied.
   asset_tag: z.string().nullable().optional(),
+  // The label's own number (0365): what its QR code says. Never changes.
+  label_code: z.string().nullable().optional(),
   kind: z.enum(['asset', 'consumable']).optional(),
   category: z.string().nullable().optional(),
   brand: z.string().nullable().optional(),
