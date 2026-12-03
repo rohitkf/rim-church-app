@@ -84,7 +84,8 @@ describe('arranging the menu', () => {
     expect(within(list).getByText('Opens from Calendar. In the menu only for somebody Calendar is closed to.')).toBeInTheDocument()
     // And a page that is a tab says whose tab it is.
     expect(within(list).getByText('A tab of Countdown. In the menu on its own only for somebody Countdown is closed to.')).toBeInTheDocument()
-    expect(within(list).getAllByText(/^A tab of Volunteers\./)).toHaveLength(2)
+    // DBS Checks alone: Families has its own entry (3 December 2026).
+    expect(within(list).getAllByText(/^A tab of Volunteers\./)).toHaveLength(1)
   })
 
   it('moves a whole group, pages and all', async () => {
@@ -240,7 +241,7 @@ describe('arranging the menu', () => {
       const user = show()
       await screen.findByRole('list', { name: 'Menu arrangement' })
       await user.click(screen.getByRole('button', { name: 'Rename the menu entry People' }))
-      await user.type(screen.getByRole('textbox', { name: 'Menu name for Volunteers and its tabs' }), '{Control>}a{/Control}Families{Enter}')
+      await user.type(screen.getByRole('textbox', { name: 'Menu name for Volunteers and its tabs' }), '{Control>}a{/Control}DBS Checks{Enter}')
       expect(screen.queryByText(/have the same name/)).toBeNull()
       expect(screen.getByRole('button', { name: 'Save menu' })).toBeEnabled()
     })

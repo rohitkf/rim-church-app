@@ -4,6 +4,8 @@ import { ActionButton, Field, inputClasses } from './Surface'
 import { DateField } from './DateTimeFields'
 import { Select } from './Select'
 import { FormSheet } from './FormSheet'
+import { PhoneField } from './PhoneField'
+import type { PhoneStatus } from '../lib/phone'
 import { useSaving } from '../lib/useSaving'
 import { parsePounds, poundsText } from '../lib/money'
 import {
@@ -51,12 +53,16 @@ export function PastorSheet({
     place: pastor?.place ?? '',
     notes: pastor?.notes ?? '',
   })
-  const set = (k: keyof typeof d) => (e: { target: { value: string } }) => setD({ ...d, [k]: e.target.value })
+  const set = (k: keyof typeof d) => (e: { target: { value: string } }) => setD((was) => ({ ...was, [k]: e.target.value }))
+  const [phoneStatus, setPhoneStatus] = useState<PhoneStatus>('empty')
+  const [tried, setTried] = useState(false)
   const [asking, setAsking] = useState<string[] | null>(null)
   const { busy, error, setError, run } = useSaving('The pastor could not be saved.')
 
   const save = (anyway: boolean) => {
+    setTried(true)
     if (d.name.trim().length < 2) return setError('A guest pastor needs a name.')
+    if (phoneStatus === 'invalid') return setError('That phone number does not look right for the country chosen.')
     let answer: Awaited<ReturnType<typeof savePastor>> | null = null
     void run(
       async () => {
@@ -105,14 +111,11 @@ export function PastorSheet({
           <input className={inputClasses} value={d.name} maxLength={120} onChange={set('name')} autoComplete="off" />
         </Field>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Email" hint="Where their form link is sent.">
-          <input className={inputClasses} type="email" value={d.email} maxLength={254} onChange={set('email')} autoComplete="off" />
-        </Field>
-        <Field label="Phone">
-          <input className={inputClasses} type="tel" value={d.phone} maxLength={30} onChange={set('phone')} autoComplete="off" />
-        </Field>
-      </div>
+      <Field label="Email" hint="Where their form link is sent.">
+        <input className={inputClasses} type="email" value={d.email} maxLength={254} onChange={set('email')} autoComplete="off" />
+      </Field>
+      {/* Any country (0367): a guest pastor is as likely from Kochi as from Leicester. Saved with its country code. */}
+      <PhoneField value={pastor?.phone ?? ''} onChange={(e164) => setD((was) => ({ ...was, phone: e164 }))} onStatus={setPhoneStatus} showError={tried} normalise label="Phone" autoComplete="off" />
       <Field label="Home church or organisation">
         <input className={inputClasses} value={d.home_church} maxLength={160} onChange={set('home_church')} />
       </Field>

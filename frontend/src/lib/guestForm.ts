@@ -1,11 +1,19 @@
 import { z } from 'zod'
+import { formatPhoneInternational } from './phone'
 
 /**
  * The church's "Guest Pastors' To Do Form" (0366), as the app holds it:
  * what it asks, in the form's own order, what each answer may be, and how
- * a filled one reads back. One description, used twice — by the page a
- * guest pastor fills in from their link, with no account, and by the visit
- * card that shows whoever keeps the directory what was sent.
+ * a filled one reads back. One description, used three times — by the page
+ * a guest pastor fills in from their link, with no account; by the sheet
+ * the church fills in for a pastor who sent it on paper (0367); and by the
+ * visit card that shows whoever keeps the directory what was sent.
+ *
+ * The headings, the questions and the confirmation are the paper's own
+ * words (the Owner sent a picture of it, 3 December 2026: "we aren't
+ * collecting all the data as per the image"). Two questions are the app's
+ * and not the paper's, kept because whoever meets a train needs them: the
+ * flight or train number, and what help with travel would be best.
  *
  * The database cleans and checks every answer again (guest_form_clean(),
  * guest_form_submit()); the checks here are the same ones, said before the
@@ -20,12 +28,18 @@ export const STAYS = ['hotel', 'pastors_house', 'member', 'other'] as const
 export type Stay = (typeof STAYS)[number]
 export const STAY_LABEL: Record<Stay, string> = { hotel: 'Hotel', pastors_house: 'Pastor’s house', member: 'Hosted by a church member', other: 'Other' }
 
+/** The two kinds of help the paper offers, in its words. */
+export const ASSIST_LABEL = { assist_booking: 'Booking assistance', assist_local: 'Local transportation (e.g., from airport to accommodation)' } as const
+
 export const DIETS = ['vegetarian', 'non_vegetarian', 'gluten_free', 'allergies'] as const
 export type Diet = (typeof DIETS)[number]
-export const DIET_LABEL: Record<Diet, string> = { vegetarian: 'Vegetarian', non_vegetarian: 'Non-vegetarian', gluten_free: 'Gluten-free', allergies: 'Allergies' }
+export const DIET_LABEL: Record<Diet, string> = { vegetarian: 'Vegetarian', non_vegetarian: 'Non-Vegetarian', gluten_free: 'Gluten-free', allergies: 'Allergies' }
 
-/** What they agree to at the foot of the form. */
-export const CONFIRMATION = 'I confirm that the details above are correct, and I will let the church know if anything changes before my visit.'
+/** What they agree to at the foot of the form: the paper's words, as they are. */
+export const CONFIRMATION = 'I confirm that the above information is accurate and authorize the organizing team to arrange my travel and stay based on this information.'
+
+/** The pad a signature is drawn on, in its own units: the database refuses a pen path that leaves it. */
+export const SIGNATURE_PAD = { width: 600, height: 160, most: 12000 } as const
 
 export const guestAnswersSchema = z.object({
   full_name: z.string().optional(),
@@ -36,7 +50,11 @@ export const guestAnswersSchema = z.object({
   meeting_times: z.string().optional(),
   /** As their own clock says it: "2026-12-03T14:30". */
   arrival: z.string().optional(),
+  /** "19.00 from Newtown": where they are coming from. */
+  arrival_from: z.string().optional(),
   departure: z.string().optional(),
+  /** "18.00 to Leicester": where they go on to. */
+  departure_to: z.string().optional(),
   travel_mode: z.enum(TRAVEL_MODES).optional(),
   travel_other: z.string().optional(),
   travel_details: z.string().optional(),
@@ -45,6 +63,8 @@ export const guestAnswersSchema = z.object({
   assist_notes: z.string().optional(),
   accommodation: z.enum(STAYS).optional(),
   accommodation_other: z.string().optional(),
+  /** The paper's box, ticked. What they need is `accessibility`. */
+  accessibility_needed: z.boolean().optional(),
   accessibility: z.string().optional(),
   special_other: z.string().optional(),
   diet: z.array(z.enum(DIETS)).optional(),
@@ -53,6 +73,8 @@ export const guestAnswersSchema = z.object({
   confirmed: z.boolean().optional(),
   signed_name: z.string().optional(),
   signed_on: z.string().optional(),
+  /** A signature drawn on the form: the pen's path on SIGNATURE_PAD ("M10 20 L30 40"). */
+  signature: z.string().optional(),
 })
 export type GuestAnswers = z.infer<typeof guestAnswersSchema>
 
@@ -63,6 +85,8 @@ export const ANSWER_MAX: Partial<Record<keyof GuestAnswers, number>> = {
   email: 254,
   home_church: 160,
   place: 160,
+  arrival_from: 160,
+  departure_to: 160,
   meeting_times: 500,
   travel_other: 120,
   travel_details: 300,
@@ -84,11 +108,13 @@ export interface FormProblem {
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 /** What stops the form being sent, in the form's order: the same rules the database holds it to. */
-export function formProblems(a: GuestAnswers): FormProblem[] {
+export function formProblems(a: GuestAnswers, phoneWrong = false): FormProblem[] {
   const out: FormProblem[] = []
   const has = (v: string | undefined) => !!v && v.trim() !== ''
   if (!has(a.full_name)) out.push({ spot: 'full_name', text: 'Give your name.' })
-  if (!has(a.phone) && !has(a.email)) out.push({ spot: 'phone', text: 'Give a phone number or an email, so the church can reach you.' })
+  // A number typed and not a number of that country is not "no number": say which it is.
+  if (phoneWrong) out.push({ spot: 'phone', text: 'That phone number does not look right for the country chosen.' })
+  else if (!has(a.phone) && !has(a.email)) out.push({ spot: 'phone', text: 'Give a phone number or an email, so the church can reach you.' })
   if (has(a.phone) && a.phone!.trim().length < 5) out.push({ spot: 'phone', text: 'That phone number looks too short.' })
   if (has(a.email) && !EMAIL.test(a.email!.trim())) out.push({ spot: 'email', text: 'That email does not look right.' })
   if (has(a.arrival) && has(a.departure) && a.departure! < a.arrival!) out.push({ spot: 'departure', text: 'Your departure is before your arrival.' })
@@ -97,8 +123,27 @@ export function formProblems(a: GuestAnswers): FormProblem[] {
   return out
 }
 
-/** The answers as they are sent: trimmed, blanks left out, what a choice no longer needs dropped. */
-export function tidyAnswers(a: GuestAnswers): GuestAnswers {
+/**
+ * What stops the church saving a form it is filling in for a pastor: less
+ * than the pastor is held to, because a paper form comes back half filled
+ * and the confirmation is not the church's to give.
+ */
+export function entryProblems(a: GuestAnswers, phoneWrong = false): FormProblem[] {
+  const out: FormProblem[] = []
+  const has = (v: string | undefined) => !!v && v.trim() !== ''
+  if (phoneWrong) out.push({ spot: 'phone', text: 'That phone number does not look right for the country chosen.' })
+  if (has(a.email) && !EMAIL.test(a.email!.trim())) out.push({ spot: 'email', text: 'That email does not look right.' })
+  if (has(a.arrival) && has(a.departure) && a.departure! < a.arrival!) out.push({ spot: 'departure', text: 'The departure is before the arrival.' })
+  if (Object.keys(tidyAnswers(a, 'church')).length === 0) out.push({ spot: 'full_name', text: 'Nothing is filled in yet.' })
+  return out
+}
+
+/**
+ * The answers as they are sent: trimmed, blanks left out, what a choice no
+ * longer needs dropped. Filled in by the church, the confirmation and the
+ * signature are left out too: they are the pastor's to give.
+ */
+export function tidyAnswers(a: GuestAnswers, by: 'pastor' | 'church' = 'pastor'): GuestAnswers {
   const out: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(a)) {
     if (typeof v === 'string') {
@@ -110,7 +155,9 @@ export function tidyAnswers(a: GuestAnswers): GuestAnswers {
   if (out.travel_mode !== 'other') delete out.travel_other
   if (out.accommodation !== 'other') delete out.accommodation_other
   if (!((out.diet as string[] | undefined) ?? []).includes('allergies')) delete out.allergies
+  if (!out.accessibility_needed) delete out.accessibility
   delete out.signed_on
+  if (by === 'church') for (const k of ['confirmed', 'signed_name', 'signature']) delete out[k]
   return out as GuestAnswers
 }
 
@@ -133,41 +180,59 @@ export interface AnswerSection {
   rows: { label: string; value: string }[]
 }
 
+/** "Friday 23 August 2026, 19:00, from Newtown": a day and time, and the place that goes with it. */
+function journey(when: string | undefined, place: string | undefined, word: 'from' | 'to'): string | null {
+  const day = whenWords(when)
+  const where = place && place.trim() !== '' ? `${word} ${place.trim()}` : null
+  return [day, where].filter(Boolean).join(', ') || null
+}
+
 /**
- * A filled form, read back in the form's own sections. A question nobody
- * answered is left out, and a section with nothing in it too.
+ * A filled form, read back under the paper's own headings and labels. A
+ * question nobody answered is left out, and a section with nothing in it too.
  */
 export function answerSections(a: GuestAnswers): AnswerSection[] {
   const row = (label: string, value: string | null | undefined) => (value && value.trim() !== '' ? [{ label, value: value.trim() }] : [])
-  const help = [a.assist_booking ? 'Booking the travel' : null, a.assist_local ? 'Local transport' : null].filter(Boolean).join(', ')
-  const diet = (a.diet ?? []).map((d) => DIET_LABEL[d]).join(', ')
+  const help = [a.assist_booking ? 'Booking assistance' : null, a.assist_local ? 'Local transportation' : null].filter(Boolean).join(', ')
+  const diet = (a.diet ?? []).filter((d) => d !== 'allergies' || !a.allergies).map((d) => DIET_LABEL[d]).join(', ')
+  // A form from before the box (0366) has the words and no tick: the words say it.
+  const access = a.accessibility ?? (a.accessibility_needed ? 'Yes' : null)
   const sections: AnswerSection[] = [
     {
-      title: 'Who they are',
-      rows: [...row('Name', a.full_name), ...row('Phone', a.phone), ...row('Email', a.email), ...row('Home church or organisation', a.home_church), ...row('Place', a.place)],
-    },
-    { title: 'Meeting', rows: row('Preferred meeting times', a.meeting_times) },
-    {
-      title: 'Travel',
+      title: 'Personal Information',
       rows: [
-        ...row('Arrival', whenWords(a.arrival)),
-        ...row('Departure', whenWords(a.departure)),
-        ...row('Travelling by', a.travel_mode ? (a.travel_mode === 'other' && a.travel_other ? a.travel_other : TRAVEL_LABEL[a.travel_mode]) : null),
-        ...row('Travel details', a.travel_details),
-        ...row('Help needed', help),
+        ...row('Full Name', a.full_name),
+        ...row('Phone Number', a.phone ? formatPhoneInternational(a.phone) || a.phone : null),
+        ...row('Email Address', a.email),
+        ...row('Organization Name', a.home_church),
+        ...row('Place', a.place),
+      ],
+    },
+    { title: 'Meeting Schedule', rows: row('Preferred Meeting Times', a.meeting_times) },
+    {
+      title: 'Travel Details',
+      rows: [
+        ...row('Arrival Date', journey(a.arrival, a.arrival_from, 'from')),
+        ...row('Departure Date', journey(a.departure, a.departure_to, 'to')),
+        ...row('Preferred Mode of Travel', a.travel_mode ? (a.travel_mode === 'other' && a.travel_other ? a.travel_other : TRAVEL_LABEL[a.travel_mode]) : null),
+        ...row('Flight or train number', a.travel_details),
+        ...row('Travel Assistance Required', help),
         ...row('About that help', a.assist_notes),
       ],
     },
     {
-      title: 'Where they stay',
-      rows: row('Accommodation', a.accommodation ? (a.accommodation === 'other' && a.accommodation_other ? a.accommodation_other : STAY_LABEL[a.accommodation]) : null),
+      title: 'Accommodation Preferences',
+      rows: [
+        ...row('Type of Accommodation Preferred', a.accommodation ? (a.accommodation === 'other' && a.accommodation_other ? a.accommodation_other : STAY_LABEL[a.accommodation]) : null),
+        ...row('Accessibility requirements', access),
+        ...row('Other special requests', a.special_other),
+      ],
     },
-    { title: 'Special requests', rows: [...row('Accessibility', a.accessibility), ...row('Other', a.special_other)] },
-    { title: 'Food', rows: [...row('Diet', diet), ...row('Allergies', a.allergies)] },
-    { title: 'Anything else', rows: row('Other needs', a.other_needs) },
+    { title: 'Dietary Requirements', rows: [...row('Dietary Restrictions', diet), ...row('Allergies', a.allergies)] },
+    { title: 'Additional Needs or Preferences', rows: row('Other Requirements or Preferences', a.other_needs) },
     {
       title: 'Confirmation',
-      rows: a.confirmed ? row('Signed', [a.signed_name, a.signed_on ? whenWords(a.signed_on) : null].filter(Boolean).join(', ')) : [],
+      rows: a.confirmed ? [...row('Date', a.signed_on ? whenWords(a.signed_on) : null), ...row('Signature', a.signed_name)] : [],
     },
   ]
   return sections.filter((s) => s.rows.length > 0)

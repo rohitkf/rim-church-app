@@ -54,6 +54,8 @@ const visitSchema = z.object({
   to_date: z.string(),
   token: z.string(),
   answers: guestAnswersSchema.nullable(),
+  /** Whoever at the church filled the form in for them (0367). Null: they sent it from their link, or nobody has. */
+  answers_by: z.string().nullish(),
   submitted_at: z.string().nullable(),
   answered_at: z.string().nullable(),
   notes: z.string().nullable(),
@@ -83,7 +85,7 @@ const claimSchema = z.object({ id: z.string(), number: z.number(), amount_pence:
 export type GuestClaim = z.infer<typeof claimSchema>
 
 const PASTOR_COLUMNS = 'id, number, title, name, email, phone, home_church, place, photo_path, notes, guest_id, created_at'
-const VISIT_COLUMNS = 'id, pastor_id, occasion, from_date, to_date, token, answers, submitted_at, answered_at, notes, maybe_same_as, created_at'
+const VISIT_COLUMNS = 'id, pastor_id, occasion, from_date, to_date, token, answers, answers_by, submitted_at, answered_at, notes, maybe_same_as, created_at'
 
 // ---- reading ---------------------------------------------------------------------------
 
@@ -292,6 +294,8 @@ const formViewSchema = z.discriminatedUnion('state', [
     from: z.string(),
     to: z.string(),
     sent: z.boolean(),
+    /** Filled in for them by the church, and not yet signed and sent by them (0367). */
+    by_church: z.boolean().default(false),
     sent_at: z.string().nullable(),
     from_last_time: z.boolean(),
     has_photo: z.boolean(),
@@ -321,6 +325,16 @@ export async function uploadFormPhoto(token: string, file: File): Promise<string
   } catch {
     return null
   }
+}
+
+/**
+ * The church fills a visit's form in for the pastor (0367): one that came
+ * back on paper, or the record of a visit long over. Never over a form the
+ * pastor signed and sent, and without the confirmation, which is theirs.
+ */
+export async function saveVisitAnswers(visitId: string, answers: GuestAnswers): Promise<void> {
+  const { error } = await supabase.rpc('guest_visit_answers_save', { p_id: visitId, p_answers: answers })
+  if (error) throw error
 }
 
 export async function submitGuestForm(token: string, answers: GuestAnswers, photo: string | null): Promise<void> {
@@ -362,20 +376,21 @@ export function visitWhen(v: Pick<GuestVisit, 'from_date' | 'to_date'>, today: s
   return v.from_date > today ? 'coming' : 'now'
 }
 
-export type FormState = 'received' | 'waiting' | 'not_sent' | 'none'
+export type FormState = 'received' | 'entered' | 'waiting' | 'not_sent' | 'none'
 
 /**
- * Where a visit's form stands: sent back; emailed and awaited; not yet
+ * Where a visit's form stands: sent back; filled in by the church for
+ * them, unsigned; emailed and awaited; not yet
  * sent to them (and still time to); or never filled in, for a visit that
  * is over — one added after the fact, perhaps.
  */
 export function formState(v: GuestVisit, mail: GuestMail[], today: string): FormState {
-  if (v.answers) return 'received'
+  if (v.answers) return v.answers_by ? 'entered' : 'received'
   if (visitWhen(v, today) === 'past') return 'none'
   return mail.some((m) => m.visit_id === v.id && m.kind !== 'received') ? 'waiting' : 'not_sent'
 }
 
-export const FORM_STATE_LABEL: Record<FormState, string> = { received: 'Form received', waiting: 'Waiting for their form', not_sent: 'Form not sent yet', none: 'No form' }
+export const FORM_STATE_LABEL: Record<FormState, string> = { received: 'Form received', entered: 'Filled in by the church', waiting: 'Waiting for their form', not_sent: 'Form not sent yet', none: 'No form' }
 
 /** The last time the link was emailed for a visit, and how that went. */
 export function lastSend(visitId: string, mail: GuestMail[]): GuestMail | null {

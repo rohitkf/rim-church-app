@@ -375,13 +375,13 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/families',
         target: 'page-title',
         title: 'Families',
-        body: 'With Volunteers and DBS Checks under People in the menu, a tab each for whoever may open them. Every family the church has linked, and everybody who is not in one yet. Search for anybody, open their family and it is drawn out: everybody a circle, and a line between two people with what they are to each other written on it. The box under it links another account as their husband, wife, son, daughter, father, mother, brother or sister, or writes in somebody who is not on the app. Where the account being linked is still on the guest list, the same step can mark them a member there. “View all” draws the whole church on one page. Pinch the picture to make it bigger or smaller, or hold Ctrl and turn the wheel; with a mouse, anybody in it can be dragged to another place. The Owner’s and a Pastor’s, and whoever else the Owner gives “Link families”.',
+        body: 'Its own entry in the menu, under Leadership, straight after People. Every family the church has linked, and everybody who is not in one yet. Search for anybody, open their family and it is drawn out: everybody a circle, and a line between two people with what they are to each other written on it. The box under it links another account as their husband, wife, son, daughter, father, mother, brother or sister, or writes in somebody who is not on the app. Where the account being linked is still on the guest list, the same step can mark them a member there. “View all” draws the whole church on one page. Pinch the picture to make it bigger or smaller, or hold Ctrl and turn the wheel; with a mouse, anybody in it can be dragged to another place. The Owner’s and a Pastor’s, and whoever else the Owner gives “Link families”.',
       },
       {
         path: '/dbs',
         target: 'page-title',
         title: 'DBS Checks',
-        body: 'A tab under People. Everybody’s DBS on one page: who is still to check, who has not given their certificate’s details, and who is verified. Filter by where they stand or search a name, and open one to see what a check needs and mark it verified. The Owner’s and a Pastor’s, and whoever else the Owner gives “Safeguarding details”.',
+        body: 'A tab beside Volunteers, under People in the menu. Everybody’s DBS on one page: who is still to check, who has not given their certificate’s details, and who is verified. Filter by where they stand or search a name, and open one to see what a check needs and mark it verified. The Owner’s and a Pastor’s, and whoever else the Owner gives “Safeguarding details”.',
       },
       {
         path: '/expenses',
@@ -442,7 +442,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/guest-pastors',
         target: 'page-title',
         title: 'Guest Pastors',
-        body: 'Everybody who has come to minister, or is coming, for whoever keeps the directory (a Pastor and an Admin out of the box). Add a guest pastor, then a visit: its days and what for. A visit still to come has a link of its own — email it to them from the card, or copy it — and they fill in the church’s guest form with no account: how to reach them, arrival and departure, travel and the help they need, where they stay, access, diet, and their confirmation. A returning pastor finds last time’s answers already in it. You are told when it comes back, and it sits on that visit’s card, closed until you open it, beside your own notes, the services they spoke at, money and files. Adding somebody whose email or phone is already here opens the one that is there.',
+        body: 'Everybody who has come to minister, or is coming, for whoever keeps the directory (a Pastor and an Admin out of the box). Add a guest pastor, then a visit: its days and what for. A visit still to come has a link of its own — email it to them from the card, or copy it — and they fill in the church’s guest form with no account. It asks what the paper form asks, under the same headings: who they are and how to reach them (a phone number of any country), when they would like to meet, arrival and departure and where from and to, travel and the help they need, where they stay, access, diet, and their confirmation, dated and signed. A returning pastor finds last time’s answers already in it. A form that came back on paper is filled in for them from the card (“Fill it in for them”), for a visit that is over as well; it says it is not signed, and their link opens with it for them to check and sign. You are told when it comes back, and it sits on that visit’s card, closed until you open it, beside your own notes, the services they spoke at, money and files. Adding somebody whose email or phone is already here opens the one that is there.',
       },
       {
         path: '/giving-records',

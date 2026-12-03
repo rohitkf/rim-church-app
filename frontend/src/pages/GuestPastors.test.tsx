@@ -203,7 +203,7 @@ describe('the form, from a pastor’s link', () => {
     const user = show(`/guest-form/${TOKEN}`)
     expect(await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })).toBeInTheDocument()
     expect(screen.getByText(/Welcome back/)).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Your name' })).toHaveValue('Pastor Godlee Cherian')
+    expect(screen.getByRole('textbox', { name: 'Full Name' })).toHaveValue('Pastor Godlee Cherian')
     expect(screen.getByRole('checkbox', { name: 'Vegetarian' })).toBeChecked()
 
     await user.click(screen.getByRole('button', { name: 'Send to the church' }))
@@ -217,13 +217,138 @@ describe('the form, from a pastor’s link', () => {
     await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
     await user.click(screen.getByRole('radio', { name: 'Train' }))
     await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
-    await user.type(screen.getByRole('textbox', { name: 'Type your name to sign' }), '  Godlee Cherian ')
+    await user.type(screen.getByRole('textbox', { name: 'Arriving from' }), 'Newtown')
+    await user.type(screen.getByRole('textbox', { name: 'Going on to' }), 'Leicester')
+    await user.click(screen.getByRole('checkbox', { name: 'Accessibility requirements' }))
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), '  Godlee Cherian ')
     await user.click(screen.getByRole('button', { name: 'Send to the church' }))
     await waitFor(() => expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(true))
     const sent = calls.find((c) => c.fn === 'guest_form_submit')!.args
     expect(sent.p_token).toBe(TOKEN)
     expect(sent.p_photo).toBeNull()
-    expect(sent.p_answers).toMatchObject({ full_name: 'Pastor Godlee Cherian', phone: '+91 98470 12345', diet: ['vegetarian'], travel_mode: 'train', confirmed: true, signed_name: 'Godlee Cherian' })
+    // The number goes as it is dialled from anywhere: the country code and no spaces.
+    expect(sent.p_answers).toMatchObject({
+      full_name: 'Pastor Godlee Cherian',
+      phone: '+919847012345',
+      diet: ['vegetarian'],
+      travel_mode: 'train',
+      arrival_from: 'Newtown',
+      departure_to: 'Leicester',
+      accessibility_needed: true,
+      confirmed: true,
+      signed_name: 'Godlee Cherian',
+    })
+    // Nothing was drawn, so no signature is sent: the typed name is the one that is needed.
+    expect(sent.p_answers).not.toHaveProperty('signature')
     expect(await screen.findByText('Thank you. The church has your details.')).toBeInTheDocument()
+  })
+
+  it('asks what the paper form asks, under the paper’s headings and with its confirmation', async () => {
+    rpcData.guest_form_view = open
+    show(`/guest-form/${TOKEN}`)
+    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    const headings = screen.getAllByRole('group').flatMap((g) => (g.tagName === 'FIELDSET' ? [g.querySelector('legend')?.textContent] : []))
+    expect(headings).toEqual(['Personal Information', 'Meeting Schedule', 'Travel Details', 'Accommodation Preferences', 'Dietary Requirements', 'Additional Needs or Preferences', 'Confirmation'])
+    for (const name of ['Full Name', 'Phone Number', 'Email Address', 'Organization Name', 'Place', 'Preferred Meeting Times', 'Arriving from', 'Going on to', 'Other Requirements or Preferences']) {
+      expect(screen.getByRole('textbox', { name }), name).toBeInTheDocument()
+    }
+    for (const name of ['Airplane', 'Train', 'Car', 'Other']) expect(within(screen.getByRole('radiogroup', { name: 'Preferred Mode of Travel' })).getByRole('radio', { name }), name).toBeInTheDocument()
+    for (const name of ['Hotel', 'Pastor’s house', 'Hosted by a church member', 'Other']) expect(within(screen.getByRole('radiogroup', { name: 'Type of Accommodation Preferred' })).getByRole('radio', { name }), name).toBeInTheDocument()
+    for (const name of ['Booking assistance', 'Local transportation (e.g., from airport to accommodation)', 'Accessibility requirements', 'Vegetarian', 'Non-Vegetarian', 'Gluten-free', 'Allergies (please specify)']) {
+      expect(screen.getByRole('checkbox', { name }), name).toBeInTheDocument()
+    }
+    expect(screen.getByRole('checkbox', { name: 'I confirm that the above information is accurate and authorize the organizing team to arrange my travel and stay based on this information.' })).not.toBeChecked()
+    expect(screen.getByText('Date:')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Your signature: not signed yet' })).toBeInTheDocument()
+  })
+
+  it('takes a phone number of any country, by its country or typed with a plus', async () => {
+    rpcData.guest_form_view = { ...open, answers: { full_name: 'Pastor Godlee Cherian' } }
+    const user = show(`/guest-form/${TOKEN}`)
+    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    expect(screen.getByRole('combobox', { name: 'Country of the phone number' })).toBeInTheDocument()
+    // Pasted from their contacts, a Nigerian number: the plus says the country by itself.
+    await user.type(screen.getByRole('textbox', { name: 'Phone Number' }), '+234 803 123 4567')
+    await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Godlee Cherian')
+    await user.click(screen.getByRole('button', { name: 'Send to the church' }))
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(true))
+    expect(calls.find((c) => c.fn === 'guest_form_submit')!.args.p_answers).toMatchObject({ phone: '+2348031234567' })
+  })
+
+  it('will not send a number that is not one, and says so', async () => {
+    rpcData.guest_form_view = { ...open, answers: { full_name: 'Pastor Godlee Cherian', email: 'godlee@example.org' } }
+    const user = show(`/guest-form/${TOKEN}`)
+    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await user.type(screen.getByRole('textbox', { name: 'Phone Number' }), '12')
+    await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Godlee Cherian')
+    await user.click(screen.getByRole('button', { name: 'Send to the church' }))
+    expect(screen.getByRole('button', { name: 'That phone number does not look right for the country chosen.' })).toBeInTheDocument()
+    expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(false)
+  })
+
+  it('says the church filled it in, where it did, and asks them to check and sign', async () => {
+    rpcData.guest_form_view = { ...open, from_last_time: false, by_church: true, answers: { ...open.answers, arrival_from: 'Newtown' } }
+    show(`/guest-form/${TOKEN}`)
+    expect(await screen.findByText(/The church has filled this in from what you told them/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Arriving from' })).toHaveValue('Newtown')
+    expect(screen.getByRole('textbox', { name: 'Signature: your full name, typed' })).toHaveValue('')
+  })
+})
+
+/*
+ * A form that came back on paper (0367): the church fills it in on the
+ * visit, without the confirmation, which is the pastor's to give.
+ */
+describe('the church filling a form in for them', () => {
+  it('saves what was written, with no confirmation or signature', async () => {
+    const user = show('/guest-pastors/p1')
+    const cards = await screen.findAllByRole('article')
+    await user.click(within(cards[0]).getByRole('button', { name: /Anniversary weekend/ }))
+    await user.click(within(cards[0]).getByRole('button', { name: 'Fill it in for them' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Fill in their form' })
+    // What the directory knows of them is there already.
+    expect(within(sheet).getByRole('textbox', { name: 'Full Name' })).toHaveValue('Pastor Godlee Cherian')
+    expect(within(sheet).getByRole('textbox', { name: 'Organization Name' })).toHaveValue('Grace Church')
+    expect(within(sheet).queryByRole('checkbox', { name: /I confirm/ })).toBeNull()
+    await user.type(within(sheet).getByRole('textbox', { name: 'Arriving from' }), 'Newtown')
+    await user.click(within(sheet).getByRole('radio', { name: 'Pastor’s house' }))
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Non-Vegetarian' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Save the form' }))
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_visit_answers_save')).toBe(true))
+    const sent = calls.find((c) => c.fn === 'guest_visit_answers_save')!.args
+    expect(sent.p_id).toBe('coming')
+    expect(sent.p_answers).toMatchObject({ full_name: 'Pastor Godlee Cherian', phone: '+919847012345', arrival_from: 'Newtown', accommodation: 'pastors_house', diet: ['non_vegetarian'] })
+    for (const k of ['confirmed', 'signed_name', 'signature']) expect(sent.p_answers, k).not.toHaveProperty(k)
+  })
+
+  it('says a form the church entered is not signed, and lets it be changed', async () => {
+    rows.guest_pastor_visits = [visit('coming', 10, 12, { occasion: 'Anniversary weekend', answers: { full_name: 'Pastor Godlee Cherian', arrival_from: 'Newtown' }, answers_by: 'me', answered_at: '2026-11-30T10:00:00Z' })]
+    const user = show('/guest-pastors/p1')
+    const card = (await screen.findAllByRole('article'))[0]
+    expect(within(card).getByText('Filled in by the church')).toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: /Anniversary weekend/ }))
+    expect(within(card).getByText(/They have not signed it\./)).toBeInTheDocument()
+    expect(within(card).getByText('from Newtown')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Change what you entered' })).toBeInTheDocument()
+  })
+
+  it('is not offered over a form they signed and sent themselves, which shows their signature', async () => {
+    rows.guest_pastor_visits = [visit('was', -30, -28, { occasion: 'Missions conference', answers: { ...answers, signature: 'M10 20 L30 40' }, answered_at: '2026-10-01T10:00:00Z' })]
+    const user = show('/guest-pastors/p1')
+    const card = (await screen.findAllByRole('article'))[0]
+    await user.click(within(card).getByRole('button', { name: /Missions conference/ }))
+    expect(within(card).getByRole('img', { name: 'Signed by hand: Godlee Cherian' })).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: /Fill it in|Change what you entered/ })).toBeNull()
+  })
+
+  it('is offered for a visit long over, whose link is closed', async () => {
+    rows.guest_pastor_visits = [visit('was', -30, -28, { occasion: 'Missions conference' })]
+    const user = show('/guest-pastors/p1')
+    const card = (await screen.findAllByRole('article'))[0]
+    await user.click(within(card).getByRole('button', { name: /Missions conference/ }))
+    expect(within(card).getByRole('button', { name: 'Fill it in for them' })).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: /Email/ })).toBeNull()
   })
 })

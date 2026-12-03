@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ActionButton, Eyebrow, Tile } from './Surface'
 import { useConfirmAction } from './ConfirmAction'
 import { MoneySheet, TalkSheet, VisitSheet } from './GuestPastorSheets'
+import { GuestAnswersSheet } from './GuestAnswersSheet'
+import { SignatureMark } from './SignaturePad'
 import { ChevronRightIcon } from './icons'
 import { pounds } from '../lib/money'
 import { showToast } from '../lib/toast'
@@ -39,6 +41,7 @@ import {
 
 const STATE_TONE: Record<FormState, string> = {
   received: 'bg-accent-green/15 text-accent-green-soft',
+  entered: 'bg-accent-blue/15 text-accent-blue-soft',
   waiting: 'bg-accent-orange/15 text-accent-orange-soft',
   not_sent: 'bg-accent-blue/15 text-accent-blue-soft',
   none: 'bg-raised-strong text-on-surface-variant',
@@ -99,6 +102,7 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
   const { ask, dialog } = useConfirmAction()
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [entering, setEntering] = useState(false)
   const [talk, setTalk] = useState<GuestTalk | 'new' | null>(null)
   const [money, setMoney] = useState<GuestMoney | 'new' | null>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -162,8 +166,10 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
         {visit.answers ? (
           <>
             <p className="text-body-sm text-on-surface-variant">
-              {answerHeadline(visit.answers) ? `${answerHeadline(visit.answers)}.` : 'Sent back.'}
-              {visit.answered_at && ` Sent ${shortDay(visit.answered_at)}${visit.submitted_at && visit.submitted_at.slice(0, 16) !== visit.answered_at.slice(0, 16) ? ', changed since first sent' : ''}.`}
+              {answerHeadline(visit.answers) ? `${answerHeadline(visit.answers)}. ` : visit.answers_by ? '' : 'Sent back. '}
+              {visit.answers_by
+                ? `Filled in by the church${visit.answered_at ? ` on ${shortDay(visit.answered_at)}` : ''}, from what they sent. They have not signed it.`
+                : visit.answered_at && `Sent ${shortDay(visit.answered_at)}${visit.submitted_at && visit.submitted_at.slice(0, 16) !== visit.answered_at.slice(0, 16) ? ', changed since first sent' : ''}.`}
             </p>
             <div className="flex flex-col gap-4">
               {answerSections(visit.answers).map((s) => (
@@ -177,16 +183,24 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
                   ))}
                 </dl>
               ))}
+              {visit.answers.signature && <SignatureMark path={visit.answers.signature} label={`Signed by hand${visit.answers.signed_name ? `: ${visit.answers.signed_name}` : ''}`} />}
             </div>
           </>
         ) : (
           <p className="text-body-sm text-on-surface-variant">
             {state === 'none'
-              ? 'No form was filled in for this visit.'
+              ? 'No form was filled in for this visit. If you have it on paper, fill it in for them here.'
               : state === 'waiting'
-                ? 'They have the link and have not sent the form back yet.'
-                : 'Send them the link below. They fill the form in without an account, and you are told when it comes back.'}
+                ? 'They have the link and have not sent the form back yet. If it came on paper instead, fill it in for them.'
+                : 'Send them the link below. They fill the form in without an account, and you are told when it comes back. If it came on paper, fill it in for them.'}
           </p>
+        )}
+        {(!visit.answers || visit.answers_by) && (
+          <div>
+            <ActionButton tone="quiet" size="sm" onClick={() => setEntering(true)}>
+              {visit.answers ? 'Change what you entered' : 'Fill it in for them'}
+            </ActionButton>
+          </div>
         )}
         {openForChanges && (
           <div className="flex flex-col gap-2 rounded-[var(--radius-chip)] bg-raised p-3">
@@ -396,6 +410,18 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
           onClose={() => setEditing(false)}
           onSaved={() => {
             setEditing(false)
+            onChanged()
+          }}
+        />
+      )}
+      {entering && (
+        <GuestAnswersSheet
+          pastor={pastor}
+          visit={visit}
+          onClose={() => setEntering(false)}
+          onSaved={() => {
+            setEntering(false)
+            showToast('The form is saved on this visit.')
             onChanged()
           }}
         />
