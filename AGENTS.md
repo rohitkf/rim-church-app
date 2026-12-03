@@ -1908,11 +1908,11 @@ So a session that starts from nothing works the way the last one did:
 
 ## 12. The skills installed in this repo
 
-`.claude/skills/` holds twelve skill sets copied in at a pinned commit, each
+`.claude/skills/` holds thirteen skill sets copied in at a pinned commit, each
 with a `SOURCE.md` saying where it came from, its licence and what was
 left out: `superpowers`, `mattpocock-skills`, `ponytail`, `caveman`,
-`impeccable`, `hallmark`, `unslop`, `i-have-adhd`, `brag`, `headroom`, `graphify`
-and `security-audit` (beside `rim-toolbox` and `frontend/.claude/skills/verify`,
+`impeccable`, `hallmark`, `unslop`, `i-have-adhd`, `brag`, `headroom`, `graphify`,
+`security-audit` and `skillspector` (beside `rim-toolbox` and `frontend/.claude/skills/verify`,
 which are this repository's own). All were compared with their upstreams
 on 26 November 2026; each `SOURCE.md` says what was found. All but
 `graphify` and `security-audit` are plugin folders: they load as
@@ -1924,6 +1924,12 @@ overruled: they were written for other projects, and several say MUST
 about things this file forbids (making a branch, opening a PR, writing a
 one-line commit). This file wins; `rim-toolbox` lists the collisions.
 
+- **A skill is scanned before it comes in** (the Owner, 3 December 2026):
+  `skillspector:skill-inspector`, NVIDIA's SkillSpector static scan
+  (`skillspector scan <dir> --no-llm`, installed with `uv tool install` as
+  its `SOURCE.md` says) and then a reading of every HIGH or CRITICAL
+  finding in its source. A static scan of instructions flags words, so the
+  score is never the verdict on its own.
 - **Nothing is fetched when a session starts.** To take a newer version
   of a set, copy the new commit in, read the difference, and update its
   `SOURCE.md`. Their auto-running hooks are left out on purpose; the one

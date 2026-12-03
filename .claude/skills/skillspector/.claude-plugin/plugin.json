@@ -1,0 +1,12 @@
+{
+  "name": "skillspector",
+  "version": "2.13.7",
+  "description": "Skill: review an AI agent skill before installing it, with NVIDIA SkillSpector's static scan and a source-aware reading. Verdicts APPROVE, CAUTION or REJECT.",
+  "author": {
+    "name": "NVIDIA",
+    "url": "https://github.com/NVIDIA/SkillSpector"
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/NVIDIA/SkillSpector",
+  "repository": "https://github.com/NVIDIA/SkillSpector"
+}

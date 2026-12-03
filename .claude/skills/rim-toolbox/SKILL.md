@@ -5,7 +5,7 @@ description: Use at the start of any piece of work in this repository (a feature
 
 # Working here with the installed skills
 
-Ten skill sets are installed in `.claude/skills/` (each folder's `SOURCE.md` says where it came
+Thirteen skill sets are installed in `.claude/skills/` (each folder's `SOURCE.md` says where it came
 from and what was left out). They were written for other projects. This file says how they fit
 this one.
 
@@ -49,6 +49,7 @@ messages, PR bodies, migrations, `AGENTS.md`.
 | A database rule (policy, `may()`, a grant) | AGENTS §6 route, a per-role behaviour script, then `security-audit` on what changed |
 | Before saying it is done | `superpowers:verification-before-completion`, which here means AGENTS §2's four commands, `frontend:verify`, and for a migration the local run and the dry run |
 | Review before pushing | `ponytail:ponytail-review` (is every line needed, is the risky part tested), then `/code-review`. `superpowers:receiving-code-review` when a reviewer answers |
+| Adding or updating a skill, a skill set or a plugin | `skillspector:skill-inspector` first: `skillspector scan <dir> --no-llm`, then read every HIGH or CRITICAL finding in its source. APPROVE, CAUTION or REJECT before it goes into `.claude/skills/` |
 | Whole-repo health | `ponytail:ponytail-audit`; `security-audit` for a security pass; `mattpocock-skills:improve-codebase-architecture` when the Owner wants the structure looked at |
 | A short video about the app | `brag:brag` (AGENTS §12): screens from the built app on `/verify`'s fixtures, in the theme asked for; output to the scratch directory, never the repo |
 | Editing `AGENTS.md`, `CLAUDE.md` or a skill | `mattpocock-skills:writing-for-agents`, `superpowers:writing-skills` |
