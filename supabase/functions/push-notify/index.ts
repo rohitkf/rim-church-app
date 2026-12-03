@@ -26,6 +26,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2.119.0'
 import { byDevice, endpointIsSane, failureLine, idsFrom, inPool, isGone, reasonFor, type Waiting } from './batch.ts'
 import { PDFDocument, StandardFonts, rgb } from 'npm:pdf-lib@1.17.1'
 import { payeeEmail, payeeIdsFrom, statusLink, type PayeeFacts, type PayeeKind } from './payee.ts'
+import { guestEmail, guestIdsFrom, type GuestFacts, type GuestMailKind } from './guestPastor.ts'
 import { claimPdf, claimPdfName, type PdfFacts, type PdfReader, type PdfReceipt } from './claimPdf.ts'
 
 // Kept in step with frontend/src/lib/notificationLink.ts. Two copies is the
@@ -86,6 +87,7 @@ const NOTIFICATIONS: Record<string, { label: string; href: string }> = {
   expense_claim: { label: 'An expense claim', href: '/expenses' },
   call_request: { label: 'Somebody asked the Pastor to call them', href: '/calls' },
   diary_booking: { label: 'About a meeting in the Pastor’s diary', href: '/diary' },
+  guest_pastor: { label: 'A guest pastor has sent their form', href: '/guest-pastors' },
   prayer_private: { label: 'A private prayer request has come in', href: '/prayer?tab=inbox' },
   prayer_assigned: { label: 'You have been asked to pray for somebody', href: '/prayer?tab=assigned' },
   prayer_listed: { label: 'A request was added to a prayer list you are on', href: '/prayer?tab=lists' },
@@ -185,6 +187,12 @@ Deno.serve(async (req) => {
   if (payee.length > 0) {
     const sent = await emailPayees(payee)
     return new Response(JSON.stringify({ payee: sent }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+  // A guest pastor's emails (0366): the link to their form, a reminder, a thank-you. `{ guest_pastor: [ids] }`.
+  const guestMail = guestIdsFrom(body)
+  if (guestMail.length > 0) {
+    const sent = await emailGuestPastors(guestMail)
+    return new Response(JSON.stringify({ guest_pastor: sent }), { status: 200, headers: { 'Content-Type': 'application/json' } })
   }
   const ids = idsFrom(body)
   if (ids.length === 0) return new Response('ignored', { status: 200 })
@@ -550,6 +558,48 @@ async function emailPayees(ids: string[]): Promise<number> {
   }
   if (failed > 0) {
     await supabase.rpc('push_note_failures', { p_detail: `${failed} ${failed === 1 ? 'email' : 'emails'} to a guest about their claim could not be sent.` }).then(() => undefined, () => undefined)
+  }
+  return sent
+}
+
+/**
+ * Email a guest pastor about their visit (0366): each row is one email the
+ * database queued, with what it says copied in. Each is marked sent, or
+ * failed with why; a failure is written to App Health too.
+ */
+async function emailGuestPastors(ids: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc('guest_pastor_mail_for', { p_ids: ids })
+  if (error || !data?.length) return 0
+  const key = Deno.env.get('RESEND_API_KEY')
+  const from = Deno.env.get('REGISTRATION_FROM')
+  if (!key || !from) {
+    await supabase.rpc('push_note_failures', { p_detail: 'An email to a guest pastor could not go: the email service is not set up (RESEND_API_KEY, REGISTRATION_FROM).' }).then(() => undefined, () => undefined)
+    return 0
+  }
+  const site = Deno.env.get('SITE_URL') ?? 'https://rim-church-app.vercel.app'
+  let sent = 0
+  let failed = 0
+  for (const row of data as { id: string; kind: GuestMailKind; email: string; facts: GuestFacts }[]) {
+    const mail = guestEmail(row.kind, row.facts, site, CHURCH_NAME)
+    let ok = false
+    let detail: string | null = null
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to: [row.email], subject: mail.subject, text: mail.text, html: mail.html }),
+      })
+      ok = res.ok
+      if (!ok) detail = `resend ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`
+    } catch (err) {
+      detail = `could not reach resend: ${String(err).slice(0, 200)}`
+    }
+    await supabase.rpc('guest_pastor_mail_done', { p_id: row.id, p_ok: ok, p_detail: detail }).then(() => undefined, () => undefined)
+    if (ok) sent += 1
+    else failed += 1
+  }
+  if (failed > 0) {
+    await supabase.rpc('push_note_failures', { p_detail: `${failed} ${failed === 1 ? 'email' : 'emails'} to a guest pastor could not be sent.` }).then(() => undefined, () => undefined)
   }
   return sent
 }

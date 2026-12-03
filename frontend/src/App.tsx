@@ -155,6 +155,7 @@ const router = createBrowserRouter(
       <Route path="/register/:slug" lazy={page(() => import('./pages/RegisterPage'), 'RegisterPage')} />
       <Route path="/ticket/:code" lazy={page(() => import('./pages/TicketPage'), 'TicketPage')} />
       {/* Where a guest's expense claim stands (0358): the link in their emails, for somebody not in the app. */}
+      <Route path="/guest-form/:token" lazy={page(() => import('./pages/GuestFormPage'), 'GuestFormPage')} />
       <Route path="/claim/:token" lazy={page(() => import('./pages/ClaimStatusPage'), 'ClaimStatusPage')} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
@@ -240,6 +241,8 @@ const router = createBrowserRouter(
             <Route path="/dbs" lazy={page(() => import('./pages/DbsPage'), 'DbsPage')} />
             <Route path="/expenses" lazy={page(() => import('./pages/ExpenseClaimsPage'), 'ExpenseClaimsPage')} />
             {/* Asking the Pastor to call (0353): whoever may ask, or take the requests. */}
+            <Route path="/guest-pastors" lazy={page(() => import('./pages/GuestPastorsPage'), 'GuestPastorsPage')} />
+            <Route path="/guest-pastors/:id" lazy={page(() => import('./pages/GuestPastorPage'), 'GuestPastorPage')} />
             <Route path="/giving-records" lazy={page(() => import('./pages/GivingRecordsPage'), 'GivingRecordsPage')} />
             <Route path="/calls" lazy={page(() => import('./pages/CallRequestsPage'), 'CallRequestsPage')} />
             {/* The Pastor's own diary (0354): whoever keeps one; a tab beside the Calendar. */}

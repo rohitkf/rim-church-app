@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'guest-pastors-directory',
+    date: '2026-12-03',
+    title: 'A directory of guest pastors',
+    lead: 'Every visiting pastor in one place, with a record of each visit. Under Leadership › Guest Pastors.',
+    points: [
+      'Add a visit and email them a link: they fill in the guest form with no account, and it lands on the visit.',
+      'A returning pastor finds last time’s answers already filled in.',
+      'On each visit: your private notes, the services they spoke at, money and files.',
+    ],
+    link: { to: '/guest-pastors', label: 'Open Guest Pastors' },
+    page: '/guest-pastors',
+    holds: ['guests.pastors'],
+  },
+  {
     key: 'inventory-label-numbers',
     date: '2026-12-03',
     title: 'Inventory labels that cannot go stale',

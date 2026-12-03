@@ -1,6 +1,7 @@
 import type { DockItem } from '../components/DockNav'
 import {
   FamilyTreeIcon,
+  PulpitIcon,
   CoinsIcon,
   ReceiptIcon,
   PhoneIcon,
@@ -262,6 +263,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/dbs', label: 'DBS Checks', icon: ShieldIcon, group: 'Leadership', within: '/volunteers', tab: true },
   // What was given, by whom, and the Gift Aid on it (0364): whoever keeps the church's books.
   { to: '/giving-records', label: 'Giving Records', icon: CoinsIcon, group: 'Leadership' },
+  // Every pastor who has come to minister, and a record of each visit (0366): whoever keeps the directory.
+  { to: '/guest-pastors', label: 'Guest Pastors', icon: PulpitIcon, group: 'Leadership' },
   // Events anybody can sign up for from a link (0244): the Owner's, and
   // whoever the grid gives "Run registrations".
   { to: '/registrations', label: 'Registrations', icon: UserCheckIcon, group: 'Leadership' },

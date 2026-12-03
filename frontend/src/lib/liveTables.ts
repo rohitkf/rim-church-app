@@ -125,6 +125,13 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'diary_entries', keys: ['pastor-diary'] },
   // Meetings asked for in it (0362): the asker's screen and the keeper's.
   { table: 'diary_bookings', keys: ['pastor-diary'] },
+  // The guest pastors directory (0366).
+  { table: 'guest_pastors', keys: ['guest-pastors'] },
+  { table: 'guest_pastor_visits', keys: ['guest-pastors'] },
+  { table: 'guest_pastor_talks', keys: ['guest-pastors'] },
+  { table: 'guest_pastor_money', keys: ['guest-pastors'] },
+  { table: 'guest_pastor_files', keys: ['guest-pastors'] },
+  { table: 'guest_pastor_mail', keys: ['guest-pastors'] },
   // Giving records and Gift Aid (0364): the keepers' page, and a member's own on the Giving page.
   { table: 'givers', keys: ['giving-records'] },
   { table: 'gift_aid_declarations', keys: ['giving-records'] },

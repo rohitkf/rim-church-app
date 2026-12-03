@@ -287,6 +287,37 @@ RPC.gift_aid_standings = [
 ]
 RPC.gift_aid_wording = 'I want to Gift Aid my donation and any donations I make in the future or have made in the past 4 years to the church. I am a UK taxpayer and understand that if I pay less Income Tax and/or Capital Gains Tax than the amount of Gift Aid claimed on all my donations in that tax year it is my responsibility to pay any difference.'
 
+// The guest pastors directory (0366): one coming whose form is not back (the link emailed), with a long name;
+// one who has been twice, the last visit with a whole form, a talk, money, a file and a possible duplicate.
+const gAnswers = { full_name: 'Pastor Godlee Cherian', phone: '+91 98470 12345', email: 'godlee.cherian@gracechurch-kochi.example.org', home_church: 'Grace Community Church',
+  place: 'Kochi, Kerala, India', meeting_times: 'Saturday afternoon, or Sunday after the second service', arrival: `${day(-12)}T14:30`, departure: `${day(-9)}T09:00`,
+  travel_mode: 'airplane', travel_details: 'EK 17 into Manchester, then the train', assist_local: true, assist_notes: 'A lift from the station if somebody is free',
+  accommodation: 'pastors_house', accessibility: 'A ground-floor room if possible', diet: ['vegetarian', 'allergies'], allergies: 'Peanuts and shellfish',
+  other_needs: 'A lectern, and a translator for the evening meeting', confirmed: true, signed_name: 'Godlee Cherian', signed_on: day(-30) }
+T.guest_pastors = [
+  { id: 'gp1', number: 1, title: 'Pastor', name: 'Godlee Cherian', email: 'godlee.cherian@gracechurch-kochi.example.org', phone: '+91 98470 12345', home_church: 'Grace Community Church',
+    place: 'Kochi, Kerala, India', photo_path: null, notes: 'Preaches for forty minutes. Prefers tea to coffee.', guest_id: 'g1', created_at: now },
+  { id: 'gp2', number: 2, title: 'Evangelist', name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', email: null, phone: null, home_church: null, place: null,
+    photo_path: null, notes: null, guest_id: null, created_at: now },
+]
+const gv = (id, pastor, from, to, over = {}) => ({ id, pastor_id: pastor, occasion: null, from_date: day(from), to_date: day(to), token: 'ab'.repeat(16), answers: null,
+  submitted_at: null, answered_at: null, notes: null, maybe_same_as: null, created_at: now, ...over })
+T.guest_pastor_visits = [
+  gv('gvA', 'gp1', 20, 22, { occasion: 'Church anniversary weekend' }),
+  gv('gvB', 'gp1', -12, -9, { occasion: 'Missions conference', answers: gAnswers, submitted_at: at(-30, 0), answered_at: at(-29, 0),
+    notes: 'Stayed with Pastor Paul. Took him to the airport on the Monday.', maybe_same_as: 'gp2' }),
+  gv('gvC', 'gp2', 40, 41, {}),
+]
+T.guest_pastor_talks = [{ id: 'gt1', visit_id: 'gvB', service_id: null, on_date: day(-10), service_name: 'Sunday Service', topic: 'Faith that moves mountains (Mark 11)' }]
+T.guest_pastor_money = [{ id: 'gm1', visit_id: 'gvB', kind: 'honorarium', amount_pence: 15000, note: 'In cash, by the treasurer', paid_on: day(-10) },
+  { id: 'gm2', visit_id: 'gvB', kind: 'travel', amount_pence: 4250, note: null, paid_on: null }]
+T.guest_pastor_files = [{ id: 'gf1', pastor_id: 'gp1', visit_id: 'gvB', path: 'files/gp1/x.pdf', file_name: 'Signed guest form - Missions conference 2026.pdf', mime: 'application/pdf', bytes: 348211, created_at: now }]
+T.guest_pastor_mail = [{ id: 'gml1', visit_id: 'gvA', kind: 'invite', email: 'godlee.cherian@gracechurch-kochi.example.org', created_at: at(-1, 0), sent_at: at(-1, 0), failed: null }]
+// What the pastor's own link opens: a returning pastor, last time's answers in it.
+RPC.guest_form_view = { state: 'open', name: 'Pastor Godlee Cherian', occasion: 'Church anniversary weekend', from: day(20), to: day(22), sent: false, sent_at: null,
+  from_last_time: true, has_photo: false, answers: { full_name: 'Pastor Godlee Cherian', phone: '+91 98470 12345', email: 'godlee.cherian@gracechurch-kochi.example.org',
+    home_church: 'Grace Community Church', place: 'Kochi, Kerala, India', accommodation: 'pastors_house', diet: ['vegetarian', 'allergies'], allergies: 'Peanuts and shellfish' } }
+
 // Where the sweep's own claims notifications are emailed (0345).
 T.expense_claim_email_to = [{ email: 'rohit.test@example.com' }, { email: 'church.office@example.org' }]
 
@@ -299,7 +330,7 @@ T.guests = [
 
 const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists', '/debriefs', '/issues', '/set-lists',
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
-  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/giving-records', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
+  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/guest-form/abababababababababababababababab', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
   '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/logo',
   '/settings/data',

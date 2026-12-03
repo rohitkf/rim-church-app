@@ -252,6 +252,13 @@ export const PAGE_RULES: Record<string, PageRule> = {
     by: ['giving.records'],
     note: 'Giving records (0364): the Owner, and whoever Access & Privileges gives “Keep the giving records” — a Pastor and an Admin out of the box. Every gift, every giver, Gift Aid declarations and the claims made to HMRC.',
   },
+  '/guest-pastors': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['guests.pastors'],
+    note: 'Guest Pastors (0366): the Owner, and whoever Access & Privileges gives “Keep the guest pastors directory” — a Pastor and an Admin out of the box. Every visiting pastor, what they sent on the guest form for each visit, and the church’s own notes, money and files.',
+  },
   '/calls': {
     default: 'owner',
     choices: ['owner'],

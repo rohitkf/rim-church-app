@@ -83,6 +83,22 @@ export function PrivacyPage() {
           </p>
         </Part>
 
+        <Part title="If you give to the church">
+          <p>
+            Giving is done through the church’s bank or its card provider, never through this app. If you ask for a giving reference or make a Gift Aid declaration, the church keeps your
+            name, the house name or number and postcode you give for Gift Aid, the declaration itself, and the gifts it has recorded as yours. You and whoever keeps the giving records see
+            them. HMRC asks a charity to keep these for six years, so they stay with the church if you close your account.
+          </p>
+        </Part>
+
+        <Part title="If you come as a guest pastor">
+          <p>
+            Filling in the church’s guest form needs no account. The church keeps what you send: how to reach you, your home church, your travel and where you stay, anything you need for
+            access, what you eat, and a photo if you send one. It is seen by the pastor and the people who arrange guests’ visits, with their own notes on your visit, and kept as the church’s
+            record of who has ministered there. Ask the church to have it changed or removed.
+          </p>
+        </Part>
+
         <Part title="Who can see it">
           <ul className={list}>
             <li>Everybody signed in sees names, and the teams and services people are on. That is how a rota works.</li>

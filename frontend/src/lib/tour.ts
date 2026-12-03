@@ -439,6 +439,12 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         body: 'Under Leadership in the menu, with the other pages only the Pastor, the Admins and the Owner open out of the box. Every team today, name by name: who is here, who is on the way and roughly when, who can’t make it, and who has said nothing. Only the times people gave, never where they are. Who may open it is set in Access & Privileges.',
       },
       {
+        path: '/guest-pastors',
+        target: 'page-title',
+        title: 'Guest Pastors',
+        body: 'Everybody who has come to minister, or is coming, for whoever keeps the directory (a Pastor and an Admin out of the box). Add a guest pastor, then a visit: its days and what for. A visit still to come has a link of its own — email it to them from the card, or copy it — and they fill in the church’s guest form with no account: how to reach them, arrival and departure, travel and the help they need, where they stay, access, diet, and their confirmation. A returning pastor finds last time’s answers already in it. You are told when it comes back, and it sits on that visit’s card, closed until you open it, beside your own notes, the services they spoke at, money and files. Adding somebody whose email or phone is already here opens the one that is there.',
+      },
+      {
         path: '/giving-records',
         target: 'page-title',
         title: 'Giving Records',

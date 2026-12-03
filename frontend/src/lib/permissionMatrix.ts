@@ -852,6 +852,19 @@ export const PERMISSIONS: PermissionArea[] = [
     ],
   },
   {
+    area: 'Guest pastors',
+    pages: ['/guest-pastors'],
+    capabilities: [
+      {
+        action: 'Keep the guest pastors directory: every visiting pastor, their guest forms, and the church’s notes, money and files on each visit',
+        key: 'guests.pastors',
+        short: 'Keep the guest pastors directory',
+        can: granted('guests.pastors'),
+        note: 'A Pastor and an Admin out of the box (0366). They add pastors and visits, email a pastor the link to the guest form (filled in with no account), and see what comes back: contact details, travel, where they stay, diet and access needs. It is personal, so it is for the few who host guests.',
+      },
+    ],
+  },
+  {
     area: 'Call requests',
     pages: ['/calls'],
     capabilities: [

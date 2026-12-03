@@ -80,7 +80,7 @@ describe('the menu’s headings', () => {
     expect(NAV_ITEMS.slice(0, 2).every((i) => !i.group)).toBe(true)
   })
 
-  // Leadership holds five since the leaders' pages came together under it (3 December 2026).
+  // Leadership holds six since the Guest Pastors directory joined it (0366).
   it('hold more than one entry each, and none more than six, for somebody who may open everything', () => {
     const menu = menuItems(NAV_ITEMS, everything)
     for (const heading of HEADINGS) {
@@ -100,7 +100,7 @@ describe('the menu’s headings', () => {
     expect(under('Church Life')).toEqual(['Prayer Requests', 'Call Requests', 'Pastor’s Diary', 'Giving', 'Expense Claims'])
     expect(under('People & Teams')).toEqual(['Teams', 'Inventory'])
     // What only the Pastor, the Admins and the Owner open out of the box (the Owner, 3 December 2026).
-    expect(under('Leadership')).toEqual(['On my way', 'Clock In', 'People', 'Giving Records', 'Registrations'])
+    expect(under('Leadership')).toEqual(['On my way', 'Clock In', 'People', 'Giving Records', 'Guest Pastors', 'Registrations'])
   })
 })
 

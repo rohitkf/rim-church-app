@@ -163,3 +163,21 @@ describe('the pages that open by one right', () => {
   })
 })
 
+/*
+ * The guest pastors directory (0366) opens by its right, and so does one
+ * pastor's own page under it: the first build sent an Admin opening a
+ * pastor back to the Dashboard, because only the list's address was asked.
+ */
+describe('Guest Pastors, and one pastor’s page under it', () => {
+  it('opens to the Owner and an Admin out of the box, and to nobody else', () => {
+    expect(who('/guest-pastors', {})).toEqual(['owner', 'admin'])
+    expect(who('/guest-pastors/3f2b1a90-1c4d-4a7e-9b31-8a2d6e5f0c11', {})).toEqual(['owner', 'admin'])
+    expect(opens('pastor', '/guest-pastors/3f2b1a90-1c4d-4a7e-9b31-8a2d6e5f0c11', {})).toBe(true)
+  })
+
+  it('closes both to an Admin the Owner has taken it from', () => {
+    const taken: Overrides = { 'guests.pastors': { admin: 'none' } }
+    expect(who('/guest-pastors', taken)).toEqual(['owner'])
+    expect(who('/guest-pastors/3f2b1a90-1c4d-4a7e-9b31-8a2d6e5f0c11', taken)).toEqual(['owner'])
+  })
+})

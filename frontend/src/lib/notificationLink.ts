@@ -48,6 +48,7 @@ export const NOTIFICATION_TYPES = [
   'expense_claim',
   'call_request',
   'diary_booking',
+  'guest_pastor',
   'prayer_private',
   'prayer_assigned',
   'prayer_listed',
@@ -132,6 +133,8 @@ const NOTIFICATIONS: Record<NotificationType, { label: string; href: string }> =
   call_request: { label: 'Somebody asked the Pastor to call them', href: '/calls' },
   // A meeting asked for in the Pastor's diary, answered, moved or cancelled (0362). Each carries its own sentence.
   diary_booking: { label: 'About a meeting in the Pastor’s diary', href: '/diary' },
+  // A guest pastor sent, or changed, their form (0366). Carries its own sentence; opens on that pastor.
+  guest_pastor: { label: 'A guest pastor has sent their form', href: '/guest-pastors' },
   // Each carries its own sentence (0198).
   prayer_private: { label: 'A private prayer request has come in', href: '/prayer?tab=inbox' },
   prayer_assigned: { label: 'You have been asked to pray for somebody', href: '/prayer?tab=assigned' },
@@ -185,6 +188,7 @@ export function notificationHref(type: string, referenceId?: string | null): str
   if ((t === 'feedback_received' || t === 'feedback_answered') && referenceId)
     return `/feedback?feedback=${referenceId}`
   if (t === 'registration_sold_out' && referenceId) return `/registrations/${referenceId}`
+  if (t === 'guest_pastor' && referenceId) return `/guest-pastors/${referenceId}`
   if (t === 'registration_message' && referenceId) return `/registrations/${referenceId}#messages`
   return NOTIFICATIONS[t].href
 }

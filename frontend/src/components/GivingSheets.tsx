@@ -1,10 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { ActionButton, Field, Overlay, SegmentedControl, inputClasses } from './Surface'
+import { useMemo, useState } from 'react'
+import { ActionButton, Field, SegmentedControl, inputClasses } from './Surface'
+import { FormSheet as Sheet } from './FormSheet'
+import { useSaving } from '../lib/useSaving'
 import { DateField } from './DateTimeFields'
 import { Select } from './Select'
 import { Switch } from './SettingRows'
 import { useConfirmAction } from './ConfirmAction'
-import { useErrorText } from '../lib/useErrorText'
 import { parsePounds, poundsText, pounds } from '../lib/money'
 import {
   COMMON_FUNDS,
@@ -34,78 +35,6 @@ import {
 } from '../lib/givingRecords'
 
 const today = () => isoDay(new Date())
-
-/** The frame every sheet here shares: a title, the fields, what went wrong, and the buttons. */
-function Sheet({
-  title,
-  onClose,
-  onSubmit,
-  busy,
-  submitLabel,
-  error,
-  children,
-  extra,
-}: {
-  title: string
-  onClose: () => void
-  onSubmit: () => void
-  busy: boolean
-  submitLabel: string
-  error: string | null
-  children: ReactNode
-  extra?: ReactNode
-}) {
-  return (
-    <Overlay label={title} align="sheet" onDismiss={onClose}>
-      <form
-        className="flex max-h-[92dvh] w-full flex-col rounded-t-[var(--radius-card)] bg-surface-lowest shadow-[inset_0_0_0_1px_var(--color-outline-variant),var(--shadow-lifted)] sm:max-w-lg sm:rounded-[var(--radius-card)]"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault()
-          onSubmit()
-        }}
-      >
-        <h2 className="px-6 pt-6 text-headline-md">{title}</h2>
-        <div className="mt-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-2">
-          {children}
-          {error && (
-            <p role="alert" className="rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
-              {error}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 px-6 py-5">
-          <ActionButton type="submit" disabled={busy}>
-            {busy ? 'Saving…' : submitLabel}
-          </ActionButton>
-          <ActionButton tone="quiet" onClick={onClose} disabled={busy}>
-            Cancel
-          </ActionButton>
-          {extra}
-        </div>
-      </form>
-    </Overlay>
-  )
-}
-
-/** Run a save: busy while it goes, the error said in the sheet if it fails. */
-function useSaving(fallback: string) {
-  const errorText = useErrorText()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const run = async (work: () => Promise<unknown>, then: () => void) => {
-    setBusy(true)
-    setError(null)
-    try {
-      await work()
-      then()
-    } catch (err) {
-      setError(errorText(err, fallback))
-      setBusy(false)
-    }
-  }
-  return { busy, error, setError, run }
-}
 
 const giverOptions = (givers: Giver[]) => [
   { value: '', label: 'Nobody yet' },
