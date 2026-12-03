@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { Overlay } from './Surface'
-import { itemIdFromScan } from '../lib/qrLink'
+import { scanOf } from '../lib/qrLink'
+import { supabase } from '../lib/supabaseClient'
 import { useQrCamera } from '../lib/qrCamera'
 
 /**
@@ -20,13 +21,28 @@ export function QrScanner({
 
   const onText = useCallback(
     (text: string) => {
-      const id = itemIdFromScan(text)
-      if (id) {
-        setDone(true)
-        onFound(id)
+      const read = scanOf(text)
+      if (!read) {
+        setNote('That code is not one of ours.')
         return
       }
-      setNote('That code is not one of ours.')
+      if ('id' in read) {
+        setDone(true)
+        onFound(read.id)
+        return
+      }
+      // A label number (0365): the register says which item carries it.
+      setDone(true)
+      void supabase
+        .from('inventory_items')
+        .select('id')
+        .eq('label_code', read.code)
+        .maybeSingle()
+        .then(({ data, error }) => {
+          if (!error && data?.id) return onFound(String(data.id))
+          setNote(error ? 'The register could not be reached. Try again.' : `${read.code} is not on the register: the item may have been deleted.`)
+          setDone(false)
+        })
     },
     [onFound],
   )

@@ -21,7 +21,7 @@ import {
 const giver = (over: Partial<Giver> = {}): Giver => ({
   id: 'v1',
   number: 42,
-  reference: 'GIVE0042',
+  reference: 'RIM-0042',
   user_id: null,
   title: 'Mrs',
   first_name: 'Grace',
@@ -102,16 +102,22 @@ describe('a bank statement', () => {
 
   it('keeps the money that came in and counts what it left out', () => {
     const rows = [
-      ['03/12/2026', 'GIVE 0042 TITHE', '50.00'],
+      ['03/12/2026', 'RIM-0042 TITHE', '50.00'],
       ['03/12/2026', 'BANK FEE', '-4.00'],
       ['', 'Opening balance', '100.00'],
     ]
-    expect(statementLines(rows, { date: 0, amount: 2, text: [1] })).toEqual({ lines: [{ on: '2026-12-03', pence: 5000, text: 'GIVE 0042 TITHE' }], left: 2 })
+    expect(statementLines(rows, { date: 0, amount: 2, text: [1] })).toEqual({ lines: [{ on: '2026-12-03', pence: 5000, text: 'RIM-0042 TITHE' }], left: 2 })
   })
 
   it('finds a giver’s reference however the bank spaced it', () => {
     expect(referenceIn('give 0042 tithe')).toBe(42)
-    expect(referenceIn('FP GIVE-0042 REF')).toBe(42)
+    expect(referenceIn('FP RIM-0042 REF')).toBe(42)
+    expect(referenceIn('RIM0042')).toBe(42)
+    // As references read before they were RIM-0042.
+    expect(referenceIn('GIVE0042 TITHE')).toBe(42)
+    // Not the tail of another word, nor the head of a longer number.
+    expect(referenceIn('TRIM 0042')).toBeNull()
+    expect(referenceIn('RIM-00421')).toBeNull()
     expect(referenceIn('J SMITH')).toBeNull()
   })
 })
@@ -172,7 +178,7 @@ describe('the year added up', () => {
 describe('a member’s statement', () => {
   it('holds the year’s gifts and the total', () => {
     const csv = statementCsv(giver(), [gift(), gift({ id: 'x', given_on: '2025-01-01' })], taxYearOf('2026-12-03'))
-    expect(csv).toContain('Mrs Grace Oyelaran,GIVE0042')
+    expect(csv).toContain('Mrs Grace Oyelaran,RIM-0042')
     expect(csv).toContain('3 May 2026,£25.00,Bank transfer,Tithe')
     expect(csv).toContain('Total,£25.00')
     expect(csv).not.toContain('2025')

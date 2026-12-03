@@ -1,16 +1,54 @@
 /**
- * What an item's QR code says.
+ * What an item's QR code says, and how a scanned one is read.
  *
- * A full URL rather than a bare id, so the phone camera everyone already
- * has opens the item straight in the app. The in-app scanner reads the
- * same codes, and also accepts a bare id — a code printed before this, or
- * typed in by hand, should still work.
+ * Since 0365 a label says the item's own label number, "INV-000042", and
+ * nothing else: given once by the database, never changed, never used
+ * again. It used to say a web address with the item's id on the end, so a
+ * phone's camera could open it — and so every sticker leaned on that
+ * address lasting (the Owner, 3 December 2026: "robust. Not relying on the
+ * URL or anything which could change anytime"). A number leans on nothing:
+ * the app's scanner finds the item by it, somebody can type it into the
+ * Inventory search off a scuffed sticker, and being a tenth of the length
+ * the code itself is coarser and easier to read.
+ *
+ * Labels printed before that still work. The scanner reads their address
+ * for the id inside it, wherever the address points, and the route they
+ * name is kept (SCAN_PATH below).
  */
 
+/** An item's label number as the database writes it: INV- and six digits or more. */
+const LABEL_CODE = /^INV[\s-]?(\d{6,9})$/i
+
+/** "inv 000042" as the database has it, "INV-000042"; null for anything else. */
+export function labelCodeOf(text: string): string | null {
+  const hit = text.trim().match(LABEL_CODE)
+  return hit ? `INV-${hit[1]}` : null
+}
+
 /**
- * Where a scanned code lands — and, once a label is printed, a promise.
+ * What goes in an item's QR code: its label number. An item read before
+ * the number existed (an old copy of the app's data) falls back to the
+ * address labels used to carry, which the scanner still reads.
+ */
+export function itemLabelText(item: { id: string; label_code?: string | null }): string {
+  return item.label_code ?? itemScanUrl(item.id)
+}
+
+/**
+ * What a scanned code names: an item by its label number, an item by its
+ * id (a label printed before 0365, or an id typed in), or nothing of ours.
+ */
+export function scanOf(scanned: string): { code: string } | { id: string } | null {
+  const code = labelCodeOf(scanned)
+  if (code) return { code }
+  const id = itemIdFromScan(scanned)
+  return id ? { id } : null
+}
+
+/**
+ * Where a label printed before 0365 lands — and, once printed, a promise.
  *
- * Every label already stuck to a flight case says this path. Moving the
+ * Every such label already stuck to a flight case says this path. Moving the
  * Inventory page, renaming it in Settings › Menu or adding a custom domain
  * changes nothing here, but changing this path or removing its route in
  * App.tsx would turn every printed label into a dead link, silently: the
@@ -36,9 +74,8 @@ export const LABEL_ORIGIN: string =
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
- * What an item's label says: the lasting address, the pinned path, and the
- * item's id — its row's primary key, which never changes. Not its name or
- * its serial number, both of which somebody can edit after the label is on.
+ * What an item's label said before 0365: the lasting address, the pinned
+ * path, and the item's id. New labels say itemLabelText() instead.
  */
 export function itemScanUrl(itemId: string, origin: string = LABEL_ORIGIN): string {
   return `${origin.replace(/\/+$/, '')}${SCAN_PATH}/${itemId}`

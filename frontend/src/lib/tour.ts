@@ -311,7 +311,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/inventory',
         target: 'page-title',
         title: 'Inventory',
-        body: 'What each team looks after. Borrow something, bring it back, and say when something needs buying.',
+        body: 'What each team looks after. Borrow something, bring it back, and say when something needs buying. Each item has a label number of its own (INV-000042) that never changes: its QR label says that number, so scan it here with Scan, or type the number into the search.',
       },
       {
         path: '/debriefs',
@@ -442,7 +442,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/giving-records',
         target: 'page-title',
         title: 'Giving Records',
-        body: 'What was given, by whom, one tax year at a time, for whoever keeps the books (a Pastor and an Admin out of the box; a treasurer as you choose). Overview adds it up month by month, by fund and by how it came, and says what is still to do. Gifts: add one, or bring in a bank statement as a CSV, and lines carrying a giver’s reference (GIVE0042) are matched to them. Givers: everybody on the records, what they gave and whether they have a Gift Aid declaration; record one made on paper. Gift Aid: make a claim for a period, download the rows for HMRC’s Charities Online, and mark it sent.',
+        body: 'What was given, by whom, one tax year at a time, for whoever keeps the books (a Pastor and an Admin out of the box; a treasurer as you choose). Overview adds it up month by month, by fund and by how it came, and says what is still to do. Gifts: add one, or bring in a bank statement as a CSV, and lines carrying a giver’s reference (RIM-0042) are matched to them. Givers: everybody on the records, what they gave and whether they have a Gift Aid declaration; record one made on paper. Gift Aid: make a claim for a period, download the rows for HMRC’s Charities Online, and mark it sent.',
       },
       {
         path: '/departments',

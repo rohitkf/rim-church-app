@@ -412,7 +412,7 @@ export function StatementSheet({ givers, onClose, onDone }: { givers: Giver[]; o
   return (
     <Sheet title="Bring in a bank statement" onClose={onClose} onSubmit={save} busy={busy} submitLabel={read ? `Bring in ${read.lines.length} gifts` : 'Bring in'} error={error}>
       <p className="text-body-sm text-on-surface-variant">
-        Download the statement from online banking as a CSV file and choose it here. Each line of money in becomes a gift. A line with a giver’s reference on it (GIVE0042) is put
+        Download the statement from online banking as a CSV file and choose it here. Each line of money in becomes a gift. A line with a giver’s reference on it (RIM-0042) is put
         with that giver; the rest wait to be matched by hand. A line brought in before is left out, so statements that overlap can be brought in whole.
       </p>
       <Field label="Statement file (CSV)">

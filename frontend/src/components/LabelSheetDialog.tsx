@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Overlay } from './Surface'
 import { qrModules } from '../lib/qrMatrix'
-import { itemScanUrl } from '../lib/qrLink'
+import { itemLabelText } from '../lib/qrLink'
 import { labelSheetPages, labelSheetPdf, PER_PAGE, type ItemLabel } from '../lib/itemLabelPdf'
 import { renderPageToJpeg } from '../lib/renderPageToImage'
 import { downloadFile, printPdf } from '../lib/downloadFile'
@@ -11,6 +11,7 @@ import type { InventoryItem } from '../lib/types'
 function toLabel(item: InventoryItem, modules: boolean[][]): ItemLabel {
   return {
     assetTag: item.asset_tag ?? null,
+    labelCode: item.label_code ?? null,
     name: item.name,
     brand: item.brand ?? null,
     model: item.model ?? null,
@@ -52,7 +53,7 @@ export function LabelSheetDialog({
   useEffect(() => {
     let live = true
     setFailed(false)
-    void Promise.all(items.map((item) => qrModules(itemScanUrl(item.id))))
+    void Promise.all(items.map((item) => qrModules(itemLabelText(item))))
       .then((grids) => {
         if (live) setLabels(items.map((item, i) => toLabel(item, grids[i])))
       })
