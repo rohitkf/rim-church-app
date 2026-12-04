@@ -285,7 +285,7 @@ function KeeperDiary({ keeps, seesOthers }: { keeps: boolean; seesOthers: boolea
               <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm bg-accent-blue" />Appointment or meeting</li>
               <li><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm border-2 border-dashed border-accent-orange" />Somebody asking</li>
             </ul>
-            <RecentlyDeleted kind="diary_entry" noun="entry" onPutBack={refresh} />
+            <RecentlyDeleted kind="diary_entry" noun="entry" plural="entries" onPutBack={refresh} />
           </div>
         </QueryState>
       )}

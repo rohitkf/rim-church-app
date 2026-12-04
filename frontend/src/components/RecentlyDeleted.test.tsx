@@ -23,6 +23,12 @@ vi.mock('../lib/supabaseClient', () => ({
   },
 }))
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
+// How long the bin keeps things is the church's own number (0373).
+const kept = vi.hoisted(() => ({ days: 30 }))
+vi.mock('../lib/appSettings', async (original) => ({
+  ...(await original<typeof import('../lib/appSettings')>()),
+  useAppSettings: () => ({ recycle_bin_days: kept.days }),
+}))
 
 const row = (id: string, label: string) => ({
   id,
@@ -72,6 +78,46 @@ describe('Recently deleted', () => {
     await user.click(await screen.findByRole('button', { name: /Recently deleted/ }))
     await user.click(screen.getByRole('button', { name: /Put back Request 8/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('It could not be put back.')
+  })
+})
+
+describe('how long it says things are kept', () => {
+  const list = (props: Partial<Parameters<typeof RecentlyDeleted>[0]> = {}) =>
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <RecentlyDeleted kind="diary_entry" noun="entry" onPutBack={async () => {}} {...props} />
+      </QueryClientProvider>,
+    )
+
+  it('is the church’s own number of days, not thirty', async () => {
+    kept.days = 7
+    db.rows = [row('b1', 'Hospital visit')]
+    list()
+    expect(await screen.findByText('One entry. Kept for 7 days, then gone for good: put back anything deleted by mistake.')).toBeInTheDocument()
+    kept.days = 30
+  })
+
+  it('says one day as one day', async () => {
+    kept.days = 1
+    db.rows = [row('b1', 'Hospital visit')]
+    list()
+    expect(await screen.findByText(/Kept for 1 day, then/)).toBeInTheDocument()
+    kept.days = 30
+  })
+
+  it('counts in the plural it is given, under the title it is given, and only the rows asked for', async () => {
+    db.rows = [row('b1', 'Hospital visit'), row('b2', 'Office hours'), row('b3', 'Somebody else’s')]
+    list({ plural: 'entries', title: 'Recently removed', only: (r) => r.id !== 'b3' })
+    expect(await screen.findByRole('heading', { name: 'Recently removed' })).toBeInTheDocument()
+    expect(screen.getByText(/^2 entries\. Kept for 30 days/)).toBeInTheDocument()
+  })
+
+  it('draws nothing when none of the rows are the ones asked for', async () => {
+    db.rows = [row('b3', 'Somebody else’s')]
+    db.calls = []
+    list({ only: () => false })
+    await vi.waitFor(() => expect(db.calls.some((c) => c.fn === 'recycle_bin_list')).toBe(true))
+    expect(screen.queryByText('Recently deleted')).not.toBeInTheDocument()
   })
 })
 

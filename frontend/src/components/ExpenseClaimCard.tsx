@@ -32,6 +32,7 @@ import {
   shortFileName,
 } from '../lib/expenses'
 import { useErrorText } from '../lib/useErrorText'
+import { daysWords, useBinDays } from '../lib/recycleBin'
 import { useConfirmAction } from './ConfirmAction'
 
 const CHIP: Record<(typeof STATUS_TONE)[keyof typeof STATUS_TONE], string> = {
@@ -153,6 +154,7 @@ export function ExpenseClaimCard({
   /** Look at the PDF in the app first (0361); offered where Download PDF is. */
   onPreviewPdf?: () => void
 }) {
+  const binDays = useBinDays()
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
   const [writing, setWriting] = useState<StepButton | null>(null)
@@ -517,10 +519,10 @@ export function ExpenseClaimCard({
                     ask({
                       title: `${withdraw ? 'Withdraw' : 'Delete'} claim ${claim.number}?`,
                       body: kept
-                        ? `Claim ${claim.number} was paid: it is the church’s record of ${formatPounds(claim.amount_pence)} paid out. It goes to Recently deleted, with its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history, for 30 days — put it back from there if it was a mistake — and then it is gone for good. Export first if the accounts need it.`
-                        : `The claim for ${formatPounds(claim.amount_pence)} goes to Recently deleted, with its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history: it can be put back from there for 30 days, then it is gone for good${
+                        ? `Claim ${claim.number} was paid: it is the church’s record of ${formatPounds(claim.amount_pence)} paid out. It goes to Recently deleted, with its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history, for ${daysWords(binDays)} — put it back from there if it was a mistake — and then it is gone for good. Export first if the accounts need it.`
+                        : `The claim for ${formatPounds(claim.amount_pence)} goes to Recently deleted, with its ${claim.files.length === 1 ? 'receipt' : 'receipts'} and its history: it can be put back from there for ${daysWords(binDays)}, then it is gone for good${
                             withdraw ? '.' : `. ${claim.raised_by_name} is told. Export first if the church’s accounts need a record of it.`
-                          }${emailed && !emailed.complete ? ' Nobody has every receipt by email yet: save them before the 30 days are up if they are needed.' : ''}`,
+                          }${emailed && !emailed.complete ? ' Nobody has every receipt by email yet: save them before then if they are needed.' : ''}`,
                       confirmLabel: withdraw ? 'Withdraw the claim' : 'Delete the claim',
                       onConfirm: () => {
                         setBusy(true)

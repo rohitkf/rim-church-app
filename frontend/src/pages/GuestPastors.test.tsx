@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { GuestPastorsPage } from './GuestPastorsPage'
 import { GuestPastorPage } from './GuestPastorPage'
 import { GuestFormPage } from './GuestFormPage'
+import { dismissToast, subscribeToasts, type Toast } from '../lib/toast'
 
 /*
  * The guest pastors directory (0366): the list, one pastor's page with a
@@ -125,7 +126,7 @@ describe('the directory', () => {
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Anna George')
     await user.click(screen.getByRole('button', { name: 'Add to the directory' }))
     const asked = await screen.findByRole('region', { name: 'Already in the directory?' })
-    expect(calls[0]).toMatchObject({ fn: 'guest_pastor_save', args: { p_id: null, p_name: 'Anna George', p_anyway: false } })
+    expect(calls.find((c) => c.fn === 'guest_pastor_save')).toMatchObject({ args: { p_id: null, p_name: 'Anna George', p_anyway: false } })
     await user.click(within(asked).getByRole('button', { name: 'Yes, open them' }))
     // On their page now.
     expect(await screen.findByRole('heading', { name: 'Anna George', level: 1 })).toBeInTheDocument()
@@ -139,7 +140,102 @@ describe('the directory', () => {
     await user.click(screen.getByRole('button', { name: 'Add to the directory' }))
     await user.click(await screen.findByRole('button', { name: 'No, somebody else: add them' }))
     await waitFor(() => expect(calls.filter((c) => c.fn === 'guest_pastor_save')).toHaveLength(2))
-    expect(calls[1].args).toMatchObject({ p_anyway: true })
+    expect(calls.filter((c) => c.fn === 'guest_pastor_save')[1].args).toMatchObject({ p_anyway: true })
+  })
+})
+
+/*
+ * Removed, and still to be had back (0373). The Owner, told a removed pastor
+ * and a removed visit were gone for good: "Add 30 day recovery (can be
+ * customised in settings)".
+ */
+describe('a pastor or a visit removed', () => {
+  const binned = (id: string, kind: string, label: string, parent: string | null = null) => ({
+    id,
+    kind,
+    item_id: `item-${id}`,
+    label,
+    deleted_at: '2026-12-02T10:00:00Z',
+    deleted_by_name: 'Hana Head',
+    kept_until: '2027-01-01T10:00:00Z',
+    parent_id: parent,
+  })
+  /** The bin answers by kind, as the database does. */
+  const fill = (list: ReturnType<typeof binned>[]) => {
+    rpcData.recycle_bin_list = list
+  }
+
+  it('lists the removed pastors on the directory, and puts one back', async () => {
+    fill([binned('b1', 'guest_pastor', 'Pastor Samuel Raj')])
+    const user = show('/guest-pastors')
+    await user.click(await screen.findByRole('button', { name: /Recently removed pastors/ }))
+    expect(screen.getAllByText(/Kept for 30 days, then gone for good/).length).toBeGreaterThan(0)
+    await user.click(screen.getAllByRole('button', { name: 'Put back Pastor Samuel Raj' })[0])
+    await waitFor(() => expect(calls).toContainEqual({ fn: 'recycle_bin_restore', args: { p_id: 'b1' } }))
+  })
+
+  it('asks the bin for pastors and for visits, each by its own kind', async () => {
+    show('/guest-pastors')
+    await waitFor(() => expect(calls.filter((c) => c.fn === 'recycle_bin_list').map((c) => c.args.p_kind).sort()).toEqual(['guest_pastor', 'guest_visit']))
+  })
+
+  it('on a pastor’s page, lists only the visits that were theirs', async () => {
+    fill([binned('b2', 'guest_visit', 'Pastor Godlee Cherian · Easter · 3 Apr 2026', 'p1'), binned('b3', 'guest_visit', 'Anna George · A visit', 'p2')])
+    const user = show('/guest-pastors/p1')
+    await user.click(await screen.findByRole('button', { name: /Recently removed visits/ }))
+    expect(screen.getByText('Pastor Godlee Cherian · Easter · 3 Apr 2026')).toBeInTheDocument()
+    expect(screen.queryByText('Anna George · A visit')).toBeNull()
+    expect(screen.getByText(/^One visit\./)).toBeInTheDocument()
+  })
+
+  it('says a pastor can be put back, removes them, and offers Undo', async () => {
+    let toasts: Toast[] = []
+    const stop = subscribeToasts((t) => (toasts = t))
+    const user = show('/guest-pastors/p1')
+    await user.click(await screen.findByRole('button', { name: 'Remove from the directory' }))
+    const asked = await screen.findByRole('alertdialog')
+    // It used to say "It cannot be undone".
+    expect(asked).toHaveTextContent('Their 2 visits go with them')
+    expect(asked).toHaveTextContent('They can be put back from Recently removed pastors, on Guest Pastors, for 30 days. Then they are gone for good.')
+    expect(asked).not.toHaveTextContent('cannot be undone')
+    await user.click(within(asked).getByRole('button', { name: 'Remove them' }))
+    await waitFor(() => expect(calls).toContainEqual({ fn: 'guest_pastor_remove', args: { p_id: 'p1' } }))
+    const toast = await waitFor(() => {
+      const t = toasts.find((x) => x.text === 'Pastor Godlee Cherian is removed from the directory.')
+      expect(t).toBeDefined()
+      return t!
+    })
+    expect(toast.action?.label).toBe('Undo')
+    toast.action!.run()
+    await waitFor(() => expect(calls).toContainEqual({ fn: 'recycle_bin_restore_item', args: { p_kind: 'guest_pastor', p_item: 'p1' } }))
+    for (const t of toasts) dismissToast(t.id)
+    stop()
+  })
+
+  it('says a visit can be put back, removes it, and offers Undo', async () => {
+    let toasts: Toast[] = []
+    const stop = subscribeToasts((t) => (toasts = t))
+    const user = show('/guest-pastors/p1?visit=coming')
+    await user.click(await screen.findByRole('button', { name: 'Remove the visit' }))
+    const asked = await screen.findByRole('alertdialog')
+    expect(asked).toHaveTextContent('It can be put back from Recently removed visits, at the foot of this page, for 30 days.')
+    expect(asked).not.toHaveTextContent('deleted for good')
+    await user.click(within(asked).getByRole('button', { name: 'Remove the visit' }))
+    await waitFor(() => expect(calls).toContainEqual({ fn: 'guest_visit_remove', args: { p_id: 'coming' } }))
+    const toast = await waitFor(() => {
+      const t = toasts.find((x) => x.text === 'The visit is removed.')
+      expect(t).toBeDefined()
+      return t!
+    })
+    toast.action!.run()
+    await waitFor(() => expect(calls).toContainEqual({ fn: 'recycle_bin_restore_item', args: { p_kind: 'guest_visit', p_item: 'coming' } }))
+    for (const t of toasts) dismissToast(t.id)
+    stop()
+  })
+
+  it('asks which files nothing points at when the directory is opened, and removes none where there are none', async () => {
+    show('/guest-pastors')
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_file_orphans')).toBe(true))
   })
 })
 

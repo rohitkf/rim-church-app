@@ -136,7 +136,7 @@ describe('the settings catalog', () => {
     expect(settingsForPage('/team-chat').map((e) => e.id)).toEqual(['team_chat_retention_days'])
     // What is the whole church's has a room of its own, and its page points there.
     expect(settingsForPage(BELL)).toEqual([])
-    expect(settingsForRoom(GENERAL_ROOM).map((e) => e.id)).toEqual(['timezone', 'notification_keep_count', 'notification_retention_days'])
+    expect(settingsForRoom(GENERAL_ROOM).map((e) => e.id)).toEqual(['timezone', 'notification_keep_count', 'recycle_bin_days', 'notification_retention_days'])
     expect(settingsForRoom(FEEDBACK_ROOM).map((e) => e.id)).toEqual(['feedback_retention_days'])
     expect(PAGE_ROOMS[BELL].map((r) => r.to)).toContain(GENERAL_ROOM)
     expect(PAGE_ROOMS['/availability'].map((r) => r.to)).toContain(GENERAL_ROOM)

@@ -8,6 +8,7 @@ import { SignatureMark } from './SignaturePad'
 import { ChevronRightIcon } from './icons'
 import { pounds } from '../lib/money'
 import { showToast } from '../lib/toast'
+import { daysWords, deletedWithUndo, useBinDays } from '../lib/recycleBin'
 import { useErrorText } from '../lib/useErrorText'
 import { answerHeadline, answerSections } from '../lib/guestForm'
 import {
@@ -98,6 +99,7 @@ export function GuestVisitCard({ record, visit, today, startOpen = false, onChan
 }
 
 function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRecord; visit: GuestVisit; today: string; state: FormState; onChanged: () => void }) {
+  const binDays = useBinDays()
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
   const [busy, setBusy] = useState(false)
@@ -400,9 +402,14 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
           onClick={() =>
             ask({
               title: visit.from_date ? `Remove the visit of ${visitDays(visit.from_date, visit.to_date)}?` : 'Remove this visit?',
-              body: 'Their form, your notes, the services, the money and the files for this visit are deleted for good, and its link stops working.',
+              // Into Recently deleted (0373): it used to say "deleted for good", and they were.
+              body: `Their form, your notes, the services, the money and the files for this visit go with it, and its link stops working. It can be put back from Recently removed visits, at the foot of this page, for ${daysWords(binDays)}. Then it is gone for good.`,
               confirmLabel: 'Remove the visit',
-              onConfirm: () => void act(() => removeVisit(visit.id), 'The visit is removed.'),
+              onConfirm: () =>
+                void act(async () => {
+                  await removeVisit(visit.id)
+                  deletedWithUndo('The visit is removed.', 'guest_visit', visit.id, async () => onChanged())
+                }, null),
             })
           }
         >

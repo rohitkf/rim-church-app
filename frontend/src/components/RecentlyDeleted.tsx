@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ActionButton, SectionTile } from './Surface'
-import { BIN_DAYS, RECYCLE_BIN_KEY, fetchRecentlyDeleted, putBack, type BinKind } from '../lib/recycleBin'
+import { RECYCLE_BIN_KEY, daysWords, fetchRecentlyDeleted, putBack, useBinDays, type BinKind, type BinRow } from '../lib/recycleBin'
 import { useErrorText } from '../lib/useErrorText'
 import { showToast } from '../lib/toast'
 
@@ -12,19 +12,38 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 
  * back, each with when it was deleted, by whom, and until when it is kept.
  * Nothing at all when there is nothing — a page does not carry an empty bin.
  */
-export function RecentlyDeleted({ kind, noun, onPutBack }: { kind: BinKind; /** "claim", "request", "entry" */ noun: string; onPutBack: () => Promise<unknown> }) {
+export function RecentlyDeleted({
+  kind,
+  noun,
+  plural,
+  title = 'Recently deleted',
+  only,
+  onPutBack,
+}: {
+  kind: BinKind
+  /** "claim", "request", "entry" */
+  noun: string
+  /** Where adding an s is not it: "entries". */
+  plural?: string
+  /** Where a page has two of these: "Recently removed visits". */
+  title?: string
+  /** Some of the kind only: one pastor's visits, on that pastor's page. */
+  only?: (row: BinRow) => boolean
+  onPutBack: () => Promise<unknown>
+}) {
   const errorText = useErrorText()
   const queryClient = useQueryClient()
   const list = useQuery({ queryKey: [...RECYCLE_BIN_KEY, kind], queryFn: () => fetchRecentlyDeleted(kind) })
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const rows = list.data ?? []
+  const days = useBinDays()
+  const rows = (list.data ?? []).filter((r) => !only || only(r))
   if (rows.length === 0) return null
 
   return (
     <SectionTile
-      title="Recently deleted"
-      hint={`${rows.length === 1 ? `One ${noun}` : `${rows.length} ${noun}s`}. Kept for ${BIN_DAYS} days, then gone for good: put back anything deleted by mistake.`}
+      title={title}
+      hint={`${rows.length === 1 ? `One ${noun}` : `${rows.length} ${plural ?? `${noun}s`}`}. Kept for ${daysWords(days)}, then gone for good: put back anything deleted by mistake.`}
       collapsible
       defaultOpen={false}
     >

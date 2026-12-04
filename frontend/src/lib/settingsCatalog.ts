@@ -1082,6 +1082,23 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
     unit: 'notifications',
   },
   {
+    // One number for everything Recently deleted holds (0373): a claim, a call
+    // request, a diary entry, a guest pastor, a visit. The Owner: "Add 30 day
+    // recovery (can be customised in settings)".
+    ...column('recycle_bin_days'),
+    kind: 'dial',
+    label: 'Deleted things can be put back for',
+    summary: 'Then they are gone for good. An expense claim, a call request, a diary entry, a guest pastor or a visit.',
+    help: 'Each of those, when it is deleted, waits under Recently deleted on its own page, where whoever may can put it back as it was. After this many days a job in the night removes it for good, with its files. Making the number smaller takes effect that night: anything already older than the new number goes then.',
+    affects: [APP],
+    room: GENERAL_ROOM,
+    min: 1,
+    max: 365,
+    dialMax: 90,
+    majorEvery: 30,
+    unit: 'days',
+  },
+  {
     ...column('notification_retention_days'),
     kind: 'forever',
     label: 'Bell notifications are also cleared after',

@@ -377,6 +377,13 @@ const DBS_OF_WHOLE = { user_id: 'u7', first_name: whole.first_name, last_name: w
   details: { kind: 'enhanced', certificate_number: '001234567890', surname: 'Kunnumpurathu-Varghese', issued_on: day(-500), workforce: 'both', update_service: true, share_code: null,
     consented_at: at(-200, 0), consent_wording: 'I agree.', verified_at: at(-190, 0), verified_by: 'u1', verified_by_name: 'Rohit Test', status_checked: true, certificate_seen: true, id_seen: false, seen: 'x' } }
 
+// What Guest Pastors has in Recently deleted: a pastor with a long name, a visit of gp1's and one of somebody else's.
+const BIN_GUESTS = [
+  { id: 'bing1', kind: 'guest_pastor', item_id: 'gp9', label: 'Evangelist Bartholomew-Alexander Kunnumpurathu-Varghesekutty', deleted_at: at(-3, 0), deleted_by_name: 'Grace Mensah', kept_until: at(27, 0), parent_id: null },
+  { id: 'bing2', kind: 'guest_visit', item_id: 'gv9', label: 'Pastor Godlee Cherian · Anniversary weekend and the leaders’ retreat · 14 Mar 2026', deleted_at: at(-1, 0), deleted_by_name: 'Paul Pastor', kept_until: at(29, 0), parent_id: 'gp1' },
+  { id: 'bing3', kind: 'guest_visit', item_id: 'gv8', label: 'Anna George · A visit', deleted_at: at(-9, 0), deleted_by_name: null, kept_until: at(21, 0), parent_id: 'gp2' },
+]
+
 // GRID="head:page.volunteers:all,head:people.contacts:none": cells the church has changed in
 // Access & Privileges, so a preview (VIEW) can be shown a page its role does not open out of the box.
 if (process.env.GRID) T.role_permissions = [...(T.role_permissions ?? []), ...process.env.GRID.split(',').map((c) => { const [role_key, capability, reach] = c.split(':'); return { role_key, capability, reach } })]
@@ -450,6 +457,8 @@ await ctx.route('http://supabase.test/**', async (route) => {
         emergency_contact_name: p.emergency_contact_name ?? null, emergency_contact_phone: p.emergency_contact_phone ?? null, emergency_contact_relation: p.emergency_contact_relation ?? null }))
       : null
     if (fn === 'dbs_of' && req.postDataJSON()?.p_person === 'u7') return route.fulfill({ json: DBS_OF_WHOLE })
+    // Recently deleted answers by kind (0373): a claim under Expense Claims, a pastor and a visit under Guest Pastors.
+    if (fn === 'recycle_bin_list' && String(req.postDataJSON()?.p_kind).startsWith('guest_')) return route.fulfill({ json: BIN_GUESTS.filter((b) => b.kind === req.postDataJSON().p_kind) })
     if (rows === null && fn in RPC) return route.fulfill({ json: RPC[fn] })
     if (rows === null) return route.fulfill({ json: url.includes('can_edit_set_list') ? true : null })
     if ((req.headers()['accept'] || '').includes('pgrst.object'))

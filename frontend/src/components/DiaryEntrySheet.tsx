@@ -17,6 +17,7 @@ import {
   type PastorDiaryEntry,
 } from '../lib/pastorDiary'
 import { useErrorText } from '../lib/useErrorText'
+import { daysWords, useBinDays } from '../lib/recycleBin'
 
 type Spot = 'title' | 'date' | 'times' | 'repeat'
 
@@ -54,6 +55,7 @@ export function DiaryEntrySheet({
   /** A meeting somebody booked (0362): who, so deleting it says it cancels their meeting. */
   bookedBy?: string | null
 }) {
+  const binDays = useBinDays()
   const errorText = useErrorText()
   const ids = useId()
   const { ask, dialog } = useConfirmAction()
@@ -232,8 +234,8 @@ export function DiaryEntrySheet({
                 ask({
                   title: `Delete ${editing.title}?`,
                   body: bookedBy
-                    ? `It is a meeting ${bookedBy} booked: they are told it is cancelled. It can be put back from Recently deleted for 30 days.`
-                    : `${editing.repeat_weekly_until ? 'Every time it repeats is taken out of the diary.' : 'It is taken out of the diary.'} It can be put back from Recently deleted for 30 days.`,
+                    ? `It is a meeting ${bookedBy} booked: they are told it is cancelled. It can be put back from Recently deleted for ${daysWords(binDays)}.`
+                    : `${editing.repeat_weekly_until ? 'Every time it repeats is taken out of the diary.' : 'It is taken out of the diary.'} It can be put back from Recently deleted for ${daysWords(binDays)}.`,
                   confirmLabel: 'Delete it',
                   onConfirm: () => {
                     setBusy(true)

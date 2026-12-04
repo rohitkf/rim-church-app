@@ -147,12 +147,12 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       {
         to: '/settings/general',
         label: 'General',
-        blurb: 'The church’s time zone, and the bell.',
+        blurb: 'The church’s time zone, the bell, and how long deleted things can be put back.',
         icon: SettingsIcon,
         tone: 'indigo',
         needs: 'admin',
         capability: 'settings.general',
-        keywords: 'general timezone time zone clock bell notifications keep cleared church wide',
+        keywords: 'general timezone time zone clock bell notifications keep cleared church wide deleted recently put back restore recover undo recycle bin days',
       },
       {
         to: '/settings/menu',
