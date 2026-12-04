@@ -46,6 +46,21 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'guest-pastors-put-back',
+    date: '2026-12-04',
+    title: 'A removed guest pastor or visit can be put back',
+    lead: 'Removing one is no longer for good. It waits under Recently removed, and comes back as it was.',
+    points: [
+      'Just after removing, press Undo. Later, open Recently removed at the foot of Guest Pastors, or of the pastor’s own page for a visit, and press Put back.',
+      'A pastor comes back with every visit: the forms, your notes, the services, the money and the files. A visit’s link works again.',
+      'They are kept for 30 days, then removed for good with their files.',
+      'The 30 is now a setting, in Settings › General, for everything that can be put back: claims, call requests, diary entries, guest pastors and visits.',
+    ],
+    link: { to: '/guest-pastors', label: 'Open Guest Pastors' },
+    page: '/guest-pastors',
+    holds: ['guests.pastors'],
+  },
+  {
     key: 'people-full-profile',
     date: '2026-12-04',
     title: 'A full profile for every person',

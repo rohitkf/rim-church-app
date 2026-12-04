@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QueryState } from '../components/QueryState'
@@ -9,7 +9,9 @@ import { PastorSheet } from '../components/GuestPastorSheets'
 import { supabase } from '../lib/supabaseClient'
 import { matchScore } from '../lib/searchMatch'
 import { showToast } from '../lib/toast'
-import { GUEST_BUCKET, GUEST_PASTORS_KEY, fetchDirectory, pastorName, summarise, todayIso, visitDays, type PastorSummary } from '../lib/guestPastors'
+import { RecentlyDeleted } from '../components/RecentlyDeleted'
+import { useAuth } from '../auth/AuthContext'
+import { GUEST_BUCKET, GUEST_PASTORS_KEY, clearGuestOrphans, fetchDirectory, pastorName, summarise, todayIso, visitDays, type PastorSummary } from '../lib/guestPastors'
 
 /** What the list says about somebody's nearest visit. */
 function visitLine(s: PastorSummary): string {
@@ -37,6 +39,12 @@ export function GuestPastorsPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const directory = useQuery({ queryKey: [...GUEST_PASTORS_KEY, 'directory'], queryFn: fetchDirectory })
+  const { viewAs } = useAuth()
+  // Files of pastors and visits gone for good, out of the bin as well (0373): whoever keeps the directory clears them, quietly, once a visit. Not a preview's to do.
+  useEffect(() => {
+    if (!viewAs) void clearGuestOrphans().catch(() => 0)
+  }, [viewAs])
+  const putBack = async () => void (await qc.invalidateQueries({ queryKey: GUEST_PASTORS_KEY }))
   const rows = useMemo(() => (directory.data ? summarise(directory.data, today) : []), [directory.data, today])
   const shown = rows.filter((s) => !query.trim() || matchScore(query, [{ text: pastorName(s.pastor), weight: 3 }, { text: `${s.pastor.home_church ?? ''} ${s.pastor.place ?? ''}` }, { text: `${s.pastor.email ?? ''} ${s.pastor.phone ?? ''}` }]) !== null)
 
@@ -103,6 +111,9 @@ export function GuestPastorsPage() {
                 ))}
               </ul>
             )}
+            {/* Removed, and still to be had back (0373): a pastor whole, or one visit. */}
+            <RecentlyDeleted kind="guest_pastor" noun="pastor" title="Recently removed pastors" onPutBack={putBack} />
+            <RecentlyDeleted kind="guest_visit" noun="visit" title="Recently removed visits" onPutBack={putBack} />
           </div>
         )}
       </QueryState>

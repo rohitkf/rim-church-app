@@ -221,6 +221,7 @@ export const savePastor = (d: PastorDraft, anyway = false) =>
     p_anyway: anyway,
     p_more_phones: d.more_phones ? tidyPhones(d.more_phones) : null,
   })
+/** Into Recently deleted with every visit of theirs (0373): put back whole, for as many days as the church keeps the bin. */
 export const removePastor = (id: string) => call('guest_pastor_remove', { p_id: id })
 export const mergePastors = (keep: string, gone: string) => call('guest_pastor_merge', { p_keep: keep, p_gone: gone })
 export const linkGuestList = (id: string, guest: string | null) => call('guest_pastor_link_guest', { p_id: id, p_guest: guest })
@@ -239,6 +240,7 @@ export interface VisitDraft {
 }
 export const saveVisit = (v: VisitDraft) =>
   call<string>('guest_visit_save', { p_id: v.id, p_pastor: v.pastor, p_occasion: v.occasion, p_from: v.ask ? null : v.from, p_to: v.ask ? null : v.to, p_notes: v.notes, p_ask: !!v.ask })
+/** Into Recently deleted with its form, notes, services, money and files (0373). */
 export const removeVisit = (id: string) => call('guest_visit_remove', { p_id: id })
 /** Emails the pastor their link: "invite" the first time, "reminder" after. */
 export const sendVisitLink = (id: string) => call<'invite' | 'reminder'>('guest_visit_send', { p_id: id })
@@ -290,6 +292,20 @@ export async function addGuestFile(pastorId: string, visitId: string | null, fil
 }
 
 /** Takes a file off the record, then out of the bucket. */
+/**
+ * Remove the files of pastors and visits gone for good: out of the directory
+ * and out of the bin (0373). A file is removed through storage, not SQL, so
+ * the database names them and whoever keeps the directory removes them,
+ * quietly, when they open it. Answers how many went.
+ */
+export async function clearGuestOrphans(): Promise<number> {
+  const { data, error } = await supabase.rpc('guest_file_orphans')
+  if (error || !Array.isArray(data) || data.length === 0) return 0
+  const names = z.array(z.string()).parse(data)
+  const { error: gone } = await supabase.storage.from(GUEST_BUCKET).remove(names)
+  return gone ? 0 : names.length
+}
+
 export async function removeGuestFile(id: string): Promise<void> {
   const path = await call<string | null>('guest_file_remove', { p_id: id })
   if (path) await supabase.storage.from(GUEST_BUCKET).remove([path])

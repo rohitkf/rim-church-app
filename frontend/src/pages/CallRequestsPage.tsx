@@ -5,7 +5,7 @@ import { QueryState } from '../components/QueryState'
 import { ActionButton, ActionLink, Field, PageHeader, SectionTile, SegmentedControl, Tile, inputClasses } from '../components/Surface'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
-import { RECYCLE_BIN_KEY, deletedWithUndo } from '../lib/recycleBin'
+import { RECYCLE_BIN_KEY, daysWords, deletedWithUndo, useBinDays } from '../lib/recycleBin'
 import { agoWords } from '../lib/appHealth'
 import {
   CALL_REQUESTS_KEY,
@@ -325,6 +325,7 @@ function TakerCard({ request: r, viewer, now, onStep }: { request: CallRequest; 
 
 /** One of your own requests: where it stands, and withdrawing it while it is open. */
 function AskerCard({ request: r, now, onWithdraw, onDelete }: { request: CallRequest; now: number; onWithdraw: () => Promise<void>; onDelete: () => Promise<void> }) {
+  const binDays = useBinDays()
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
   const [busy, setBusy] = useState(false)
@@ -373,8 +374,8 @@ function AskerCard({ request: r, now, onWithdraw, onDelete }: { request: CallReq
             ask({
               title: 'Delete this request?',
               body: isOpen(r)
-                ? 'Whoever was going to call you is told there is no need. It goes to Recently deleted, where you can put it back for 30 days.'
-                : 'It goes to Recently deleted, where you can put it back for 30 days. Then it is gone for good.',
+                ? `Whoever was going to call you is told there is no need. It goes to Recently deleted, where you can put it back for ${daysWords(binDays)}.`
+                : `It goes to Recently deleted, where you can put it back for ${daysWords(binDays)}. Then it is gone for good.`,
               confirmLabel: 'Delete it',
               onConfirm: () => {
                 setBusy(true)

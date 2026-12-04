@@ -95,6 +95,7 @@ export const PAGE_ROOMS: Record<string, { to: string; label: string; blurb: stri
   '/feedback': [{ to: FEEDBACK_ROOM, label: 'Feedback', blurb: 'How long settled feedback is kept. The Owner’s alone.', ownerOnly: true }],
   [ALERTS]: [{ to: '/settings/alerts', label: 'Send an Alert', blurb: 'Send one, and the record of what went out.' }],
   [APP]: [
+    { to: GENERAL_ROOM, label: 'General', blurb: 'How long a deleted claim, call request, diary entry, guest pastor or visit can be put back.' },
     { to: '/settings/menu', label: 'Menu', blurb: 'How the More menu is arranged, for everybody.' },
     { to: '/settings/access', label: 'Access & Privileges', blurb: 'The same rules, a role at a time — and every page’s opening rule in one list.' },
   ],

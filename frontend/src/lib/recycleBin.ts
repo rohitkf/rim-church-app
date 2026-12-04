@@ -1,19 +1,33 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import { showToast } from './toast'
+import { useAppSettings } from './appSettings'
 
 /**
  * Recently deleted (0359): an expense claim, a call request or a diary
- * entry that is deleted waits thirty days in the recycle bin, and can be
- * put back as it was — number, history, receipts — by whoever deleted it,
- * whoever it is about, and whoever deals with that page's things.
+ * entry that is deleted waits in the recycle bin, and can be put back as
+ * it was — number, history, receipts — by whoever deleted it, whoever it
+ * is about, and whoever deals with that page's things.
+ *
+ * A guest pastor and a visit wait there too (0373), for whoever keeps the
+ * directory. How long anything waits is the church's own number of days,
+ * thirty out of the box (Settings › General): `useBinDays()`.
  */
-export const BIN_KINDS = ['expense_claim', 'call_request', 'diary_entry'] as const
+export const BIN_KINDS = ['expense_claim', 'call_request', 'diary_entry', 'guest_pastor', 'guest_visit'] as const
 export type BinKind = (typeof BIN_KINDS)[number]
 
 export const RECYCLE_BIN_KEY = ['recycle-bin'] as const
-/** How long a deleted thing waits, as the database keeps it. */
-export const BIN_DAYS = 30
+/**
+ * How long a deleted thing waits, as the church has set it and the nightly
+ * job reads it. Every sentence that promises a number of days reads this,
+ * so none can promise thirty after the church has said seven.
+ */
+export function useBinDays(): number {
+  return useAppSettings().recycle_bin_days
+}
+
+/** "30 days", "1 day". */
+export const daysWords = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 /** How long the Undo after a delete stays on screen. */
 export const UNDO_MS = 10_000
 
@@ -25,6 +39,8 @@ const binRowSchema = z.object({
   deleted_at: z.string(),
   deleted_by_name: z.string().nullable(),
   kept_until: z.string(),
+  /** A removed visit's pastor (0373), so a pastor's own page lists theirs. Absent from a database before it. */
+  parent_id: z.string().nullable().optional(),
 })
 export type BinRow = z.infer<typeof binRowSchema>
 
@@ -50,7 +66,7 @@ export async function undoDelete(kind: BinKind, itemId: string): Promise<void> {
 /**
  * Say it was deleted, with Undo for a few seconds (0359): Undo puts it back
  * and runs `after` (the page's refresh). If that fails, it says where to
- * find it instead — Recently deleted keeps it for thirty days either way.
+ * find it instead — Recently deleted keeps it either way.
  */
 export function deletedWithUndo(text: string, kind: BinKind, itemId: string, after: () => Promise<unknown>): void {
   showToast(text, 'success', UNDO_MS, {

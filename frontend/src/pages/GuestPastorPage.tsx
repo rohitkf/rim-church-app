@@ -9,6 +9,8 @@ import { GuestAvatar } from '../components/GuestAvatar'
 import { GuestVisitCard } from '../components/GuestVisitCard'
 import { PastorSheet, VisitSheet } from '../components/GuestPastorSheets'
 import { showToast } from '../lib/toast'
+import { RecentlyDeleted } from '../components/RecentlyDeleted'
+import { RECYCLE_BIN_KEY, daysWords, deletedWithUndo, useBinDays } from '../lib/recycleBin'
 import { formatPhoneInternational } from '../lib/phone'
 import { PHONE_KIND_LABEL } from '../lib/guestForm'
 import { useErrorText } from '../lib/useErrorText'
@@ -42,7 +44,7 @@ export function GuestPastorPage() {
   const [today] = useState(() => todayIso())
   const qc = useQueryClient()
   const record = useQuery({ queryKey: [...GUEST_PASTORS_KEY, 'record', id], queryFn: () => fetchGuestRecord(id!), enabled: !!id })
-  const refresh = () => void qc.invalidateQueries({ queryKey: GUEST_PASTORS_KEY })
+  const refresh = () => void Promise.all([qc.invalidateQueries({ queryKey: GUEST_PASTORS_KEY }), qc.invalidateQueries({ queryKey: RECYCLE_BIN_KEY })])
 
   return (
     <div>
@@ -72,6 +74,8 @@ function Record({ record, today, openVisit, onChanged }: { record: GuestRecord; 
   const photo = useQuery({ queryKey: [...GUEST_PASTORS_KEY, 'photo', pastor.photo_path], queryFn: () => signedGuestFile(pastor.photo_path!), enabled: !!pastor.photo_path, staleTime: 30 * 60_000 })
   const guestList = useQuery({ queryKey: [...GUEST_PASTORS_KEY, 'guest-list'], queryFn: fetchGuestList })
   const ownFiles = record.files.filter((f) => !f.visit_id)
+  const qc = useQueryClient()
+  const binDays = useBinDays()
   const name = pastorName(pastor)
 
   const act = async (work: () => Promise<unknown>, said: string | null, failed = 'That did not go through.') => {
@@ -243,21 +247,31 @@ function Record({ record, today, openVisit, onChanged }: { record: GuestRecord; 
           onClick={() =>
             ask({
               title: `Remove ${name} from the directory?`,
-              body: record.visits.length
-                ? `Their ${record.visits.length === 1 ? 'visit goes' : `${record.visits.length} visits go`} with them: the forms, your notes, the money and the files. It cannot be undone.`
-                : 'It cannot be undone.',
+              // Into Recently deleted (0373), whole: it used to say "It cannot be undone", and it could not.
+              body: `${
+                record.visits.length
+                  ? `Their ${record.visits.length === 1 ? 'visit goes' : `${record.visits.length} visits go`} with them: the forms, your notes, the money and the files. `
+                  : ''
+              }They can be put back from Recently removed pastors, on Guest Pastors, for ${daysWords(binDays)}. Then they are gone for good.`,
               confirmLabel: 'Remove them',
               onConfirm: () =>
                 void act(async () => {
                   await removePastor(pastor.id)
                   navigate('/guest-pastors')
-                }, `${name} is removed from the directory.`),
+                  deletedWithUndo(`${name} is removed from the directory.`, 'guest_pastor', pastor.id, async () => {
+                    await Promise.all([qc.invalidateQueries({ queryKey: GUEST_PASTORS_KEY }), qc.invalidateQueries({ queryKey: RECYCLE_BIN_KEY })])
+                    navigate(`/guest-pastors/${pastor.id}`)
+                  })
+                }, null),
             })
           }
         >
           Remove from the directory
         </ActionButton>
       </div>
+
+      {/* Their own removed visits, to put back (0373). */}
+      <RecentlyDeleted kind="guest_visit" noun="visit" title="Recently removed visits" only={(r) => r.parent_id === pastor.id} onPutBack={async () => onChanged()} />
 
       {editing && (
         <PastorSheet
