@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DIARY_REPEATS, dayStart, draftOf, draftTimes, localIso, newDraft, nextHourOn, occurrencesBetween, nextUp, onDay, plusDays, repeatColumns, repeatLabel, repeatOf, standingNow, weekOf, type PastorDiaryEntry } from './pastorDiary'
+import { DIARY_REPEATS, dayStart, draftOf, draftOn, draftTimes, firstDayOf, localIso, newDraft, nextHourOn, occurrencesBetween, nextUp, onDay, plusDays, repeatColumns, repeatLabel, repeatOf, standingNow, weekOf, type PastorDiaryEntry } from './pastorDiary'
 
 const at = (iso: string, hm: string) => {
   const [h, m] = hm.split(':').map(Number)
@@ -130,5 +130,40 @@ describe('how an entry repeats (0362)', () => {
     // Not at one in the morning, nor at midnight.
     expect(nextHourOn('2026-12-01', at('2026-12-01', '00:20')).start.getHours()).toBe(9)
     expect(nextHourOn('2026-12-01', at('2026-12-01', '23:10')).start.getHours()).toBe(21)
+  })
+})
+
+// 0375: one day of a repeat taken out, or changed by itself.
+describe('one of a repeat (0375)', () => {
+  const week = dayStart('2026-11-30') // a Monday
+  const mondays = { from: at('2026-11-30', '00:00'), to: at('2026-12-01', '00:00'), all_day: true, kind: 'unavailable' as const, title: 'Day off', repeat_weekly_until: '2026-12-28' }
+
+  it('leaves out the days taken out of it, and says which day each one is', () => {
+    const e = entry({ ...mondays, repeat_except: ['2026-12-07', '2026-12-21'] })
+    const found = occurrencesBetween([e], week, plusDays(week, 35))
+    expect(found.map((o) => o.day)).toEqual(['2026-11-30', '2026-12-14', '2026-12-28'])
+    // No days taken out, or an answer older than the column: every one of them.
+    expect(occurrencesBetween([entry({ ...mondays, repeat_except: null })], week, plusDays(week, 35))).toHaveLength(5)
+    expect(occurrencesBetween([entry(mondays)], week, plusDays(week, 35))).toHaveLength(5)
+  })
+
+  it('can take out the first one too', () => {
+    const e = entry({ ...mondays, repeat_except: ['2026-11-30'] })
+    expect(occurrencesBetween([e], week, plusDays(week, 14)).map((o) => o.day)).toEqual(['2026-12-07'])
+  })
+
+  it('always falls on the day it starts, as the database has it, whatever days it repeats on', () => {
+    // Every weekday, first put in on a Saturday.
+    const e = entry({ from: at('2026-12-05', '09:00'), to: at('2026-12-05', '10:00'), repeat_weekly_until: '2026-12-09', ...repeatColumns('weekdays') })
+    expect(occurrencesBetween([e], week, plusDays(week, 14)).map((o) => o.day)).toEqual(['2026-12-05', '2026-12-07', '2026-12-08', '2026-12-09'])
+  })
+
+  it('drafts one day of it: the same times and words, on that day', () => {
+    const e = entry({ from: at('2026-11-30', '19:30'), to: at('2026-11-30', '20:15'), title: 'Prayer', repeat_weekly_until: '2026-12-28' })
+    expect(firstDayOf(e)).toBe('2026-11-30')
+    expect(draftOn(e, '2026-12-14')).toMatchObject({ date: '2026-12-14', endDate: '2026-12-14', startTime: '19:30', endTime: '20:15', title: 'Prayer', repeat: 'weekly', repeatUntil: '2026-12-28' })
+    // Two whole days stay two whole days.
+    const away = entry({ from: at('2026-11-30', '00:00'), to: at('2026-12-02', '00:00'), all_day: true, repeat_weekly_until: '2026-12-28' })
+    expect(draftOn(away, '2026-12-14')).toMatchObject({ date: '2026-12-14', endDate: '2026-12-15', allDay: true })
   })
 })

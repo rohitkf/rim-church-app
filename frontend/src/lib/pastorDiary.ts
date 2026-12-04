@@ -31,6 +31,8 @@ const entrySchema = z.object({
   // Which days of the week it repeats on (0362), 1 Monday … 7 Sunday; none is the day it starts. Every week, or every other.
   repeat_days: z.array(z.number()).nullable().optional(),
   repeat_every: z.number().optional(),
+  // The days a repeat skips (0375): one taken out, or changed and written as an entry of its own.
+  repeat_except: z.array(z.string()).nullable().optional(),
   // Who wrote it (0356): the keeper, or the Owner, who keeps the diary with them. Absent from an answer older than that.
   added_by: z.string().nullable().optional(),
 })
@@ -44,7 +46,7 @@ export type PastorDiaryEntry = z.infer<typeof entrySchema>
 export async function fetchPastorDiary(keeper: string): Promise<PastorDiaryEntry[]> {
   const { data, error } = await supabase
     .from('diary_entries')
-    .select('id, kind, title, starts_at, ends_at, all_day, place, notes, repeat_weekly_until, repeat_days, repeat_every, added_by')
+    .select('id, kind, title, starts_at, ends_at, all_day, place, notes, repeat_weekly_until, repeat_days, repeat_every, repeat_except, added_by')
     .eq('owner_id', keeper)
     .order('starts_at')
   if (error) throw error
@@ -82,6 +84,8 @@ export interface Occurrence {
   end: Date
   /** Unique per occurrence: an entry repeated weekly is one entry on several days. */
   key: string
+  /** The local day it starts on: which one of a repeat this is (0375). */
+  day: string
 }
 
 /** 1 Monday … 7 Sunday, as the database counts the days of the week. */
@@ -91,8 +95,9 @@ export const isoDay = (d: Date) => ((d.getDay() + 6) % 7) + 1
  * Every time an entry falls between `from` and `to`, repeats included, in
  * order. A repeat falls on each of its days of the week (0362: the day it
  * starts, unless it names others), every week or every other week counted
- * from the week it starts, until the end of its "until" day — the same
- * rule as diary_occurrences() in the database.
+ * from the week it starts, until the end of its "until" day, less the
+ * days taken out of it (0375) — the same rule as diary_occurrences() in
+ * the database. The day it starts is always one of them, as it is there.
  */
 export function occurrencesBetween(entries: PastorDiaryEntry[], from: Date, to: Date): Occurrence[] {
   const out: Occurrence[] = []
@@ -100,7 +105,7 @@ export function occurrencesBetween(entries: PastorDiaryEntry[], from: Date, to: 
     const first = new Date(entry.starts_at)
     const length = new Date(entry.ends_at).getTime() - first.getTime()
     if (!entry.repeat_weekly_until) {
-      if (first < to && first.getTime() + length > from.getTime()) out.push({ entry, start: first, end: new Date(first.getTime() + length), key: `${entry.id}:0` })
+      if (first < to && first.getTime() + length > from.getTime()) out.push({ entry, start: first, end: new Date(first.getTime() + length), key: `${entry.id}:0`, day: localIso(first) })
       continue
     }
     const last = plusDays(dayStart(entry.repeat_weekly_until), 1)
@@ -109,15 +114,20 @@ export function occurrencesBetween(entries: PastorDiaryEntry[], from: Date, to: 
     const firstWeek = weekOf(first).getTime()
     // From a month before the span (an entry may last that long), a day at a time, as far as the span or the last day.
     const firstDay = new Date(first.getFullYear(), first.getMonth(), first.getDate())
+    const skipped = new Set(entry.repeat_except ?? [])
     let day = from > plusDays(firstDay, 32) ? plusDays(new Date(from.getFullYear(), from.getMonth(), from.getDate()), -32) : firstDay
     for (let i = 0; i < 800 && day < to && day < last; i++, day = plusDays(day, 1)) {
-      if (!days.includes(isoDay(day))) continue
-      const weeks = Math.round((weekOf(day).getTime() - firstWeek) / (7 * 86_400_000))
-      if (weeks % every !== 0) continue
+      const iso = localIso(day)
+      if (skipped.has(iso)) continue
+      if (day.getTime() !== firstDay.getTime()) {
+        if (!days.includes(isoDay(day))) continue
+        const weeks = Math.round((weekOf(day).getTime() - firstWeek) / (7 * 86_400_000))
+        if (weeks % every !== 0) continue
+      }
       const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), first.getHours(), first.getMinutes())
       if (start < first) continue
       const end = new Date(start.getTime() + length)
-      if (start < to && end > from) out.push({ entry, start, end, key: `${entry.id}:${localIso(day)}` })
+      if (start < to && end > from) out.push({ entry, start, end, key: `${entry.id}:${iso}`, day: iso })
     }
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime())
@@ -271,6 +281,22 @@ export function draftOf(e: PastorDiaryEntry): DiaryDraft {
   }
 }
 
+// -- one of a repeat (0375) ------------------------------------------------------------
+
+/** Which of a repeat a change is for: that day alone, that day and every one after it, or all of them. */
+export const REPEAT_SCOPES = ['one', 'following', 'all'] as const
+export type RepeatScope = (typeof REPEAT_SCOPES)[number]
+
+/** The day a repeating entry starts on: its first. */
+export const firstDayOf = (e: Pick<PastorDiaryEntry, 'starts_at'>) => localIso(new Date(e.starts_at))
+
+/** A saved entry as a draft for one of its days: the same times and words, on that day. */
+export function draftOn(e: PastorDiaryEntry, day: string): DiaryDraft {
+  const whole = draftOf(e)
+  const days = Math.round((dayStart(whole.endDate).getTime() - dayStart(whole.date).getTime()) / 86_400_000)
+  return { ...whole, date: day, endDate: localIso(plusDays(dayStart(day), days)) }
+}
+
 /** The diaries the Owner may open (0356): everybody who keeps one, by name. Nobody else is given the list. */
 export async function fetchDiaryKeepers(): Promise<{ id: string; name: string }[]> {
   const { data, error } = await supabase.rpc('diary_keepers')
@@ -287,11 +313,11 @@ export async function fetchWriterNames(ids: string[]): Promise<Record<string, st
   return Object.fromEntries(rows.map((r) => [r.id, `${r.first_name ?? ''} ${r.last_name ?? ''}`.trim()]))
 }
 
-/** Add an entry to a diary — the keeper's own, or theirs by whoever may open it — or change one. */
-export async function saveDiaryEntry(d: DiaryDraft, id: string | undefined, keeper: string): Promise<void> {
+/** A draft as the row it is kept in. */
+function rowOf(d: DiaryDraft) {
   const times = draftTimes(d)
   if (!times) throw new Error('The end has to be after the start.')
-  const row = {
+  return {
     kind: d.kind,
     title: d.title.trim() || KIND_LABEL[d.kind],
     starts_at: times.start.toISOString(),
@@ -302,11 +328,40 @@ export async function saveDiaryEntry(d: DiaryDraft, id: string | undefined, keep
     repeat_weekly_until: d.repeat === 'none' ? null : d.repeatUntil || null,
     ...repeatColumns(d.repeat),
   }
+}
+
+/** Add an entry to a diary — the keeper's own, or theirs by whoever may open it — or change one. */
+export async function saveDiaryEntry(d: DiaryDraft, id: string | undefined, keeper: string): Promise<void> {
+  const row = rowOf(d)
   const { error } = id ? await supabase.from('diary_entries').update(row).eq('id', id) : await supabase.from('diary_entries').insert({ ...row, owner_id: keeper })
   if (error) throw error
 }
 
 export async function deleteDiaryEntry(id: string): Promise<void> {
   const { error } = await supabase.from('diary_entries').delete().eq('id', id)
+  if (error) throw error
+}
+
+/**
+ * Change or take out part of a repeat (0375): one day of it, or a day and
+ * every one after it. With a draft, that part is written again as the draft
+ * says; with none it is only taken out. The database does both halves as
+ * one, so a failure leaves the diary as it was.
+ *
+ * From its first day on is the whole entry: that is saveDiaryEntry or
+ * deleteDiaryEntry, and the sheet sends it there.
+ */
+export async function changeRepeat(entry: PastorDiaryEntry, day: string, scope: 'one' | 'following', d: DiaryDraft | null): Promise<void> {
+  const row = d ? rowOf(scope === 'one' ? { ...d, repeat: 'none' } : d) : null
+  const { error } = await supabase.rpc('diary_repeat_change', { p_entry: entry.id, p_day: day, p_only: scope === 'one', p_new: row })
+  if (error) throw error
+}
+
+/** Put a repeat back as it was before part of it was taken out: the days it skipped, and its last day. */
+export async function restoreRepeat(entry: PastorDiaryEntry): Promise<void> {
+  const { error } = await supabase
+    .from('diary_entries')
+    .update({ repeat_except: entry.repeat_except ?? null, repeat_weekly_until: entry.repeat_weekly_until })
+    .eq('id', entry.id)
   if (error) throw error
 }
