@@ -83,4 +83,41 @@ describe('the week grid', () => {
     const placed = placeOnDay([b('a', 10, 12), b('b', 11, 13), b('c', 14, 15)], monday)
     expect(placed.map((p) => [p.block.key, p.lane, p.lanes])).toEqual([['a', 0, 2], ['b', 1, 2], ['c', 0, 1]])
   })
+
+  // A request for time sits IN free time: that is the usual case. It was drawn over the free time's own wording.
+  it('keeps free time’s words to the room above whatever sits in it', () => {
+    const free: GridBlock = { key: 'free', start: at(0, 10), end: at(0, 12), tone: 'available', title: 'Office hours', sub: 'Church office' }
+    const asks = (h: number, m = 0): GridBlock => ({ key: 'asks', start: at(0, h, m), end: at(0, h, m + 30), tone: 'waiting', title: 'Grace asks' })
+    // Nothing in it: the whole two hours.
+    expect(placeOnDay([free], monday)[0].clear).toBe(96)
+    // Something an hour in: the first hour.
+    expect(placeOnDay([free, asks(11)], monday)[0].clear).toBe(48)
+    // Something at its very start: none.
+    expect(placeOnDay([free, asks(10)], monday)[0].clear).toBe(0)
+    // Something after it has ended is not in it.
+    expect(placeOnDay([free, asks(12)], monday)[0].clear).toBe(96)
+  })
+
+  it('writes on free time only where nothing is drawn over it, and still names it for whoever presses it', () => {
+    const free = (onOpen: () => void): GridBlock => ({ key: 'free', start: at(0, 10), end: at(0, 12), tone: 'available', title: 'Office hours', sub: 'Church office', onOpen })
+    const asks = (h: number, m = 0): GridBlock => ({ key: 'asks', start: at(0, h, m), end: at(0, h, m + 30), tone: 'waiting', title: 'Grace asks', onOpen: () => {} })
+    const { unmount } = render(<DiaryWeekGrid days={days} blocks={[free(() => {}), asks(11)]} now={at(1, 9)} label="Your week" />)
+    // An hour of room: the name and the time, and not the place, which would have run under the request.
+    const button = screen.getByRole('button', { name: /^Office hours, / })
+    expect(button).toHaveTextContent('Office hours')
+    expect(button).not.toHaveTextContent('Church office')
+    unmount()
+    render(<DiaryWeekGrid days={days} blocks={[free(() => {}), asks(10)]} now={at(1, 9)} label="Your week" />)
+    // No room at all: no words, and the button is still there by name.
+    expect(screen.getByRole('button', { name: /^Office hours, / })).toHaveTextContent('')
+  })
+
+  it('clamps a long title to whole lines by its own style, whatever order the stylesheet comes in', () => {
+    render(<DiaryWeekGrid days={days} blocks={[{ key: 'v', start: at(0, 15), end: at(0, 16), tone: 'appointment', title: 'Hospital visit, a very long name indeed', onOpen: () => {} }]} now={at(1, 9)} label="Your week" />)
+    const title = screen.getByText('Hospital visit, a very long name indeed')
+    expect(title.style.display).toBe('-webkit-box')
+    // An hour is two lines of room.
+    expect(title.style.webkitLineClamp).toBe('2')
+    expect(title.className).not.toMatch(/(^| )block( |$)/)
+  })
 })

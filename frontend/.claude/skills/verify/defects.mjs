@@ -150,7 +150,14 @@ export function detect() {
     let moving = false
     for (let e = el; e && e !== document.body && !moving; e = e.parentElement) moving = e.getAnimations().some(moves)
     if (moving) continue
-    const all = rectsOf(n)
+    // A box that clamps its text to whole lines hides the rest on purpose, with its "…". The lines it hid
+    // are still laid out below it, and were measured as text cut off by whatever the box sits in.
+    let clamps = null
+    for (let e = el; e && e !== document.body && !clamps; e = e.parentElement) {
+      const s = getComputedStyle(e)
+      if (s.webkitLineClamp !== 'none' && (s.overflowY === 'hidden' || s.overflowY === 'clip')) clamps = e.getBoundingClientRect()
+    }
+    const all = rectsOf(n).filter((r) => !clamps || r.top < clamps.bottom - 1)
     if (!all.length) continue
     // Only what can be seen counts: a fold shut to no height hides its words on purpose.
     const clip = clipOf(el)
@@ -369,6 +376,13 @@ export function detect() {
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top)
       // A label wrapping its own field, or a field and the button that opens it, are one control.
       if (a.tagName === 'LABEL' || b.tagName === 'LABEL' || a.closest('label') === b.closest('label') && a.closest('label')) continue
+      // One drawn behind the other on purpose, side by side in the same box and on a lower z-index, and still
+      // showing above, below or beside it: free time in a diary, behind what somebody has asked for in it.
+      const za = Number(getComputedStyle(a).zIndex), zb = Number(getComputedStyle(b).zIndex)
+      if (a.parentElement === b.parentElement && Number.isFinite(za) && Number.isFinite(zb) && za !== zb) {
+        const under = za < zb ? ra : rb, over = za < zb ? rb : ra
+        if (under.left < over.left - 6 || under.top < over.top - 20 || under.bottom > over.bottom + 20) continue
+      }
       if (w > 2 && h > 2 && w * h > 16) add('controls on top of each other', a, `overlaps ${say(b).slice(0, 50)} by ${w.toFixed(0)}×${h.toFixed(0)}`)
     }
   }

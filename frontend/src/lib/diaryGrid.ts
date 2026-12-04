@@ -41,6 +41,13 @@ export interface Placed {
   height: number
   lane: number
   lanes: number
+  /**
+   * For free time only: how much of it, from its top, has nothing drawn
+   * over it. Its words go there. A request for time sits IN free time,
+   * which is the usual case and not the odd one, and it used to be drawn
+   * straight over the free time's own wording.
+   */
+  clear?: number
 }
 
 /** One day's blocks, side by side where they overlap; free time behind them all, at full width. */
@@ -52,7 +59,7 @@ export function placeOnDay(blocks: GridBlock[], day: Date): Placed[] {
     .map((block) => {
       const s = Math.max(block.start.getTime(), from)
       const e = Math.min(block.end.getTime(), to)
-      return { block, top: ((s - from) / 1_800_000) * SLOT_PX, height: Math.max(((e - s) / 1_800_000) * SLOT_PX, 18), lane: 0, lanes: 1 }
+      return { block, top: ((s - from) / 1_800_000) * SLOT_PX, height: Math.max(((e - s) / 1_800_000) * SLOT_PX, 18), lane: 0, lanes: 1 } as Placed
     })
   const mine = blocks
     .filter((b) => !isGround(b) && b.start.getTime() < to && b.end.getTime() > from)
@@ -82,6 +89,10 @@ export function placeOnDay(blocks: GridBlock[], day: Date): Placed[] {
     clusterEnd = Math.max(clusterEnd, e)
   }
   flush()
+  for (const g of ground) {
+    const over = out.filter((p) => p.top < g.top + g.height && p.top + p.height > g.top)
+    g.clear = over.length ? Math.max(0, Math.min(...over.map((p) => p.top)) - g.top) : g.height
+  }
   return [...ground, ...out]
 }
 
