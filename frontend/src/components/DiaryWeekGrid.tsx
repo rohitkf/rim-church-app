@@ -252,7 +252,7 @@ export function DiaryWeekGrid({
                 onPointerUp={up}
                 onPointerCancel={stop}
               >
-                {placed.map(({ block: b, top, height, lane, lanes }) => {
+                {placed.map(({ block: b, top, height, lane, lanes, clear }) => {
                   const ground = isGround(b)
                   // Over free time, a sliver of it shows on the left, so it can still be seen and pressed.
                   const inset = ground ? 2 : 10
@@ -260,21 +260,32 @@ export function DiaryWeekGrid({
                     ? { top, height, left: 2, right: 2 }
                     : { top, height, left: `calc(${(lane / lanes) * 100}% + ${lane === 0 ? inset : 2}px)`, width: `calc(${100 / lanes}% - ${lane === 0 ? inset + 2 : 4}px)` }
                   // As many lines as the block has room for: the title wraps rather than being cut to "…".
-                  const lines = Math.max(1, Math.floor((height - 6) / 15))
+                  // Free time has only the room above whatever sits in it, and no words at all where that is none:
+                  // it is still there to press, by the sliver down its left, and is still read out by name.
+                  const room = ground ? Math.min(height, clear ?? height) : height
+                  const lines = room < height ? Math.floor((room - 3) / 15) : Math.max(1, Math.floor((height - 6) / 15))
                   const showTime = lines >= 3
                   const showSub = lines >= 5 && !!b.sub
-                  const titleLines = Math.max(1, lines - (showTime ? 1 : 0) - (showSub ? 1 : 0))
-                  const words = (
+                  // The time may take a second line where there are lines to spare: on a phone a day is too narrow
+                  // for "10:00 AM–12:00 PM" on one, and it was cut to "10:00 AM–1…".
+                  const timeLines = !showTime ? 0 : lines >= 4 ? 2 : 1
+                  const titleLines = Math.max(1, lines - timeLines - (showSub ? 1 : 0))
+                  // The box that clamps to whole lines is set here and not by a class: beside `block` in a class
+                  // list, which of the two `display`s won was the stylesheet's order to decide, and when `block`
+                  // won nothing was clamped and a long title was cut through the middle of a line.
+                  const clamp = (n: number) => ({ display: '-webkit-box', WebkitBoxOrient: 'vertical' as const, WebkitLineClamp: n })
+                  const words = lines < 1 ? null : (
                     <>
-                      <span
-                        className="block overflow-hidden break-words text-label-sm font-semibold leading-[15px] text-on-surface [-webkit-box-orient:vertical] [display:-webkit-box]"
-                        style={{ WebkitLineClamp: titleLines }}
-                      >
+                      <span className="overflow-hidden break-words text-label-sm font-semibold leading-[15px] text-on-surface" style={clamp(titleLines)}>
                         {b.title}
                       </span>
-                      {showTime && <span className="block truncate text-label-sm leading-[15px] text-on-surface-variant">{`${timeName(b.start)}–${timeName(b.end)}`}</span>}
+                      {showTime && (
+                        <span className="overflow-hidden break-words text-label-sm leading-[15px] text-on-surface-variant" style={clamp(timeLines)}>
+                          {`${timeName(b.start)}–${timeName(b.end)}`}
+                        </span>
+                      )}
                       {showSub && (
-                        <span className="block overflow-hidden break-words text-label-sm leading-[15px] text-on-surface-variant [-webkit-box-orient:vertical] [display:-webkit-box]" style={{ WebkitLineClamp: 1 }}>
+                        <span className="overflow-hidden break-words text-label-sm leading-[15px] text-on-surface-variant" style={clamp(1)}>
                           {b.sub}
                         </span>
                       )}
@@ -288,7 +299,9 @@ export function DiaryWeekGrid({
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={b.onOpen}
                       style={style}
-                      className={`tap absolute ${z} overflow-hidden rounded-[var(--radius-chip)] px-1.5 py-0.5 text-left ${TONE[b.tone]}`}
+                      // From the top, as the same block is when it cannot be pressed: a button centres what is in it, which
+                      // put a long free time's name in its middle, under whatever had been asked for in it.
+                      className={`tap absolute ${z} flex flex-col items-stretch justify-start overflow-hidden rounded-[var(--radius-chip)] px-1.5 py-0.5 text-left ${TONE[b.tone]}`}
                       aria-label={`${b.title}, ${timeName(b.start)} to ${timeName(b.end)}`}
                     >
                       {words}
