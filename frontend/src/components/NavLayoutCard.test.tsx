@@ -71,8 +71,8 @@ describe('arranging the menu', () => {
     await user.type(sunday, 'On the day')
     await user.click(screen.getByRole('button', { name: 'Save menu' }))
     await waitFor(() => expect(db.writes).toHaveLength(1))
-    // The Calendar is second, above the groups, since the services are planned from it.
-    expect(lastWrite().top).toEqual(['/', '/events'])
+    // The Calendar is second, above the groups, since the services are planned from it; then the Countdown.
+    expect(lastWrite().top).toEqual(['/', '/events', '/countdown'])
     expect(lastWrite().groups[0].name).toBe('On the day')
     expect(lastWrite().groups[0].items).toEqual(expect.arrayContaining(['/availability', '/rota', '/checklists']))
     expect(lastWrite().groups[0].items).not.toContain('/serving')
@@ -83,7 +83,7 @@ describe('arranging the menu', () => {
     const list = await screen.findByRole('list', { name: 'Menu arrangement' })
     expect(within(list).getByText('Opens from Calendar. In the menu only for somebody Calendar is closed to.')).toBeInTheDocument()
     // And a page that is a tab says whose tab it is.
-    expect(within(list).getByText('A tab of Countdown. In the menu on its own only for somebody Countdown is closed to.')).toBeInTheDocument()
+    expect(within(list).getByText('A tab of Set Lists. In the menu on its own only for somebody Set Lists is closed to.')).toBeInTheDocument()
     // DBS Checks alone: Families has its own entry (3 December 2026).
     expect(within(list).getAllByText(/^A tab of Volunteers\./)).toHaveLength(1)
   })

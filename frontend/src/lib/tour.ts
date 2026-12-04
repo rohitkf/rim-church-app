@@ -305,7 +305,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/countdown',
         target: 'page-title',
         title: 'Countdown',
-        body: 'In the menu as During the Service, with Service Related Issues on the tab beside it. The service’s clock, large: how long the session has left, green, then amber, then red as the end comes, and past zero how far over it is running. It follows the Service Planner as the running order changes, and sessions one after another that the same person takes are counted as one. Under it is the service itself: how long until it starts, and once it has, until the next one does.',
+        body: 'At the top of the menu, under its own name. The service’s clock, large: how long the session has left, green, then amber, then red as the end comes, and past zero how far over it is running. It follows the Service Planner as the running order changes, and sessions one after another that the same person takes are counted as one. Under it is the service itself: how long until it starts, and once it has, until the next one does.',
       },
       {
         path: '/inventory',
@@ -323,7 +323,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/issues',
         target: 'page-title',
         title: 'Issues',
-        body: 'The tab beside the Countdown, under During the Service. Something a team has to put right: a cable, a light, a slide. Raise it and that team hears about it.',
+        body: 'In the menu as During the Service. Something a team has to put right: a cable, a light, a slide. Raise it and that team hears about it.',
       },
     ],
   },

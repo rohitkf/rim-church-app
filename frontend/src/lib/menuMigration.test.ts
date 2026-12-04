@@ -21,8 +21,26 @@ const migrations = import.meta.glob('../../../supabase/migrations/0370_*.sql', {
 
 const [sql] = Object.values(migrations)
 
-/** The arrangement the migration writes: the JSON between its `$json$` marks. */
-const arranged = () => JSON.parse(sql.slice(sql.indexOf('$json$') + 6, sql.lastIndexOf('$json$'))) as { name: string; items: string[] }[]
+const lifts = import.meta.glob('../../../supabase/migrations/0371_*.sql', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>
+
+const [lift] = Object.values(lifts)
+
+/** What 0371 then lifts out from under a heading, to stand above them all. */
+const ABOVE = ['/countdown']
+
+/**
+ * The arrangement the two migrations leave: 0370's list (the JSON between its
+ * `$json$` marks), less what 0371 lifts above the headings.
+ */
+const arranged = () =>
+  (JSON.parse(sql.slice(sql.indexOf('$json$') + 6, sql.lastIndexOf('$json$'))) as { name: string; items: string[] }[]).map((g) => ({
+    name: g.name,
+    items: g.items.filter((p) => !ABOVE.includes(p)),
+  }))
 
 describe('the saved menu the migration writes', () => {
   it('is the app’s own arrangement, heading for heading and page for page', () => {
@@ -30,9 +48,14 @@ describe('the saved menu the migration writes', () => {
   })
 
   it('reads as a saved menu, and draws the same menu the app would with none', () => {
-    const saved = navLayoutSchema.parse({ top: ['/', '/events'], groups: arranged() })
+    const saved = navLayoutSchema.parse({ top: ['/', '/events', ...ABOVE], groups: arranged() })
     const drawn = applyNavLayout(NAV_ITEMS, saved).map((i) => [i.to, i.group])
     expect(drawn).toEqual(NAV_ITEMS.map((i) => [i.to, i.group]))
+  })
+
+  it('has the Countdown lifted above the headings by the migration after it', () => {
+    for (const path of ABOVE) expect(lift).toContain(`'${path}'`)
+    expect(NAV_ITEMS.filter((i) => !i.group).map((i) => i.to)).toEqual(['/', '/events', ...ABOVE])
   })
 
   it('touches only a menu that still has the six old headings', () => {
