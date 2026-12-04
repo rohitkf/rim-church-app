@@ -298,6 +298,109 @@ describe('the form, from a pastor’s link', () => {
 })
 
 /*
+ * More than one number (0369): the main one as before, and up to two more,
+ * each said to be what it is.
+ */
+describe('a pastor’s other phone numbers', () => {
+  const open = { state: 'open', name: 'Pastor Godlee Cherian', occasion: null, from: iso(10), to: iso(12), sent: false, sent_at: null, from_last_time: false, has_photo: false, answers: { full_name: 'Pastor Godlee Cherian', phone: '+919847012345' } }
+  const sign = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Godlee Cherian')
+    await user.click(screen.getByRole('button', { name: 'Send to the church' }))
+  }
+
+  it('are not on the form until asked for, so it reads as the paper does', async () => {
+    rpcData.guest_form_view = open
+    const user = show(`/guest-form/${TOKEN}`)
+    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    expect(screen.queryByRole('group', { name: /number$/ })).toBeNull()
+    await sign(user)
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(true))
+    expect(calls.find((c) => c.fn === 'guest_form_submit')!.args.p_answers).not.toHaveProperty('more_phones')
+  })
+
+  it('take a second and a third number, each of any country, and no fourth', async () => {
+    rpcData.guest_form_view = open
+    const user = show(`/guest-form/${TOKEN}`)
+    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await user.click(screen.getByRole('button', { name: 'Add another number' }))
+    // The second number is most often the one they message on.
+    await user.type(screen.getByRole('textbox', { name: 'WhatsApp number' }), '+44 7911 123456')
+    await user.click(screen.getByRole('button', { name: 'Add another number' }))
+    await user.type(screen.getByRole('textbox', { name: 'Office number' }), '+91 353 250 0000')
+    expect(screen.queryByRole('button', { name: 'Add another number' })).toBeNull()
+    await sign(user)
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(true))
+    expect(calls.find((c) => c.fn === 'guest_form_submit')!.args.p_answers).toMatchObject({
+      phone: '+919847012345',
+      more_phones: [
+        { label: 'whatsapp', number: '+447911123456' },
+        { label: 'office', number: '+913532500000' },
+      ],
+    })
+  })
+
+  it('leave out a row that was added and not filled in, and one that was taken off', async () => {
+    rpcData.guest_form_view = { ...open, answers: { ...open.answers, more_phones: [{ label: 'home', number: '+912222222222' }] } }
+    const user = show(`/guest-form/${TOKEN}`)
+    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    // What the church has of them is there already.
+    expect(screen.getByRole('group', { name: 'Home number' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add another number' }))
+    await user.click(screen.getByRole('button', { name: 'Take the Home number off' }))
+    expect(screen.queryByRole('group', { name: 'Home number' })).toBeNull()
+    await sign(user)
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(true))
+    expect(calls.find((c) => c.fn === 'guest_form_submit')!.args.p_answers).not.toHaveProperty('more_phones')
+  })
+
+  it('will not send one that is not a number', async () => {
+    rpcData.guest_form_view = open
+    const user = show(`/guest-form/${TOKEN}`)
+    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await user.click(screen.getByRole('button', { name: 'Add another number' }))
+    await user.type(screen.getByRole('textbox', { name: 'WhatsApp number' }), '12')
+    await sign(user)
+    expect(screen.getByRole('button', { name: 'One of the other phone numbers does not look right for its country.' })).toBeInTheDocument()
+    expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(false)
+  })
+
+  it('show on the pastor’s page, a WhatsApp number opening WhatsApp and the rest rung', async () => {
+    rows.guest_pastors = [{ ...pastor, more_phones: [{ label: 'whatsapp', number: '+447911123456' }, { label: 'office', number: '+913532500000' }] }]
+    show('/guest-pastors/p1')
+    await screen.findByRole('heading', { name: 'Pastor Godlee Cherian', level: 1 })
+    expect(screen.getByRole('link', { name: '+44 7911 123456' })).toHaveAttribute('href', 'https://wa.me/447911123456')
+    expect(screen.getByRole('link', { name: '+91 353 250 0000' })).toHaveAttribute('href', 'tel:+913532500000')
+  })
+
+  it('are the church’s to add, change and clear on the pastor’s own sheet', async () => {
+    rows.guest_pastors = [{ ...pastor, more_phones: [{ label: 'office', number: '+913532500000' }] }]
+    rpcData.guest_pastor_save = { id: 'p1' }
+    const user = show('/guest-pastors/p1')
+    await user.click(await screen.findByRole('button', { name: 'Change their details' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Pastor Godlee Cherian' })
+    await user.click(within(sheet).getByRole('button', { name: 'Take the Office number off' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Save the changes' }))
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_pastor_save')).toBe(true))
+    // An empty list, not nothing: nothing would leave them as they were.
+    expect(calls.find((c) => c.fn === 'guest_pastor_save')!.args).toMatchObject({ p_id: 'p1', p_phone: '+919847012345', p_more_phones: [] })
+  })
+
+  it('reach the database from a new pastor’s sheet', async () => {
+    rpcData.guest_pastor_save = { id: 'p9', made: true }
+    const user = show('/guest-pastors')
+    await user.click(await screen.findByRole('button', { name: 'Add a guest pastor' }))
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'John Thomas')
+    await user.type(screen.getByRole('textbox', { name: 'Phone' }), '+91 90748 28460')
+    await user.click(screen.getByRole('button', { name: 'Add another number' }))
+    await user.type(screen.getByRole('textbox', { name: 'WhatsApp number' }), '+91 98470 12345')
+    await user.click(screen.getByRole('button', { name: 'Add to the directory' }))
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_pastor_save')).toBe(true))
+    expect(calls.find((c) => c.fn === 'guest_pastor_save')!.args).toMatchObject({ p_phone: '+919074828460', p_more_phones: [{ label: 'whatsapp', number: '+919847012345' }] })
+  })
+})
+
+/*
  * A visit the pastor dates (0368): "Add a visit" can ask them instead of
  * being told the days, and the form they are sent says them.
  */

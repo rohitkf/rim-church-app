@@ -24,6 +24,7 @@ export function GuestAnswersSheet({ pastor, visit, onClose, onSaved }: { pastor:
           // What the directory already knows of them, so it is not typed twice.
           full_name: pastorName(pastor),
           phone: pastor.phone ?? '',
+          more_phones: pastor.more_phones,
           email: pastor.email ?? '',
           home_church: pastor.home_church ?? '',
           place: pastor.place ?? '',
@@ -31,14 +32,16 @@ export function GuestAnswersSheet({ pastor, visit, onClose, onSaved }: { pastor:
   )
   const [start] = useState(() => a.phone ?? '')
   const [phone, setPhone] = useState<PhoneStatus>('empty')
+  const [startOthers] = useState(() => a.more_phones ?? [])
+  const [otherPhoneWrong, setOtherPhoneWrong] = useState(false)
   const [tried, setTried] = useState(false)
   const { busy, error, setError, run } = useSaving('The form could not be saved.')
 
   // Said as it stands now, once a save has been tried: a line goes as soon as it is put right.
-  const problems: FormProblem[] = tried ? entryProblems(a, phone === 'invalid') : []
+  const problems: FormProblem[] = tried ? entryProblems(a, phone === 'invalid', otherPhoneWrong) : []
 
   const save = () => {
-    const found = entryProblems(a, phone === 'invalid')
+    const found = entryProblems(a, phone === 'invalid', otherPhoneWrong)
     setTried(true)
     if (found.length) {
       setError(found[0].text)
@@ -54,7 +57,7 @@ export function GuestAnswersSheet({ pastor, visit, onClose, onSaved }: { pastor:
         For a form that came back on paper or in a message. Fill in what they wrote and leave the rest. The confirmation and the signature are theirs to give: while the visit is still to come, their link
         opens with this filled in, for them to check, sign and send.
       </p>
-      <GuestFormFields a={a} change={setA} problems={problems} phoneStart={start} phoneWrong={phone === 'invalid'} onPhoneStatus={setPhone} showErrors={tried} voice="church" asksDays={visit.days_theirs} />
+      <GuestFormFields a={a} change={setA} problems={problems} phoneStart={start} phoneWrong={phone === 'invalid'} onPhoneStatus={setPhone} morePhonesStart={startOthers} onMorePhonesWrong={setOtherPhoneWrong} showErrors={tried} voice="church" asksDays={visit.days_theirs} />
     </FormSheet>
   )
 }

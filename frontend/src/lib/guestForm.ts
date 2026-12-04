@@ -35,6 +35,27 @@ export const DIETS = ['vegetarian', 'non_vegetarian', 'gluten_free', 'allergies'
 export type Diet = (typeof DIETS)[number]
 export const DIET_LABEL: Record<Diet, string> = { vegetarian: 'Vegetarian', non_vegetarian: 'Non-Vegetarian', gluten_free: 'Gluten-free', allergies: 'Allergies' }
 
+/** What a pastor's other numbers may be (0369). The main one is the paper's "Phone Number" and is none of these. */
+export const PHONE_KINDS = ['mobile', 'whatsapp', 'office', 'home', 'other'] as const
+export type PhoneKind = (typeof PHONE_KINDS)[number]
+export const PHONE_KIND_LABEL: Record<PhoneKind, string> = { mobile: 'Mobile', whatsapp: 'WhatsApp', office: 'Office', home: 'Home', other: 'Other' }
+/** How many numbers besides the main one: the database refuses a third. */
+export const MORE_PHONES_MOST = 2
+export const morePhoneSchema = z.object({
+  // A label this page has never heard of is still a number worth showing.
+  label: z.enum(PHONE_KINDS).catch('other'),
+  number: z.string(),
+})
+export type MorePhone = z.infer<typeof morePhoneSchema>
+
+/** A list of other numbers as it is sent: the ones with a number, trimmed, two at most. */
+export function tidyPhones(list: MorePhone[] | undefined): MorePhone[] {
+  return (list ?? [])
+    .map((p) => ({ label: p.label, number: p.number.trim() }))
+    .filter((p) => p.number !== '')
+    .slice(0, MORE_PHONES_MOST)
+}
+
 /** What they agree to at the foot of the form: the paper's words, as they are. */
 export const CONFIRMATION = 'I confirm that the above information is accurate and authorize the organizing team to arrange my travel and stay based on this information.'
 
@@ -44,6 +65,8 @@ export const SIGNATURE_PAD = { width: 600, height: 160, most: 12000 } as const
 export const guestAnswersSchema = z.object({
   full_name: z.string().optional(),
   phone: z.string().optional(),
+  /** Their other numbers, each with what it is (0369). */
+  more_phones: z.array(morePhoneSchema).optional(),
   email: z.string().optional(),
   home_church: z.string().optional(),
   place: z.string().optional(),
@@ -133,7 +156,7 @@ export function joinDayAndTime(day: string, time: string): string {
 }
 
 /** What stops the form being sent, in the form's order: the same rules the database holds it to. */
-export function formProblems(a: GuestAnswers, phoneWrong = false, asksDays = false): FormProblem[] {
+export function formProblems(a: GuestAnswers, phoneWrong = false, asksDays = false, otherPhoneWrong = false): FormProblem[] {
   const out: FormProblem[] = []
   const has = (v: string | undefined) => !!v && v.trim() !== ''
   if (!has(a.full_name)) out.push({ spot: 'full_name', text: 'Give your name.' })
@@ -141,6 +164,7 @@ export function formProblems(a: GuestAnswers, phoneWrong = false, asksDays = fal
   if (phoneWrong) out.push({ spot: 'phone', text: 'That phone number does not look right for the country chosen.' })
   else if (!has(a.phone) && !has(a.email)) out.push({ spot: 'phone', text: 'Give a phone number or an email, so the church can reach you.' })
   if (has(a.phone) && a.phone!.trim().length < 5) out.push({ spot: 'phone', text: 'That phone number looks too short.' })
+  if (otherPhoneWrong) out.push({ spot: 'more_phones', text: 'One of the other phone numbers does not look right for its country.' })
   if (has(a.email) && !EMAIL.test(a.email!.trim())) out.push({ spot: 'email', text: 'That email does not look right.' })
   // The church asked them for the days (0368): the visit takes them from these two.
   if (asksDays && !has(a.arrival)) out.push({ spot: 'arrival', text: 'Give the day you arrive.' })
@@ -156,10 +180,11 @@ export function formProblems(a: GuestAnswers, phoneWrong = false, asksDays = fal
  * than the pastor is held to, because a paper form comes back half filled
  * and the confirmation is not the church's to give.
  */
-export function entryProblems(a: GuestAnswers, phoneWrong = false): FormProblem[] {
+export function entryProblems(a: GuestAnswers, phoneWrong = false, otherPhoneWrong = false): FormProblem[] {
   const out: FormProblem[] = []
   const has = (v: string | undefined) => !!v && v.trim() !== ''
   if (phoneWrong) out.push({ spot: 'phone', text: 'That phone number does not look right for the country chosen.' })
+  if (otherPhoneWrong) out.push({ spot: 'more_phones', text: 'One of the other phone numbers does not look right for its country.' })
   if (has(a.email) && !EMAIL.test(a.email!.trim())) out.push({ spot: 'email', text: 'That email does not look right.' })
   if (leavesBeforeArriving(a)) out.push({ spot: 'departure', text: 'The departure is before the arrival.' })
   if (Object.keys(tidyAnswers(a, 'church')).length === 0) out.push({ spot: 'full_name', text: 'Nothing is filled in yet.' })
@@ -180,6 +205,10 @@ export function tidyAnswers(a: GuestAnswers, by: 'pastor' | 'church' = 'pastor')
       if (v.length) out[k] = v
     } else if (v === true) out[k] = true
   }
+  // A row added and left empty is not a number.
+  const others = tidyPhones(a.more_phones)
+  if (others.length) out.more_phones = others
+  else delete out.more_phones
   if (out.travel_mode !== 'other') delete out.travel_other
   if (out.accommodation !== 'other') delete out.accommodation_other
   if (!((out.diet as string[] | undefined) ?? []).includes('allergies')) delete out.allergies
@@ -231,6 +260,7 @@ export function answerSections(a: GuestAnswers): AnswerSection[] {
       rows: [
         ...row('Full Name', a.full_name),
         ...row('Phone Number', a.phone ? formatPhoneInternational(a.phone) || a.phone : null),
+        ...tidyPhones(a.more_phones).flatMap((p) => row(`${PHONE_KIND_LABEL[p.label]} number`, formatPhoneInternational(p.number) || p.number)),
         ...row('Email Address', a.email),
         ...row('Organization Name', a.home_church),
         ...row('Place', a.place),

@@ -10,6 +10,7 @@ import { GuestVisitCard } from '../components/GuestVisitCard'
 import { PastorSheet, VisitSheet } from '../components/GuestPastorSheets'
 import { showToast } from '../lib/toast'
 import { formatPhoneInternational } from '../lib/phone'
+import { PHONE_KIND_LABEL } from '../lib/guestForm'
 import { useErrorText } from '../lib/useErrorText'
 import {
   FILE_TYPES,
@@ -98,6 +99,21 @@ function Record({ record, today, openVisit, onChanged }: { record: GuestRecord; 
             <dd className="m-0 break-all text-on-surface">{pastor.email ? <a href={`mailto:${pastor.email}`} className="text-accent-blue-soft">{pastor.email}</a> : 'Not written down'}</dd>
             <dt className="text-on-surface-variant">Phone</dt>
             <dd className="m-0 break-words text-on-surface">{pastor.phone ? <a href={`tel:${pastor.phone.replace(/[^\d+]/g, '')}`} className="text-accent-blue-soft">{formatPhoneInternational(pastor.phone)}</a> : 'Not written down'}</dd>
+            {pastor.more_phones.map((p) => (
+              <div key={`${p.label}-${p.number}`} className="contents">
+                <dt className="text-on-surface-variant">{PHONE_KIND_LABEL[p.label]}</dt>
+                <dd className="m-0 break-words text-on-surface">
+                  {/* A WhatsApp number opens WhatsApp; any other is rung. */}
+                  <a
+                    href={p.label === 'whatsapp' ? `https://wa.me/${p.number.replace(/\D/g, '')}` : `tel:${p.number.replace(/[^\d+]/g, '')}`}
+                    {...(p.label === 'whatsapp' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    className="text-accent-blue-soft"
+                  >
+                    {formatPhoneInternational(p.number)}
+                  </a>
+                </dd>
+              </div>
+            ))}
             <dt className="text-on-surface-variant">Home church</dt>
             <dd className="m-0 break-words text-on-surface">{pastor.home_church ?? 'Not written down'}</dd>
             <dt className="text-on-surface-variant">Place</dt>

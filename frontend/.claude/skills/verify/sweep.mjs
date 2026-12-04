@@ -298,6 +298,8 @@ const gAnswers = { full_name: 'Pastor Godlee Cherian', phone: '+91 98470 12345',
   signature: 'M60 96 L72 60 L90 44 L104 58 L96 96 L88 120 L120 92 L150 70 L160 96 L176 100 L196 74 L214 96 L240 88 L262 64 L270 100 L300 96 L330 80 L360 104 L420 92 L500 96 M300 120 L420 126' }
 T.guest_pastors = [
   { id: 'gp1', number: 1, title: 'Pastor', name: 'Godlee Cherian', email: 'godlee.cherian@gracechurch-kochi.example.org', phone: '+91 98470 12345', home_church: 'Grace Community Church',
+    // Their other numbers (0369): the one they message on, and the church office.
+    more_phones: [{ label: 'whatsapp', number: '+447400123456' }, { label: 'office', number: '+914842345678' }],
     place: 'Kochi, Kerala, India', photo_path: null, notes: 'Preaches for forty minutes. Prefers tea to coffee.', guest_id: 'g1', created_at: now },
   { id: 'gp2', number: 2, title: 'Evangelist', name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', email: null, phone: null, home_church: null, place: null,
     photo_path: null, notes: null, guest_id: null, created_at: now },

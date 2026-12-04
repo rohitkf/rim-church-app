@@ -5,6 +5,7 @@ import { DateField } from './DateTimeFields'
 import { Select } from './Select'
 import { FormSheet } from './FormSheet'
 import { PhoneField } from './PhoneField'
+import { MorePhones } from './MorePhones'
 import type { PhoneStatus } from '../lib/phone'
 import { useSaving } from '../lib/useSaving'
 import { parsePounds, poundsText } from '../lib/money'
@@ -53,12 +54,15 @@ export function PastorSheet({
     name: pastor?.name ?? '',
     email: pastor?.email ?? '',
     phone: pastor?.phone ?? '',
+    more_phones: pastor?.more_phones ?? [],
     home_church: pastor?.home_church ?? '',
     place: pastor?.place ?? '',
     notes: pastor?.notes ?? '',
   })
   const set = (k: keyof typeof d) => (e: { target: { value: string } }) => setD((was) => ({ ...was, [k]: e.target.value }))
   const [phoneStatus, setPhoneStatus] = useState<PhoneStatus>('empty')
+  const [startOthers] = useState(() => pastor?.more_phones ?? [])
+  const [otherPhoneWrong, setOtherPhoneWrong] = useState(false)
   const [tried, setTried] = useState(false)
   const [asking, setAsking] = useState<string[] | null>(null)
   const { busy, error, setError, run } = useSaving('The pastor could not be saved.')
@@ -67,6 +71,7 @@ export function PastorSheet({
     setTried(true)
     if (d.name.trim().length < 2) return setError('A guest pastor needs a name.')
     if (phoneStatus === 'invalid') return setError('That phone number does not look right for the country chosen.')
+    if (otherPhoneWrong) return setError('One of the other phone numbers does not look right for its country.')
     let answer: Awaited<ReturnType<typeof savePastor>> | null = null
     void run(
       async () => {
@@ -107,7 +112,7 @@ export function PastorSheet({
           </div>
         </section>
       )}
-      <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
+      <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3">
         <Field label="Title">
           <input className={inputClasses} value={d.title} maxLength={30} onChange={set('title')} placeholder="Pastor" />
         </Field>
@@ -120,6 +125,7 @@ export function PastorSheet({
       </Field>
       {/* Any country (0367): a guest pastor is as likely from Kochi as from Leicester. Saved with its country code. */}
       <PhoneField value={pastor?.phone ?? ''} onChange={(e164) => setD((was) => ({ ...was, phone: e164 }))} onStatus={setPhoneStatus} showError={tried} normalise label="Phone" autoComplete="off" />
+      <MorePhones value={startOthers} onChange={(list) => setD((was) => ({ ...was, more_phones: list }))} onWrong={setOtherPhoneWrong} showErrors={tried} theirs={false} />
       <Field label="Home church or organisation">
         <input className={inputClasses} value={d.home_church} maxLength={160} onChange={set('home_church')} />
       </Field>
