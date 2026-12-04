@@ -47,6 +47,9 @@ backend is fixtures.
    mouse sweep. `SCHEME=dark`, `TOUCH=0|1`, `ONLY=/,/rota`, `SHOTS=0`.
    `VIEW=head` (or `assistant`, `member`, `coordinator` on Media, `church`,
    `pastor`, `overwatch`, `admin`) draws the app as that View-as preview.
+   `GRID="head:page.volunteers:all"` adds cells the church has changed in
+   Access & Privileges, so a preview can be shown a page its role does not
+   open out of the box (a Head on People, to see what a profile narrows to).
    `CLICK="Raise a claim,Who is owed"` presses those buttons first, in turn.
    `TYPE="Find somebody=godlee"` types into the box with that label first,
    so a page is measured as it is while something is being looked for.

@@ -46,6 +46,21 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'people-full-profile',
+    date: '2026-12-04',
+    title: 'A full profile for every person',
+    lead: 'On People, a person’s name now opens everything on record about them, on one page.',
+    points: [
+      'Press a name, or “Full profile” under it.',
+      'Who they are, how to reach them, their address and emergency contact, their teams and roles, and what the rota says of them.',
+      'Their family, their status in the UK and DBS check, and their account: when they joined, last signed in, and what they have still to give.',
+      'Each part shows only to whoever already holds the right to it. Nobody sees more than they could before; it is in one place now.',
+      'It is a page to read. Roles, teams, blocking, family links and DBS checks are changed where they always were.',
+    ],
+    link: { to: '/volunteers', label: 'Open People' },
+    page: '/volunteers',
+  },
+  {
     key: 'menu-regrouped-by-subject',
     date: '2026-12-04',
     title: 'The menu, regrouped',

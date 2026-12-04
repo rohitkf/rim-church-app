@@ -526,9 +526,13 @@ export function VolunteersPage() {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-              <span className="min-w-0 break-words text-headline-sm font-medium text-on-surface">
+              {/* The name opens everything on record about them (pages/PersonPage), as far as the reader's rights go. */}
+              <Link
+                to={`/volunteers/${v.id}`}
+                className="min-w-0 break-words text-headline-sm font-medium text-on-surface underline-offset-4 hover:underline"
+              >
                 {v.first_name} {v.last_name}
-              </span>
+              </Link>
               {minors.has(v.id) && <Under18Mark />}
               {v.id === session?.user.id && (
                 <span className="shrink-0 rounded-full bg-secondary/15 px-2 py-0.5 font-mono text-label-sm text-accent-blue-soft">
@@ -597,6 +601,14 @@ export function VolunteersPage() {
                   </a>
                 </span>
               )}
+              {/* The same page, said in words: a name does not look like something to press. */}
+              <Link
+                to={`/volunteers/${v.id}`}
+                aria-label={`Full profile of ${v.first_name} ${v.last_name}`}
+                className="shrink-0 whitespace-nowrap text-label-md text-accent-blue-soft hover:text-on-surface"
+              >
+                Full profile
+              </Link>
               {/* Everything they can open and do, and why: Access & Privileges › By person. */}
               {can('app.permissions') && (
                 <Link

@@ -342,9 +342,48 @@ T.guests = [
   { id: 'g3', name: 'Anna George', title: null, note: null, became_member: 'u9' },
 ]
 
+// One person with everything on record, for their page (/volunteers/u7): a long
+// name, a head of one team and a guest on another, an address, a family, a
+// status with an expiry, a verified DBS, and a rota behind and ahead of them.
+const whole = { id: 'u7', first_name: 'Ebenezer-Chrysostom', last_name: 'Kunnumpurathu-Varghese', email: 'ebenezer.kunnumpurathu-varghese@example.test',
+  phone: '+447700900123', avatar_url: null, dob: '1988-03-14', anniversary: '2014-06-21', welcomed_at: now, onboarded_at: now, marital_status: 'married',
+  emergency_contact_name: 'Annamma Kunnumpurathu-Varghese', emergency_contact_phone: '+919847012345', emergency_contact_relation: 'spouse' }
+T.profiles.push(whole)
+T.user_roles.push({ id: 'r7', user_id: 'u7', role_type: 'department_head', department_id: 'd1', service_id: null },
+  { id: 'r8', user_id: 'u7', role_type: 'pastor', department_id: null, service_id: null })
+T.department_members.push({ id: 'm7', department_id: 'd1', user_id: 'u7', member_type: 'core', created_at: now, profiles: whole },
+  { id: 'm8', department_id: 'd2', user_id: 'u7', member_type: 'guest', created_at: now, profiles: whole })
+// What PostgREST embeds for `service:services(date, service_type)`.
+for (const a of T.rota_assignments) a.service = T.services.find((v) => v.id === a.service_id) ?? null
+const served = (id, service, label, shadow = false) => ({ id, service_id: service, department_id: 'd1', user_id: 'u7', role_label: label, role_id: null,
+  is_shadow: shadow, include_pre: true, include_post: true, assignment_tags: [], profile: { id: 'u7', first_name: whole.first_name, last_name: whole.last_name },
+  department: { id: 'd1', name: 'Media', color: '#a855f7' }, service: T.services.find((v) => v.id === service) })
+T.rota_assignments.push(served('a7', 'p1', 'Vision mixing and the live stream'), served('a8', 'p2', 'Camera 2'), served('a9', 't1', 'Camera 1'), served('a10', 'n2', 'Director'), served('a11', 'f1', 'Sound desk', true))
+T.households = [{ id: 'h7', address_line1: 'Flat 14, Wilberforce House', address_line2: '221 Stretford Road', town: 'Manchester', postcode: 'M15 5TQ', has_children: true }]
+T.household_members = [{ id: 'hm7', household_id: 'h7', kind: 'adult', user_id: 'u7', first_name: null, last_name: null, dob: null, gender: 'male', school: null, year_group: null }]
+T.profile_sensitive = [{ user_id: 'u7', visa_type: 'skilled_worker', has_dbs: true, visa_has_expiry: true, visa_expiry: day(400), visa_note: 'Applied to extend; waiting on a decision.' }]
+Object.assign(RPC, {
+  birth_dates: [{ id: 'u1', dob: '1990-01-01', birthday: '01-01' }, { id: 'u7', dob: '1988-03-14', birthday: '03-14' }],
+  people_details: [{ id: 'u1', marital_status: 'single', joined_at: at(-400, 0), email_confirmed_at: at(-400, 1), last_sign_in_at: at(0, -2) },
+    { id: 'u7', marital_status: 'married', joined_at: at(-212, 0), email_confirmed_at: at(-212, 2), last_sign_in_at: at(-3, 5) }],
+  people_setup: [{ user_id: 'u1', joined: true, gaps: [], notifications: true, completed_at: at(-399, 0) },
+    { user_id: 'u7', joined: true, gaps: ['addressLine1', 'postcode'], notifications: false, completed_at: null }],
+  family_of: { spouse: [{ id: 'u1', first_name: 'Rohit', last_name: 'Test', gender: 'female' }], children: [], parents: [], siblings: [],
+    written_people: { spouse: [], children: [{ id: 'w1', first_name: 'Hephzibah', last_name: 'Kunnumpurathu-Varghese', dob: '2015-06-07', gender: 'female', school: 'Stretford Grammar School', year_group: 'Year 7' },
+      { id: 'w2', first_name: 'Joel', last_name: '', dob: '2019-11-02', gender: 'male', school: null, year_group: null }], parents: [], siblings: [] } },
+})
+// The answer to dbs_of() for that one person: a check somebody has verified.
+const DBS_OF_WHOLE = { user_id: 'u7', first_name: whole.first_name, last_name: whole.last_name, dob: whole.dob, has_dbs: true, log: [],
+  details: { kind: 'enhanced', certificate_number: '001234567890', surname: 'Kunnumpurathu-Varghese', issued_on: day(-500), workforce: 'both', update_service: true, share_code: null,
+    consented_at: at(-200, 0), consent_wording: 'I agree.', verified_at: at(-190, 0), verified_by: 'u1', verified_by_name: 'Rohit Test', status_checked: true, certificate_seen: true, id_seen: false, seen: 'x' } }
+
+// GRID="head:page.volunteers:all,head:people.contacts:none": cells the church has changed in
+// Access & Privileges, so a preview (VIEW) can be shown a page its role does not open out of the box.
+if (process.env.GRID) T.role_permissions = [...(T.role_permissions ?? []), ...process.env.GRID.split(',').map((c) => { const [role_key, capability, reach] = c.split(':'); return { role_key, capability, reach } })]
+
 const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists', '/debriefs', '/issues', '/set-lists',
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
-  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/guest-form/abababababababababababababababab', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
+  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
   '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/logo',
   '/settings/data',
@@ -407,8 +446,10 @@ await ctx.route('http://supabase.test/**', async (route) => {
     // no longer hands out email or phone (0127).
     const fn = new URL(url).pathname.split('/rpc/')[1]
     const rows = fn === 'my_profile' ? T.profiles ?? []
-      : fn === 'people_contacts' ? (T.profiles ?? []).map((p) => ({ id: p.id, email: p.email ?? null, phone: p.phone ?? null }))
+      : fn === 'people_contacts' ? (T.profiles ?? []).filter((p) => !req.postDataJSON()?.p_ids || req.postDataJSON().p_ids.includes(p.id)).map((p) => ({ id: p.id, email: p.email ?? null, phone: p.phone ?? null,
+        emergency_contact_name: p.emergency_contact_name ?? null, emergency_contact_phone: p.emergency_contact_phone ?? null, emergency_contact_relation: p.emergency_contact_relation ?? null }))
       : null
+    if (fn === 'dbs_of' && req.postDataJSON()?.p_person === 'u7') return route.fulfill({ json: DBS_OF_WHOLE })
     if (rows === null && fn in RPC) return route.fulfill({ json: RPC[fn] })
     if (rows === null) return route.fulfill({ json: url.includes('can_edit_set_list') ? true : null })
     if ((req.headers()['accept'] || '').includes('pgrst.object'))
