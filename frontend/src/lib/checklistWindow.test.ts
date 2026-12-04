@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { callTimeOn, checklistWindow, whenItOpens } from './checklistWindow'
+import { callTimeOn, checklistWindow, firstWindow, holdWords, whenItOpens } from './checklistWindow'
 import type { CallTimeRow } from './callTimes'
 
 const SUNDAY = '2026-09-06'
@@ -90,6 +90,42 @@ describe('when a checklist opens', () => {
     const w = checklistWindow({ serviceDate: SUNDAY, departmentId: MEDIA, callTimes: rows, now: 0 })
     expect(whenItOpens(w, 'Sunday, 6 September')).toBe(
       'This checklist opens at 06:30 on Sunday, 6 September, when your team is called in.',
+    )
+  })
+})
+
+/*
+ * The reminder and the teams' lights wait for the same call time, and
+ * before it are the Owner's alone (0374).
+ */
+describe('let through before the call time', () => {
+  const win = (clock: string, alwaysOpen = false, department = MEDIA) =>
+    checklistWindow({ serviceDate: SUNDAY, departmentId: department, callTimes: rows, now: at(clock), alwaysOpen })
+
+  it('is early only for whoever is let through, and only until the call time', () => {
+    expect(win('05:00:00')).toMatchObject({ open: false, early: false })
+    expect(win('05:00:00', true)).toMatchObject({ open: true, early: true })
+    expect(win('06:30:00', true)).toMatchObject({ open: true, early: false })
+    expect(win('06:30:00')).toMatchObject({ open: true, early: false })
+  })
+
+  it('finds the first of several teams to open, and nothing for no teams', () => {
+    const first = firstWindow([win('05:00:00', false, 'audio'), win('05:00:00'), win('05:00:00', false, 'nobody-set-one')])
+    expect(first?.clock).toBe('06:30')
+    expect(firstWindow([])).toBeNull()
+  })
+
+  it('says what is waiting, for whom, and when', () => {
+    const day = 'Sunday, 6 September 2026'
+    expect(holdWords({ window: win('05:00:00'), dayLabel: day, remind: true, lights: true })).toBe(
+      'The reminder and the teams’ ready lights open at the call time: 06:30 on Sunday, 6 September 2026.',
+    )
+    expect(holdWords({ window: win('05:00:00'), dayLabel: day, remind: true, lights: false })).toBe('The reminder opens at the call time: 06:30 on Sunday, 6 September 2026.')
+    expect(holdWords({ window: win('05:00:00'), dayLabel: day, remind: false, lights: true, first: true })).toBe(
+      'The teams’ ready lights open at the first call time: 06:30 on Sunday, 6 September 2026.',
+    )
+    expect(holdWords({ window: win('05:00:00', true), dayLabel: day, remind: true, lights: true })).toBe(
+      'Open to you now, as the Owner. Everybody else waits for the call time: 06:30 on Sunday, 6 September 2026.',
     )
   })
 })

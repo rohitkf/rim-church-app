@@ -22,6 +22,7 @@ export function NudgeButton({
   children,
   nobodyLabel = 'Nobody to remind',
   className = '',
+  disabled = false,
 }: {
   rpc: 'nudge_availability' | 'nudge_availability_all' | 'nudge_checklist' | 'remind_call_times'
   args: Record<string, string | null>
@@ -29,6 +30,8 @@ export function NudgeButton({
   /** What to say when the answer is zero. */
   nobodyLabel?: string
   className?: string
+  /** Not yet: the page beside it says when (a checklist's reminder waits for the call time, 0374). */
+  disabled?: boolean
 }) {
   const errorText = useErrorText()
   const queryClient = useQueryClient()
@@ -60,7 +63,7 @@ export function NudgeButton({
           setResult(null)
           send.mutate()
         }}
-        disabled={send.isPending}
+        disabled={disabled || send.isPending}
         className="rounded-full bg-raised-strong px-3 py-1.5 text-label-md text-on-surface hairline transition-[background-color,color,box-shadow,opacity,transform] duration-200 ease-[var(--ease-glide)] hover:bg-surface-container active:scale-[0.97] active:duration-[80ms] disabled:opacity-50"
       >
         {send.isPending ? 'Sending…' : children}

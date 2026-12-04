@@ -1,0 +1,169 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ChecklistsIndexPage } from './ChecklistsIndexPage'
+
+/*
+ * The reminder and the teams' lights wait for the call time (0374).
+ *
+ * The Owner, looking at Checklists two days before a service: "the remind
+ * everyone button as well as the toggles are inactive or disabled for
+ * everyone else except owner right ? (Until call time). Show even a
+ * countdown timer if needed to know when it'll start getting activated".
+ *
+ * They were not: an Admin could turn a light early, and the reminder waited
+ * for nothing. So: held for everybody but the Owner, with the page saying
+ * when, and saying to the Owner that nobody else is let through yet.
+ */
+const SUNDAY = '2026-09-06'
+const MEDIA = 'media'
+
+const who = vi.hoisted(() => ({ isAdmin: false, isSuperAdmin: false, rights: new Set<string>() }))
+
+vi.mock('../auth/AuthContext', () => ({
+  useAuth: () => ({
+    session: { user: { id: 'me' } },
+    isAdmin: who.isAdmin,
+    isSuperAdmin: who.isSuperAdmin,
+    isDepartmentHead: () => false,
+    previewCoordinates: null,
+  }),
+}))
+vi.mock('../lib/usePermissions', () => ({ usePermissions: () => ({ can: (cap: string) => who.rights.has(cap) }) }))
+
+vi.mock('../lib/queries', () => ({
+  fetchDepartments: () => Promise.resolve([{ id: MEDIA, name: 'Media', color: '#fff', is_service_flow: false }]),
+  fetchServices: () => Promise.resolve([{ id: 'svc', date: SUNDAY, service_type: 'English', created_at: '' }]),
+  fetchRotaAssignments: () =>
+    Promise.resolve([
+      {
+        id: 'a1',
+        service_id: 'svc',
+        department_id: MEDIA,
+        user_id: 'me',
+        role_label: 'Camera Operator 1',
+        role_id: 'cam1',
+        profile: { id: 'me', first_name: 'Rohit', last_name: 'K' },
+        department: { id: MEDIA, name: 'Media', color: '#fff' },
+      },
+    ]),
+  fetchRoleChecklistItems: () => Promise.resolve([{ id: 'i1', role_id: 'cam1', department_id: MEDIA, label: 'Check batteries', sort_order: 0, phase: 'pre' }]),
+  fetchRotaProgress: () => Promise.resolve([]),
+  fetchOwnMemberships: () => Promise.resolve([{ department_id: MEDIA, member_type: 'core' }]),
+}))
+vi.mock('../lib/teamReadiness', async (original) => ({
+  ...(await original<typeof import('../lib/teamReadiness')>()),
+  fetchTeamReadiness: () => Promise.resolve([]),
+}))
+
+// Media is due at half six that morning.
+vi.mock('../lib/supabaseClient', () => ({
+  supabase: {
+    from: () => ({
+      select: () => ({ in: () => Promise.resolve({ data: [{ department_id: MEDIA, on_date: SUNDAY, call_time: '06:30:00' }], error: null }) }),
+      upsert: () => Promise.resolve({ error: null }),
+    }),
+    rpc: () => Promise.resolve({ data: 0, error: null }),
+  },
+}))
+
+vi.mock('../lib/useFinishedServices', () => ({
+  useFinishedServices: () => ({ isFinished: () => false, afterServiceOpenUntil: () => null, afterServiceOpensAt: () => null, startsAt: () => null, now: Date.now() }),
+}))
+vi.mock('../lib/appSettings', async () => {
+  const { DISPLAY_DEFAULTS } = await import('../lib/display')
+  return { useDisplay: () => DISPLAY_DEFAULTS, useAppSettings: () => ({ rota_window_days: 14 }) }
+})
+
+function show() {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <ChecklistsIndexPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+function freezeAt(iso: string) {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.setSystemTime(new Date(iso))
+}
+
+const RUNS = ['day.nudge', 'day.ready']
+const remind = () => screen.findByRole('button', { name: 'Remind whoever hasn’t finished' })
+const light = () => screen.findByRole('switch', { name: 'Media ready for service' })
+
+beforeEach(() => {
+  who.isAdmin = false
+  who.isSuperAdmin = false
+  who.rights = new Set()
+})
+afterEach(() => vi.useRealTimers())
+
+describe('before the call time', () => {
+  beforeEach(() => freezeAt(`${SUNDAY}T05:00:00`))
+
+  it('holds the reminder and the light for an Admin, and says when they open', async () => {
+    who.isAdmin = true
+    who.rights = new Set(RUNS)
+    show()
+    expect(await remind()).toBeDisabled()
+    expect(await light()).toBeDisabled()
+    expect(screen.getByText(/^The reminder and the teams’ ready lights open at the call time: 06:30 on /)).toBeInTheDocument()
+    expect(screen.getByText('Opens at 06:30, the team’s call time')).toBeInTheDocument()
+  })
+
+  it('lets the Owner through, and tells the Owner nobody else is yet', async () => {
+    who.isAdmin = true
+    who.isSuperAdmin = true
+    who.rights = new Set(RUNS)
+    show()
+    expect(await remind()).toBeEnabled()
+    expect(await light()).toBeEnabled()
+    expect(screen.getByText(/^Open to you now, as the Owner\. Everybody else waits for the call time: 06:30 on /)).toBeInTheDocument()
+  })
+
+  it('says only what somebody has: a light and no reminder', async () => {
+    who.rights = new Set(['day.ready'])
+    show()
+    expect(await light()).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Remind whoever hasn’t finished' })).toBeNull()
+    expect(screen.getByText(/^The teams’ ready lights open at the call time: 06:30 on /)).toBeInTheDocument()
+  })
+
+  it('says nothing about either to somebody who has neither', async () => {
+    show()
+    expect(await screen.findByText('Check batteries')).toBeInTheDocument()
+    expect(screen.queryByText(/ready lights open at/)).toBeNull()
+    expect(screen.queryByText(/The reminder opens at/)).toBeNull()
+    // Their own list still says when it opens, as it always did.
+    await waitFor(() => expect(screen.getByText(/opens at 06:30 on .*when your team is called in/i)).toBeInTheDocument())
+  })
+})
+
+describe('from the call time', () => {
+  beforeEach(() => freezeAt(`${SUNDAY}T06:31:00`))
+
+  it('opens both to whoever runs the day, and stops saying when', async () => {
+    who.isAdmin = true
+    who.rights = new Set(RUNS)
+    show()
+    expect(await remind()).toBeEnabled()
+    expect(await light()).toBeEnabled()
+    expect(screen.queryByText(/the call time:/)).toBeNull()
+    expect(screen.getByText('Not ready yet')).toBeInTheDocument()
+  })
+})
+
+describe('a service on the page', () => {
+  it('is a card of its own, as on Team Rota', async () => {
+    freezeAt(`${SUNDAY}T05:00:00`)
+    show()
+    const heading = await screen.findByRole('heading', { level: 3, name: 'English' })
+    const card = heading.closest('section')!
+    expect(card.className).toContain('rounded-[var(--radius-tile)]')
+    expect(card.className).toContain('bg-surface-lowest')
+  })
+})
