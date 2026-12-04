@@ -170,7 +170,6 @@ describe('arranging the menu', () => {
       const list = await screen.findByRole('list', { name: 'Menu arrangement' })
       expect(within(list).getByText('In the menu as People, with its tabs.')).toBeInTheDocument()
       expect(within(list).getByText('In the menu as Chat, with its tabs.')).toBeInTheDocument()
-      expect(within(list).getByText('In the menu as After the Service, with its tabs.')).toBeInTheDocument()
       // Where the app gave the entry no name of its own, it goes by the page's.
       expect(within(list).getByText('In the menu as Set Lists, with its tabs.')).toBeInTheDocument()
       // A page with no tabs has no second name to change.

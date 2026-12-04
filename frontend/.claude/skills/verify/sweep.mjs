@@ -19,6 +19,7 @@
  * phone showed a defect a mouse never would. Set:
  *   WIDTH=412        the screen’s width (360 unless set)
  *   HEIGHT=1800      its height (1000 unless set): a long sheet, whole
+ *   NAV=<file>       a saved menu (the nav_layout JSON), served as the church’s own
  *   SCHEME=dark      light unless set
  *   TOUCH=0 or 1     a mouse or a finger (a finger up to 1024px unless set)
  *   ONLY=/,/rota     these pages only
@@ -30,7 +31,11 @@
  *                    and roboto-mono-latin-* woff2 files
  */
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs'
+import { readFileSync } from 'node:fs'
 import { detect } from './defects.mjs'
+
+/** NAV=<file>: a saved menu (the `nav_layout` JSON), served as the church's own. */
+const NAV = process.env.NAV ? JSON.parse(readFileSync(process.env.NAV, 'utf8')) : null
 
 const S = process.env.S ?? '.'
 const BASE = process.env.BASE ?? 'http://localhost:4411'
@@ -412,6 +417,12 @@ await ctx.route('http://supabase.test/**', async (route) => {
   }
   if (req.method() !== 'GET') return route.fulfill({ status: 204, body: '' })
   const t = new URL(url).pathname.replace('/rest/v1/', '')
+  // NAV=<file>: the church's own saved menu, so the menu is drawn as the church has it
+  // (its headings, its order, its names for pages) and not as the app would with none.
+  if (t === 'app_settings' && NAV && new URL(url).searchParams.get('select') === 'nav_layout') {
+    const row = { nav_layout: NAV }
+    return route.fulfill({ json: (req.headers().accept ?? '').includes('vnd.pgrst.object') ? row : [row] })
+  }
   let rows = t === 'app_owner' ? [{ user_id: 'u1' }] : (T[t] ?? [])
   // Honour simple eq filters, so a page asking for one row (a team by id)
   // gets that row rather than the whole table.

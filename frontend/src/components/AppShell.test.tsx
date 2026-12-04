@@ -163,8 +163,8 @@ describe('AppShell dock', () => {
       'Giving & Finance',
     ])
     expect(under('Teams & Rota')).toEqual(['Availability', 'Team Rota', 'Checklists', 'Teams', 'Inventory'])
-    // Songs is a tab of Set Lists; Issues are During the Service, Debriefs After it.
-    expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'During the Service', 'After the Service'])
+    // Songs is a tab of Set Lists; the issues and the debriefs are under their own names.
+    expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'Issues', 'Debriefs'])
     expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
   })
 
@@ -305,10 +305,8 @@ describe('AppShell dock', () => {
       // Songs is a tab of Set Lists.
       'Set Lists',
       'Stage Layout',
-      // Issues.
-      'During the Service',
-      // Debriefs.
-      'After the Service',
+      'Issues',
+      'Debriefs',
       'Church Updates',
       // The Message Board and Team Chat.
       'Chat',
