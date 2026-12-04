@@ -62,12 +62,13 @@ const ALL_KEYS = [...columnsOf(SETTINGS_CATALOG)] as (keyof AppSettings)[]
 
 const TONES: Record<string, BadgeTone> = {
   Home: 'blue',
-  Serving: 'blue',
+  'Teams & Rota': 'blue',
   Services: 'blue',
   Communications: 'indigo',
-  'Church Life': 'green',
-  'People & Teams': 'neutral',
-  Leadership: 'neutral',
+  'Pastoral Care': 'green',
+  'Giving & Finance': 'green',
+  Attendance: 'neutral',
+  'People & Guests': 'neutral',
   Everywhere: 'indigo',
 }
 

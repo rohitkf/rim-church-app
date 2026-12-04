@@ -60,7 +60,7 @@ describe('arranging the menu', () => {
     show()
     const list = await screen.findByRole('list', { name: 'Menu arrangement' })
     const groups = within(list).getAllByRole('textbox', { name: 'Group name' }).map((i) => (i as HTMLInputElement).value)
-    expect(groups).toEqual(['Serving', 'Services', 'Communications', 'Church Life', 'People & Teams', 'Leadership'])
+    expect(groups).toEqual(['Teams & Rota', 'Services', 'Communications', 'Pastoral Care', 'Giving & Finance', 'Attendance', 'People & Guests'])
     expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Dashboard')
   })
 
@@ -95,12 +95,13 @@ describe('arranging the menu', () => {
     await user.click(screen.getByRole('button', { name: 'Save menu' }))
     await waitFor(() => expect(db.writes).toHaveLength(1))
     expect(lastWrite().groups.map((g) => g.name)).toEqual([
-      'Serving',
+      'Teams & Rota',
       'Communications',
       'Services',
-      'Church Life',
-      'People & Teams',
-      'Leadership',
+      'Pastoral Care',
+      'Giving & Finance',
+      'Attendance',
+      'People & Guests',
     ])
     expect(lastWrite().groups[1].items).toEqual(['/updates', '/messages', '/team-chat', '/polls', '/feedback'])
   })
@@ -120,7 +121,7 @@ describe('arranging the menu', () => {
   it('adds a group and removes it again only while it is empty', async () => {
     const user = show()
     await screen.findByRole('list', { name: 'Menu arrangement' })
-    expect(screen.getByRole('button', { name: 'Remove group Serving' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remove group Teams & Rota' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: /Add group/ }))
     const remove = screen.getByRole('button', { name: 'Remove group New group' })
     expect(remove).toBeEnabled()

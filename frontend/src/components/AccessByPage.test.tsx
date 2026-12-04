@@ -45,7 +45,7 @@ const show = (at = '/settings/access?tab=page') => {
 describe('access, page by page', () => {
   it('lists every page under its menu heading, folded, saying who opens it', () => {
     show()
-    const serving = screen.getByRole('region', { name: 'Serving' })
+    const serving = screen.getByRole('region', { name: 'Teams & Rota' })
     const rota = within(serving).getByRole('button', { name: /Team Rota/ })
     expect(rota).toHaveAttribute('aria-expanded', 'false')
     expect(rota).toHaveTextContent(/things to set/)

@@ -67,11 +67,16 @@ describe('a page reached from inside another', () => {
  * Groups with proper names, and every page under the one it belongs to
  * (the Owner, November 2026). "Sunday" had grown to ten pages and two
  * pages added later sat above every heading, under none.
+ *
+ * And again on 4 December 2026: "revisit the menu and rearrange and group
+ * them wisely. Create new group names if needed. But i want things to be
+ * properly grouped together and named". A heading now says what its pages
+ * are about; who may open a page is the page's own rule, not its heading.
  */
 describe('the menu’s headings', () => {
-  const HEADINGS = ['Serving', 'Services', 'Communications', 'Church Life', 'People & Teams', 'Leadership']
+  const HEADINGS = ['Teams & Rota', 'Services', 'Communications', 'Pastoral Care', 'Giving & Finance', 'Attendance', 'People & Guests']
 
-  it('are these six, in this order, each in one run', () => {
+  it('are these seven, in this order, each in one run', () => {
     const runs: string[] = []
     for (const item of NAV_ITEMS) {
       if (item.group && runs[runs.length - 1] !== item.group) runs.push(item.group)
@@ -86,29 +91,43 @@ describe('the menu’s headings', () => {
     expect(NAV_ITEMS.slice(0, 2).every((i) => !i.group)).toBe(true)
   })
 
-  // Leadership holds seven since the Owner asked for Families as an entry of its own
-  // (3 December 2026); it held six from the Guest Pastors directory (0366). Only whoever
-  // opens every one of them sees seven, and that is the Owner, a Pastor and the Admins.
-  it('hold more than one entry each, and none more than seven, for somebody who may open everything', () => {
+  // "Leadership" held seven with nothing in common but who opened them (3 December 2026).
+  // Grouped by what they are about, the longest heading is five.
+  it('hold more than one entry each, and none more than five, for somebody who may open everything', () => {
     const menu = menuItems(NAV_ITEMS, everything)
     for (const heading of HEADINGS) {
       const entries = menu.filter((i) => i.group === heading)
       expect(entries.length, heading).toBeGreaterThan(1)
-      expect(entries.length, heading).toBeLessThanOrEqual(7)
+      expect(entries.length, heading).toBeLessThanOrEqual(5)
     }
   })
 
   it('put each entry where somebody would look for it', () => {
     const menu = menuItems(NAV_ITEMS, everything)
     const under = (heading: string) => menu.filter((i) => i.group === heading).map((i) => i.label)
-    expect(under('Serving')).toEqual(['Availability', 'Team Rota', 'Checklists'])
+    // Your own part first, in the order it reaches you; then what is looked up.
+    expect(under('Teams & Rota')).toEqual(['Availability', 'Team Rota', 'Checklists', 'Teams', 'Inventory'])
     // Issues beside the Countdown, and Debriefs alone, as the church asked (3 December 2026).
     expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'During the Service', 'After the Service'])
     expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
-    expect(under('Church Life')).toEqual(['Prayer Requests', 'Call Requests', 'Pastor’s Diary', 'Giving', 'Expense Claims'])
-    expect(under('People & Teams')).toEqual(['Teams', 'Inventory'])
-    // What only the Pastor, the Admins and the Owner open out of the box (the Owner, 3 December 2026).
-    expect(under('Leadership')).toEqual(['On my way', 'Clock In', 'People', 'Families', 'Giving Records', 'Guest Pastors', 'Registrations'])
+    expect(under('Pastoral Care')).toEqual(['Prayer Requests', 'Call Requests', 'Pastor’s Diary'])
+    // Every page about money in one place: it was in three.
+    expect(under('Giving & Finance')).toEqual(['Giving', 'Expense Claims', 'Giving Records'])
+    expect(under('Attendance')).toEqual(['Arrivals', 'Clock In'])
+    expect(under('People & Guests')).toEqual(['People', 'Families', 'Guest Pastors', 'Registrations'])
+  })
+
+  it('leave nothing under a heading the menu no longer has', () => {
+    const old = ['Serving', 'Church Life', 'People & Teams', 'Leadership']
+    expect(NAV_ITEMS.filter((i) => i.group && old.includes(i.group)).map((i) => i.to)).toEqual([])
+  })
+
+  // What only the Pastor, the Admins and the Owner open out of the box comes last, so
+  // everybody else's menu is the same headings with nothing missing from the middle.
+  it('end with the headings that are wholly the leaders’', () => {
+    const leaders = ['/on-my-way', '/clock-in', '/volunteers', '/families', '/dbs', '/guest-pastors', '/registrations', '/door']
+    const tail = NAV_ITEMS.slice(-leaders.length).map((i) => i.to)
+    expect([...tail].sort()).toEqual([...leaders].sort())
   })
 })
 
@@ -132,7 +151,7 @@ describe('pages that are one entry in the menu', () => {
 
   it('leave Families an entry of its own, straight after People', () => {
     // A tab beside Volunteers until the Owner asked for it in the menu (3 December 2026).
-    expect(entry(everything, '/families')).toMatchObject({ label: 'Families', group: 'Leadership' })
+    expect(entry(everything, '/families')).toMatchObject({ label: 'Families', group: 'People & Guests' })
     expect(entry(everything, '/families')?.covers).toBeUndefined()
     const menu = paths(everything)
     expect(menu[menu.indexOf('/volunteers') + 1]).toBe('/families')

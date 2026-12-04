@@ -135,7 +135,7 @@ export function pageTabs(
 }
 
 /*
- * The destinations, under five headings that each say one thing.
+ * The destinations, under seven headings that each say one thing.
  *
  * They used to be in the order they were built, which is nobody's order,
  * and then under headings that had grown by accretion: "Sunday" held ten
@@ -143,30 +143,54 @@ export function pageTabs(
  * added later landed wherever its default heading happened to be. The
  * Owner asked for groups with proper names and every page under the one
  * it belongs to, and then for the pages that showed the same people or
- * the same services to be one page with tabs (November 2026). So:
+ * the same services to be one page with tabs (November 2026).
+ *
+ * A month on the headings had drifted again. "Church Life" held praying,
+ * the Pastor's diary and expense claims; "People & Teams" held the teams
+ * and a cupboard while the people were under "Leadership"; "Leadership"
+ * held seven things with nothing in common but who opens them; money was
+ * in three places; and "Serving" sat beside "Services", two words a glance
+ * does not tell apart. The Owner, 4 December 2026: "revisit the menu and
+ * rearrange and group them wisely. Create new group names if needed. But
+ * i want things to be properly grouped together and named". So a heading
+ * now says what its pages are ABOUT, and who may open a page is left to
+ * the page's own rule:
  *
  *   Above the headings: the Dashboard, then the Calendar, where the
  *     services are and the running order it is all pointing at.
- *   Serving: your own part, in the order it reaches you. Say whether you
- *     can serve, see who was put on, tick what is yours, and who arrived.
+ *   Teams & Rota: your own part, in the order it reaches you (say whether
+ *     you can serve, see who was put on, tick what is yours), then what is
+ *     looked up: the teams, and what they keep.
  *   Services: what a service is made of and what was said about it. Its
  *     songs, where everything stands, its clock, and afterwards.
  *   Communications: what the church is saying, then the teams, then the
  *     questions put to people, and last what people say about the app.
- *   Church Life: praying, giving, and the events people sign up for.
- *   People & Teams: the teams, the people who fill them, and what they keep.
+ *   Pastoral Care: asking for prayer, asking for a call, and time with
+ *     the Pastor.
+ *   Giving & Finance: every page about money. Giving, for everybody;
+ *     claiming money back; and the books.
+ *   Attendance: who is on the way, and who has arrived.
+ *   People & Guests: who the church's people are, how they are related,
+ *     who comes to minister, and who signs up for its events.
+ *
+ * The last two, and the books, are what only the Pastor, the Admins and
+ * the Owner open out of the box. For a day they were one "Leadership"
+ * heading (3 December 2026); they are under what they are about now, and
+ * they still come last, so everybody else's menu is the first five
+ * headings and theirs has two more at the foot.
  *
  * A page with `within` and `tab` is drawn as a tab beside the page it
- * names, and the two are one entry in the menu: Issues beside Debriefs
- * ("After the Service"), Songs beside Set Lists, Families and DBS Checks
+ * names, and the two are one entry in the menu: Issues beside the
+ * Countdown ("During the Service"), Songs beside Set Lists, DBS Checks
  * beside Volunteers ("People"), Team Chat beside Messages ("Chat"),
  * Reception beside Registrations. Each is still its own page, with its
  * own address and its own rule for who may open it, so putting one back
  * in the menu is taking those two words off its line.
  *
- * The heading names are the ones the church's own saved menu uses too, so
- * a page added to the app later lands under the same heading in both
- * (lib/navLayout's applyNavLayout places an unknown page by this name).
+ * The heading names are the ones the church's own saved menu uses too
+ * (0370 rewrote it to these), so a page added to the app later lands
+ * under the same heading in both (lib/navLayout's applyNavLayout places
+ * an unknown page by this name). A new page takes one of the seven.
  *
  * The dock's phone window slides along this list (lib/dockWindow), so the
  * order is not only a menu but the path along it: from Availability the
@@ -186,10 +210,13 @@ export const NAV_ITEMS: NavItem[] = [
   // pages, each in the menu under its own name. For a month they were one
   // "Serving" entry with a tab each; the church asked for them back as
   // pages of their own (November 2026), and lib/navLayout's MOVED puts a
-  // menu saved in between right. The heading has the name the entry had.
-  { to: '/availability', label: 'Availability', icon: HandIcon, group: 'Serving' },
-  { to: '/rota', label: 'Team Rota', icon: ClipboardUserIcon, group: 'Serving' },
-  { to: '/checklists', label: 'Checklists', icon: ChecklistIcon, group: 'Serving' },
+  // menu saved in between right.
+  { to: '/availability', label: 'Availability', icon: HandIcon, group: 'Teams & Rota' },
+  { to: '/rota', label: 'Team Rota', icon: ClipboardUserIcon, group: 'Teams & Rota' },
+  { to: '/checklists', label: 'Checklists', icon: ChecklistIcon, group: 'Teams & Rota' },
+  // Looked up rather than lived in: the teams, and the cupboard they draw on.
+  { to: '/departments', label: 'Teams', icon: UsersIcon, group: 'Teams & Rota' },
+  { to: '/inventory', label: 'Inventory', icon: BoxIcon, group: 'Teams & Rota' },
 
   // What a service is made of. The planner's own entry is kept for
   // somebody the Calendar is closed to (`within`); everybody else reaches
@@ -228,48 +255,48 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/feedback', label: 'Feedback', icon: FeedbackIcon, group: 'Communications' },
 
   // Asking for prayer, praying for each other, and what God has done (0197).
-  { to: '/prayer', label: 'Prayer Requests', icon: PrayIcon, group: 'Church Life' },
+  { to: '/prayer', label: 'Prayer Requests', icon: PrayIcon, group: 'Pastoral Care' },
   // Asking the Pastor to call (0353), beside asking for prayer.
-  { to: '/calls', label: 'Call Requests', icon: PhoneIcon, group: 'Church Life' },
-  // The Pastor's Diary (0354): its own entry under Church Life, beside Call Requests. It was a tab
+  { to: '/calls', label: 'Call Requests', icon: PhoneIcon, group: 'Pastoral Care' },
+  // The Pastor's Diary (0354): its own entry, beside Call Requests. It was a tab
   // beside the Calendar, and the Owner could not find it there (2 December 2026).
-  { to: '/diary', label: 'Pastor’s Diary', icon: DiaryIcon, group: 'Church Life' },
-  { to: '/giving', label: 'Giving', icon: GiftHeartIcon, group: 'Church Life' },
-  // Money spent for the church, asked back (0343): the Heads who raise
-  // claims, and the accounts and the Pastor who deal with them.
-  { to: '/expenses', label: 'Expense Claims', icon: ReceiptIcon, group: 'Church Life' },
+  { to: '/diary', label: 'Pastor’s Diary', icon: DiaryIcon, group: 'Pastoral Care' },
 
-  // Looked up rather than lived in: the teams, the people who fill them,
-  // and the cupboard they draw on.
-  { to: '/departments', label: 'Teams', icon: UsersIcon, group: 'People & Teams' },
-  { to: '/inventory', label: 'Inventory', icon: BoxIcon, group: 'People & Teams' },
+  // Every page about money, in one place: it was in three. How to give and
+  // what you have given, for everybody; then money spent for the church and
+  // asked back (0343), for the Heads who raise claims and whoever deals with
+  // them; then what was given, by whom, and the Gift Aid on it (0364), for
+  // whoever keeps the church's books.
+  { to: '/giving', label: 'Giving', icon: GiftHeartIcon, group: 'Giving & Finance' },
+  { to: '/expenses', label: 'Expense Claims', icon: ReceiptIcon, group: 'Giving & Finance' },
+  { to: '/giving-records', label: 'Giving Records', icon: CoinsIcon, group: 'Giving & Finance' },
 
-  // The pages only the Pastor, the Admins and the Owner open out of the
-  // box, under one heading of their own (the Owner, 3 December 2026), so
-  // nobody else's menu grows a gap and theirs keeps them together. The
-  // church can give any of them to more people; they stay here.
+  // Who is coming and who is here, for whoever watches the door on the day.
   //
-  // Every team's arrivals on the day (0338): who is here, on the way, or not coming.
-  { to: '/on-my-way', label: 'On my way', icon: TimerIcon, group: 'Leadership' },
+  // Every team's arrivals (0338): who is here, on the way, or not coming.
+  // "On my way" is what a volunteer presses on the Dashboard; the page that
+  // lists everybody who pressed it is called by what it shows (4 December 2026).
+  { to: '/on-my-way', label: 'Arrivals', icon: TimerIcon, group: 'Attendance' },
   // Who has arrived, and when: the watchers' page, not the volunteers'
   // (they clock in from the Dashboard).
-  { to: '/clock-in', label: 'Clock In', icon: MapPinIcon, group: 'Leadership' },
+  { to: '/clock-in', label: 'Clock In', icon: MapPinIcon, group: 'Attendance' },
+
+  // The church's people and its guests, for whoever keeps their records.
+  //
   // Two lists of the same people: what they may do, and where their DBS stands.
-  { to: '/volunteers', label: 'Volunteers', icon: IdCardIcon, group: 'Leadership', family: 'People' },
+  { to: '/volunteers', label: 'Volunteers', icon: IdCardIcon, group: 'People & Guests', family: 'People' },
   // Who is linked to whom, drawn as a graph, and linking more (0326): whoever may link families.
   // An entry of its own, straight after People (the Owner, 3 December 2026): it was a tab
   // beside Volunteers and DBS Checks, and a page about families is not looked for under a list of roles.
-  { to: '/families', label: 'Families', icon: FamilyTreeIcon, group: 'Leadership' },
+  { to: '/families', label: 'Families', icon: FamilyTreeIcon, group: 'People & Guests' },
   // Everybody's DBS and marking one verified (0324): the Owner's, and whoever is given it.
-  { to: '/dbs', label: 'DBS Checks', icon: ShieldIcon, group: 'Leadership', within: '/volunteers', tab: true },
-  // What was given, by whom, and the Gift Aid on it (0364): whoever keeps the church's books.
-  { to: '/giving-records', label: 'Giving Records', icon: CoinsIcon, group: 'Leadership' },
+  { to: '/dbs', label: 'DBS Checks', icon: ShieldIcon, group: 'People & Guests', within: '/volunteers', tab: true },
   // Every pastor who has come to minister, and a record of each visit (0366): whoever keeps the directory.
-  { to: '/guest-pastors', label: 'Guest Pastors', icon: PulpitIcon, group: 'Leadership' },
+  { to: '/guest-pastors', label: 'Guest Pastors', icon: PulpitIcon, group: 'People & Guests' },
   // Events anybody can sign up for from a link (0244): the Owner's, and
   // whoever the grid gives "Run registrations".
-  { to: '/registrations', label: 'Registrations', icon: UserCheckIcon, group: 'Leadership' },
+  { to: '/registrations', label: 'Registrations', icon: UserCheckIcon, group: 'People & Guests' },
   // Reception (0247): the door of those events, for whoever works it. A
   // tab beside them; somebody who only works the door has it on its own.
-  { to: '/door', label: 'Reception', icon: IdCardIcon, group: 'Leadership', within: '/registrations', tab: true },
+  { to: '/door', label: 'Reception', icon: IdCardIcon, group: 'People & Guests', within: '/registrations', tab: true },
 ]

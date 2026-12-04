@@ -99,7 +99,7 @@ beforeEach(() => {
 describe('the On my way page', () => {
   it('shows every team, the earliest called first, with the day added up', async () => {
     show()
-    expect(await screen.findByRole('heading', { level: 1, name: 'On my way' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Arrivals' })).toBeInTheDocument()
     const lists = await screen.findAllByRole('list', { name: /: who is here$/ })
     expect(lists.map((l) => l.getAttribute('aria-label'))).toEqual(['Media: who is here', 'Worship: who is here'])
     expect(screen.getByText('2 of 5 here · 1 on the way · 1 can’t make it · 1 no word')).toBeInTheDocument()

@@ -46,6 +46,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'menu-regrouped-by-subject',
+    date: '2026-12-04',
+    title: 'The menu, regrouped',
+    lead: 'Every page is now under a heading that says what it is about. Nothing has gone; some things have moved.',
+    points: [
+      'Teams & Rota: Availability, Team Rota, Checklists, Teams and Inventory.',
+      'Pastoral Care: Prayer Requests, Call Requests and the Pastor’s Diary.',
+      'Giving & Finance: Giving, and for those who have them, Expense Claims and Giving Records.',
+      'For those who have them: Attendance (Arrivals, Clock In) and People & Guests (People, Families, Guest Pastors, Registrations).',
+      'The page that was called “On my way” is now Arrivals. The button on your Dashboard is unchanged.',
+    ],
+  },
+  {
     key: 'guest-pastor-more-numbers',
     date: '2026-12-04',
     title: 'More than one number for a guest pastor',
@@ -91,7 +104,7 @@ export const RELEASES: Release[] = [
     key: 'families-own-entry',
     date: '2026-12-03',
     title: 'Families has its own place in the menu',
-    lead: 'It was a tab under People. It is now an entry of its own, under Leadership, straight after People.',
+    lead: 'It was a tab under People. It is now an entry of its own, under People & Guests, straight after People.',
     points: ['Nothing about the page has changed: the families, the picture of each one and linking are where they were.', 'People still holds Volunteers and DBS Checks.'],
     link: { to: '/families', label: 'Open Families' },
     page: '/families',
@@ -100,7 +113,7 @@ export const RELEASES: Release[] = [
     key: 'guest-pastors-directory',
     date: '2026-12-03',
     title: 'A directory of guest pastors',
-    lead: 'Every visiting pastor in one place, with a record of each visit. Under Leadership › Guest Pastors.',
+    lead: 'Every visiting pastor in one place, with a record of each visit. Under People & Guests › Guest Pastors.',
     points: [
       'Add a visit and email them a link: they fill in the guest form with no account, and it lands on the visit.',
       'A returning pastor finds last time’s answers already filled in.',
@@ -136,7 +149,7 @@ export const RELEASES: Release[] = [
     key: 'giving-records-and-gift-aid',
     date: '2026-12-03',
     title: 'Giving records and Gift Aid',
-    lead: 'Every gift, giver and Gift Aid claim, one tax year at a time, under Leadership › Giving Records.',
+    lead: 'Every gift, giver and Gift Aid claim, one tax year at a time, under Giving & Finance › Giving Records.',
     points: [
       'Add gifts one at a time, or bring in a bank statement. Lines with a giver’s reference find their giver.',
       'Month by month, by fund and by how it came, and what each giver gave.',
@@ -164,7 +177,7 @@ export const RELEASES: Release[] = [
     date: '2026-12-03',
     title: 'The menu, rearranged',
     lead: 'Service Related Issues are under During the Service, beside the Countdown; Debriefs are After the Service.',
-    points: ['Pastors and Admins: the pages only you open are together under a new Leadership heading — On my way, Clock In, People, Giving Records and Registrations.'],
+    points: ['The rest of the menu has been regrouped since: see “The menu, regrouped”.'],
     page: '/issues',
   },
   {

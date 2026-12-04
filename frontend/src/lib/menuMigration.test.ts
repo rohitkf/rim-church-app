@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import { NAV_ITEMS } from './navItems'
+import { applyNavLayout, defaultNavLayout, navLayoutSchema } from './navLayout'
+
+/*
+ * The church's saved menu, rewritten (0370).
+ *
+ * A saved menu outranks the app's own, so regrouping the menu in
+ * lib/navItems alone would have changed nothing on anybody's screen: the
+ * church's had to be rewritten to the same headings, in a migration. That
+ * is a second copy of the arrangement, in SQL, and the repository already
+ * knows what becomes of second copies. This reads the migration and holds
+ * its list to the app's own, heading for heading and page for page.
+ */
+
+const migrations = import.meta.glob('../../../supabase/migrations/0370_*.sql', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>
+
+const [sql] = Object.values(migrations)
+
+/** The arrangement the migration writes: the JSON between its `$json$` marks. */
+const arranged = () => JSON.parse(sql.slice(sql.indexOf('$json$') + 6, sql.lastIndexOf('$json$'))) as { name: string; items: string[] }[]
+
+describe('the saved menu the migration writes', () => {
+  it('is the app’s own arrangement, heading for heading and page for page', () => {
+    expect(arranged()).toEqual(defaultNavLayout(NAV_ITEMS).groups)
+  })
+
+  it('reads as a saved menu, and draws the same menu the app would with none', () => {
+    const saved = navLayoutSchema.parse({ top: ['/', '/events'], groups: arranged() })
+    const drawn = applyNavLayout(NAV_ITEMS, saved).map((i) => [i.to, i.group])
+    expect(drawn).toEqual(NAV_ITEMS.map((i) => [i.to, i.group]))
+  })
+
+  it('touches only a menu that still has the six old headings', () => {
+    for (const old of ['Church Life', 'Communications', 'Leadership', 'People & Teams', 'Services', 'Serving']) expect(sql).toContain(`'${old}'`)
+    // And leaves the church's own names for pages, and what it keeps above the headings, where they are.
+    expect(sql).toContain("jsonb_set(layout, '{groups}', groups)")
+  })
+})
