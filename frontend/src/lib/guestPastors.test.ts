@@ -25,6 +25,7 @@ const pastor = (id: string, name: string, over: Partial<GuestPastor> = {}): Gues
   name,
   email: null,
   phone: null,
+  more_phones: [],
   home_church: null,
   place: null,
   photo_path: null,

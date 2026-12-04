@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { inputClasses } from './Surface'
 import { PhoneField } from './PhoneField'
+import { MorePhones } from './MorePhones'
 import type { PhoneStatus } from '../lib/phone'
 import {
   ANSWER_MAX,
@@ -14,6 +15,7 @@ import {
   type Diet,
   type FormProblem,
   type GuestAnswers,
+  type MorePhone,
   dayAndTime,
   joinDayAndTime,
 } from '../lib/guestForm'
@@ -65,6 +67,8 @@ export function GuestFormFields({
   phoneStart,
   phoneWrong,
   onPhoneStatus,
+  morePhonesStart,
+  onMorePhonesWrong,
   showErrors,
   voice,
   asksDays = false,
@@ -79,6 +83,9 @@ export function GuestFormFields({
   /** The box holds a number that is not one: it says so itself, so the line under it is not said twice. */
   phoneWrong: boolean
   onPhoneStatus: (status: PhoneStatus) => void
+  /** Their other numbers as the form opens (0369). What is typed after is the boxes' own. */
+  morePhonesStart: MorePhone[]
+  onMorePhonesWrong: (wrong: boolean) => void
   /** The form was sent and something was wrong: say so under each field, visited or not. */
   showErrors: boolean
   /** Whose hand is on the form: the pastor's own, or the church's for them. */
@@ -131,6 +138,9 @@ export function GuestFormFields({
           />
           <span className="text-label-sm text-on-surface-faint">Any country: choose it from the list, or type the number starting with + and the country code.</span>
           {!phoneWrong && problem('phone')}
+        </div>
+        <div id="gf-more_phones" tabIndex={-1} className="outline-none">
+          <MorePhones value={morePhonesStart} onChange={(list) => set('more_phones', list)} onWrong={onMorePhonesWrong} showErrors={showErrors} theirs={theirs} />
         </div>
         <Ask id="gf-email" label="Email Address">
           <input {...text('email')} type="email" autoComplete={theirs ? 'email' : 'off'} />

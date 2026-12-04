@@ -54,6 +54,7 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
     signature: '',
   })
   const [phone, setPhone] = useState<PhoneStatus>('empty')
+  const [otherPhoneWrong, setOtherPhoneWrong] = useState(false)
   const [photo, setPhoto] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [tried, setTried] = useState(false)
@@ -63,10 +64,10 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
   const [today] = useState(() => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))
 
   // Once they have tried to send it, what is wrong is said as it stands now: a line goes as soon as its answer is given.
-  const problems: FormProblem[] = tried ? formProblems(a, phone === 'invalid', view.asks_days) : []
+  const problems: FormProblem[] = tried ? formProblems(a, phone === 'invalid', view.asks_days, otherPhoneWrong) : []
 
   const send = async () => {
-    const found = formProblems(a, phone === 'invalid', view.asks_days)
+    const found = formProblems(a, phone === 'invalid', view.asks_days, otherPhoneWrong)
     setTried(true)
     setError(null)
     if (found.length) {
@@ -152,6 +153,8 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
         phoneStart={view.answers.phone ?? ''}
         phoneWrong={phone === 'invalid'}
         onPhoneStatus={setPhone}
+        morePhonesStart={view.answers.more_phones ?? []}
+        onMorePhonesWrong={setOtherPhoneWrong}
         showErrors={tried}
         voice="pastor"
         asksDays={view.asks_days}

@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'guest-pastor-more-numbers',
+    date: '2026-12-04',
+    title: 'More than one number for a guest pastor',
+    lead: 'Besides their main number, up to two more: a mobile, a WhatsApp number, an office or a home line.',
+    points: [
+      'On their details, or on their form: press “Add another number” and say what it is.',
+      'A WhatsApp number on their page opens WhatsApp; the others ring.',
+      'A returning pastor is still found by their main number alone.',
+    ],
+    link: { to: '/guest-pastors', label: 'Open Guest Pastors' },
+    page: '/guest-pastors',
+    holds: ['guests.pastors'],
+  },
+  {
     key: 'guest-visit-ask-for-days',
     date: '2026-12-03',
     title: 'Ask a guest pastor for the days',

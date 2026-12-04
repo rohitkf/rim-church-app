@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONFIRMATION, answerHeadline, answerSections, dayAndTime, entryProblems, formProblems, joinDayAndTime, tidyAnswers, whenWords, type GuestAnswers } from './guestForm'
+import { CONFIRMATION, tidyPhones, answerHeadline, answerSections, dayAndTime, entryProblems, formProblems, joinDayAndTime, tidyAnswers, whenWords, type GuestAnswers } from './guestForm'
 
 /*
  * The church's guest form (0366): what stops it being sent, what is sent,
@@ -93,6 +93,44 @@ describe('what is sent', () => {
     const entered = tidyAnswers({ ...filled, signature: 'M1 2 L3 4' }, 'church')
     for (const k of ['confirmed', 'signed_name', 'signature', 'signed_on']) expect(entered, k).not.toHaveProperty(k)
     expect(entered).toMatchObject({ full_name: 'Pastor Godlee Cherian', accommodation: 'hotel' })
+  })
+})
+
+/*
+ * More than one number (0369): the main one, and up to two more, each said
+ * to be what it is.
+ */
+describe('a pastor’s other phone numbers', () => {
+  it('are sent trimmed, without the rows left empty, and two at most', () => {
+    expect(tidyPhones(undefined)).toEqual([])
+    expect(tidyPhones([{ label: 'whatsapp', number: ' +919847012345 ' }, { label: 'home', number: '  ' }, { label: 'office', number: '+913532500000' }, { label: 'other', number: '+911111111111' }])).toEqual([
+      { label: 'whatsapp', number: '+919847012345' },
+      { label: 'office', number: '+913532500000' },
+    ])
+  })
+
+  it('go with the form only where there is one to send', () => {
+    expect(tidyAnswers({ ...filled, more_phones: [{ label: 'whatsapp', number: '+919847012345' }] }).more_phones).toEqual([{ label: 'whatsapp', number: '+919847012345' }])
+    // A row added and never filled in is not sent as an empty list either: that would read as "clear them".
+    expect(tidyAnswers({ ...filled, more_phones: [{ label: 'home', number: '' }] })).not.toHaveProperty('more_phones')
+    expect(tidyAnswers({ ...filled, more_phones: [] })).not.toHaveProperty('more_phones')
+    // The church filling the form in for them sends them too.
+    expect(tidyAnswers({ ...filled, more_phones: [{ label: 'office', number: '+913532500000' }] }, 'church').more_phones).toHaveLength(1)
+  })
+
+  it('read back under what each is, straight after the main number', () => {
+    const personal = answerSections({ phone: '+919074828460', more_phones: [{ label: 'whatsapp', number: '+447911123456' }, { label: 'office', number: '+913532500000' }], email: 'a@b.co' })[0]
+    expect(personal.rows).toEqual([
+      { label: 'Phone Number', value: '+91 90748 28460' },
+      { label: 'WhatsApp number', value: '+44 7911 123456' },
+      { label: 'Office number', value: '+91 353 250 0000' },
+      { label: 'Email Address', value: 'a@b.co' },
+    ])
+  })
+
+  it('stop the form where one of them is not a number, and say which box to look at', () => {
+    expect(formProblems(filled, false, false, true)).toEqual([{ spot: 'more_phones', text: 'One of the other phone numbers does not look right for its country.' }])
+    expect(entryProblems({ full_name: 'A' }, false, true).map((p) => p.spot)).toEqual(['more_phones'])
   })
 })
 

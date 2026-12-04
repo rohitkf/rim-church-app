@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import { LABEL_ORIGIN } from './qrLink'
 import { shrinkReceipt } from './expenses'
-import { guestAnswersSchema, type GuestAnswers } from './guestForm'
+import { guestAnswersSchema, morePhoneSchema, tidyPhones, type MorePhone, type GuestAnswers } from './guestForm'
 
 /**
  * The directory of guest pastors (0366): every pastor who has visited or
@@ -37,6 +37,8 @@ const pastorSchema = z.object({
   name: z.string(),
   email: z.string().nullable(),
   phone: z.string().nullable(),
+  /** Their other numbers, two at most, each with what it is (0369). Never what a returning pastor is matched by. */
+  more_phones: z.array(morePhoneSchema).default([]),
   home_church: z.string().nullable(),
   place: z.string().nullable(),
   photo_path: z.string().nullable(),
@@ -87,7 +89,7 @@ export type GuestMail = z.infer<typeof mailSchema>
 const claimSchema = z.object({ id: z.string(), number: z.number(), amount_pence: z.number(), spent_on: z.string(), what_for: z.string(), status: z.string() })
 export type GuestClaim = z.infer<typeof claimSchema>
 
-const PASTOR_COLUMNS = 'id, number, title, name, email, phone, home_church, place, photo_path, notes, guest_id, created_at'
+const PASTOR_COLUMNS = 'id, number, title, name, email, phone, more_phones, home_church, place, photo_path, notes, guest_id, created_at'
 const VISIT_COLUMNS = 'id, pastor_id, occasion, from_date, to_date, days_theirs, token, answers, answers_by, submitted_at, answered_at, notes, maybe_same_as, created_at'
 
 // ---- reading ---------------------------------------------------------------------------
@@ -192,6 +194,8 @@ export interface PastorDraft {
   name: string
   email: string
   phone: string
+  /** Their other numbers. Left out, the ones they have stay as they are. */
+  more_phones?: MorePhone[]
   home_church: string
   place: string
   notes: string
@@ -215,6 +219,7 @@ export const savePastor = (d: PastorDraft, anyway = false) =>
     p_place: d.place,
     p_notes: d.notes,
     p_anyway: anyway,
+    p_more_phones: d.more_phones ? tidyPhones(d.more_phones) : null,
   })
 export const removePastor = (id: string) => call('guest_pastor_remove', { p_id: id })
 export const mergePastors = (keep: string, gone: string) => call('guest_pastor_merge', { p_keep: keep, p_gone: gone })
