@@ -85,10 +85,22 @@ describe('the menu’s headings', () => {
     expect(runs).toEqual(HEADINGS)
   })
 
-  it('leave only the Dashboard and the Calendar above them', () => {
-    expect(NAV_ITEMS.filter((i) => !i.group).map((i) => i.to)).toEqual(['/', '/events'])
-    // And those two come first, or a heading would be drawn above them.
-    expect(NAV_ITEMS.slice(0, 2).every((i) => !i.group)).toBe(true)
+  // The Countdown is above the headings under its own name, where the church had it. It had
+  // gone under Services and then behind "During the Service", and the Owner had asked for
+  // neither: "Who asked you to move the countdown page. I want it still outside" (4 December 2026).
+  it('leave only the Dashboard, the Calendar and the Countdown above them', () => {
+    expect(NAV_ITEMS.filter((i) => !i.group).map((i) => i.to)).toEqual(['/', '/events', '/countdown'])
+    // And those three come first, or a heading would be drawn above them.
+    expect(NAV_ITEMS.slice(0, 3).every((i) => !i.group)).toBe(true)
+  })
+
+  it('show the Countdown as itself: its own entry, its own name, no tabs', () => {
+    const countdown = menuItems(NAV_ITEMS, everything).find((i) => i.to === '/countdown')
+    expect(countdown).toMatchObject({ label: 'Countdown' })
+    expect(countdown?.group).toBeUndefined()
+    expect(countdown?.covers).toBeUndefined()
+    expect(pageTabs('/countdown', everything)).toBeNull()
+    expect(pageTabs('/issues', everything)).toBeNull()
   })
 
   // "Leadership" held seven with nothing in common but who opened them (3 December 2026).
@@ -107,7 +119,7 @@ describe('the menu’s headings', () => {
     const under = (heading: string) => menu.filter((i) => i.group === heading).map((i) => i.label)
     // Your own part first, in the order it reaches you; then what is looked up.
     expect(under('Teams & Rota')).toEqual(['Availability', 'Team Rota', 'Checklists', 'Teams', 'Inventory'])
-    // Issues beside the Countdown, and Debriefs alone, as the church asked (3 December 2026).
+    // Issues under During the Service and Debriefs under After it, as the church asked (3 December 2026).
     expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'During the Service', 'After the Service'])
     expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
     expect(under('Pastoral Care')).toEqual(['Prayer Requests', 'Call Requests', 'Pastor’s Diary'])
@@ -140,13 +152,14 @@ describe('pages that are one entry in the menu', () => {
   const entry = (canOpen: (path: string) => boolean, to: string) => menuItems(NAV_ITEMS, canOpen).find((i) => i.to === to)
 
   it('are one entry under the family’s name, lit on every page inside it', () => {
-    expect(entry(everything, '/countdown')).toMatchObject({ label: 'During the Service', covers: ['/issues'] })
-    // One page, still under the entry's name.
+    // One page each, under the entry's name: the issues During the Service, the debriefs After it.
+    expect(entry(everything, '/issues')).toMatchObject({ label: 'During the Service' })
+    expect(entry(everything, '/issues')?.covers).toBeUndefined()
     expect(entry(everything, '/debriefs')).toMatchObject({ label: 'After the Service' })
     expect(entry(everything, '/debriefs')?.covers).toBeUndefined()
     expect(entry(everything, '/volunteers')).toMatchObject({ label: 'People', covers: ['/dbs'] })
     expect(entry(everything, '/messages')).toMatchObject({ label: 'Chat', covers: ['/team-chat'] })
-    for (const inside of ['/issues', '/dbs', '/team-chat', '/songs', '/door']) expect(entry(everything, inside), inside).toBeUndefined()
+    for (const inside of ['/dbs', '/team-chat', '/songs', '/door']) expect(entry(everything, inside), inside).toBeUndefined()
   })
 
   it('leave Families an entry of its own, straight after People', () => {
@@ -227,12 +240,12 @@ describe('the church’s own name for an entry that holds tabs', () => {
 
 describe('the tabs across a page', () => {
   it('are the page and the ones beside it, in the app’s order, under the church’s names', () => {
-    const names = { '/issues': 'Service Related Issues' }
-    expect(pageTabs('/issues', everything, names)).toEqual({
-      name: 'During the Service',
+    const names = { '/songs': 'Songs Database' }
+    expect(pageTabs('/songs', everything, names)).toEqual({
+      name: 'Set Lists',
       tabs: [
-        { to: '/countdown', label: 'Countdown' },
-        { to: '/issues', label: 'Service Related Issues' },
+        { to: '/set-lists', label: 'Set Lists' },
+        { to: '/songs', label: 'Songs Database' },
       ],
     })
     expect(pageTabs('/volunteers', everything)?.tabs.map((t) => t.to)).toEqual(['/volunteers', '/dbs'])
@@ -267,8 +280,8 @@ describe('the tabs across a page', () => {
       // One level only: a tab is not itself a page with tabs.
       expect(NAV_ITEMS.find((i) => i.to === item.within)?.within, item.to).toBeUndefined()
     }
-    // A family name is for a page with tabs, or one page the menu names on its own (Debriefs).
-    for (const item of NAV_ITEMS.filter((i) => i.family && i.to !== '/debriefs')) {
+    // A family name is for a page with tabs, or one page the menu names on its own (Issues, Debriefs).
+    for (const item of NAV_ITEMS.filter((i) => i.family && i.to !== '/debriefs' && i.to !== '/issues')) {
       expect(NAV_ITEMS.some((i) => i.within === item.to && i.tab), item.to).toBe(true)
     }
   })

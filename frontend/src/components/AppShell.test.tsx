@@ -163,7 +163,7 @@ describe('AppShell dock', () => {
       'Giving & Finance',
     ])
     expect(under('Teams & Rota')).toEqual(['Availability', 'Team Rota', 'Checklists', 'Teams', 'Inventory'])
-    // Songs is a tab of Set Lists; the Countdown and Issues are During the Service, Debriefs After it.
+    // Songs is a tab of Set Lists; Issues are During the Service, Debriefs After it.
     expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'During the Service', 'After the Service'])
     expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
   })
@@ -252,7 +252,8 @@ describe('AppShell dock', () => {
       await standOn('/', 'Availability')
       expect(onBar('Dashboard')).toBe(true)
       expect(onBar('Calendar')).toBe(true)
-      expect(onBar('Availability')).toBe(true)
+      // The service's clock is the third thing on the bar, one tap from the Dashboard.
+      expect(onBar('Countdown')).toBe(true)
       expect(onBar('Inventory')).toBe(false)
     })
 
@@ -293,6 +294,8 @@ describe('AppShell dock', () => {
       // Where the services are planned: the Service Planner is not a
       // second entry beside it.
       'Calendar',
+      // The service's clock, above the headings under its own name.
+      'Countdown',
       'Availability',
       'Team Rota',
       'Checklists',
@@ -302,7 +305,7 @@ describe('AppShell dock', () => {
       // Songs is a tab of Set Lists.
       'Set Lists',
       'Stage Layout',
-      // The Countdown and Issues.
+      // Issues.
       'During the Service',
       // Debriefs.
       'After the Service',

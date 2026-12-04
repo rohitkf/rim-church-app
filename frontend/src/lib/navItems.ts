@@ -48,8 +48,8 @@ export type NavItem = DockItem & {
   within?: string
   /**
    * Reached from that page as a tab beside it: the two are one entry in
-   * the menu and a strip of tabs across the top of each (PageTabs). Issues
-   * beside Debriefs, Songs beside Set Lists. Without it, `within` means
+   * the menu and a strip of tabs across the top of each (PageTabs). Team Chat
+   * beside Messages, Songs beside Set Lists. Without it, `within` means
    * the host has its own way in (the Calendar's Services chip).
    */
   tab?: true
@@ -157,7 +157,8 @@ export function pageTabs(
  * the page's own rule:
  *
  *   Above the headings: the Dashboard, then the Calendar, where the
- *     services are and the running order it is all pointing at.
+ *     services are and the running order it is all pointing at, then
+ *     the Countdown, the service's clock.
  *   Teams & Rota: your own part, in the order it reaches you (say whether
  *     you can serve, see who was put on, tick what is yours), then what is
  *     looked up: the teams, and what they keep.
@@ -180,8 +181,7 @@ export function pageTabs(
  * headings and theirs has two more at the foot.
  *
  * A page with `within` and `tab` is drawn as a tab beside the page it
- * names, and the two are one entry in the menu: Issues beside the
- * Countdown ("During the Service"), Songs beside Set Lists, DBS Checks
+ * names, and the two are one entry in the menu: Songs beside Set Lists, DBS Checks
  * beside Volunteers ("People"), Team Chat beside Messages ("Chat"),
  * Reception beside Registrations. Each is still its own page, with its
  * own address and its own rule for who may open it, so putting one back
@@ -204,6 +204,12 @@ export const NAV_ITEMS: NavItem[] = [
   // Called Calendar since November 2026: it holds services, birthdays and
   // anniversaries as well, and "Events" was one of the five things on it.
   { to: '/events', label: 'Calendar', icon: CalendarIcon },
+  // The service's clock, large, for whoever keeps the time. Above the headings and under
+  // its own name, where the church had it: it went under Services when the menu was given
+  // headings, and then behind an entry called "During the Service" (3 December 2026), and
+  // the Owner had asked for neither: "Who asked you to move the countdown page. I want it
+  // still outside" (4 December 2026). It is one tap from anywhere while a service is on.
+  { to: '/countdown', label: 'Countdown', icon: TimerIcon },
 
   // Your own part, in the order it happens to you: say whether you can
   // serve, see who was put on, tick off what is yours on the day. Three
@@ -228,14 +234,14 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/songs', label: 'Songs', icon: ListIcon, group: 'Services', within: '/set-lists', tab: true },
   // Where everything stands on the morning, drawn once for everybody.
   { to: '/stage', label: 'Stage Layout', icon: StageIcon, group: 'Services' },
-  // The service as it happens: the running order's clock, large, for
-  // whoever keeps the time, and what somebody noticed that a team has to
+  // The service as it happens: what somebody noticed that a team has to
   // put right. Teams always see the issues; everybody does once App
   // settings let everybody raise one. Issues were a tab beside Debriefs
   // until the church asked for them under "During the Service" and the
-  // debriefs under "After the Service" (3 December 2026).
-  { to: '/countdown', label: 'Countdown', icon: TimerIcon, group: 'Services', family: 'During the Service' },
-  { to: '/issues', label: 'Issues', icon: WarningIcon, group: 'Services', within: '/countdown', tab: true },
+  // debriefs under "After the Service" (3 December 2026). One page under
+  // the entry's name, as Debriefs is: for a day it was a tab beside the
+  // Countdown, which hid the Countdown behind this name.
+  { to: '/issues', label: 'Issues', icon: WarningIcon, group: 'Services', family: 'During the Service' },
   // And what was said about it afterwards, which is the last step of a
   // Sunday rather than a thing looked up. One page, still under the
   // entry's name, so the menu reads During, then After.
