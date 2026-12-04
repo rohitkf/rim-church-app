@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'diary-one-of-a-repeat',
+    date: '2026-12-04',
+    title: 'Pastor’s Diary: change one day of something that repeats',
+    lead: 'Press one of a repeating entry and the diary asks which ones: only this one, this one and every one after it, or every one of them.',
+    points: [
+      'Save and Delete both do what you chose, so one Monday of a weekly day off can be moved or taken out and the others stay.',
+      'A day taken out of time marked Unavailable can be asked for again; a day taken out of free time cannot.',
+      'Taking out part of a repeat has Undo. Deleting every one of them still goes to Recently deleted.',
+    ],
+    link: { to: '/diary', label: 'Open the diary' },
+    page: '/diary',
+    holds: ['diary.keep', 'diary.others'],
+  },
+  {
     key: 'availability-admins-on-a-team',
     date: '2026-12-04',
     title: 'Availability: Admins can answer for their own team',

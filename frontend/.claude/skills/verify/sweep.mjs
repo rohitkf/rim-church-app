@@ -248,6 +248,8 @@ T.diary_entries = [
   { id: 'de2', kind: 'appointment', title: 'Hospital visit — Bartholomew-Alexander Kunnumpurathu-Varghesekutty’s father', starts_at: hour(0, 15), ends_at: hour(0, 16), all_day: false,
     place: 'Royal Infirmary, ward 12', notes: 'Bring the communion set', repeat_weekly_until: null },
   { id: 'de3', kind: 'unavailable', title: 'Day off', starts_at: hour(2, 0), ends_at: hour(3, 0), all_day: true, place: null, notes: null, repeat_weekly_until: null },
+  // One that repeats, with nothing over it, and next week's taken out (0375): CLICK="Prayer and study" opens one of a repeat.
+  { id: 'de4', kind: 'unavailable', title: 'Prayer and study', starts_at: hour(-7, 7), ends_at: hour(-7, 9), all_day: false, place: null, notes: null, repeat_weekly_until: day(60), repeat_days: null, repeat_every: 1, repeat_except: [day(7)] },
 ]
 
 // Meetings asked for in the diary (0362): one waiting on the Pastor, and one of the sweep's own, booked.

@@ -9,7 +9,7 @@ import { Select } from '../components/Select'
 import { DiaryWeekGrid, type GridAllDay, type GridBlock } from '../components/DiaryWeekGrid'
 import { DiaryEntrySheet } from '../components/DiaryEntrySheet'
 import { DiaryAnswerSheet, DiaryRequestSheet, DiaryRequestsWaiting, MyDiaryRequests } from '../components/DiaryBookingParts'
-import { RECYCLE_BIN_KEY, deletedWithUndo } from '../lib/recycleBin'
+import { RECYCLE_BIN_KEY, UNDO_MS, deletedWithUndo } from '../lib/recycleBin'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { buildDiary } from '../lib/churchDiary'
@@ -30,6 +30,7 @@ import {
   standingNow,
   weekOf,
   type DiaryDraft,
+  type Occurrence,
   type PastorDiaryEntry,
 } from '../lib/pastorDiary'
 import {
@@ -121,7 +122,7 @@ function KeeperDiary({ keeps, seesOthers }: { keeps: boolean; seesOthers: boolea
   const queryClient = useQueryClient()
   const now = useNow(true, 60_000)
   const [week, setWeek] = useState(() => weekOf(new Date()))
-  const [sheet, setSheet] = useState<{ draft: DiaryDraft; editing: PastorDiaryEntry | null } | null>(null)
+  const [sheet, setSheet] = useState<{ draft: DiaryDraft; editing: PastorDiaryEntry | null; day: string | null } | null>(null)
   const [answering, setAnswering] = useState<DiaryBooking | null>(null)
   const { session, isSuperAdmin, ownerId } = useAuth()
   const me = session?.user.id ?? ''
@@ -156,8 +157,9 @@ function KeeperDiary({ keeps, seesOthers }: { keeps: boolean; seesOthers: boolea
   // A meeting somebody booked, by its diary entry: so the grid can say who.
   const bookedFor = new Map((bookings.data ?? []).filter((b) => b.status === 'approved' && b.entry_id).map((b) => [b.entry_id!, b]))
 
-  const open = (draft: DiaryDraft, editing: PastorDiaryEntry | null = null) => setSheet({ draft, editing })
-  const openEntry = (e: PastorDiaryEntry) => open(newDraft(new Date(e.starts_at), new Date(e.ends_at)), e)
+  const open = (draft: DiaryDraft, editing: PastorDiaryEntry | null = null, day: string | null = null) => setSheet({ draft, editing, day })
+  // Which day of it was pressed goes with it (0375): one of a repeat can be changed by itself.
+  const openEntry = (o: Occurrence) => open(newDraft(new Date(o.entry.starts_at), new Date(o.entry.ends_at)), o.entry, o.day)
 
   const blocks: GridBlock[] = [
     ...inWeek
@@ -172,7 +174,7 @@ function KeeperDiary({ keeps, seesOthers }: { keeps: boolean; seesOthers: boolea
           tone: o.entry.kind,
           title: o.entry.kind === 'appointment' || o.entry.title !== KIND_LABEL[o.entry.kind] ? o.entry.title : KIND_LABEL[o.entry.kind],
           sub: booked ? `Booked by ${booked.asked_by_name}` : (o.entry.place ?? (by ? `Added by ${by}` : undefined)),
-          onOpen: () => openEntry(o.entry),
+          onOpen: () => openEntry(o),
         } satisfies GridBlock
       }),
     ...(bookings.data ?? [])
@@ -193,7 +195,7 @@ function KeeperDiary({ keeps, seesOthers }: { keeps: boolean; seesOthers: boolea
       .flatMap((o) =>
         days
           .filter((d) => o.start < plusDays(d, 1) && o.end > d)
-          .map((d) => ({ key: `${o.key}-${localIso(d)}`, day: localIso(d), title: o.entry.title, tone: o.entry.kind, onOpen: () => openEntry(o.entry) })),
+          .map((d) => ({ key: `${o.key}-${localIso(d)}`, day: localIso(d), title: o.entry.title, tone: o.entry.kind, onOpen: () => openEntry(o) })),
       ),
     ...church,
   ]
@@ -291,16 +293,26 @@ function KeeperDiary({ keeps, seesOthers }: { keeps: boolean; seesOthers: boolea
       )}
       {sheet && (
         <DiaryEntrySheet
-          key={sheet.editing?.id ?? `${sheet.draft.date}-${sheet.draft.startTime}`}
+          key={sheet.editing ? `${sheet.editing.id}:${sheet.day ?? ''}` : `${sheet.draft.date}-${sheet.draft.startTime}`}
           draft={sheet.draft}
           editing={sheet.editing}
+          day={sheet.day}
           keeper={keeper}
           bookedBy={sheet.editing ? (bookedFor.get(sheet.editing.id)?.asked_by_name ?? null) : null}
           onClose={() => setSheet(null)}
-          onDone={async (said) => {
+          onDone={async (said, undo) => {
             setSheet(null)
             await refresh()
-            showToast(said)
+            if (!undo) return void showToast(said)
+            // Part of a repeat taken out (0375): nothing went to Recently deleted, so Undo is here.
+            showToast(said, 'success', UNDO_MS, {
+              label: 'Undo',
+              run: () =>
+                void undo()
+                  .then(refresh)
+                  .then(() => showToast('Put back'))
+                  .catch(() => showToast('It could not be put back. Open the entry and change when it repeats.', 'error', 6000)),
+            })
           }}
           onDeleted={async (id) => {
             setSheet(null)
