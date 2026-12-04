@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'checklists-wait-for-call-time',
+    date: '2026-12-04',
+    title: 'Checklists: ready lights and reminders wait for the call time',
+    lead: 'A team’s “ready for service” switch and “Remind whoever hasn’t finished” now open at the call time on the day.',
+    points: [
+      'Before then both are shown but held, for Admins as well as Heads, and the service’s card counts down to when they open.',
+      'A reminder sent days early reached everybody, for a list nobody could tick yet.',
+      'Each service on Checklists is now a card, as on Team Rota.',
+    ],
+    link: { to: '/checklists', label: 'Open Checklists' },
+    page: '/checklists',
+    holds: ['day.nudge', 'day.ready'],
+  },
+  {
     key: 'guest-pastors-put-back',
     date: '2026-12-04',
     title: 'A removed guest pastor or visit can be put back',

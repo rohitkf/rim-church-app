@@ -170,7 +170,7 @@ const roleLabel: Record<RoleType, string> = {
 
 
 export function DashboardPage() {
-  const { profile, roles, isAdmin, seesAllTeams, ledDepartmentIds } = useAuth()
+  const { profile, roles, isAdmin, isSuperAdmin, seesAllTeams, ledDepartmentIds } = useAuth()
   const { can } = usePermissions()
   const mayAddService = can('svc.manage')
   // Whether this page has teams to report on at all — see useMyTeams.
@@ -858,7 +858,8 @@ export function DashboardPage() {
                               departmentId,
                               callTimes: callTimesQuery.data ?? [],
                               now: clock,
-                              alwaysOpen: isAdmin,
+                              // Before the call time the lights are the Owner's alone (0374).
+                              alwaysOpen: isSuperAdmin,
                             })
                           }
                           action={

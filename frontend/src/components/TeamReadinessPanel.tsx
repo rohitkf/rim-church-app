@@ -13,6 +13,7 @@ import {
 } from '../lib/teamReadiness'
 import { ReadyForService, ReadyLight } from './ReadyLight'
 import { TeamMark } from './TeamMark'
+import { ServiceCountdown } from './ServiceCountdown'
 
 type Assignment = { service_id: string; department_id: string; user_id: string; role_label: string }
 
@@ -30,6 +31,10 @@ function clock(iso: string): string {
  * Coordinator, its Head or Assisting Head, or an Admin. The switch is only
  * offered to them, and the database refuses anybody else (0110).
  *
+ * Nobody turns one before the team's call time (0122), an Admin included
+ * since 0374: the Owner alone is let through, and is told that nobody else
+ * is. While any team is still waiting the panel counts down to the first.
+ *
  * The Dashboard shows it too, inside a service's own card (`embedded`),
  * with how far each team has got through its checklist beside its light
  * (`progress`): the light is somebody's word that the team is ready, the
@@ -44,6 +49,8 @@ export function TeamReadinessPanel({
   windowFor,
   progress,
   embedded = false,
+  inset = false,
+  countdown = true,
   action,
 }: {
   serviceId: string
@@ -54,8 +61,9 @@ export function TeamReadinessPanel({
   /**
    * When each team may say it is ready: its call time on the day (0122),
    * the same window as its checklist. Left out, the switch is never held.
+   * `early` is the Owner, let through before it (0374).
    */
-  windowFor?: (departmentId: string) => { open: boolean; clock: string }
+  windowFor?: (departmentId: string) => { open: boolean; clock: string; opensAt?: string; early?: boolean }
   /**
    * How far each team is through its checklist, 0–100 (lib/readiness), by
    * team id. Given, every team gets a bar and the number; a team with no
@@ -64,6 +72,10 @@ export function TeamReadinessPanel({
   progress?: Map<string, { pct: number | null }>
   /** Inside another card: no card of its own. */
   embedded?: boolean
+  /** Inside a service's card (Checklists): a panel of its own, a step lighter than the card. */
+  inset?: boolean
+  /** Off where the page already says when the lights open (Checklists says it once, for the reminder too). */
+  countdown?: boolean
   /** Something for the heading's end — a way to the Checklists page. */
   action?: ReactNode
 }) {
@@ -89,6 +101,14 @@ export function TeamReadinessPanel({
   const { lights, allReady } = teamLights(serviceId, teams, rows)
   const deptById = new Map(departments.map((d) => [d.id, d]))
   const readyCount = lights.filter((l) => l.ready).length
+  // The first call time still to come among these teams: what the countdown runs to.
+  const waiting = finished
+    ? []
+    : lights.flatMap((l) => {
+        const g = windowFor?.(l.departmentId)
+        return g && g.opensAt && (!g.open || g.early) ? [g] : []
+      })
+  const firstToOpen = waiting.reduce<(typeof waiting)[number] | null>((first, g) => (first === null || g.opensAt! < first.opensAt! ? g : first), null)
 
   const body = (
     <>
@@ -107,6 +127,22 @@ export function TeamReadinessPanel({
         <div className="mt-3">
           <ReadyForService />
         </div>
+      )}
+      {/* When the lights start answering, for whoever is waiting — and for the Owner, whom they
+          do not make wait: the Owner asked how anybody would know (4 December 2026). */}
+      {countdown && firstToOpen && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-chip)] bg-surface-container px-3 py-2 text-body-sm text-on-surface-variant">
+          <span className="min-w-0">
+            {firstToOpen.early
+              ? `Open to you now, as the Owner. Everybody else waits for a team’s call time: the first is ${firstToOpen.clock}.`
+              : `A team’s light opens at its call time: the first is ${firstToOpen.clock}.`}
+          </span>
+          <ServiceCountdown
+            startsAt={firstToOpen.opensAt!}
+            label="until then"
+            fallback={<span className="font-mono text-label-sm text-on-surface-faint">opens at {firstToOpen.clock}</span>}
+          />
+        </p>
       )}
       <ul className="mt-3 flex flex-col gap-2">
         {lights.map((light) => {
@@ -197,7 +233,7 @@ export function TeamReadinessPanel({
       aria-label="Ready for service"
       role="region"
       data-tour="ready-light"
-      className="mt-4 rounded-[var(--radius-card)] bg-surface-lowest p-5 hairline"
+      className={`mt-4 p-5 hairline ${inset ? 'rounded-[var(--radius-panel)] bg-raised' : 'rounded-[var(--radius-card)] bg-surface-lowest'}`}
     >
       {body}
     </div>

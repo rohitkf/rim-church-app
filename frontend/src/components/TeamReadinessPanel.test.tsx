@@ -184,3 +184,48 @@ describe('the same panel inside a service on the Dashboard', () => {
   })
 })
 
+
+/*
+ * Before the call time (0374): held for whoever runs the team, an Admin
+ * included, with the panel counting down to the first; open to the Owner,
+ * who is told that it is not open to anybody else yet.
+ */
+describe('before the call time', () => {
+  const opensAt = new Date(Date.now() + 36 * 3_600_000).toISOString()
+  const held = () => ({ open: false, clock: '06:30', opensAt, early: false })
+  const early = () => ({ open: true, clock: '06:30', opensAt, early: true })
+  const panel = (windowFor: () => { open: boolean; clock: string; opensAt: string; early: boolean }, countdown?: boolean) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TeamReadinessPanel serviceId="s1" finished={false} assignments={rota} departments={departments} rows={[]} windowFor={windowFor} countdown={countdown} />
+      </QueryClientProvider>,
+    )
+
+  it('holds an Admin’s switches too, and says when the first opens', () => {
+    admin = true
+    panel(held)
+    for (const s of screen.getAllByRole('switch')) expect(s).toBeDisabled()
+    expect(screen.getByText('A team’s light opens at its call time: the first is 06:30.')).toBeInTheDocument()
+    expect(screen.getAllByText('Opens at 06:30, the team’s call time')).toHaveLength(2)
+  })
+
+  it('leaves them live for whoever is let through early, and says nobody else is', () => {
+    admin = true
+    panel(early)
+    for (const s of screen.getAllByRole('switch')) expect(s).toBeEnabled()
+    expect(screen.getByText('Open to you now, as the Owner. Everybody else waits for a team’s call time: the first is 06:30.')).toBeInTheDocument()
+  })
+
+  it('leaves the when to the page, where the page says it', () => {
+    admin = true
+    panel(held, false)
+    expect(screen.queryByText(/A team’s light opens at its call time/)).toBeNull()
+    for (const s of screen.getAllByRole('switch')) expect(s).toBeDisabled()
+  })
+
+  it('says nothing about waiting once every team’s call time has come', () => {
+    admin = true
+    panel(() => ({ open: true, clock: '06:30', opensAt: new Date(Date.now() - 60_000).toISOString(), early: false }))
+    expect(screen.queryByText(/opens at its call time/)).toBeNull()
+  })
+})

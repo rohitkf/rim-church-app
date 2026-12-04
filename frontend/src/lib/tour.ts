@@ -418,7 +418,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/checklists',
         target: 'ready-light',
         title: 'Ready for service',
-        body: 'Mark your team ready on the morning, and remind whoever has not finished their list.',
+        body: 'Each service is a card. Mark your team ready on the morning, and remind whoever has not finished their list. Both wait for the call time on the day: until then the switch and the button are there but held, and the card counts down to when they open.',
       },
       {
         path: '/rota',

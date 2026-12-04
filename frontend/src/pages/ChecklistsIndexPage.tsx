@@ -9,7 +9,7 @@ import { QueryState } from '../components/QueryState'
 import { PageHeader } from '../components/Surface'
 import { StatusBadge } from '../components/ChecklistStatus'
 import { TeamReadinessPanel } from '../components/TeamReadinessPanel'
-import { READINESS_KEY, fetchTeamReadiness } from '../lib/teamReadiness'
+import { READINESS_KEY, fetchTeamReadiness, mayMarkReady, servingTeams } from '../lib/teamReadiness'
 import { ChecklistStageBoxes, ChecklistStageLegend } from '../components/ChecklistStageBoxes'
 import {
   fetchDepartments,
@@ -43,15 +43,15 @@ import { isCoordinatorRole } from '../lib/useTeamCoordinator'
 import type { ChecklistItemStatus, RotaAssignment, RotaProgress } from '../lib/types'
 import { useErrorText } from '../lib/useErrorText'
 import { useNow } from '../lib/useNow'
-import { checklistWindow, whenItOpens } from '../lib/checklistWindow'
+import { checklistWindow, firstWindow, holdWords, whenItOpens } from '../lib/checklistWindow'
 import { ServiceCountdown } from '../components/ServiceCountdown'
-import { ActionButton, Pill } from '../components/Surface'
+import { ActionButton, Pill, Tile } from '../components/Surface'
 import { showToast } from '../lib/toast'
 import { formatMinutes } from '../lib/lifespan'
 import { callTimeRowSchema, type CallTimeRow } from '../lib/callTimes'
 
 export function ChecklistsIndexPage() {
-  const { session, isAdmin, isDepartmentHead } = useAuth()
+  const { session, isAdmin, isSuperAdmin, isDepartmentHead, previewCoordinates } = useAuth()
   // Verifying somebody else's ticks, and nudging a team, are the church's
   // to grant (Settings › Access & Privileges). An Admin keeps the window:
   // they can put a service right either side of it, as the database lets them.
@@ -154,6 +154,14 @@ export function ChecklistsIndexPage() {
   /** Whether this team may tick anything yet, on this service's day. */
   const windowFor = (departmentId: string, serviceDate: string) =>
     checklistWindow({ serviceDate, departmentId, callTimes, now, alwaysOpen: isAdmin })
+  /**
+   * When a team's "ready" light can be turned and its reminder sent: the
+   * same call time, and before it the Owner's alone (0374). An Admin may
+   * still put a service's ticks right early (above); saying a team is
+   * ready, or chasing people about a list that has not opened, is not that.
+   */
+  const callWindowFor = (departmentId: string, serviceDate: string) =>
+    checklistWindow({ serviceDate, departmentId, callTimes, now, alwaysOpen: isSuperAdmin })
 
   const serviceFlowDept = (departmentsQuery.data ?? []).find((d) => d.is_service_flow)
 
@@ -432,8 +440,22 @@ export function ChecklistsIndexPage() {
                     </div>
                   )
 
+                  // What waits for the call time on this service (0374): the reminder, for the teams it
+                  // would reach, and the lights of the teams this person may turn.
+                  const teamsHere = servingTeams(service.id, assignments)
+                  const remindTeams = finished ? [] : can('day.nudge') ? teamsHere : myTeamsHere.length === 1 ? myTeamsHere : []
+                  const lightTeams = ended
+                    ? []
+                    : teamsHere.filter((id) => mayMarkReady({ can, myId: session?.user.id, serviceId: service.id, departmentId: id, assignments, previewCoordinates }))
+                  const remindGate = firstWindow(remindTeams.map((id) => callWindowFor(id, service.date)))
+                  const waitingTeams = [...new Set([...remindTeams, ...lightTeams])].map((id) => callWindowFor(id, service.date))
+                  const hold = firstWindow(waitingTeams.filter((w) => !w.open || w.early))
+                  const remindHeld = !!remindGate && !remindGate.open
+
                   return (
-                    <section key={service.id} id={serviceAnchor(service.id)}>
+                    // A card a service, as Team Rota draws them: folded, it is still a thing with an
+                    // edge, and not a heading adrift on the page (the Owner, 4 December 2026).
+                    <Tile key={service.id} id={serviceAnchor(service.id)} as="section" padded={false} className="px-4 py-5 sm:p-6">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
                         <button
                           type="button"
@@ -450,6 +472,7 @@ export function ChecklistsIndexPage() {
                             rpc="nudge_checklist"
                             args={{ svc_id: service.id, dept_id: null }}
                             nobodyLabel="Everyone is done"
+                            disabled={remindHeld}
                           >
                             Remind whoever hasn&rsquo;t finished
                           </NudgeButton>
@@ -459,12 +482,34 @@ export function ChecklistsIndexPage() {
                               rpc="nudge_checklist"
                               args={{ svc_id: service.id, dept_id: myTeamsHere[0] }}
                               nobodyLabel="Everyone is done"
+                              disabled={remindHeld}
                             >
                               Remind whoever hasn&rsquo;t finished
                             </NudgeButton>
                           )
                         )}
                       </div>
+
+                      {/* When the reminder and the lights start answering, with the clock running to it.
+                          Said once for both, and said to the Owner too, whom neither makes wait. */}
+                      {hold && (
+                        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-chip)] bg-surface-container px-3 py-2 text-body-sm text-on-surface-variant">
+                          <span className="min-w-0">
+                            {holdWords({
+                              window: hold,
+                              dayLabel: formatServiceDay(service.date),
+                              remind: remindTeams.length > 0,
+                              lights: lightTeams.length > 0,
+                              first: new Set(waitingTeams.map((w) => w.clock)).size > 1,
+                            })}
+                          </span>
+                          <ServiceCountdown
+                            startsAt={hold.opensAt}
+                            label="until then"
+                            fallback={<span className="font-mono text-label-sm text-on-surface-faint">opens at {hold.clock}</span>}
+                          />
+                        </p>
+                      )}
 
                       {packingUpUntil !== null && (
                         <p className="mt-3 rounded-[var(--radius-chip)] bg-[color-mix(in_oklab,var(--color-accent-indigo)_10%,transparent)] py-2 pl-4 pr-3 text-body-sm text-on-surface shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-accent-indigo)_28%,transparent)]">
@@ -490,7 +535,9 @@ export function ChecklistsIndexPage() {
                           assignments={assignments}
                           departments={departmentsQuery.data ?? []}
                           rows={readinessQuery.data ?? []}
-                          windowFor={(departmentId) => windowFor(departmentId, service.date)}
+                          windowFor={(departmentId) => callWindowFor(departmentId, service.date)}
+                          inset
+                          countdown={false}
                         />
                       )}
 
@@ -539,7 +586,8 @@ export function ChecklistsIndexPage() {
                           return (
                             <li
                               key={assignment.id}
-                              className="rounded-[var(--radius-card)] bg-surface-lowest hairline p-5"
+                              // A panel inside the service's card, a step lighter than it, as a team is on Team Rota.
+                              className="rounded-[var(--radius-panel)] bg-raised hairline p-4 sm:p-5"
                               style={teamWashSoft(assignment.department?.color, teamStyle)}
                             >
                               {/* On a phone the role and the person get a
@@ -773,7 +821,7 @@ export function ChecklistsIndexPage() {
                         ))}
                       </ul>
                       </div>
-                    </section>
+                    </Tile>
                   )
   }
 
