@@ -68,7 +68,7 @@ export function OnMyWayPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        title="On my way"
+        title="Arrivals"
         description="Every team today: who is here, who is on the way and when, who can’t make it, and who has said nothing. Only the times people gave, never where they are."
       />
       <QueryState isLoading={query.isLoading} error={query.error}>

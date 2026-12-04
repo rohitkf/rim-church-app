@@ -375,7 +375,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/families',
         target: 'page-title',
         title: 'Families',
-        body: 'Its own entry in the menu, under Leadership, straight after People. Every family the church has linked, and everybody who is not in one yet. Search for anybody, open their family and it is drawn out: everybody a circle, and a line between two people with what they are to each other written on it. The box under it links another account as their husband, wife, son, daughter, father, mother, brother or sister, or writes in somebody who is not on the app. Where the account being linked is still on the guest list, the same step can mark them a member there. “View all” draws the whole church on one page. Pinch the picture to make it bigger or smaller, or hold Ctrl and turn the wheel; with a mouse, anybody in it can be dragged to another place. The Owner’s and a Pastor’s, and whoever else the Owner gives “Link families”.',
+        body: 'Its own entry in the menu, under People & Guests, straight after People. Every family the church has linked, and everybody who is not in one yet. Search for anybody, open their family and it is drawn out: everybody a circle, and a line between two people with what they are to each other written on it. The box under it links another account as their husband, wife, son, daughter, father, mother, brother or sister, or writes in somebody who is not on the app. Where the account being linked is still on the guest list, the same step can mark them a member there. “View all” draws the whole church on one page. Pinch the picture to make it bigger or smaller, or hold Ctrl and turn the wheel; with a mouse, anybody in it can be dragged to another place. The Owner’s and a Pastor’s, and whoever else the Owner gives “Link families”.',
       },
       {
         path: '/dbs',
@@ -393,7 +393,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/diary',
         target: 'page-title',
         title: 'Pastor’s Diary',
-        body: 'Under Church Life in the menu. For whoever keeps a diary — a Pastor and the Admins out of the box — and the Owner: the week as hours down and days across. Drag down a day to choose a time (on a phone, press and hold first, then drag), or press a day’s date, and a sheet opens already filled in: mark it Free, Unavailable or an Appointment, make it repeat every day, every weekday, every week or every two weeks until a date, and say where. Press anything in the diary to change it. Only the keeper, the Owner and the Admins see what is in it. Everybody else sees only the free time, in green, and taps it — or drags in it — to ask for a meeting: when, how (in person, by phone, by video) and what it is about. The keeper answers under “asking for your time”: yes puts the meeting in the diary and blocks the time, and anybody else waiting on it is told it has gone. One request waiting at a time, two meetings booked ahead at most, two hours each, at least two hours ahead; whoever asked can cancel, and is told if the meeting moves. A deleted entry can be put back: Undo, or Recently deleted for 30 days.',
+        body: 'Under Pastoral Care in the menu, beside Call Requests. For whoever keeps a diary — a Pastor and the Admins out of the box — and the Owner: the week as hours down and days across. Drag down a day to choose a time (on a phone, press and hold first, then drag), or press a day’s date, and a sheet opens already filled in: mark it Free, Unavailable or an Appointment, make it repeat every day, every weekday, every week or every two weeks until a date, and say where. Press anything in the diary to change it. Only the keeper, the Owner and the Admins see what is in it. Everybody else sees only the free time, in green, and taps it — or drags in it — to ask for a meeting: when, how (in person, by phone, by video) and what it is about. The keeper answers under “asking for your time”: yes puts the meeting in the diary and blocks the time, and anybody else waiting on it is told it has gone. One request waiting at a time, two meetings booked ahead at most, two hours each, at least two hours ahead; whoever asked can cancel, and is told if the meeting moves. A deleted entry can be put back: Undo, or Recently deleted for 30 days.',
       },
     ],
   },
@@ -435,8 +435,8 @@ export const TOUR_CHAPTERS: TourChapter[] = [
       {
         path: '/on-my-way',
         target: 'page-title',
-        title: 'On my way',
-        body: 'Under Leadership in the menu, with the other pages only the Pastor, the Admins and the Owner open out of the box. Every team today, name by name: who is here, who is on the way and roughly when, who can’t make it, and who has said nothing. Only the times people gave, never where they are. Who may open it is set in Access & Privileges.',
+        title: 'Arrivals',
+        body: 'Under Attendance in the menu, beside Clock In. It lists everybody who pressed “On my way” on their Dashboard. Every team today, name by name: who is here, who is on the way and roughly when, who can’t make it, and who has said nothing. Only the times people gave, never where they are. Who may open it is set in Access & Privileges.',
       },
       {
         path: '/guest-pastors',

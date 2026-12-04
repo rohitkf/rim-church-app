@@ -156,13 +156,13 @@ describe('AppShell dock', () => {
         .getAllByRole('link')
         .map((l) => l.textContent)
     expect(within(sheet).getAllByRole('heading').map((h) => h.textContent)).toEqual([
-      'Serving',
+      'Teams & Rota',
       'Services',
       'Communications',
-      'Church Life',
-      'People & Teams',
+      'Pastoral Care',
+      'Giving & Finance',
     ])
-    expect(under('Serving')).toEqual(['Availability', 'Team Rota', 'Checklists'])
+    expect(under('Teams & Rota')).toEqual(['Availability', 'Team Rota', 'Checklists', 'Teams', 'Inventory'])
     // Songs is a tab of Set Lists; the Countdown and Issues are During the Service, Debriefs After it.
     expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'During the Service', 'After the Service'])
     expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
@@ -232,8 +232,8 @@ describe('AppShell dock', () => {
       await standOn('/checklists', 'Checklists')
       expect(onBar('Team Rota')).toBe(true)
       expect(onBar('Checklists')).toBe(true)
-      // After serving come the songs, the last of the Sunday.
-      expect(onBar('Set Lists')).toBe(true)
+      // After your own part come the teams themselves.
+      expect(onBar('Teams')).toBe(true)
       expect(onBar('Dashboard')).toBe(false)
     })
 
@@ -296,6 +296,9 @@ describe('AppShell dock', () => {
       'Availability',
       'Team Rota',
       'Checklists',
+      // Looked up rather than lived in, so after your own part.
+      'Teams',
+      'Inventory',
       // Songs is a tab of Set Lists.
       'Set Lists',
       'Stage Layout',
@@ -313,8 +316,6 @@ describe('AppShell dock', () => {
       'Call Requests',
       'Pastor’s Diary',
       'Giving',
-      'Teams',
-      'Inventory',
     ])
   })
 

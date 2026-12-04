@@ -17,7 +17,8 @@
  * an oval. Up to 1024px wide it is a touch screen, as a phone or tablet
  * is, so the rules that size things for a finger apply — the Owner's
  * phone showed a defect a mouse never would. Set:
- *   WIDTH=412        the screen's width (360 unless set)
+ *   WIDTH=412        the screen’s width (360 unless set)
+ *   HEIGHT=1800      its height (1000 unless set): a long sheet, whole
  *   SCHEME=dark      light unless set
  *   TOUCH=0 or 1     a mouse or a finger (a finger up to 1024px unless set)
  *   ONLY=/,/rota     these pages only
@@ -359,7 +360,7 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
   '/settings/pages#expenses', '/settings/pages#app']
 
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
-const ctx = await b.newContext({ viewport: { width: WIDTH, height: 1000 }, deviceScaleFactor: 2, colorScheme: SCHEME, hasTouch: TOUCH })
+const ctx = await b.newContext({ viewport: { width: WIDTH, height: Number(process.env.HEIGHT ?? 1000) }, deviceScaleFactor: 2, colorScheme: SCHEME, hasTouch: TOUCH })
 if (VIEW) {
   const view = ['head', 'assistant', 'member', 'coordinator'].includes(VIEW) ? { as: VIEW, departmentId: 'd1', departmentName: 'Media' } : { as: VIEW }
   await ctx.addInitScript((v) => sessionStorage.setItem('rim-view-as', v), JSON.stringify(view))
