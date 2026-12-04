@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NAV_ITEMS, entryNameKey, menuItems, pageTabs } from './navItems'
 import { PAGE_RULES } from './pageAccess'
+import { applyNavLayout, defaultNavLayout } from './navLayout'
 
 /*
  * One entry for the services, not two.
@@ -94,6 +95,20 @@ describe('the menu’s headings', () => {
     expect(NAV_ITEMS.slice(0, 3).every((i) => !i.group)).toBe(true)
   })
 
+  // "During the Service" and "After the Service" were the names of two entries for two days (0363).
+  // The Owner drew the menu with both struck through and the pages' own names written in.
+  it('call the issues and the debriefs by their own names, and the church’s where it has one', () => {
+    // The church's saved menu gives the issues their name; the app's own is the page's.
+    const named = applyNavLayout(NAV_ITEMS, { ...defaultNavLayout(NAV_ITEMS), labels: { '/issues': 'Service Related Issues' } })
+    const menu = menuItems(named, everything)
+    expect(menu.find((i) => i.to === '/issues')).toMatchObject({ label: 'Service Related Issues', group: 'Services' })
+    expect(menu.find((i) => i.to === '/debriefs')).toMatchObject({ label: 'Debriefs', group: 'Services' })
+    const names = menu.map((i) => i.label)
+    expect(names).not.toContain('During the Service')
+    expect(names).not.toContain('After the Service')
+    expect(NAV_ITEMS.some((i) => i.family === 'During the Service' || i.family === 'After the Service')).toBe(false)
+  })
+
   it('show the Countdown as itself: its own entry, its own name, no tabs', () => {
     const countdown = menuItems(NAV_ITEMS, everything).find((i) => i.to === '/countdown')
     expect(countdown).toMatchObject({ label: 'Countdown' })
@@ -119,8 +134,8 @@ describe('the menu’s headings', () => {
     const under = (heading: string) => menu.filter((i) => i.group === heading).map((i) => i.label)
     // Your own part first, in the order it reaches you; then what is looked up.
     expect(under('Teams & Rota')).toEqual(['Availability', 'Team Rota', 'Checklists', 'Teams', 'Inventory'])
-    // Issues under During the Service and Debriefs under After it, as the church asked (3 December 2026).
-    expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'During the Service', 'After the Service'])
+    // Each page under its own name, as the Owner drew the menu (4 December 2026).
+    expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'Issues', 'Debriefs'])
     expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
     expect(under('Pastoral Care')).toEqual(['Prayer Requests', 'Call Requests', 'Pastor’s Diary'])
     // Every page about money in one place: it was in three.
@@ -152,11 +167,6 @@ describe('pages that are one entry in the menu', () => {
   const entry = (canOpen: (path: string) => boolean, to: string) => menuItems(NAV_ITEMS, canOpen).find((i) => i.to === to)
 
   it('are one entry under the family’s name, lit on every page inside it', () => {
-    // One page each, under the entry's name: the issues During the Service, the debriefs After it.
-    expect(entry(everything, '/issues')).toMatchObject({ label: 'During the Service' })
-    expect(entry(everything, '/issues')?.covers).toBeUndefined()
-    expect(entry(everything, '/debriefs')).toMatchObject({ label: 'After the Service' })
-    expect(entry(everything, '/debriefs')?.covers).toBeUndefined()
     expect(entry(everything, '/volunteers')).toMatchObject({ label: 'People', covers: ['/dbs'] })
     expect(entry(everything, '/messages')).toMatchObject({ label: 'Chat', covers: ['/team-chat'] })
     for (const inside of ['/dbs', '/team-chat', '/songs', '/door']) expect(entry(everything, inside), inside).toBeUndefined()
@@ -280,8 +290,8 @@ describe('the tabs across a page', () => {
       // One level only: a tab is not itself a page with tabs.
       expect(NAV_ITEMS.find((i) => i.to === item.within)?.within, item.to).toBeUndefined()
     }
-    // A family name is for a page with tabs, or one page the menu names on its own (Issues, Debriefs).
-    for (const item of NAV_ITEMS.filter((i) => i.family && i.to !== '/debriefs' && i.to !== '/issues')) {
+    // A family name is for a page with tabs: never a second name for a page on its own.
+    for (const item of NAV_ITEMS.filter((i) => i.family)) {
       expect(NAV_ITEMS.some((i) => i.within === item.to && i.tab), item.to).toBe(true)
     }
   })

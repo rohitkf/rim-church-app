@@ -163,7 +163,7 @@ export function pageTabs(
  *     you can serve, see who was put on, tick what is yours), then what is
  *     looked up: the teams, and what they keep.
  *   Services: what a service is made of and what was said about it. Its
- *     songs, where everything stands, its clock, and afterwards.
+ *     songs, where everything stands, what went wrong, and afterwards.
  *   Communications: what the church is saying, then the teams, then the
  *     questions put to people, and last what people say about the app.
  *   Pastoral Care: asking for prayer, asking for a call, and time with
@@ -236,16 +236,18 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/stage', label: 'Stage Layout', icon: StageIcon, group: 'Services' },
   // The service as it happens: what somebody noticed that a team has to
   // put right. Teams always see the issues; everybody does once App
-  // settings let everybody raise one. Issues were a tab beside Debriefs
-  // until the church asked for them under "During the Service" and the
-  // debriefs under "After the Service" (3 December 2026). One page under
-  // the entry's name, as Debriefs is: for a day it was a tab beside the
-  // Countdown, which hid the Countdown behind this name.
-  { to: '/issues', label: 'Issues', icon: WarningIcon, group: 'Services', family: 'During the Service' },
+  // settings let everybody raise one.
+  //
+  // In the menu under its OWN name, and so are the debriefs. For two days
+  // the entries were called "During the Service" and "After the Service"
+  // (0363): the Owner had said where the two pages should go, and that was
+  // read as what to call them. The Owner then drew the menu (4 December
+  // 2026), with both names struck through and the pages' own written in.
+  // The church calls this one "Service Related Issues" (its saved menu).
+  { to: '/issues', label: 'Issues', icon: WarningIcon, group: 'Services' },
   // And what was said about it afterwards, which is the last step of a
-  // Sunday rather than a thing looked up. One page, still under the
-  // entry's name, so the menu reads During, then After.
-  { to: '/debriefs', label: 'Debriefs', icon: NotebookIcon, group: 'Services', family: 'After the Service' },
+  // Sunday rather than a thing looked up.
+  { to: '/debriefs', label: 'Debriefs', icon: NotebookIcon, group: 'Services' },
 
   // For everybody, Church Members included: what the church is saying.
   { to: '/updates', label: 'Church Updates', icon: MegaphoneIcon, group: 'Communications' },

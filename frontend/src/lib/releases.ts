@@ -52,6 +52,7 @@ export const RELEASES: Release[] = [
     lead: 'Every page is now under a heading that says what it is about. Nothing has gone; some things have moved.',
     points: [
       'The Countdown is back at the top of the menu, under its own name, after the Calendar.',
+      'Service Related Issues and Debriefs are in the menu under their own names, under Services.',
       'Teams & Rota: Availability, Team Rota, Checklists, Teams and Inventory.',
       'Pastoral Care: Prayer Requests, Call Requests and the Pastor’s Diary.',
       'Giving & Finance: Giving, and for those who have them, Expense Claims and Giving Records.',
@@ -177,7 +178,7 @@ export const RELEASES: Release[] = [
     key: 'menu-during-after-leadership',
     date: '2026-12-03',
     title: 'The menu, rearranged',
-    lead: 'Service Related Issues are under During the Service; Debriefs are After the Service.',
+    lead: 'Service Related Issues and Debriefs are two entries in the menu, under Services.',
     points: ['The rest of the menu has been regrouped since: see “The menu, regrouped”.'],
     page: '/issues',
   },
