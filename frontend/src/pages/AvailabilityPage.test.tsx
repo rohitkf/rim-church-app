@@ -976,6 +976,36 @@ describe('the history of somebody’s answer', () => {
     expect(within(card).queryByRole('combobox')).not.toBeInTheDocument()
   })
 
+  // The Owner heads Media and serves on it, and was shown no buttons at all (4 December 2026):
+  // "why don't i see the yes, no or maybe options ... Even though I'm owner, I'm also team head".
+  it('asks an Admin about a team they are on', async () => {
+    state.admin = true
+    show()
+    await screen.findAllByText('Joel Skaria')
+    const card = cardFor(/Today/) as HTMLElement
+    const asked = within(card).getByRole('group', { name: /Can you serve/ })
+    expect(within(asked).getByRole('button', { name: /Yes/ })).toBeInTheDocument()
+    expect(within(asked).getByRole('button', { name: /Maybe/ })).toBeInTheDocument()
+    expect(within(asked).getByRole('button', { name: /No/ })).toBeInTheDocument()
+  })
+
+  it('asks an Admin about a team they lead, though nobody put them on its roster', async () => {
+    state.admin = true
+    state.ownTeams = []
+    state.leads = true
+    show()
+    await screen.findAllByText('Joel Skaria')
+    expect(within(cardFor(/Today/) as HTMLElement).getByRole('group', { name: /Can you serve/ })).toBeInTheDocument()
+  })
+
+  it('asks an Admin nothing about a team they are only watching', async () => {
+    state.admin = true
+    state.ownTeams = []
+    show()
+    await screen.findAllByText('Joel Skaria')
+    expect(within(cardFor(/Today/) as HTMLElement).queryByRole('group', { name: /Can you serve/ })).not.toBeInTheDocument()
+  })
+
   it('still asks Overwatch about a team it is on', async () => {
     state.overwatch = true
     show()

@@ -483,15 +483,22 @@ export function AvailabilityPage() {
     [historyQuery.data, guestHistoryQuery.data],
   )
 
-  // Admins are here to watch the numbers, not to answer for themselves:
-  // they see every team, and a row of buttons on each one is noise on a
-  // page they use for oversight. Overwatch watches the same way, and
-  // answers only for a team it is actually on.
+  // Admins and Overwatch see every team, and are on this page to watch
+  // the numbers: a row of buttons on each team is noise on a page they use
+  // for oversight. So they are asked only about a team they are actually
+  // on — its roster, or leading it.
+  //
+  // An Admin used to be asked about none at all. The Owner heads Media and
+  // serves on it, and found no Yes, Maybe or No anywhere on the page: "why
+  // don't i see the yes, no or maybe options in the availability section.
+  // Even though I'm owner, I'm also team head" (4 December 2026). The
+  // database always took their answer (availability_insert: your own, for
+  // a team you are on); only the page never offered the buttons.
   // The teams they are on — as a preview has them, when it is one.
   const { teamIds: ownTeamIds } = useMyTeams()
   const ownDeptIds = useMemo(() => new Set(ownTeamIds), [ownTeamIds])
   const canAnswerFor = (departmentId: string) =>
-    !isAdmin && (!isOverwatch || ownDeptIds.has(departmentId) || isDepartmentHead(departmentId))
+    (!isAdmin && !isOverwatch) || ownDeptIds.has(departmentId) || isDepartmentHead(departmentId)
   const [overrideError, setOverrideError] = useState<string | null>(null)
 
   /*

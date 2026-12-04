@@ -46,6 +46,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'availability-admins-on-a-team',
+    date: '2026-12-04',
+    title: 'Availability: Admins can answer for their own team',
+    lead: 'An Admin who is on a team, or leads one, now gets Yes, Maybe and No for it like everybody else on it.',
+    points: [
+      'Before, an Admin was shown every team’s answers and no buttons at all, their own team included.',
+      'Teams you only watch still show no buttons.',
+    ],
+    link: { to: '/availability', label: 'Open Availability' },
+    page: '/availability',
+    holds: ['app.permissions'],
+  },
+  {
     key: 'checklists-wait-for-call-time',
     date: '2026-12-04',
     title: 'Checklists: ready lights and reminders wait for the call time',
