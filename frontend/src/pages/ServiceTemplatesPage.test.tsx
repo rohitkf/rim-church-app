@@ -225,10 +225,36 @@ describe('a template says which sessions take their leaders from a rota (0376)',
     db.follows = [{ template_id: 't1', session_key: 'worship', role_id: 'r-wl1', group_id: null }]
     const user = show()
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
-    await chooseOption(user, await screen.findByLabelText('Who leads session 1'), 'Typed in by whoever plans the service')
+    // A session called Worship links itself (0378), so "nothing chosen" is said as that and not as "typed in".
+    await chooseOption(user, await screen.findByLabelText('Who leads session 1'), 'By its name: Worship › everybody in Worship Leaders')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(followSaves()).toHaveLength(1))
     expect(followSaves()[0].args.p_follows).toEqual([])
+  })
+
+  it('says under a session whose name links itself that it does, and nothing under one whose name does not', async () => {
+    db.upcoming = 0
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await screen.findByDisplayValue('Worship')
+    expect(await screen.findByLabelText('Who leads session 1, by its name')).toHaveTextContent('By its name, whoever leads it comes from Worship › everybody in Worship Leaders.')
+    expect(screen.queryByLabelText('Who leads session 2, by its name')).toBeNull()
+    // Renamed, the line follows the name; a name that means nothing has no line.
+    const name = screen.getByDisplayValue('Worship')
+    await user.type(name, ' 2')
+    expect(screen.getByLabelText('Who leads session 1, by its name')).toHaveTextContent('Worship › Worship Leader 2')
+    await user.clear(name)
+    await user.type(name, 'Welcome')
+    expect(screen.queryByLabelText('Who leads session 1, by its name')).toBeNull()
+  })
+
+  it('with a rota chosen for it, does not also say what its name would have done', async () => {
+    db.upcoming = 0
+    db.follows = [{ template_id: 't1', session_key: 'worship', role_id: 'r-wl1', group_id: null }]
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(screen.getByLabelText('Who leads session 1')).toHaveTextContent('Worship Leader 1'))
+    expect(screen.queryByLabelText('Who leads session 1, by its name')).toBeNull()
   })
 
   it('leaves the services to come alone when that is what saving was told to do', async () => {

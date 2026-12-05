@@ -62,7 +62,7 @@ export interface FollowInfo {
 }
 
 export interface TeamShape {
-  departments: Pick<Department, 'id' | 'name'>[]
+  departments: (Pick<Department, 'id' | 'name'> & { is_worship?: boolean })[]
   roles: DepartmentRole[]
   groups: DepartmentRoleGroup[]
 }
@@ -92,6 +92,40 @@ export const followWords = (info: FollowInfo) => `${info.team} › ${info.everyb
 /** Under a following session with nobody on it yet. */
 export const nobodyYetWords = (info: FollowInfo) =>
   info.everybody ? `Nobody is on the ${info.team} rota in ${info.what} yet` : `Nobody is on the ${info.team} rota as ${info.what} yet`
+
+/**
+ * Beside names typed into a following session while its rota is empty
+ * (0378): they lead it until the rota has somebody, and then the rota's do.
+ */
+export const untilRotaWords = (info: FollowInfo) =>
+  info.everybody ? `Until the ${info.team} rota has somebody in ${info.what}` : `Until the ${info.team} rota has a ${info.what}`
+
+/**
+ * What a session follows by its name alone (0378): "Worship" follows
+ * everybody in the worship team's leaders group, "Worship 3" its Worship
+ * Leader 3. The Owner, asked how a session named by hand should link: "I
+ * just want it to be dynamically work".
+ *
+ * The database decides (session_follow_by_name) and does it as the name is
+ * saved; this is the same rule for the words the page shows before
+ * anything is saved, in the template editor and in the sheet that chooses
+ * a rota. Change both or neither.
+ */
+export function followByName(name: string, shape: TeamShape): Follow | null {
+  const key = name.trim().replace(/\s+/g, ' ').toLowerCase()
+  const numbered = key.match(/^worship ?0*([0-9]{1,3})$/)
+  if (key !== 'worship' && !numbered) return null
+  const worship = shape.departments.find((d) => d.is_worship) ?? shape.departments.find((d) => d.name.trim().toLowerCase() === 'worship')
+  if (!worship) return null
+  const inOrder = <T extends { sort_order: number; name: string }>(rows: T[]) => [...rows].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
+  if (!numbered) {
+    const group = inOrder(shape.groups.filter((g) => g.department_id === worship.id)).find((g) => /^(worship )?lead(er)?s?$/.test(g.name.trim().toLowerCase()))
+    return group ? { roleId: null, groupId: group.id } : null
+  }
+  const leader = new RegExp(`^(worship )?lead(er)? ?0*${numbered[1]}$`)
+  const role = inOrder(shape.roles.filter((r) => r.department_id === worship.id)).find((r) => leader.test(r.name.trim().toLowerCase()))
+  return role ? { roleId: role.id, groupId: null } : null
+}
 
 export interface FollowChoice {
   value: string

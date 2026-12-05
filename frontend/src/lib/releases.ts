@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'worship-sessions-by-name',
+    date: '2026-12-05',
+    title: 'Name a session Worship and it fills from the rota',
+    lead: 'A session called Worship, or Worship and a number, now links itself to the worship rota wherever you name it, with nothing to set up.',
+    points: [
+      'Worship 3 finds Worship Leader 3. Plain Worship is led by everybody in Worship Leaders.',
+      'While the rota has nobody for it, you can name who leads there and then. When the rota has somebody, they take over.',
+      'Rename it to something else and it stops following. “Set who leads by hand” in its menu still overrides it.',
+    ],
+    link: { to: '/service-planner', label: 'Open the services' },
+    page: '/service-planner',
+    holds: ['svc.sessions'],
+  },
+  {
     key: 'sessions-follow-the-rota',
     date: '2026-12-05',
     title: 'Worship sessions fill in from the worship rota',

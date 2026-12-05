@@ -3,6 +3,7 @@ import {
   describeFollow,
   followChoices,
   followColumns,
+  followByName,
   followFromValue,
   followOf,
   followValue,
@@ -12,6 +13,7 @@ import {
   saveTemplateFollows,
   sessionKey,
   teamOnRota,
+  untilRotaWords,
   type RotaPerson,
   type TeamShape,
 } from './sessionFollow'
@@ -103,6 +105,48 @@ describe('what a session follows', () => {
     expect(describeFollow(null, shape)).toBeNull()
     expect(describeFollow({ roleId: 'gone', groupId: null }, shape)).toBeNull()
     expect(describeFollow({ roleId: null, groupId: 'gone' }, shape)).toBeNull()
+  })
+})
+
+// 0378. The Owner, asked what a session named Worship by hand should do: "I just want it to be dynamically work".
+describe('what a session follows by its name alone', () => {
+  it('is everybody in the leaders group for Worship, and the leader of its number for Worship N', () => {
+    expect(followByName('Worship', shape)).toEqual({ roleId: null, groupId: 'g-lead' })
+    expect(followByName('Worship 1', shape)).toEqual({ roleId: 'r-wl1', groupId: null })
+    expect(followByName('Worship 2', shape)).toEqual({ roleId: 'r-wl2', groupId: null })
+  })
+
+  it('reads the name as a person types it: any case, any spacing, a nought in front', () => {
+    for (const name of ['  WORSHIP   1 ', 'worship1', 'Worship 01']) expect(followByName(name, shape), name).toEqual({ roleId: 'r-wl1', groupId: null })
+    expect(followByName(' worship ', shape)).toEqual({ roleId: null, groupId: 'g-lead' })
+  })
+
+  it('is nothing for a number nobody leads, or a name that only has the word in it', () => {
+    expect(followByName('Worship 3', shape)).toBeNull()
+    for (const name of ['Praise and Worship', 'Worship team prayer', 'Message', '']) expect(followByName(name, shape), name).toBeNull()
+  })
+
+  it('goes by the team that keeps the set lists, whatever it is called, and its roles however they say leader', () => {
+    const renamed: TeamShape = {
+      departments: [
+        { id: 'x', name: 'Worship' },
+        { id: 'w', name: 'Music & Creative', is_worship: true },
+      ],
+      groups: [{ id: 'g', department_id: 'w', name: 'Leaders', sort_order: 0 }],
+      roles: [{ id: 'r', department_id: 'w', name: 'Leader 4', sort_order: 0, group_id: 'g' }],
+    }
+    expect(followByName('Worship', renamed)).toEqual({ roleId: null, groupId: 'g' })
+    expect(followByName('Worship 4', renamed)).toEqual({ roleId: 'r', groupId: null })
+  })
+
+  it('is nothing where no team is the worship team, or it has no leaders group', () => {
+    expect(followByName('Worship', { departments: [{ id: 'm', name: 'Media' }], groups: [], roles: [] })).toBeNull()
+    expect(followByName('Worship', { ...shape, groups: shape.groups.filter((g) => g.id !== 'g-lead') })).toBeNull()
+  })
+
+  it('says of a name typed in while the rota is empty how long it stands', () => {
+    expect(untilRotaWords(describeFollow({ roleId: 'r-wl1', groupId: null }, shape)!)).toBe('Until the Worship rota has a Worship Leader 1')
+    expect(untilRotaWords(describeFollow({ roleId: null, groupId: 'g-lead' }, shape)!)).toBe('Until the Worship rota has somebody in Worship Leaders')
   })
 })
 

@@ -24,7 +24,7 @@ import { CloseIcon } from '../components/icons'
 import { PERSON_NOTE_MAX, tidyPersonNote } from '../lib/sessionPersonNotes'
 import { descriptionKey, fetchTemplateDescriptions } from '../lib/templateDescriptions'
 import { fetchDepartmentRoles, fetchDepartments, fetchRoleGroupsFor } from '../lib/queries'
-import { fetchTemplateFollows, followChoices, followFromValue, followValue, saveTemplateFollows, sessionKey } from '../lib/sessionFollow'
+import { describeFollow, fetchTemplateFollows, followByName, followChoices, followFromValue, followValue, followWords, saveTemplateFollows, sessionKey } from '../lib/sessionFollow'
 
 interface SessionDraft {
   session_name: string
@@ -154,10 +154,16 @@ export function ServiceTemplatesPage() {
   const departmentIds = (departmentsQuery.data ?? []).map((d) => d.id).sort()
   const rolesQuery = useQuery({ queryKey: ['department-roles', departmentIds], queryFn: () => fetchDepartmentRoles(departmentIds), enabled: departmentIds.length > 0 })
   const groupsQuery = useQuery({ queryKey: ['role-groups', 'for', departmentIds], queryFn: () => fetchRoleGroupsFor(departmentIds), enabled: departmentIds.length > 0 })
+  const teamShape = { departments: departmentsQuery.data ?? [], roles: rolesQuery.data ?? [], groups: groupsQuery.data ?? [] }
   const followOptions = [
     { value: '', label: 'Typed in by whoever plans the service' },
-    ...followChoices({ departments: departmentsQuery.data ?? [], roles: rolesQuery.data ?? [], groups: groupsQuery.data ?? [] }).map((t) => ({ label: t.team, options: t.choices })),
+    ...followChoices(teamShape).map((t) => ({ label: t.team, options: t.choices })),
   ]
+  /** What a session follows by its name alone (0378), in words: said under one the template says nothing else for. */
+  const byName = (sessionName: string): string | null => {
+    const info = describeFollow(followByName(sessionName, teamShape), teamShape)
+    return info ? followWords(info) : null
+  }
 
   const isDirty = isTemplateFormDirty({ name, startTime, sessions: drafts }, baseline)
   const { blocker } = useUnsavedChangesGuard(isDirty)
@@ -347,6 +353,12 @@ export function ServiceTemplatesPage() {
                     + What to do
                   </button>
                 )}
+                {/* Its name alone links it (0378): said, so nobody chooses what is already so. */}
+                {d.follow === '' && byName(d.session_name) && (
+                  <p className="mt-1 text-label-md text-on-surface-variant" aria-label={`Who leads session ${i + 1}, by its name`}>
+                    By its name, whoever leads it comes from {byName(d.session_name)}.
+                  </p>
+                )}
                 {/* Who leads it, from a team's rota (0376): chosen once here, for every service made from this. */}
                 {d.following ? (
                   <label className="mt-1.5 flex flex-col gap-1 text-label-md text-on-surface-variant">
@@ -355,7 +367,8 @@ export function ServiceTemplatesPage() {
                       aria-label={`Who leads session ${i + 1}`}
                       value={d.follow}
                       onChange={(next) => setDrafts(drafts.map((x, j) => (j === i ? { ...x, follow: next } : x)))}
-                      options={followOptions}
+                      // With nothing chosen, a name that links itself still does: the choice says so and not "typed in".
+                      options={byName(d.session_name) ? [{ value: '', label: `By its name: ${byName(d.session_name)}` }, ...followOptions.slice(1)] : followOptions}
                       search
                       className="sm:max-w-md"
                     />
