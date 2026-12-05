@@ -182,6 +182,8 @@ beforeEach(() => {
       { id: 'r-bv1', department_id: 'w', name: 'Backing Vocal 1', sort_order: 2, group_id: 'g-bv' },
     ],
     service_template_follows: [{ template_id: 't1', session_key: 'worship 2', role_id: 'r-wl2', group_id: null }],
+    // Everybody a planner can put on a session: the picker names people from this list.
+    profiles: [JOEL, ROSE, BEN, ANU, MIA].map((p) => ({ id: p.id, first_name: p.first_name, last_name: p.last_name })),
     service_sessions: [
       session('s1', 'Worship 1', '10:00', 0, { follows_role_id: 'r-wl1', assignees: [lead('a1', JOEL, true)] }),
       session('s2', 'Worship 2', '10:25', 1, { assignees: [lead('a2', MIA, false)] }),
@@ -191,13 +193,23 @@ beforeEach(() => {
 })
 
 describe('a session that follows the rota', () => {
-  it('shows the rota’s leader, says whose word that is, and offers nobody to type', async () => {
+  // 0380. The Owner: "I should also have option to add from service planner the worship leaders as well
+  // (in case there's like a change and the worship leaders are busy to update the rota and al that)".
+  it('shows the rota’s leader, says whose word that is, and lets whoever plans the service change who leads', async () => {
     show()
     expect(await screen.findByText('From the Worship rota')).toBeInTheDocument()
     expect(screen.getByText('Joel Lead')).toBeInTheDocument()
-    // The planner's own picker is on the sessions set by hand, and not on this one.
-    expect(screen.queryByLabelText('Who leads Worship 1')).toBeNull()
+    // The planner's own picker is on it, as on a session set by hand.
+    expect(screen.getByLabelText('Who leads Worship 1')).toBeInTheDocument()
     expect(screen.getByLabelText('Who leads Sermon')).toBeInTheDocument()
+  })
+
+  it('says so when somebody was added in the planner beside the rota’s leader', async () => {
+    db.rows.service_sessions = [session('s1', 'Worship 1', '10:00', 0, { follows_group_id: 'g-lead', assignees: [lead('a1', JOEL, true), { ...lead('a9', MIA, false), order_index: 1 }] })]
+    show()
+    expect(await screen.findByText('From the Worship rota, and added here')).toBeInTheDocument()
+    expect(screen.getByText('Joel Lead')).toBeInTheDocument()
+    expect(screen.getByLabelText('Who leads Worship 1')).toBeInTheDocument()
   })
 
   it('shows the rest of the team as the team groups it, and not the leader twice', async () => {
@@ -232,21 +244,14 @@ describe('a session that follows the rota', () => {
     expect(screen.queryByText('From the Worship rota')).toBeNull()
   })
 
-  it('says of somebody typed in then that they lead it until the rota has somebody', async () => {
+  it('with only somebody a planner put there, says it follows and nothing of how long they stay', async () => {
     db.rows.service_sessions = [session('s1', 'Worship 1', '10:00', 0, { follows_role_id: 'r-wl1', assignees: [lead('a9', MIA, false)] })]
     db.team = []
     show()
-    expect(await screen.findByText('Until the Worship rota has a Worship Leader 1')).toBeInTheDocument()
-    expect(screen.getByText('Follows the Worship rota')).toBeInTheDocument()
-    // Theirs to change still: the rota has not spoken.
-    expect(screen.getByLabelText('Who leads Worship 1')).toBeInTheDocument()
-  })
-
-  it('once the rota has somebody, shows them and offers nobody to type, whoever else was there', async () => {
-    show()
-    expect(await screen.findByText('From the Worship rota')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Who leads Worship 1')).toBeNull()
+    expect(await screen.findByText('Follows the Worship rota')).toBeInTheDocument()
+    // They stay until a planner takes them off (0380): 0378's "until the rota has somebody" is gone.
     expect(screen.queryByText(/^Until the Worship rota/)).toBeNull()
+    expect(screen.getByLabelText('Who leads Worship 1')).toBeInTheDocument()
   })
 
   it('following a group, is led by everybody in it', async () => {
@@ -280,7 +285,7 @@ describe('a session set by hand', () => {
     const sheet = within(await screen.findByRole('dialog', { name: 'Who leads Worship 2?' }))
     // What the service's template says a session of this name follows.
     await waitFor(() => expect(sheet.getByRole('combobox', { name: 'Take who leads from' })).toHaveTextContent('Worship Leader 2'))
-    expect(sheet.getByText('The person typed in as leading it now stays until the rota has somebody, and no longer.')).toBeInTheDocument()
+    expect(sheet.getByText('The person typed in as leading it now stays, beside whoever the rota has. Take them off here if they should not.')).toBeInTheDocument()
     await user.click(sheet.getByRole('button', { name: 'Follow the rota' }))
 
     await waitFor(() => expect(db.updates).toEqual([{ table: 'service_sessions', id: 's2', patch: { follows_role_id: 'r-wl2', follows_group_id: null } }]))

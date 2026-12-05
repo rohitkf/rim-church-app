@@ -83,7 +83,7 @@ import {
 import { useAuth } from '../auth/AuthContext'
 import { SessionFollowDialog, SessionTeam } from '../components/SessionFollow'
 import { useSessionFollow } from '../lib/useSessionFollow'
-import { TEMPLATE_FOLLOWS_KEY, fetchTemplateFollows, followByName, followColumns, followOf, nobodyYetWords, sessionKey, untilRotaWords } from '../lib/sessionFollow'
+import { TEMPLATE_FOLLOWS_KEY, fetchTemplateFollows, followByName, followChip, followColumns, followOf, nobodyYetWords, sessionKey } from '../lib/sessionFollow'
 import { fetchServiceSeries, repeatSummary, stopServiceSeries } from '../lib/serviceRepeat'
 import {
   serviceSchema,
@@ -1499,9 +1499,10 @@ export function ServicePlannerPage() {
                     // Whether a rota decides who leads it (0376), and that rota in words once the teams are in.
                     const followsRota = !!followOf(session)
                     const follow = follows.describe(session)
-                    // The rota decides when it has somebody (0378). While it has nobody for this session,
-                    // whoever plans the service names who leads, and the database takes it.
-                    const rotaSilent = followsRota && peopleOn(session).every((a) => !a.from_rota)
+                    // Whose word its leaders are (0380): the rota's, a planner's who added them
+                    // here, or some of each. Whoever plans the service changes them either way.
+                    const fromRota = followsRota ? peopleOn(session).filter((a) => a.from_rota).length : 0
+                    const addedHere = followsRota ? peopleOn(session).length - fromRota : 0
                     const timing = progress.byId.get(session.id)
                     const running = progress.runningId === session.id
                     const drift = variance.get(session.id)
@@ -1905,7 +1906,7 @@ export function ServicePlannerPage() {
                                   the pair reads as one fact, and neither
                                   has to compete with a row of controls. */}
                               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-                                {canEdit && (!followsRota || rotaSilent) ? (
+                                {canEdit ? (
                                   <LeadPicker
                                     label={`Who leads ${session.session_name}`}
                                     options={leadOptions}
@@ -1930,15 +1931,12 @@ export function ServicePlannerPage() {
                                   })
                                 )}
 
-                                {/* Whose word the names above are (0376): the rota's, not a planner's. */}
+                                {/* Whose word the names above are (0376, 0380): the rota's,
+                                    a planner's, or some of each. */}
                                 {followsRota && !skipped && (
                                   <span className="rounded-full bg-raised px-2.5 py-1 text-label-sm text-on-surface-variant" title={follow ? `${follow.team} › ${follow.what}` : undefined}>
-                                    {follow ? `${rotaSilent ? 'Follows' : 'From'} the ${follow.team} rota` : rotaSilent ? 'Follows the rota' : 'From the rota'}
+                                    {followChip(follow?.team, fromRota, addedHere)}
                                   </span>
-                                )}
-                                {/* Typed in while the rota is empty: theirs until it is not. */}
-                                {rotaSilent && !unassigned && !skipped && follow && (
-                                  <span className="text-label-md text-on-surface-variant">{untilRotaWords(follow)}</span>
                                 )}
                                 {unassigned && (
                                   <span className="text-label-md text-accent-orange-soft">

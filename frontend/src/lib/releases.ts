@@ -46,12 +46,26 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'planner-changes-rota-leaders',
+    date: '2026-12-05',
+    title: 'Change who leads a worship session from the planner',
+    lead: 'A session that takes its leaders from the rota can now be changed in the running order too, for a change on the day.',
+    points: [
+      'Add somebody and they lead it beside the rota’s people. They stay until you take them off.',
+      'Take one of the rota’s leaders off and they stay on the rota. Team Rota shows that session struck through on their row.',
+      'Add them back and they are the rota’s again.',
+    ],
+    link: { to: '/service-planner', label: 'Open the services' },
+    page: '/service-planner',
+    holds: ['svc.sessions'],
+  },
+  {
     key: 'worship-leaders-are-head-counts',
     date: '2026-12-05',
     title: 'Every worship leader on the rota leads every worship',
     lead: 'Worship Leader 1, 2 and 3 are how many leaders there are, not which worship each one leads. A worship session now shows all of them.',
     points: [
-      'Where a service has two worship sessions, a leader’s row on Team Rota has a “Leads” line. Press one off to give them the other alone.',
+      'Where a service has two worship sessions, a leader’s row on Team Rota has a “Leads” line. Press one off and they lead the other alone.',
       'Services already on the rota keep the leaders each worship had.',
       'A leader who takes Worship 2 alone is no longer listed under Worship 1.',
     ],
@@ -66,7 +80,7 @@ export const RELEASES: Release[] = [
     lead: 'A session called Worship, or Worship and a number, now links itself to the worship rota wherever you name it, with nothing to set up.',
     points: [
       'It is led by everybody the rota has in Worship Leaders, whatever number the session or the leader has.',
-      'While the rota has nobody for it, you can name who leads there and then. When the rota has somebody, they take over.',
+      'You can name who leads there and then, whether or not the rota has somebody yet.',
       'Rename it to something else and it stops following. “Set who leads by hand” in its menu still overrides it.',
     ],
     link: { to: '/service-planner', label: 'Open the services' },
@@ -80,7 +94,7 @@ export const RELEASES: Release[] = [
     lead: 'A worship session is led by whoever the rota has as worship leaders, and changes when the rota does. Nobody types them in twice.',
     points: [
       'The session says “From the Worship rota” and shows the rest of the team under it: the band and the singers.',
-      'To change who leads, change the rota. A session’s menu sets it by hand instead, and one added in the planner starts by hand.',
+      'Change the rota and the session follows. A session’s menu sets it by hand instead.',
       'A template says which sessions follow which rota, under Service Templates.',
       'The band and the singers see the session on their own Dashboard, with its time.',
     ],
