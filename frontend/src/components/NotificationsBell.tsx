@@ -105,6 +105,8 @@ export function NotificationsBell() {
         onClick={() => setOpen((o) => !o)}
         className="relative flex h-10 w-10 items-center justify-center rounded-full sm:h-9 sm:w-9 text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
         aria-label="Notifications"
+        aria-expanded={open}
+        aria-haspopup="true"
         data-tour="bell"
       >
         <BellIcon />

@@ -51,6 +51,10 @@ backend is fixtures.
    Access & Privileges, so a preview can be shown a page its role does not
    open out of the box (a Head on People, to see what a profile narrows to).
    `CLICK="Raise a claim,Who is owed"` presses those buttons first, in turn.
+   On every page the sweep also opens the notifications bell, at the top
+   and scrolled down, and fails the page if anything but the panel is on
+   top where the panel is: a page's own pinned heading raised as high as
+   the top strip is drawn across it. `BELL=0` skips that.
    `TYPE="Find somebody=godlee"` types into the box with that label first,
    so a page is measured as it is while something is being looked for.
    `FONT=android FONT_DIR=<absolute dir of Roboto and Roboto Mono woff2>`
