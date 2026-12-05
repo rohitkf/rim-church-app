@@ -218,6 +218,8 @@ export const serviceSessionRowSchema = z.object({
   // neither is "set by hand". See lib/sessionFollow.
   follows_role_id: z.string().nullable().optional(),
   follows_group_id: z.string().nullable().optional(),
+  // Somebody set that from the session's menu (0378), so its name and its template leave it alone.
+  follow_chosen: z.boolean().optional(),
   updated_at: z.string(),
   /*
    * Everybody taking this session, in the order they were put on.

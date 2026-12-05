@@ -221,6 +221,34 @@ describe('a session that follows the rota', () => {
     expect(screen.queryByText('Nobody assigned yet')).toBeNull()
   })
 
+  // 0378. The Owner: "in case we are asked to add a session in between a service while it's running, then
+  // we'll have to be able to add who'll be worship leaders etc without having to rely on the rota purely".
+  it('while the rota has nobody for it, lets whoever plans the service name who leads', async () => {
+    db.rows.service_sessions = [session('s1', 'Worship 1', '10:00', 0, { follows_role_id: 'r-wl1' })]
+    db.team = []
+    show()
+    expect(await screen.findByText('Follows the Worship rota')).toBeInTheDocument()
+    expect(screen.getByLabelText('Who leads Worship 1')).toBeInTheDocument()
+    expect(screen.queryByText('From the Worship rota')).toBeNull()
+  })
+
+  it('says of somebody typed in then that they lead it until the rota has somebody', async () => {
+    db.rows.service_sessions = [session('s1', 'Worship 1', '10:00', 0, { follows_role_id: 'r-wl1', assignees: [lead('a9', MIA, false)] })]
+    db.team = []
+    show()
+    expect(await screen.findByText('Until the Worship rota has a Worship Leader 1')).toBeInTheDocument()
+    expect(screen.getByText('Follows the Worship rota')).toBeInTheDocument()
+    // Theirs to change still: the rota has not spoken.
+    expect(screen.getByLabelText('Who leads Worship 1')).toBeInTheDocument()
+  })
+
+  it('once the rota has somebody, shows them and offers nobody to type, whoever else was there', async () => {
+    show()
+    expect(await screen.findByText('From the Worship rota')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Who leads Worship 1')).toBeNull()
+    expect(screen.queryByText(/^Until the Worship rota/)).toBeNull()
+  })
+
   it('following a group, is led by everybody in it', async () => {
     db.rows.service_sessions = [session('s1', 'Worship', '10:00', 0, { follows_group_id: 'g-lead', assignees: [lead('a1', JOEL, true), { ...lead('a2', ROSE, true), order_index: 1 }] })]
     show()
@@ -252,11 +280,21 @@ describe('a session set by hand', () => {
     const sheet = within(await screen.findByRole('dialog', { name: 'Who leads Worship 2?' }))
     // What the service's template says a session of this name follows.
     await waitFor(() => expect(sheet.getByRole('combobox', { name: 'Take who leads from' })).toHaveTextContent('Worship Leader 2'))
-    expect(sheet.getByText('The person typed in as leading it now is replaced by whoever the rota has.')).toBeInTheDocument()
+    expect(sheet.getByText('The person typed in as leading it now stays until the rota has somebody, and no longer.')).toBeInTheDocument()
     await user.click(sheet.getByRole('button', { name: 'Follow the rota' }))
 
     await waitFor(() => expect(db.updates).toEqual([{ table: 'service_sessions', id: 's2', patch: { follows_role_id: 'r-wl2', follows_group_id: null } }]))
     expect(screen.queryByRole('dialog', { name: 'Who leads Worship 2?' })).toBeNull()
+  })
+
+  it('with nothing in the template, opens on what its name alone says (0378)', async () => {
+    db.rows.service_template_follows = []
+    db.rows.service_sessions = [session('s2', 'Worship 2', '10:25', 0, { follow_chosen: true })]
+    const user = show()
+    await screen.findByLabelText('Who leads Worship 2')
+    await user.click((await menuOf(user, 'Worship 2')).getByRole('menuitem', { name: /Take who leads from a rota/ }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Who leads Worship 2?' }))
+    await waitFor(() => expect(sheet.getByRole('combobox', { name: 'Take who leads from' })).toHaveTextContent('Worship Leader 2'))
   })
 
   it('with nothing in the template for its name, asks, and does not let nothing be chosen', async () => {
@@ -267,7 +305,7 @@ describe('a session set by hand', () => {
     expect(sheet.getByRole('combobox', { name: 'Take who leads from' })).toHaveTextContent('Choose a team’s role')
     expect(sheet.getByRole('button', { name: 'Follow the rota' })).toBeDisabled()
     // Nobody is typed into it, so there is nothing to warn about.
-    expect(sheet.queryByText(/replaced by whoever the rota has/)).toBeNull()
+    expect(sheet.queryByText(/until the rota has somebody/)).toBeNull()
 
     await user.click(sheet.getByRole('combobox', { name: 'Take who leads from' }))
     await user.click(await screen.findByRole('option', { name: 'Everybody in Worship Leaders' }))
