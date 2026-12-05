@@ -6,14 +6,15 @@ import {
   followFromValue,
   followOf,
   followValue,
+  fetchServiceTeams,
   followWords,
   nobodyYetWords,
   saveTemplateFollows,
   sessionKey,
   teamOnRota,
+  type RotaPerson,
   type TeamShape,
 } from './sessionFollow'
-import type { RotaAssignment } from './types'
 
 /*
  * What a session follows, said in words, and the rest of the team read off
@@ -26,6 +27,8 @@ vi.mock('./supabaseClient', () => ({
   supabase: {
     rpc: (fn: string, args: Record<string, unknown>) => {
       calls.rpc.push([fn, args])
+      if (fn === 'service_follow_teams')
+        return Promise.resolve({ data: [{ id: 'ra1', department_id: 'w', person: 'ben', name: 'Ben Keys', role: 'Keys 1', role_id: 'r-keys' }], error: null })
       return Promise.resolve({ data: { linked: 2, unlinked: 1 }, error: null })
     },
   },
@@ -53,19 +56,13 @@ const shape: TeamShape = {
   ],
 }
 
-const on = (id: string, userId: string, first: string, role: string, roleId: string | null, more: Partial<RotaAssignment> = {}): RotaAssignment => ({
+const on = (id: string, person: string, first: string, role: string, roleId: string | null, more: Partial<RotaPerson> = {}): RotaPerson => ({
   id,
-  service_id: 'svc',
   department_id: 'w',
-  user_id: userId,
-  role_label: role,
+  person,
+  name: `${first} Test`,
+  role,
   role_id: roleId,
-  include_pre: true,
-  include_during: true,
-  include_post: true,
-  tags: [],
-  profile: { id: userId, first_name: first, last_name: 'Test' },
-  department: null,
   ...more,
 })
 
@@ -139,13 +136,12 @@ describe('the rest of the team, off the rota', () => {
     on('5', 'tim', 'Tim', 'Team Support', 'r-support'),
     on('6', 'old', 'Old', 'A role since deleted', null),
     on('7', 'cam', 'Cam', 'Camera 1', 'r-cam', { department_id: 'm' }),
-    on('8', 'next', 'Next', 'Keys 1', 'r-keys', { service_id: 'another' }),
     // A guest on the rota is keyed as a guest (lib/guestRota).
     on('9', 'guest:g1', 'Pastor Giftson', 'Keys 1', 'r-keys'),
   ]
 
   it('is grouped as the team groups it, in the team’s order, without whoever leads the session', () => {
-    expect(teamOnRota(info, 'svc', rota, shape, new Set(['joel']))).toEqual([
+    expect(teamOnRota(info, rota, shape, new Set(['joel']))).toEqual([
       { group: 'Worship Leaders', people: [{ key: '2', name: 'Rose Test', role: 'Worship Leader 2' }] },
       {
         group: 'Band',
@@ -167,13 +163,22 @@ describe('the rest of the team, off the rota', () => {
   })
 
   it('leaves out a guest who leads it, by the rota’s own key for a guest', () => {
-    const lines = teamOnRota(info, 'svc', rota, shape, new Set(['joel', 'guest:g1']))
+    const lines = teamOnRota(info, rota, shape, new Set(['joel', 'guest:g1']))
     expect(lines.find((l) => l.group === 'Band')?.people.map((p) => p.name)).toEqual(['Sam Test', 'Ben Test'])
   })
 
-  it('is nothing when the rota is empty, or is another service’s or another team’s', () => {
-    expect(teamOnRota(info, 'svc', [], shape, new Set())).toEqual([])
-    expect(teamOnRota(info, 'svc', [rota[6], rota[7]], shape, new Set())).toEqual([])
+  it('is nothing when the rota is empty, or is another team’s', () => {
+    expect(teamOnRota(info, [], shape, new Set())).toEqual([])
+    expect(teamOnRota(info, [rota[6]], shape, new Set())).toEqual([])
+  })
+})
+
+describe('the people on a service’s teams, for everybody who reads the running order (0377)', () => {
+  it('asks the database for the one service, and takes names and roles as given', async () => {
+    const before = calls.rpc.length
+    const people = await fetchServiceTeams('svc')
+    expect(calls.rpc[before]).toEqual(['service_follow_teams', { p_service: 'svc' }])
+    expect(people).toEqual([{ id: 'ra1', department_id: 'w', person: 'ben', name: 'Ben Keys', role: 'Keys 1', role_id: 'r-keys' }])
   })
 })
 
