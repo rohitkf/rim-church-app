@@ -193,10 +193,6 @@ export function DashboardPage() {
   // The diary, for the one part of it that is today. Same query key as the
   // Events page, so the two share a cache and a realtime invalidation.
   const eventsQuery = useQuery({ queryKey: ['church-events'], queryFn: fetchEvents })
-  const eventsToday = useMemo(
-    () => eventsOnDay(eventsQuery.data ?? [], today),
-    [eventsQuery.data, today],
-  )
 
   // Every distinct day that has services, so the steppers can land on
   // one that has something on it.
@@ -285,6 +281,15 @@ export function DashboardPage() {
     const id = window.setInterval(() => setClock(Date.now()), 30_000)
     return () => window.clearInterval(id)
   }, [])
+
+  // What is on today: until it ends, and not after (the Owner, of a prayer night that ran to one in
+  // the morning and was still "On today" that afternoon). Said to the minute, so the list is worked
+  // out again when the minute changes and not at every tick.
+  const hourMinute = new Date(clock).toTimeString().slice(0, 5)
+  const eventsToday = useMemo(
+    () => eventsOnDay(eventsQuery.data ?? [], today, hourMinute),
+    [eventsQuery.data, today, hourMinute],
+  )
 
   const standingOf = useMemo(() => {
     const cache = new Map<string, ServiceStanding>()

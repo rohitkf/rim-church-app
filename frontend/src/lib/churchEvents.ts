@@ -94,6 +94,27 @@ export interface EventToday {
 }
 
 /**
+ * Whether an event is over by `clock` ("HH:MM") on `today`: today is its
+ * last day and the time it ends has passed.
+ *
+ * The Owner, 5 December 2026, of a prayer night kept as 4 December 20:30 to
+ * 5 December 01:00: "the whole night prayer was until 1am today. So since
+ * it's passed, it doesn't make sense to show it in the main dashboard
+ * page". It had been "On today, Day 2 of 2" since one in the morning: the
+ * banner asked which days an event covers and never when it ends.
+ *
+ * An event with no end time is on for its whole last day: nobody said when
+ * it stops. One day that ends before it starts (20:30 to 01:00, with no
+ * second date) ends tomorrow morning, so it is not over tonight.
+ */
+export function endedBy(event: DiaryEvent, today: string, clock: string): boolean {
+  if (!event.end_time || lastDayOf(event) !== today) return false
+  const runs = !!event.ends_on && event.ends_on > event.event_date
+  if (!runs && event.start_time && event.end_time <= event.start_time) return false
+  return event.end_time.slice(0, 5) <= clock.slice(0, 5)
+}
+
+/**
  * What is on today.
  *
  * A run of days is one row in the table and one thing happening on each of
@@ -103,10 +124,14 @@ export interface EventToday {
  *
  * Timed things lead, in clock order; whatever has no hour follows, since a
  * day with no time on it cannot be put in a queue with things that have.
+ *
+ * Given the time it is now (`clock`, "HH:MM"), what has already ended is
+ * left out: see endedBy().
  */
-export function eventsOnDay(events: DiaryEvent[], today: string): EventToday[] {
+export function eventsOnDay(events: DiaryEvent[], today: string, clock?: string): EventToday[] {
   return events
     .filter((event) => event.event_date <= today && today <= lastDayOf(event))
+    .filter((event) => !clock || !endedBy(event, today, clock))
     .map((event) => {
       const runsTo = event.ends_on && event.ends_on > event.event_date ? event.ends_on : null
       // Ordered on "09:00:00" rather than on "9:00am", which sorts as text
