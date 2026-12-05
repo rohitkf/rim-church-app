@@ -342,6 +342,12 @@ export const rotaAssignmentSchema = z.preprocess(flattenTags, z.object({
   include_pre: z.boolean().default(true),
   include_during: z.boolean().default(true),
   include_post: z.boolean().default(true),
+  /**
+   * The sessions of the service this person leads, out of those that take
+   * their leaders from this role (0379). Null is every one, the usual.
+   * Read it with `ledOf` (lib/sessionFollow), never on its own.
+   */
+  only_sessions: z.array(z.string()).nullable().default(null),
   /** The standing arrangement that put them on (0282): a permanent person on this role. Null when made by hand. */
   permanent_id: z.string().nullable().optional(),
   /** "Shadow", "First time"… — the church's own words (0107). */

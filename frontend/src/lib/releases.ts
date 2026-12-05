@@ -46,12 +46,26 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'worship-leaders-are-head-counts',
+    date: '2026-12-05',
+    title: 'Every worship leader on the rota leads every worship',
+    lead: 'Worship Leader 1, 2 and 3 are how many leaders there are, not which worship each one leads. A worship session now shows all of them.',
+    points: [
+      'Where a service has two worship sessions, a leader’s row on Team Rota has a “Leads” line. Press one off to give them the other alone.',
+      'Services already on the rota keep the leaders each worship had.',
+      'A leader who takes Worship 2 alone is no longer listed under Worship 1.',
+    ],
+    link: { to: '/rota', label: 'Open Team Rota' },
+    page: '/rota',
+    holds: ['rota.assign'],
+  },
+  {
     key: 'worship-sessions-by-name',
     date: '2026-12-05',
     title: 'Name a session Worship and it fills from the rota',
     lead: 'A session called Worship, or Worship and a number, now links itself to the worship rota wherever you name it, with nothing to set up.',
     points: [
-      'Worship 3 finds Worship Leader 3. Plain Worship is led by everybody in Worship Leaders.',
+      'It is led by everybody the rota has in Worship Leaders, whatever number the session or the leader has.',
       'While the rota has nobody for it, you can name who leads there and then. When the rota has somebody, they take over.',
       'Rename it to something else and it stops following. “Set who leads by hand” in its menu still overrides it.',
     ],
@@ -63,7 +77,7 @@ export const RELEASES: Release[] = [
     key: 'sessions-follow-the-rota',
     date: '2026-12-05',
     title: 'Worship sessions fill in from the worship rota',
-    lead: 'Worship 1 is led by whoever the rota has as Worship Leader 1, and changes when the rota does. Nobody types them in twice.',
+    lead: 'A worship session is led by whoever the rota has as worship leaders, and changes when the rota does. Nobody types them in twice.',
     points: [
       'The session says “From the Worship rota” and shows the rest of the team under it: the band and the singers.',
       'To change who leads, change the rota. A session’s menu sets it by hand instead, and one added in the planner starts by hand.',

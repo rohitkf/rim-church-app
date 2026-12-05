@@ -63,7 +63,8 @@ const worship = { id: 'd2', name: 'Worship', handbook_url: null, color: '#ef4444
   is_worship: true, created_at: now, updated_at: now }
 const svc = (id, n, t) => ({ id, date: day(n), service_type: t, created_at: now, ended_at: null, series_id: null })
 const session = (id, service, n, h, mins) => ({ id, service_id: service, start_time: at(n, h), duration_minutes: mins,
-  session_name: 'Worship', order_index: 0, department_id: 'd2', role_label: null, updated_at: now, assignees: [] })
+  session_name: 'Worship', order_index: 0, department_id: 'd2', role_label: null, updated_at: now, assignees: [],
+  follows_role_id: null, follows_group_id: null, follow_chosen: false })
 const me = { id: 'u1', first_name: 'Rohit', last_name: 'Test', email: user.email, phone: null, avatar_url: null }
 
 // What the database's functions answer with, where an answer is a single
@@ -371,18 +372,21 @@ const band = [['w1', 'Joel', 'Mathew', 'Worship Leader 1', 'wr1'], ['w2', 'Rose'
   ['p-long', 'Bartholomew-Alexander', 'Kunnumpurathu-Varghesekutty', 'Electric guitar 1 (E GTR)', 'wr5'], ['w5', 'Anu', 'George', 'Backing Vocal 1', 'wr6'],
   ['w6', 'Nijimol', 'Varghese', 'Backing Vocal 2', 'wr7'], ['w7', 'Sam', 'Varghese', 'Song Verse', 'wr8']]
 T.rota_assignments.push(...band.map(([uid, first, last, role, roleId], i) => ({ id: `wa${i}`, service_id: 'n1', department_id: 'd2', user_id: uid, role_label: role, role_id: roleId,
+  // Joel is narrowed to the first worship; Rose leads both (0379).
+  only_sessions: uid === 'w1' ? ['x3'] : null,
   include_pre: true, include_post: true, assignment_tags: [], profile: { id: uid, first_name: first, last_name: last }, department: { id: 'd2', name: 'Worship', color: '#ef4444' } })))
 const fromRota = (id, uid, first, last, order) => ({ id, user_id: uid, guest_id: null, order_index: order, is_substitute: false, is_translator: false, from_rota: true,
   profile: { id: uid, first_name: first, last_name: last }, guest: null })
-Object.assign(T.service_sessions.find((x) => x.id === 'x3'), { session_name: 'Worship', follows_group_id: 'wg1', follows_role_id: null,
+Object.assign(T.service_sessions.find((x) => x.id === 'x3'), { session_name: 'Worship 1', follows_group_id: 'wg1', follows_role_id: null,
   assignees: [fromRota('sa1', 'w1', 'Joel', 'Mathew', 0), fromRota('sa2', 'w2', 'Rose', 'Kurian', 1)] })
-T.service_sessions.push({ ...session('x5', 'n1', 7, -6.4, 20), session_name: 'Worship 3', order_index: 1, follows_role_id: 'wr3', follows_group_id: null },
+T.service_sessions.push({ ...session('x5', 'n1', 7, -6.4, 20), session_name: 'Worship 2', order_index: 1, follows_role_id: null, follows_group_id: 'wg1',
+  assignees: [fromRota('sa3', 'w2', 'Rose', 'Kurian', 0)] },
   { ...session('x6', 'n1', 7, -6, 40), session_name: 'Message', order_index: 2 })
 T.service_template_follows = []
 // The people on the teams that service's sessions follow, as service_follow_teams() answers (0377).
-RPC.service_follow_teams = band.map(([uid, first, last, role, roleId], i) => ({ id: `wa${i}`, department_id: 'd2', person: uid, name: `${first} ${last}`, role, role_id: roleId }))
-RPC.my_team_sessions = [{ rota_id: 'wa9', role: 'Electric guitar 1 (E GTR)', team: 'Worship', session_id: 'x5', session_name: 'Worship 3', starts_at: at(7, -6.4), minutes: 20, note: null,
-  service: { id: 'n1', date: day(7), service_type: 'English Service' }, leaders: ['Joel Mathew', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'] }]
+RPC.service_follow_teams = band.map(([uid, first, last, role, roleId], i) => ({ id: `wa${i}`, department_id: 'd2', person: uid, name: `${first} ${last}`, role, role_id: roleId, shadow: false }))
+RPC.my_team_sessions = [{ rota_id: 'wa9', role: 'Electric guitar 1 (E GTR)', team: 'Worship', session_id: 'x5', session_name: 'Worship 2', starts_at: at(7, -6.4), minutes: 20, note: null,
+  service: { id: 'n1', date: day(7), service_type: 'English Service' }, leaders: ['Rose Kurian', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'] }]
 // What PostgREST embeds for `service:services(date, service_type)`.
 for (const a of T.rota_assignments) a.service = T.services.find((v) => v.id === a.service_id) ?? null
 const served = (id, service, label, shadow = false) => ({ id, service_id: service, department_id: 'd1', user_id: 'u7', role_label: label, role_id: null,
