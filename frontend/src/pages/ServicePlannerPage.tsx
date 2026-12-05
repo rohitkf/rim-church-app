@@ -164,7 +164,7 @@ export function ServicePlannerPage() {
 
   // Whether the Countdown is theirs to open, once that is known: a button
   // that appears and then goes is worse than one that arrives a moment late.
-  const { canOpen, standing: myStanding, settled: accessSettled } = usePageAccess()
+  const { canOpen, settled: accessSettled } = usePageAccess()
   const seesCountdown = accessSettled && canOpen('/countdown')
 
   const serviceQuery = useQuery({
@@ -907,8 +907,7 @@ export function ServicePlannerPage() {
   // follows in words, the rest of that team off the rota, and the sheet a
   // planner chooses a rota in.
   const [choosingFollowFor, setChoosingFollowFor] = useState<string | null>(null)
-  // Who the rota is read by, as the database has it (0376): anybody on a team, or with Team Rota open to them.
-  const follows = useSessionFollow(serviceId, sessions, choosingFollowFor !== null, myStanding !== 'church' || canOpen('/rota'))
+  const follows = useSessionFollow(serviceId, sessions, choosingFollowFor !== null)
   const templateId = serviceQuery.data?.template_id ?? series?.template_id ?? null
   const templateFollowsQuery = useQuery({
     queryKey: [...TEMPLATE_FOLLOWS_KEY, templateId],
@@ -1952,9 +1951,10 @@ export function ServicePlannerPage() {
                               </div>
 
                               {/* The rest of the team the rota has on (0376):
-                                  the band and the singers with whoever leads. */}
+                                  the band and the singers with whoever leads,
+                                  for everybody who reads the running order (0377). */}
                               {follow && !skipped && (
-                                <SessionTeam team={follow.team} sessionName={session.session_name} lines={follows.teamFor(session, follow, peopleOn(session))} />
+                                <SessionTeam team={follow.team} sessionName={session.session_name} lines={follows.teamFor(follow, peopleOn(session))} />
                               )}
 
                               {/* Whoever steps in if the person on it

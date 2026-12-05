@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
-import type { Department, DepartmentRole, DepartmentRoleGroup, RotaAssignment } from './types'
+import type { Department, DepartmentRole, DepartmentRoleGroup } from './types'
 
 /*
  * A session that takes whoever leads it from a team's rota (0376).
@@ -17,6 +17,11 @@ import type { Department, DepartmentRole, DepartmentRoleGroup, RotaAssignment } 
  * with the rota and refuses them typed; this file says what a session
  * follows in words, and reads the rest of the team off the rota for the
  * card. Nothing of the team is kept twice.
+ *
+ * The team is asked of the database (service_follow_teams, 0377), not read
+ * from the rota's tables: those are closed to a Church Member on no team,
+ * and the Owner wanted the band on the card for everybody who reads the
+ * running order ("Show the band to everyone").
  */
 
 /** What a session, or a template's session, follows. One of the two, or neither. */
@@ -132,6 +137,29 @@ export interface TeamLine {
   people: TeamPerson[]
 }
 
+/** Somebody the rota has on a team a session of the service follows (0377): their name and their role, and no more. */
+export const rotaPersonSchema = z.object({
+  id: z.string(),
+  department_id: z.string(),
+  /** As the rota keys a person: an account's id, or `guest:<id>` (lib/guestRota). */
+  person: z.string(),
+  name: z.string(),
+  role: z.string(),
+  role_id: z.string().nullable(),
+})
+export type RotaPerson = z.infer<typeof rotaPersonSchema>
+
+/**
+ * The people on the teams a service's sessions follow, for anybody who may
+ * open the Service Planner. Nothing for a service whose sessions follow
+ * nothing, and nobody of a team no session follows.
+ */
+export async function fetchServiceTeams(serviceId: string): Promise<RotaPerson[]> {
+  const { data, error } = await supabase.rpc('service_follow_teams', { p_service: serviceId })
+  if (error) throw error
+  return z.array(rotaPersonSchema).parse(data ?? [])
+}
+
 /**
  * Everybody else the rota has on the team for this service, grouped as the
  * team groups its roles and in its order. Whoever leads the session is
@@ -140,16 +168,16 @@ export interface TeamLine {
  * `leading` holds the keys of the session's leaders as the rota keys
  * people: an account's id, or `guest:<id>` (lib/guestRota).
  */
-export function teamOnRota(info: FollowInfo, serviceId: string, rota: RotaAssignment[], shape: TeamShape, leading: Set<string>): TeamLine[] {
+export function teamOnRota(info: FollowInfo, people: RotaPerson[], shape: TeamShape, leading: Set<string>): TeamLine[] {
   const roleOf = new Map(shape.roles.map((r) => [r.id, r]))
-  const rows = rota
-    .filter((a) => a.service_id === serviceId && a.department_id === info.departmentId && !leading.has(a.user_id))
+  const rows = people
+    .filter((a) => a.department_id === info.departmentId && !leading.has(a.person))
     .map((a) => {
       const role = a.role_id ? roleOf.get(a.role_id) : undefined
       return {
         key: a.id,
-        name: `${a.profile?.first_name ?? ''} ${a.profile?.last_name ?? ''}`.trim() || 'Somebody',
-        role: a.role_label,
+        name: a.name.trim() || 'Somebody',
+        role: a.role,
         groupId: role?.group_id ?? null,
         order: role?.sort_order ?? Number.MAX_SAFE_INTEGER,
       }

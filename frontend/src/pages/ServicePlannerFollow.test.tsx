@@ -26,8 +26,11 @@ import { ServicePlannerPage } from './ServicePlannerPage'
 
 const SUNDAY = '2099-01-04'
 const db = vi.hoisted(() => ({
-  // On a team, or not: what the rota's own rule asks.
+  // On a team, or not. The rota's own tables ask that; the team on a session's card does not (0377).
   standing: 'member',
+  // What service_follow_teams() answers: the people on the teams the service's sessions follow.
+  team: [] as Record<string, unknown>[],
+  asked: [] as [string, Record<string, unknown>][],
   rows: {} as Record<string, Record<string, unknown>[]>,
   updates: [] as { table: string; id: unknown; patch: Record<string, unknown> }[],
   rights: [] as string[],
@@ -70,7 +73,10 @@ vi.mock('../lib/supabaseClient', () => {
   return {
     supabase: {
       from: (table: string) => chain(table),
-      rpc: () => Promise.resolve({ data: null, error: null }),
+      rpc: (fn: string, args: Record<string, unknown>) => {
+        db.asked.push([fn, args])
+        return Promise.resolve({ data: fn === 'service_follow_teams' ? db.team : null, error: null })
+      },
       channel: () => ({ on: () => ({ subscribe: () => ({}) }), subscribe: () => ({}) }),
       removeChannel: () => undefined,
     },
@@ -118,14 +124,11 @@ const session = (id: string, name: string, start: string, order: number, more: R
 })
 const onRota = (id: string, who: ReturnType<typeof person>, role: string, roleId: string) => ({
   id,
-  service_id: 'svc',
   department_id: 'w',
-  user_id: who.id,
-  role_label: role,
+  person: who.id,
+  name: `${who.first_name} ${who.last_name}`,
+  role,
   role_id: roleId,
-  assignment_tags: [],
-  profile: who,
-  department: { id: 'w', name: 'Worship', color: null },
 })
 
 const JOEL = person('joel', 'Joel', 'Lead')
@@ -155,8 +158,15 @@ const menuOf = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
 
 beforeEach(() => {
   db.updates = []
+  db.asked = []
   db.standing = 'member'
   db.rights = ['svc.sessions']
+  db.team = [
+    onRota('ra1', JOEL, 'Worship Leader 1', 'r-wl1'),
+    onRota('ra2', ROSE, 'Worship Leader 2', 'r-wl2'),
+    onRota('ra3', BEN, 'Keys 1', 'r-keys'),
+    onRota('ra4', ANU, 'Backing Vocal 1', 'r-bv1'),
+  ]
   db.rows = {
     services: [{ id: 'svc', date: SUNDAY, service_type: 'Malayalam Service', created_at: '', ended_at: null, end_held_at: null, series_id: null, template_id: 't1' }],
     departments: [{ id: 'w', name: 'Worship', color: null, handbook_url: null, is_service_flow: false, is_worship: true, created_at: '', updated_at: '' }],
@@ -171,13 +181,6 @@ beforeEach(() => {
       { id: 'r-wl2', department_id: 'w', name: 'Worship Leader 2', sort_order: 19, group_id: 'g-lead' },
       { id: 'r-bv1', department_id: 'w', name: 'Backing Vocal 1', sort_order: 2, group_id: 'g-bv' },
     ],
-    rota_assignments: [
-      onRota('ra1', JOEL, 'Worship Leader 1', 'r-wl1'),
-      onRota('ra2', ROSE, 'Worship Leader 2', 'r-wl2'),
-      onRota('ra3', BEN, 'Keys 1', 'r-keys'),
-      onRota('ra4', ANU, 'Backing Vocal 1', 'r-bv1'),
-    ],
-    guest_rota_assignments: [],
     service_template_follows: [{ template_id: 't1', session_key: 'worship 2', role_id: 'r-wl2', group_id: null }],
     service_sessions: [
       session('s1', 'Worship 1', '10:00', 0, { follows_role_id: 'r-wl1', assignees: [lead('a1', JOEL, true)] }),
@@ -212,7 +215,7 @@ describe('a session that follows the rota', () => {
 
   it('says the rota is empty in the rota’s own terms', async () => {
     db.rows.service_sessions = [session('s1', 'Worship 1', '10:00', 0, { follows_role_id: 'r-wl1' })]
-    db.rows.rota_assignments = []
+    db.team = []
     show()
     expect(await screen.findByText('Nobody is on the Worship rota as Worship Leader 1 yet')).toBeInTheDocument()
     expect(screen.queryByText('Nobody assigned yet')).toBeNull()
@@ -287,12 +290,21 @@ describe('somebody who reads the running order and does not plan it', () => {
     expect(screen.queryByLabelText('Who leads Sermon')).toBeNull()
   })
 
-  it('on no team and with Team Rota closed to them, sees who leads and not the rest of the rota', async () => {
+  // The Owner, told the band showed only to whoever could read the rota: "Show the band to everyone".
+  it('on no team and with Team Rota closed to them, sees the band all the same', async () => {
     db.standing = 'church'
     show()
     expect(await screen.findByText('From the Worship rota')).toBeInTheDocument()
-    expect(screen.getByText('Joel Lead')).toBeInTheDocument()
-    expect(screen.queryByLabelText('The Worship team on Worship 1')).toBeNull()
-    expect(screen.queryByText('Ben Keys')).toBeNull()
+    const team = within(await screen.findByLabelText('The Worship team on Worship 1'))
+    expect(team.getByText('Ben Keys')).toBeInTheDocument()
+    // Asked of the database for this one service, which decides who is told; never read off the rota's own tables.
+    expect(db.asked).toContainEqual(['service_follow_teams', { p_service: 'svc' }])
+  })
+
+  it('asks for nobody’s rota on a service whose sessions follow nothing', async () => {
+    db.rows.service_sessions = [session('s3', 'Sermon', '10:50', 0)]
+    show()
+    await screen.findAllByText('Sermon')
+    expect(db.asked.map(([fn]) => fn)).not.toContain('service_follow_teams')
   })
 })

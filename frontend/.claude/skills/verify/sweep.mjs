@@ -379,6 +379,8 @@ Object.assign(T.service_sessions.find((x) => x.id === 'x3'), { session_name: 'Wo
 T.service_sessions.push({ ...session('x5', 'n1', 7, -6.4, 20), session_name: 'Worship 3', order_index: 1, follows_role_id: 'wr3', follows_group_id: null },
   { ...session('x6', 'n1', 7, -6, 40), session_name: 'Message', order_index: 2 })
 T.service_template_follows = []
+// The people on the teams that service's sessions follow, as service_follow_teams() answers (0377).
+RPC.service_follow_teams = band.map(([uid, first, last, role, roleId], i) => ({ id: `wa${i}`, department_id: 'd2', person: uid, name: `${first} ${last}`, role, role_id: roleId }))
 RPC.my_team_sessions = [{ rota_id: 'wa9', role: 'Electric guitar 1 (E GTR)', team: 'Worship', session_id: 'x5', session_name: 'Worship 3', starts_at: at(7, -6.4), minutes: 20, note: null,
   service: { id: 'n1', date: day(7), service_type: 'English Service' }, leaders: ['Joel Mathew', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'] }]
 // What PostgREST embeds for `service:services(date, service_type)`.
