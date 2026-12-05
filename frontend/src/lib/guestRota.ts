@@ -26,6 +26,8 @@ const guestRotaSchema = z.object({
   guest_id: z.string(),
   role_label: z.string(),
   role_id: z.string().nullable(),
+  /** As a member's rota row has it (0379): the sessions they lead, null for every one. */
+  only_sessions: z.array(z.string()).nullable().default(null),
   guest: z.object({ name: z.string() }).nullable(),
   department: z.object({ id: z.string(), name: z.string(), color: z.string().nullable() }).nullable(),
 })
@@ -34,7 +36,7 @@ export async function fetchGuestRota(serviceIds: string[]): Promise<RotaRow[]> {
   if (serviceIds.length === 0) return []
   const { data, error } = await supabase
     .from('guest_rota_assignments')
-    .select('id, service_id, department_id, guest_id, role_label, role_id, guest:guests(name), department:departments(id, name, color)')
+    .select('id, service_id, department_id, guest_id, role_label, role_id, only_sessions, guest:guests(name), department:departments(id, name, color)')
     .in('service_id', serviceIds)
   if (error) throw error
   return z
@@ -50,6 +52,7 @@ export async function fetchGuestRota(serviceIds: string[]): Promise<RotaRow[]> {
       include_pre: true,
       include_during: true,
       include_post: true,
+      only_sessions: r.only_sessions,
       tags: [],
       profile: { id: guestKey(r.guest_id), first_name: r.guest?.name ?? 'Unknown', last_name: '' },
       department: r.department,

@@ -239,10 +239,11 @@ describe('a template says which sessions take their leaders from a rota (0376)',
     await screen.findByDisplayValue('Worship')
     expect(await screen.findByLabelText('Who leads session 1, by its name')).toHaveTextContent('By its name, whoever leads it comes from Worship › everybody in Worship Leaders.')
     expect(screen.queryByLabelText('Who leads session 2, by its name')).toBeNull()
-    // Renamed, the line follows the name; a name that means nothing has no line.
+    // With a number it says the same: the number is which worship of the service it is, and the
+    // number on a role a head count (0379). A name that means nothing has no line.
     const name = screen.getByDisplayValue('Worship')
     await user.type(name, ' 2')
-    expect(screen.getByLabelText('Who leads session 1, by its name')).toHaveTextContent('Worship › Worship Leader 2')
+    expect(screen.getByLabelText('Who leads session 1, by its name')).toHaveTextContent('Worship › everybody in Worship Leaders')
     await user.clear(name)
     await user.type(name, 'Welcome')
     expect(screen.queryByLabelText('Who leads session 1, by its name')).toBeNull()

@@ -57,6 +57,8 @@ import { FloatingServiceTitle } from '../components/FloatingServiceTitle'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { sectionServices } from '../lib/serviceSections'
 import { ServiceSections } from '../components/ServiceSections'
+import { RotaLeads } from '../components/RotaLeads'
+import { sessionsLedBy } from '../lib/sessionFollow'
 import {
   rotaAssignmentSchema,
   rotaReleaseRequestSchema,
@@ -75,7 +77,7 @@ async function fetchRota(serviceIds: string[]): Promise<RotaAssignment[]> {
   const { data, error } = await supabase
     .from('rota_assignments')
     .select(
-      'id, service_id, department_id, user_id, role_label, role_id, include_pre, include_during, include_post, permanent_id, assignment_tags:rota_assignment_tags(tag:rota_tags(id, name, color, sort_order, shown)), profile:profiles!rota_assignments_user_id_fkey(id, first_name, last_name), department:departments(id, name, color)',
+      'id, service_id, department_id, user_id, role_label, role_id, include_pre, include_during, include_post, only_sessions, permanent_id, assignment_tags:rota_assignment_tags(tag:rota_tags(id, name, color, sort_order, shown)), profile:profiles!rota_assignments_user_id_fkey(id, first_name, last_name), department:departments(id, name, color)',
     )
     .in('service_id', serviceIds)
     .order('role_label')
@@ -186,15 +188,22 @@ export function TeamRotaPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('service_sessions')
-        .select('service_id, start_time, duration_minutes')
+        // And what each follows (0379): a leader on the rota leads every
+        // session that takes its leaders from their role, unless narrowed.
+        .select('id, service_id, session_name, order_index, start_time, duration_minutes, follows_role_id, follows_group_id')
         .in('service_id', upcomingIds)
       if (error) throw error
       return z
         .array(
           z.object({
+            id: z.string(),
             service_id: z.string(),
+            session_name: z.string(),
+            order_index: z.number(),
             start_time: z.string(),
             duration_minutes: z.number().nullable(),
+            follows_role_id: z.string().nullable(),
+            follows_group_id: z.string().nullable(),
           }),
         )
         .parse(data)
@@ -440,6 +449,20 @@ export function TeamRotaPage() {
     },
     onSuccess: refresh,
     onError: (err: unknown) => setError(errorText(err, 'Could not change which checklists that role carries.')),
+  })
+
+  // Which of the service's sessions a leader leads (0379). The database
+  // moves them on and off those sessions as this is saved.
+  const setLeads = useMutation({
+    mutationFn: async (v: { id: string; guest?: boolean; only: string[] | null }) => {
+      const { error } = await supabase
+        .from(v.guest ? 'guest_rota_assignments' : 'rota_assignments')
+        .update({ only_sessions: v.only })
+        .eq('id', v.id)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+    onError: (err: unknown) => setError(errorText(err, 'Could not change which sessions they lead.')),
   })
 
   const removeAssignment = useMutation({
@@ -793,6 +816,13 @@ export function TeamRotaPage() {
                                   // Dark in both themes, so its words carry
                                   // their own light colour.
                                   const sky = isCoordinatorRole(a.role_label)
+                                  // The sessions of this service that take their
+                                  // leaders from this row's role (0379).
+                                  const following = sessionsLedBy(
+                                    sessionsQuery.data ?? [],
+                                    service.id,
+                                    deptRoles.find((r) => r.id === a.role_id),
+                                  )
                                   return (
                                       <li
                                         key={a.id}
@@ -970,6 +1000,15 @@ export function TeamRotaPage() {
                                             </button>
                                           )}
                                         </span>
+                                        <RotaLeads
+                                          role={a.role_label}
+                                          following={following}
+                                          only={a.only_sessions}
+                                          manage={manage}
+                                          busy={setLeads.isPending}
+                                          sky={sky}
+                                          onChange={(only) => setLeads.mutate({ id: a.id, guest: a.guest, only })}
+                                        />
                                       </li>
                                   )
                                 }

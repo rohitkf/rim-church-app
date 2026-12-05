@@ -287,14 +287,14 @@ describe('a session set by hand', () => {
     expect(screen.queryByRole('dialog', { name: 'Who leads Worship 2?' })).toBeNull()
   })
 
-  it('with nothing in the template, opens on what its name alone says (0378)', async () => {
+  it('with nothing in the template, opens on what its name alone says: every leader, whatever its number (0378, 0379)', async () => {
     db.rows.service_template_follows = []
     db.rows.service_sessions = [session('s2', 'Worship 2', '10:25', 0, { follow_chosen: true })]
     const user = show()
     await screen.findByLabelText('Who leads Worship 2')
     await user.click((await menuOf(user, 'Worship 2')).getByRole('menuitem', { name: /Take who leads from a rota/ }))
     const sheet = within(await screen.findByRole('dialog', { name: 'Who leads Worship 2?' }))
-    await waitFor(() => expect(sheet.getByRole('combobox', { name: 'Take who leads from' })).toHaveTextContent('Worship Leader 2'))
+    await waitFor(() => expect(sheet.getByRole('combobox', { name: 'Take who leads from' })).toHaveTextContent('Everybody in Worship Leaders'))
   })
 
   it('with nothing in the template for its name, asks, and does not let nothing be chosen', async () => {

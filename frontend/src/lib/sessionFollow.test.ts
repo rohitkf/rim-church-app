@@ -9,9 +9,12 @@ import {
   followValue,
   fetchServiceTeams,
   followWords,
+  ledOf,
+  narrowedBy,
   nobodyYetWords,
   saveTemplateFollows,
   sessionKey,
+  sessionsLedBy,
   teamOnRota,
   untilRotaWords,
   type RotaPerson,
@@ -65,6 +68,7 @@ const on = (id: string, person: string, first: string, role: string, roleId: str
   name: `${first} Test`,
   role,
   role_id: roleId,
+  shadow: false,
   ...more,
 })
 
@@ -109,21 +113,19 @@ describe('what a session follows', () => {
 })
 
 // 0378. The Owner, asked what a session named Worship by hand should do: "I just want it to be dynamically work".
+// 0379. And of the numbers: "Worship leader 3 doesn't mean link to worship 3 ... just head counts."
 describe('what a session follows by its name alone', () => {
-  it('is everybody in the leaders group for Worship, and the leader of its number for Worship N', () => {
-    expect(followByName('Worship', shape)).toEqual({ roleId: null, groupId: 'g-lead' })
-    expect(followByName('Worship 1', shape)).toEqual({ roleId: 'r-wl1', groupId: null })
-    expect(followByName('Worship 2', shape)).toEqual({ roleId: 'r-wl2', groupId: null })
+  it('is everybody in the leaders group for Worship, with a number after it or without', () => {
+    const everybody = { roleId: null, groupId: 'g-lead' }
+    for (const name of ['Worship', 'Worship 1', 'Worship 2', 'Worship 7']) expect(followByName(name, shape), name).toEqual(everybody)
   })
 
   it('reads the name as a person types it: any case, any spacing, a nought in front', () => {
-    for (const name of ['  WORSHIP   1 ', 'worship1', 'Worship 01']) expect(followByName(name, shape), name).toEqual({ roleId: 'r-wl1', groupId: null })
-    expect(followByName(' worship ', shape)).toEqual({ roleId: null, groupId: 'g-lead' })
+    for (const name of ['  WORSHIP   1 ', 'worship1', 'Worship 01', ' worship ']) expect(followByName(name, shape), name).toEqual({ roleId: null, groupId: 'g-lead' })
   })
 
-  it('is nothing for a number nobody leads, or a name that only has the word in it', () => {
-    expect(followByName('Worship 3', shape)).toBeNull()
-    for (const name of ['Praise and Worship', 'Worship team prayer', 'Message', '']) expect(followByName(name, shape), name).toBeNull()
+  it('is nothing for a name that only has the word in it', () => {
+    for (const name of ['Praise and Worship', 'Worship team prayer', 'Worship 1234', 'Worship one', 'Message', '']) expect(followByName(name, shape), name).toBeNull()
   })
 
   it('goes by the team that keeps the set lists, whatever it is called, and its roles however they say leader', () => {
@@ -136,7 +138,7 @@ describe('what a session follows by its name alone', () => {
       roles: [{ id: 'r', department_id: 'w', name: 'Leader 4', sort_order: 0, group_id: 'g' }],
     }
     expect(followByName('Worship', renamed)).toEqual({ roleId: null, groupId: 'g' })
-    expect(followByName('Worship 4', renamed)).toEqual({ roleId: 'r', groupId: null })
+    expect(followByName('Worship 4', renamed)).toEqual({ roleId: null, groupId: 'g' })
   })
 
   it('is nothing where no team is the worship team, or it has no leaders group', () => {
@@ -211,6 +213,16 @@ describe('the rest of the team, off the rota', () => {
     expect(lines.find((l) => l.group === 'Band')?.people.map((p) => p.name)).toEqual(['Sam Test', 'Ben Test'])
   })
 
+  // 0379: a leader narrowed to another of the service's sessions is no part of this one.
+  it('leaves out a leader who is not leading this session, and keeps a shadow in a leading role', () => {
+    const everybody = describeFollow({ roleId: null, groupId: 'g-lead' }, shape)!
+    const withShadow = [...rota, on('10', 'mia', 'Mia', 'Worship Leader 1', 'r-wl1', { shadow: true })]
+    const lines = teamOnRota(everybody, withShadow, shape, new Set(['joel']))
+    // Rose is Worship Leader 2 and is not leading it: she leads the other worship.
+    expect(lines.find((l) => l.group === 'Worship Leaders')?.people).toEqual([{ key: '10', name: 'Mia Test', role: 'Worship Leader 1' }])
+    expect(lines.find((l) => l.group === 'Band')?.people.map((p) => p.name)).toEqual(['Sam Test', 'Ben Test', 'Pastor Giftson Test'])
+  })
+
   it('is nothing when the rota is empty, or is another team’s', () => {
     expect(teamOnRota(info, [], shape, new Set())).toEqual([])
     expect(teamOnRota(info, [rota[6]], shape, new Set())).toEqual([])
@@ -222,7 +234,8 @@ describe('the people on a service’s teams, for everybody who reads the running
     const before = calls.rpc.length
     const people = await fetchServiceTeams('svc')
     expect(calls.rpc[before]).toEqual(['service_follow_teams', { p_service: 'svc' }])
-    expect(people).toEqual([{ id: 'ra1', department_id: 'w', person: 'ben', name: 'Ben Keys', role: 'Keys 1', role_id: 'r-keys' }])
+    // An answer from before 0379 says nothing of shadows: nobody is one.
+    expect(people).toEqual([{ id: 'ra1', department_id: 'w', person: 'ben', name: 'Ben Keys', role: 'Keys 1', role_id: 'r-keys', shadow: false }])
   })
 })
 
@@ -257,5 +270,50 @@ describe('what a template says its sessions follow', () => {
   it('can leave the services to come as they are', async () => {
     await saveTemplateFollows('t1', [], false)
     expect(calls.rpc[0][1]).toEqual({ p_template: 't1', p_follows: [], p_upcoming: false })
+  })
+})
+
+// 0379. Asked how two worship sessions in one service should each know its leaders, the Owner chose: the worship head says, on the rota.
+describe('which of a service’s sessions one leader leads', () => {
+  const wl1 = shape.roles.find((r) => r.id === 'r-wl1')
+  const sessions = [
+    { id: 's2', service_id: 'svc', session_name: 'Worship 2', order_index: 4, follows_role_id: null, follows_group_id: 'g-lead' },
+    { id: 's1', service_id: 'svc', session_name: 'Worship 1', order_index: 1, follows_role_id: null, follows_group_id: 'g-lead' },
+    { id: 'msg', service_id: 'svc', session_name: 'Message', order_index: 3, follows_role_id: null, follows_group_id: null },
+    { id: 'solo', service_id: 'svc', session_name: 'Special song', order_index: 5, follows_role_id: 'r-wl1', follows_group_id: null },
+    { id: 'else', service_id: 'other', session_name: 'Worship 1', order_index: 1, follows_role_id: null, follows_group_id: 'g-lead' },
+  ]
+  const following = sessionsLedBy(sessions, 'svc', wl1)
+
+  it('is out of the sessions of that service that follow their role or its group, in running order', () => {
+    expect(following.map((s) => s.id)).toEqual(['s1', 's2', 'solo'])
+    expect(sessionsLedBy(sessions, 'svc', shape.roles.find((r) => r.id === 'r-wl2')).map((s) => s.id)).toEqual(['s1', 's2'])
+    expect(sessionsLedBy(sessions, 'svc', shape.roles.find((r) => r.id === 'r-keys'))).toEqual([])
+    // A rota row whose role has gone.
+    expect(sessionsLedBy(sessions, 'svc', undefined)).toEqual([])
+  })
+
+  it('is every one until somebody narrows them', () => {
+    expect(ledOf(null, following).map((s) => s.id)).toEqual(['s1', 's2', 'solo'])
+    expect(ledOf(['s2'], following).map((s) => s.id)).toEqual(['s2'])
+  })
+
+  it('is every one again when none of the sessions they were narrowed to still follows', () => {
+    expect(ledOf(['gone', 'msg'], following).map((s) => s.id)).toEqual(['s1', 's2', 'solo'])
+    // One that still does counts; the rest of what it names is ignored.
+    expect(ledOf(['gone', 's1'], following).map((s) => s.id)).toEqual(['s1'])
+  })
+
+  it('switches one session off and on, and says null when it is all of them again', () => {
+    expect(narrowedBy(null, following, 's1')).toEqual(['s2', 'solo'])
+    expect(narrowedBy(['s2', 'solo'], following, 'solo')).toEqual(['s2'])
+    expect(narrowedBy(['s2'], following, 's1')).toEqual(['s1', 's2'])
+    expect(narrowedBy(['s1', 's2'], following, 'solo')).toBeNull()
+  })
+
+  it('never leaves a leader leading nothing', () => {
+    expect(narrowedBy(['s2'], following, 's2')).toEqual(['s2'])
+    // And a narrowing that has stopped counting is replaced by what is said now, not added to.
+    expect(narrowedBy(['gone'], following, 's1')).toEqual(['s2', 'solo'])
   })
 })

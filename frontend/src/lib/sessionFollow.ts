@@ -10,13 +10,20 @@ import type { Department, DepartmentRole, DepartmentRoleGroup } from './types'
  * of the band or people in worship team that supports the worship team is
  * also shown in that worship card".
  *
- * A session follows one rota role ("Worship 1" and Worship Leader 1), or
- * every role in one of a team's groups ("Worship" and everybody in Worship
- * Leaders), or nothing: then whoever leads it is typed by hand, as every
- * session was. The database keeps a following session's leaders in step
- * with the rota and refuses them typed; this file says what a session
- * follows in words, and reads the rest of the team off the rota for the
- * card. Nothing of the team is kept twice.
+ * A session follows every role in one of a team's groups ("Worship 1" and
+ * everybody in Worship Leaders), or one rota role, or nothing: then
+ * whoever leads it is typed by hand, as every session was. The database
+ * keeps a following session's leaders in step with the rota and refuses
+ * them typed; this file says what a session follows in words, and reads
+ * the rest of the team off the rota for the card. Nothing of the team is
+ * kept twice.
+ *
+ * The number on a role is a head count, not a session (0379). The Owner:
+ * "Worship leader 3 doesn't mean link to worship 3. That's now how it is.
+ * Worship leader 1, 2 , 3 etc are just head counts. There could be one or
+ * more worship leaders for a single worship." So where a service has two
+ * worship sessions, every leader on the rota leads both until whoever
+ * assigns that rota narrows one of them (`only_sessions`, below).
  *
  * The team is asked of the database (service_follow_teams, 0377), not read
  * from the rota's tables: those are closed to a Church Member on no team,
@@ -101,10 +108,12 @@ export const untilRotaWords = (info: FollowInfo) =>
   info.everybody ? `Until the ${info.team} rota has somebody in ${info.what}` : `Until the ${info.team} rota has a ${info.what}`
 
 /**
- * What a session follows by its name alone (0378): "Worship" follows
- * everybody in the worship team's leaders group, "Worship 3" its Worship
- * Leader 3. The Owner, asked how a session named by hand should link: "I
- * just want it to be dynamically work".
+ * What a session follows by its name alone (0378, 0379): "Worship", and
+ * "Worship" with any number after it, follow everybody in the worship
+ * team's leaders group. The number in a session's name is which worship
+ * of the service it is; it has nothing to do with the number on a role.
+ * The Owner, asked how a session named by hand should link: "I just want
+ * it to be dynamically work".
  *
  * The database decides (session_follow_by_name) and does it as the name is
  * saved; this is the same rule for the words the page shows before
@@ -113,18 +122,68 @@ export const untilRotaWords = (info: FollowInfo) =>
  */
 export function followByName(name: string, shape: TeamShape): Follow | null {
   const key = name.trim().replace(/\s+/g, ' ').toLowerCase()
-  const numbered = key.match(/^worship ?0*([0-9]{1,3})$/)
-  if (key !== 'worship' && !numbered) return null
+  if (!/^worship( ?[0-9]{1,3})?$/.test(key)) return null
   const worship = shape.departments.find((d) => d.is_worship) ?? shape.departments.find((d) => d.name.trim().toLowerCase() === 'worship')
   if (!worship) return null
-  const inOrder = <T extends { sort_order: number; name: string }>(rows: T[]) => [...rows].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
-  if (!numbered) {
-    const group = inOrder(shape.groups.filter((g) => g.department_id === worship.id)).find((g) => /^(worship )?lead(er)?s?$/.test(g.name.trim().toLowerCase()))
-    return group ? { roleId: null, groupId: group.id } : null
+  const group = shape.groups
+    .filter((g) => g.department_id === worship.id)
+    .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
+    .find((g) => /^(worship )?lead(er)?s?$/.test(g.name.trim().toLowerCase()))
+  return group ? { roleId: null, groupId: group.id } : null
+}
+
+// -- one leader, some of the sessions (0379) --------------------------------------------
+
+/** As much of a session as says what it follows and where it comes in its service. */
+export interface FollowingSession {
+  id: string
+  service_id: string
+  session_name: string
+  order_index: number
+  follows_role_id?: string | null
+  follows_group_id?: string | null
+}
+
+/**
+ * The sessions of one service that take their leaders from this role: the
+ * ones that follow it, or follow the group it is in. In running order.
+ */
+export function sessionsLedBy<S extends FollowingSession>(sessions: S[], serviceId: string, role: { id: string; group_id?: string | null } | undefined): S[] {
+  if (!role) return []
+  return sessions
+    .filter((s) => s.service_id === serviceId && (s.follows_role_id === role.id || (!!role.group_id && s.follows_group_id === role.group_id)))
+    .sort((a, b) => a.order_index - b.order_index)
+}
+
+/**
+ * Which of those one person leads. `only` is their rota row's
+ * `only_sessions`: null is all of them. Sessions it names that no longer
+ * follow the role count for nothing, and when none of them still does it
+ * is all again: nobody is left leading nothing because a session was
+ * renamed or removed. The database reads it the same way
+ * (session_follow_leads).
+ */
+export function ledOf<S extends { id: string }>(only: string[] | null | undefined, following: S[]): S[] {
+  if (!only) return following
+  const named = following.filter((s) => only.includes(s.id))
+  return named.length > 0 ? named : following
+}
+
+/**
+ * What to keep when a person is switched on or off one session: the ids
+ * they lead after it, or null for every one. Never none: switching off
+ * the last one changes nothing.
+ */
+export function narrowedBy<S extends { id: string }>(only: string[] | null | undefined, following: S[], sessionId: string): string[] | null {
+  const now = new Set(ledOf(only, following).map((s) => s.id))
+  if (now.has(sessionId)) {
+    if (now.size === 1) return only ?? null
+    now.delete(sessionId)
+  } else {
+    now.add(sessionId)
   }
-  const leader = new RegExp(`^(worship )?lead(er)? ?0*${numbered[1]}$`)
-  const role = inOrder(shape.roles.filter((r) => r.department_id === worship.id)).find((r) => leader.test(r.name.trim().toLowerCase()))
-  return role ? { roleId: role.id, groupId: null } : null
+  const kept = following.filter((s) => now.has(s.id)).map((s) => s.id)
+  return kept.length === following.length ? null : kept
 }
 
 export interface FollowChoice {
@@ -180,6 +239,8 @@ export const rotaPersonSchema = z.object({
   name: z.string(),
   role: z.string(),
   role_id: z.string().nullable(),
+  /** Learning the role beside whoever has it: never one of a session's leaders (0379). */
+  shadow: z.boolean().default(false),
 })
 export type RotaPerson = z.infer<typeof rotaPersonSchema>
 
@@ -197,7 +258,10 @@ export async function fetchServiceTeams(serviceId: string): Promise<RotaPerson[]
 /**
  * Everybody else the rota has on the team for this service, grouped as the
  * team groups its roles and in its order. Whoever leads the session is
- * left out: they are already on the card, above.
+ * left out: they are already on the card, above. So is a leader who is
+ * not leading this one, because they were narrowed to another of the
+ * service's sessions (0379): Worship 2's leader is no part of Worship 1.
+ * A shadow in a leading role stays, as one of the team.
  *
  * `leading` holds the keys of the session's leaders as the rota keys
  * people: an account's id, or `guest:<id>` (lib/guestRota).
@@ -206,6 +270,7 @@ export function teamOnRota(info: FollowInfo, people: RotaPerson[], shape: TeamSh
   const roleOf = new Map(shape.roles.map((r) => [r.id, r]))
   const rows = people
     .filter((a) => a.department_id === info.departmentId && !leading.has(a.person))
+    .filter((a) => a.shadow || !a.role_id || !info.roleIds.includes(a.role_id))
     .map((a) => {
       const role = a.role_id ? roleOf.get(a.role_id) : undefined
       return {
