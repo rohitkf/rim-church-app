@@ -151,11 +151,18 @@ export function AppShell() {
         edge below where content fades out under it. It appears rather
         than being there all along, because the cleaner strip is the one
         worth having whenever it can be had.
+
+        Above anything a page can raise (z-40; a page's own sticky headings
+        and open lists stop at z-30, and a modal at z-50 still covers it).
+        It was z-20, level with the Pastor's Diary's sticky day header,
+        which was drawn straight across the notifications panel (the
+        Owner's screenshot, 5 December 2026). The sweep opens the bell on
+        every page to keep it so.
       */}
       <ViewAsBanner />
       <header
         ref={headerRef}
-        className={`sticky top-0 z-20 flex items-center gap-3 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] transition-[background-color,box-shadow,backdrop-filter] duration-300 ease-[var(--ease-glide)] sm:px-6 lg:px-10 lg:pb-5 lg:pt-5 ${
+        className={`sticky top-0 z-40 flex items-center gap-3 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] transition-[background-color,box-shadow,backdrop-filter] duration-300 ease-[var(--ease-glide)] sm:px-6 lg:px-10 lg:pb-5 lg:pt-5 ${
           scrolled ? 'glass scroll-edge [--glass:var(--color-background)]' : ''
         }`}
       >

@@ -1692,7 +1692,16 @@ Each of these has already cost real time. None of them show up in review.
   its own stack (`isolate`, which `TableScroll` has): without it the
   headings share the page's stack with the app's top strip and are drawn
   across the search field as the box passes under it. The onboarding
-  table did that until this was found.
+  table did that until this was found. **The Pastor's Diary's week grid
+  did it again** (`DiaryWeekGrid`, its own scrolling box and not a
+  `TableScroll`): its day header was drawn straight across the open
+  notifications panel, and the Owner sent the screenshot (5 December
+  2026). Two things keep it from a third time. The top strip is `z-40`,
+  above anything a page raises: a page's own pinned headings and open
+  lists stop at `z-30`, and only a modal (`z-50`) goes over the strip.
+  And the sweep opens the bell on every page, at several scroll
+  positions, and fails the page if anything but the panel is on top
+  where the panel is (`BELL=0` skips it).
 - **A `SegmentedControl` inside a parent that scrolls sideways must say
   `scrolls`.** Five or more segments share a phone's width and truncate
   (right for "By person"); that rule quietly squeezed the registrations

@@ -162,7 +162,10 @@ export function DiaryWeekGrid({
   const nowTop = ((now.getHours() * 60 + now.getMinutes()) / 30) * SLOT_PX
 
   return (
-    <section aria-label={label} className="overflow-hidden rounded-[var(--radius-card)] bg-surface-lowest hairline">
+    // `isolate`: the sticky day header and hour gutter are raised over the grid's own cells and
+    // over nothing else. Without it they were raised over the whole page, the top bar's panels
+    // included.
+    <section aria-label={label} className="isolate overflow-hidden rounded-[var(--radius-card)] bg-surface-lowest hairline">
       <div
         ref={scroller}
         className="max-h-[70dvh] select-none overflow-auto overscroll-contain [-webkit-touch-callout:none]"

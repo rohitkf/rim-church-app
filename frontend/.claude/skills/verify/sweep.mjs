@@ -376,7 +376,7 @@ T.rota_assignments.push(...band.map(([uid, first, last, role, roleId], i) => ({ 
   not_sessions: uid === 'w1' ? ['x5'] : null,
   include_pre: true, include_post: true, assignment_tags: [], profile: { id: uid, first_name: first, last_name: last }, department: { id: 'd2', name: 'Worship', color: '#ef4444' } })))
 // The planner's picker names people from the church's list of them, so the band is on it (0380).
-T.profiles.push(...band.filter(([uid]) => !T.profiles.some((p) => p.id === uid)).map(([uid, first, last]) => ({ id: uid, first_name: first, last_name: last, email: null, phone: null, avatar_url: null })))
+T.profiles.push(...band.filter(([uid]) => !T.profiles.some((p) => p.id === uid)).map(([uid, first, last]) => ({ ...T.profiles[0], id: uid, first_name: first, last_name: last, email: `${uid}@example.test` })))
 const fromRota = (id, uid, first, last, order) => ({ id, user_id: uid, guest_id: null, order_index: order, is_substitute: false, is_translator: false, from_rota: true,
   profile: { id: uid, first_name: first, last_name: last }, guest: null })
 Object.assign(T.service_sessions.find((x) => x.id === 'x3'), { session_name: 'Worship 1', follows_group_id: 'wg1', follows_role_id: null,
@@ -571,6 +571,44 @@ for (const route of routes) {
     await p.getByText(process.env.NEAR, { exact: false }).first().evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await p.waitForTimeout(300)
     await p.screenshot({ path: `${S}/sweep${route.replace(/\//g, '_')}_${TAG}_near.png` })
+  }
+  // The bell's panel has to be the top thing wherever it opens, on every page and however far the
+  // page is scrolled. On the Pastor's Diary the week's own sticky day header was drawn across it
+  // (the Owner's screenshot, 5 December 2026): anything in a page raised as high as the top bar
+  // does that. BELL=0 skips it.
+  if (process.env.BELL !== '0') {
+    const bell = p.getByRole('button', { name: 'Notifications', exact: true })
+    if (await bell.count()) {
+      const tall = await p.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+      const over = new Set()
+      for (const y of [0, 300, 600, 900].filter((top) => top === 0 || top <= tall)) {
+        await p.evaluate((top) => window.scrollTo(0, top), y)
+        await bell.first().click()
+        await p.waitForTimeout(120)
+        const what = await p.evaluate(() => {
+          const panel = document.querySelector('[data-tour="bell"]')?.parentElement?.querySelector(':scope > div')
+          if (!panel) return ['the panel did not open']
+          const r = panel.getBoundingClientRect()
+          const seen = []
+          for (let i = 1; i < 8; i += 1) for (let j = 1; j < 8; j += 1) {
+            const x = r.left + (r.width * i) / 8
+            const yy = r.top + (r.height * j) / 8
+            if (x < 0 || yy < 0 || x >= window.innerWidth || yy >= window.innerHeight) continue
+            const el = document.elementFromPoint(x, yy)
+            if (el && !panel.contains(el)) seen.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ').slice(0, 4).join('.')}`)
+          }
+          return [...new Set(seen)]
+        })
+        what.forEach((w) => over.add(w))
+        await bell.first().click()
+        await p.waitForTimeout(40)
+      }
+      await p.evaluate(() => window.scrollTo(0, 0))
+      if (over.size) {
+        found += 1
+        problems.push(`drawn over the notifications panel: ${[...over].slice(0, 3).join(' ; ')}`)
+      }
+    }
   }
   console.log(`${problems.length ? 'FAIL' : 'ok  '} ${route}${problems.length ? '\n       ' + problems.join('\n       ') : ''}`)
   if (problems.length) failed += 1
