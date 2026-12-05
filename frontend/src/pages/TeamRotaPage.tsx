@@ -77,7 +77,7 @@ async function fetchRota(serviceIds: string[]): Promise<RotaAssignment[]> {
   const { data, error } = await supabase
     .from('rota_assignments')
     .select(
-      'id, service_id, department_id, user_id, role_label, role_id, include_pre, include_during, include_post, only_sessions, permanent_id, assignment_tags:rota_assignment_tags(tag:rota_tags(id, name, color, sort_order, shown)), profile:profiles!rota_assignments_user_id_fkey(id, first_name, last_name), department:departments(id, name, color)',
+      'id, service_id, department_id, user_id, role_label, role_id, include_pre, include_during, include_post, not_sessions, permanent_id, assignment_tags:rota_assignment_tags(tag:rota_tags(id, name, color, sort_order, shown)), profile:profiles!rota_assignments_user_id_fkey(id, first_name, last_name), department:departments(id, name, color)',
     )
     .in('service_id', serviceIds)
     .order('role_label')
@@ -451,13 +451,13 @@ export function TeamRotaPage() {
     onError: (err: unknown) => setError(errorText(err, 'Could not change which checklists that role carries.')),
   })
 
-  // Which of the service's sessions a leader leads (0379). The database
-  // moves them on and off those sessions as this is saved.
+  // Which of the service's sessions a leader does not lead (0379, 0380).
+  // The database moves them on and off those sessions as this is saved.
   const setLeads = useMutation({
-    mutationFn: async (v: { id: string; guest?: boolean; only: string[] | null }) => {
+    mutationFn: async (v: { id: string; guest?: boolean; not: string[] | null }) => {
       const { error } = await supabase
         .from(v.guest ? 'guest_rota_assignments' : 'rota_assignments')
-        .update({ only_sessions: v.only })
+        .update({ not_sessions: v.not })
         .eq('id', v.id)
       if (error) throw error
     },
@@ -1003,11 +1003,11 @@ export function TeamRotaPage() {
                                         <RotaLeads
                                           role={a.role_label}
                                           following={following}
-                                          only={a.only_sessions}
+                                          not={a.not_sessions}
                                           manage={manage}
                                           busy={setLeads.isPending}
                                           sky={sky}
-                                          onChange={(only) => setLeads.mutate({ id: a.id, guest: a.guest, only })}
+                                          onChange={(not) => setLeads.mutate({ id: a.id, guest: a.guest, not })}
                                         />
                                       </li>
                                   )

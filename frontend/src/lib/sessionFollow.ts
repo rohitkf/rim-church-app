@@ -13,17 +13,24 @@ import type { Department, DepartmentRole, DepartmentRoleGroup } from './types'
  * A session follows every role in one of a team's groups ("Worship 1" and
  * everybody in Worship Leaders), or one rota role, or nothing: then
  * whoever leads it is typed by hand, as every session was. The database
- * keeps a following session's leaders in step with the rota and refuses
- * them typed; this file says what a session follows in words, and reads
- * the rest of the team off the rota for the card. Nothing of the team is
- * kept twice.
+ * keeps a following session's leaders in step with the rota; this file
+ * says what a session follows in words, and reads the rest of the team
+ * off the rota for the card. Nothing of the team is kept twice.
  *
  * The number on a role is a head count, not a session (0379). The Owner:
  * "Worship leader 3 doesn't mean link to worship 3. That's now how it is.
  * Worship leader 1, 2 , 3 etc are just head counts. There could be one or
  * more worship leaders for a single worship." So where a service has two
- * worship sessions, every leader on the rota leads both until whoever
- * assigns that rota narrows one of them (`only_sessions`, below).
+ * worship sessions, every leader on the rota leads both until somebody
+ * says one of them does not lead one (`not_sessions`, below).
+ *
+ * And whoever plans the service has a hand on it too (0380). The Owner: "I
+ * should also have option to add from service planner the worship leaders
+ * as well (in case there's like a change and the worship leaders are busy
+ * to update the rota and al that)". A following session is led by whoever
+ * the rota has for it and whoever a planner adds; a planner taking one of
+ * the rota's leaders off it is kept on that leader's rota row, the same
+ * fact Team Rota shows and changes.
  *
  * The team is asked of the database (service_follow_teams, 0377), not read
  * from the rota's tables: those are closed to a Church Member on no team,
@@ -101,11 +108,15 @@ export const nobodyYetWords = (info: FollowInfo) =>
   info.everybody ? `Nobody is on the ${info.team} rota in ${info.what} yet` : `Nobody is on the ${info.team} rota as ${info.what} yet`
 
 /**
- * Beside names typed into a following session while its rota is empty
- * (0378): they lead it until the rota has somebody, and then the rota's do.
+ * Whose word a following session's leaders are, for the chip beside them
+ * (0380): the rota's, a planner's who added them in the running order, or
+ * some of each. With nobody of the rota's on it, it only follows.
  */
-export const untilRotaWords = (info: FollowInfo) =>
-  info.everybody ? `Until the ${info.team} rota has somebody in ${info.what}` : `Until the ${info.team} rota has a ${info.what}`
+export function followChip(team: string | undefined, fromRota: number, addedHere: number): string {
+  const rota = team ? `the ${team} rota` : 'the rota'
+  if (fromRota === 0) return `Follows ${rota}`
+  return addedHere > 0 ? `From ${rota}, and added here` : `From ${rota}`
+}
 
 /**
  * What a session follows by its name alone (0378, 0379): "Worship", and
@@ -156,34 +167,28 @@ export function sessionsLedBy<S extends FollowingSession>(sessions: S[], service
 }
 
 /**
- * Which of those one person leads. `only` is their rota row's
- * `only_sessions`: null is all of them. Sessions it names that no longer
- * follow the role count for nothing, and when none of them still does it
- * is all again: nobody is left leading nothing because a session was
- * renamed or removed. The database reads it the same way
- * (session_follow_leads).
+ * Which of those one person leads: every one, less the sessions their
+ * rota row says they do not (`not_sessions`). An id of a session that has
+ * gone, or no longer follows the role, is not among them and counts for
+ * nothing. The database reads it the same way (session_follow_leads).
  */
-export function ledOf<S extends { id: string }>(only: string[] | null | undefined, following: S[]): S[] {
-  if (!only) return following
-  const named = following.filter((s) => only.includes(s.id))
-  return named.length > 0 ? named : following
+export function ledOf<S extends { id: string }>(not: string[] | null | undefined, following: S[]): S[] {
+  if (!not || not.length === 0) return following
+  return following.filter((s) => !not.includes(s.id))
 }
 
 /**
- * What to keep when a person is switched on or off one session: the ids
- * they lead after it, or null for every one. Never none: switching off
- * the last one changes nothing.
+ * What to keep when a person is switched on or off one session: the
+ * sessions they do not lead after it, or null when they lead every one.
+ * Ids of sessions that are no longer among those the role leads are
+ * dropped as it is written.
  */
-export function narrowedBy<S extends { id: string }>(only: string[] | null | undefined, following: S[], sessionId: string): string[] | null {
-  const now = new Set(ledOf(only, following).map((s) => s.id))
-  if (now.has(sessionId)) {
-    if (now.size === 1) return only ?? null
-    now.delete(sessionId)
-  } else {
-    now.add(sessionId)
-  }
-  const kept = following.filter((s) => now.has(s.id)).map((s) => s.id)
-  return kept.length === following.length ? null : kept
+export function switchedFor<S extends { id: string }>(not: string[] | null | undefined, following: S[], sessionId: string): string[] | null {
+  const off = new Set(following.filter((s) => not?.includes(s.id)).map((s) => s.id))
+  if (off.has(sessionId)) off.delete(sessionId)
+  else off.add(sessionId)
+  const kept = following.filter((s) => off.has(s.id)).map((s) => s.id)
+  return kept.length > 0 ? kept : null
 }
 
 export interface FollowChoice {
@@ -259,9 +264,9 @@ export async function fetchServiceTeams(serviceId: string): Promise<RotaPerson[]
  * Everybody else the rota has on the team for this service, grouped as the
  * team groups its roles and in its order. Whoever leads the session is
  * left out: they are already on the card, above. So is a leader who is
- * not leading this one, because they were narrowed to another of the
- * service's sessions (0379): Worship 2's leader is no part of Worship 1.
- * A shadow in a leading role stays, as one of the team.
+ * not leading this one, because the rota or a planner says so (0379,
+ * 0380): Worship 2's leader is no part of Worship 1. A shadow in a
+ * leading role stays, as one of the team.
  *
  * `leading` holds the keys of the session's leaders as the rota keys
  * people: an account's id, or `guest:<id>` (lib/guestRota).

@@ -372,9 +372,11 @@ const band = [['w1', 'Joel', 'Mathew', 'Worship Leader 1', 'wr1'], ['w2', 'Rose'
   ['p-long', 'Bartholomew-Alexander', 'Kunnumpurathu-Varghesekutty', 'Electric guitar 1 (E GTR)', 'wr5'], ['w5', 'Anu', 'George', 'Backing Vocal 1', 'wr6'],
   ['w6', 'Nijimol', 'Varghese', 'Backing Vocal 2', 'wr7'], ['w7', 'Sam', 'Varghese', 'Song Verse', 'wr8']]
 T.rota_assignments.push(...band.map(([uid, first, last, role, roleId], i) => ({ id: `wa${i}`, service_id: 'n1', department_id: 'd2', user_id: uid, role_label: role, role_id: roleId,
-  // Joel is narrowed to the first worship; Rose leads both (0379).
-  only_sessions: uid === 'w1' ? ['x3'] : null,
+  // Joel does not lead the second worship; Rose leads both (0379, 0380).
+  not_sessions: uid === 'w1' ? ['x5'] : null,
   include_pre: true, include_post: true, assignment_tags: [], profile: { id: uid, first_name: first, last_name: last }, department: { id: 'd2', name: 'Worship', color: '#ef4444' } })))
+// The planner's picker names people from the church's list of them, so the band is on it (0380).
+T.profiles.push(...band.filter(([uid]) => !T.profiles.some((p) => p.id === uid)).map(([uid, first, last]) => ({ id: uid, first_name: first, last_name: last, email: null, phone: null, avatar_url: null })))
 const fromRota = (id, uid, first, last, order) => ({ id, user_id: uid, guest_id: null, order_index: order, is_substitute: false, is_translator: false, from_rota: true,
   profile: { id: uid, first_name: first, last_name: last }, guest: null })
 Object.assign(T.service_sessions.find((x) => x.id === 'x3'), { session_name: 'Worship 1', follows_group_id: 'wg1', follows_role_id: null,

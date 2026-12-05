@@ -9,14 +9,14 @@ import {
   followValue,
   fetchServiceTeams,
   followWords,
+  followChip,
   ledOf,
-  narrowedBy,
   nobodyYetWords,
   saveTemplateFollows,
   sessionKey,
   sessionsLedBy,
+  switchedFor,
   teamOnRota,
-  untilRotaWords,
   type RotaPerson,
   type TeamShape,
 } from './sessionFollow'
@@ -146,9 +146,15 @@ describe('what a session follows by its name alone', () => {
     expect(followByName('Worship', { ...shape, groups: shape.groups.filter((g) => g.id !== 'g-lead') })).toBeNull()
   })
 
-  it('says of a name typed in while the rota is empty how long it stands', () => {
-    expect(untilRotaWords(describeFollow({ roleId: 'r-wl1', groupId: null }, shape)!)).toBe('Until the Worship rota has a Worship Leader 1')
-    expect(untilRotaWords(describeFollow({ roleId: null, groupId: 'g-lead' }, shape)!)).toBe('Until the Worship rota has somebody in Worship Leaders')
+  // 0380. The Owner: "I should also have option to add from service planner the worship leaders as well".
+  it('says beside a session whose word its leaders are: the rota’s, a planner’s, or some of each', () => {
+    expect(followChip('Worship', 2, 0)).toBe('From the Worship rota')
+    expect(followChip('Worship', 1, 1)).toBe('From the Worship rota, and added here')
+    // Nobody of the rota's on it, whoever a planner has put there: it only follows.
+    expect(followChip('Worship', 0, 0)).toBe('Follows the Worship rota')
+    expect(followChip('Worship', 0, 2)).toBe('Follows the Worship rota')
+    // Before the teams are in.
+    expect(followChip(undefined, 1, 0)).toBe('From the rota')
   })
 })
 
@@ -274,6 +280,7 @@ describe('what a template says its sessions follow', () => {
 })
 
 // 0379. Asked how two worship sessions in one service should each know its leaders, the Owner chose: the worship head says, on the rota.
+// 0380. And whoever plans the service says too, in the running order. One fact: the sessions somebody does not lead.
 describe('which of a service’s sessions one leader leads', () => {
   const wl1 = shape.roles.find((r) => r.id === 'r-wl1')
   const sessions = [
@@ -293,27 +300,31 @@ describe('which of a service’s sessions one leader leads', () => {
     expect(sessionsLedBy(sessions, 'svc', undefined)).toEqual([])
   })
 
-  it('is every one until somebody narrows them', () => {
+  it('is every one until somebody says otherwise', () => {
     expect(ledOf(null, following).map((s) => s.id)).toEqual(['s1', 's2', 'solo'])
-    expect(ledOf(['s2'], following).map((s) => s.id)).toEqual(['s2'])
+    expect(ledOf([], following).map((s) => s.id)).toEqual(['s1', 's2', 'solo'])
+    expect(ledOf(['s1'], following).map((s) => s.id)).toEqual(['s2', 'solo'])
   })
 
-  it('is every one again when none of the sessions they were narrowed to still follows', () => {
+  it('can be none of them: a leader on the rota a planner took off the only worship', () => {
+    expect(ledOf(['s1', 's2', 'solo'], following)).toEqual([])
+  })
+
+  it('takes no notice of a session that has gone, or one the role no longer leads', () => {
     expect(ledOf(['gone', 'msg'], following).map((s) => s.id)).toEqual(['s1', 's2', 'solo'])
-    // One that still does counts; the rest of what it names is ignored.
-    expect(ledOf(['gone', 's1'], following).map((s) => s.id)).toEqual(['s1'])
+    expect(ledOf(['gone', 's1'], following).map((s) => s.id)).toEqual(['s2', 'solo'])
   })
 
-  it('switches one session off and on, and says null when it is all of them again', () => {
-    expect(narrowedBy(null, following, 's1')).toEqual(['s2', 'solo'])
-    expect(narrowedBy(['s2', 'solo'], following, 'solo')).toEqual(['s2'])
-    expect(narrowedBy(['s2'], following, 's1')).toEqual(['s1', 's2'])
-    expect(narrowedBy(['s1', 's2'], following, 'solo')).toBeNull()
+  it('switches one session off and on, and says null when they lead every one again', () => {
+    expect(switchedFor(null, following, 's1')).toEqual(['s1'])
+    expect(switchedFor(['s1'], following, 'solo')).toEqual(['s1', 'solo'])
+    expect(switchedFor(['s1', 'solo'], following, 's1')).toEqual(['solo'])
+    expect(switchedFor(['solo'], following, 'solo')).toBeNull()
   })
 
-  it('never leaves a leader leading nothing', () => {
-    expect(narrowedBy(['s2'], following, 's2')).toEqual(['s2'])
-    // And a narrowing that has stopped counting is replaced by what is said now, not added to.
-    expect(narrowedBy(['gone'], following, 's1')).toEqual(['s2', 'solo'])
+  it('can switch the last one off, and drops what no longer counts as it writes', () => {
+    expect(switchedFor(['s1', 's2'], following, 'solo')).toEqual(['s1', 's2', 'solo'])
+    expect(switchedFor(['gone', 's1'], following, 's2')).toEqual(['s1', 's2'])
+    expect(switchedFor(['gone'], following, 's1')).toEqual(['s1'])
   })
 })

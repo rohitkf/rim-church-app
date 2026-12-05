@@ -52,8 +52,8 @@ export function SessionTeam({ team, lines, sessionName }: { team: string; lines:
 /**
  * Choosing the rota a session takes its leaders from. Opens on what the
  * service's template says for a session of this name, or its name itself
- * (0378), when either says anything. Whoever is typed in now stays until
- * the rota has somebody, and the sheet says so.
+ * (0378), when either says anything. Whoever is typed in now stays,
+ * beside whoever the rota has (0380), and the sheet says so.
  */
 export function SessionFollowDialog({
   sessionName,
@@ -111,7 +111,7 @@ export function SessionFollowDialog({
         )}
         {typed > 0 && (
           <p className="rounded-[var(--radius-chip)] bg-[color-mix(in_oklab,var(--color-accent-orange)_12%,transparent)] px-3 py-2 text-body-sm text-on-surface">
-            {typed === 1 ? 'The person typed in as leading it now stays' : `The ${typed} people typed in as leading it now stay`} until the rota has somebody, and no longer.
+            {typed === 1 ? 'The person typed in as leading it now stays' : `The ${typed} people typed in as leading it now stay`}, beside whoever the rota has. Take them off here if they should not.
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">

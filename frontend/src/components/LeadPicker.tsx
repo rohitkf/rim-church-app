@@ -394,7 +394,9 @@ export function LeadPicker({
         onKeyDown={onKeyDown}
         className="tap flex items-center gap-2 rounded-full bg-raised-strong px-3 py-2 text-left text-label-md text-on-surface hairline"
       >
-        <span className="min-w-0 break-words text-left">
+        {/* Two short words, kept on one line: on a phone, under the names
+            of whoever is already on it, "Add someone" was breaking in two. */}
+        <span className="whitespace-nowrap text-left">
           {chosen.length === 0 ? kind.none : kind.add}
         </span>
         <svg
