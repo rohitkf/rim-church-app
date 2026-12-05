@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventsOnDay, pastDiaryEntries } from './churchEvents'
+import { endedBy, eventsOnDay, pastDiaryEntries } from './churchEvents'
 import type { DiaryEvent } from './churchDiary'
 
 const TODAY = '2026-09-16'
@@ -253,5 +253,56 @@ describe('what has already happened', () => {
   it('leaves the detail empty rather than saying nothing in three dots', () => {
     const [past] = pastDiaryEntries([event({ id: 'e1', event_date: '2026-09-01' })], TODAY)
     expect(past.detail).toBeNull()
+  })
+})
+
+/*
+ * The Owner, 5 December 2026: "the whole night prayer was until 1am today.
+ * So since it's passed, it doesn't make sense to show it in the main
+ * dashboard page". It is kept as 4 December 20:30 to 5 December 01:00, and
+ * was "On today, Day 2 of 2" all of the 5th.
+ */
+describe('what has ended is not on today', () => {
+  const night = event({ id: 'night', title: 'Whole Night Prayer', event_date: '2026-12-04', ends_on: '2026-12-05', start_time: '20:30:00', end_time: '01:00:00' })
+
+  it('keeps a night that runs past midnight on until it ends, and not after', () => {
+    // The evening it starts, and the small hours of its last day.
+    expect(eventsOnDay([night], '2026-12-04', '23:00').map((e) => e.id)).toEqual(['night'])
+    expect(eventsOnDay([night], '2026-12-05', '00:59').map((e) => e.id)).toEqual(['night'])
+    // From one o'clock it is over, for the rest of that day.
+    expect(eventsOnDay([night], '2026-12-05', '01:00')).toEqual([])
+    expect(eventsOnDay([night], '2026-12-05', '17:53')).toEqual([])
+  })
+
+  it('takes a meeting off once its end time has passed, and leaves the rest of the day’s', () => {
+    const meeting = event({ id: 'meeting', event_date: '2026-12-05', start_time: '18:30:00', end_time: '20:00:00' })
+    const later = event({ id: 'later', event_date: '2026-12-05', start_time: '21:00:00', end_time: '22:00:00' })
+    expect(eventsOnDay([meeting, later], '2026-12-05', '19:59').map((e) => e.id)).toEqual(['meeting', 'later'])
+    expect(eventsOnDay([meeting, later], '2026-12-05', '20:00').map((e) => e.id)).toEqual(['later'])
+  })
+
+  it('keeps on all day what nobody gave an end to', () => {
+    const open = event({ id: 'open', event_date: '2026-12-05', start_time: '18:30:00' })
+    const allDay = event({ id: 'all-day', event_date: '2026-12-05' })
+    expect(eventsOnDay([open, allDay], '2026-12-05', '23:59').map((e) => e.id)).toEqual(['open', 'all-day'])
+  })
+
+  it('does not call one day’s late night over before it has begun', () => {
+    // 20:30 to 01:00 with no second date: it ends tomorrow morning.
+    const late = event({ id: 'late', event_date: '2026-12-05', start_time: '20:30:00', end_time: '01:00:00' })
+    expect(endedBy(late, '2026-12-05', '09:00')).toBe(false)
+    expect(endedBy(late, '2026-12-05', '23:30')).toBe(false)
+    expect(eventsOnDay([late], '2026-12-05', '23:30').map((e) => e.id)).toEqual(['late'])
+  })
+
+  it('goes by the last day of a run, not the days before it', () => {
+    const conference = event({ id: 'conf', event_date: '2026-12-04', ends_on: '2026-12-06', start_time: '10:00:00', end_time: '16:00:00' })
+    expect(endedBy(conference, '2026-12-05', '18:00')).toBe(false)
+    expect(endedBy(conference, '2026-12-06', '15:59')).toBe(false)
+    expect(endedBy(conference, '2026-12-06', '16:00')).toBe(true)
+  })
+
+  it('without the time, is every event the day covers, as before', () => {
+    expect(eventsOnDay([night], '2026-12-05').map((e) => e.id)).toEqual(['night'])
   })
 })
