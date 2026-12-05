@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'sessions-follow-the-rota',
+    date: '2026-12-05',
+    title: 'Worship sessions fill in from the worship rota',
+    lead: 'Worship 1 is led by whoever the rota has as Worship Leader 1, and changes when the rota does. Nobody types them in twice.',
+    points: [
+      'The session says “From the Worship rota” and shows the rest of the team under it: the band and the singers.',
+      'To change who leads, change the rota. A session’s menu sets it by hand instead, and one added in the planner starts by hand.',
+      'A template says which sessions follow which rota, under Service Templates.',
+      'The band and the singers see the session on their own Dashboard, with its time.',
+    ],
+    link: { to: '/service-planner', label: 'Open the services' },
+    page: '/service-planner',
+  },
+  {
     key: 'diary-one-of-a-repeat',
     date: '2026-12-04',
     title: 'Pastor’s Diary: change one day of something that repeats',

@@ -99,6 +99,8 @@ export const serviceSchema = z.object({
   link_label: z.string().nullable().optional(),
   /** When answers close for this service, if not by the church's rule (0310). */
   availability_closes_override: z.string().nullable().optional(),
+  /** The template it was made from, when it was not made by a repeat (0341). */
+  template_id: z.string().nullable().optional(),
 })
 export type Service = z.infer<typeof serviceSchema>
 
@@ -157,6 +159,8 @@ export const sessionAssigneeSchema = z.object({
    * the same as false.
    */
   is_translator: z.boolean().optional(),
+  /** Put on by the rota the session follows (0376), not by a planner's hand. */
+  from_rota: z.boolean().optional(),
   profile: personSummarySchema.nullable().optional(),
   guest: z
     .object({
@@ -210,6 +214,10 @@ export const serviceSessionRowSchema = z.object({
   // is on. Not on the Countdown, which is the clock and nothing else.
   // Not a comment, which is private (lib/sessionComments).
   note: z.string().nullable().optional(),
+  // The rota role, or the group of roles, whose people lead it (0376);
+  // neither is "set by hand". See lib/sessionFollow.
+  follows_role_id: z.string().nullable().optional(),
+  follows_group_id: z.string().nullable().optional(),
   updated_at: z.string(),
   /*
    * Everybody taking this session, in the order they were put on.

@@ -142,12 +142,16 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'expense_claim_email_to', keys: ['expense-claim-emails'] },
   { table: 'expense_claim_file_emails', keys: ['expense-claims'] },
   { table: 'service_template_descriptions', keys: ['service-templates', 'my-sessions', 'session-person-notes'] },
+  // Which of a template's sessions take their leaders from a rota (0376): the template editor, and the planner's own choice.
+  { table: 'service_template_follows', keys: ['service-templates'] },
 
   /* ---- who is on, and whether they have done it ------------------- */
   {
     table: 'rota_assignments',
     keys: [
       'rota',
+      // Put on a team's rota, the sessions that team is in are on their Dashboard (0376).
+      'my-sessions',
       'rota-assignments',
       'dashboard-rota',
       'dashboard-rosters',

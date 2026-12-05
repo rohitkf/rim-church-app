@@ -1,0 +1,127 @@
+import { type FormEvent, useMemo, useState } from 'react'
+import { ActionButton, Field, Overlay } from './Surface'
+import { Select } from './Select'
+import { followChoices, followFromValue, followValue, type Follow, type TeamLine, type TeamShape } from '../lib/sessionFollow'
+
+/*
+ * A session that takes whoever leads it from a team's rota (0376): the
+ * rest of the team on its card, and the sheet a planner chooses a rota in.
+ * What is read to draw them is lib/useSessionFollow.
+ */
+
+/**
+ * The rest of the team on a session's card, as the team groups it: "Band",
+ * then who and on what. Words and not pills: pills on this card are the
+ * people taking the session, and these are the people with them.
+ *
+ * It folds. A worship team is fourteen people, and on a phone the card is
+ * a third of the screen wide: open, two worship sessions are most of the
+ * running order. So it starts folded on a phone, saying how many, and open
+ * where there is room.
+ */
+export function SessionTeam({ team, lines, sessionName }: { team: string; lines: TeamLine[]; sessionName: string }) {
+  const [open, setOpen] = useState(() => (typeof window === 'undefined' || !window.matchMedia ? true : window.matchMedia('(min-width: 640px)').matches))
+  if (lines.length === 0) return null
+  const count = lines.reduce((n, l) => n + l.people.length, 0)
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="group/team mt-2.5">
+      <summary className="tap inline-flex cursor-pointer list-none items-center gap-1.5 text-label-md font-medium text-on-surface-variant [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="inline-block transition-transform duration-200 group-open/team:rotate-90">›</span>
+        The rest of the {team} team · {count}
+      </summary>
+      <dl aria-label={`The ${team} team on ${sessionName}`} className="mt-1.5 flex flex-col gap-1.5 text-body-sm">
+        {lines.map((line) => (
+          <div key={line.group ?? 'others'} className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
+            <dt className="shrink-0 font-mono text-label-sm text-on-surface-variant sm:w-32 sm:pt-0.5">{line.group ?? `Also on ${team}`}</dt>
+            {/* A long name breaks where it must: kept in one piece it ran off a phone. */}
+            <dd className="min-w-0 text-on-surface [overflow-wrap:anywhere]">
+              {line.people.map((p, i) => (
+                <span key={p.key}>
+                  {i > 0 && <span className="text-on-surface-variant"> · </span>}
+                  <span>{p.name}</span> <span className="text-on-surface-variant">{p.role}</span>
+                </span>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  )
+}
+
+/**
+ * Choosing the rota a session takes its leaders from. Opens on what the
+ * service's template says for a session of this name, when it says
+ * anything; whoever is typed in now is replaced, and the sheet says so.
+ */
+export function SessionFollowDialog({
+  sessionName,
+  shape,
+  suggested,
+  typed,
+  busy,
+  onChoose,
+  onClose,
+}: {
+  sessionName: string
+  shape: TeamShape
+  /** What the template says a session of this name follows, if anything. */
+  suggested: Follow | null
+  /** How many people are typed in as leading it now. */
+  typed: number
+  busy: boolean
+  onChoose: (follow: Follow) => void
+  onClose: () => void
+}) {
+  const teams = useMemo(() => followChoices(shape), [shape])
+  const known = useMemo(() => new Set(teams.flatMap((t) => t.choices.map((c) => c.value))), [teams])
+  const [picked, setPicked] = useState<string | null>(null)
+  // The template's word once the teams are in; until somebody chooses otherwise.
+  const value = picked ?? (known.has(followValue(suggested)) ? followValue(suggested) : '')
+  const chosen = followFromValue(value)
+  const title = `Who leads ${sessionName}?`
+
+  return (
+    <Overlay label={title} align="sheet" onDismiss={onClose}>
+      <form
+        className="flex w-full flex-col gap-4 rounded-t-[var(--radius-card)] bg-surface-lowest p-6 shadow-[inset_0_0_0_1px_var(--color-outline-variant),var(--shadow-lifted)] sm:max-w-md sm:rounded-[var(--radius-card)]"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault()
+          if (chosen) onChoose(chosen)
+        }}
+      >
+        <h2 className="text-headline-md">{title}</h2>
+        <p className="text-body-sm text-on-surface-variant">
+          Whoever a team puts on its rota in the role you choose leads this session, and it changes when the rota does. The card shows the rest of that team too.
+        </p>
+        {teams.length === 0 ? (
+          <p className="text-body-sm text-on-surface-variant">No team has roles to follow yet. Roles are made on a team’s own page.</p>
+        ) : (
+          <Field label="Take who leads from">
+            <Select
+              value={value}
+              onChange={setPicked}
+              options={teams.map((t) => ({ label: t.team, options: t.choices }))}
+              placeholder="Choose a team’s role"
+              search
+              aria-label="Take who leads from"
+            />
+          </Field>
+        )}
+        {typed > 0 && (
+          <p className="rounded-[var(--radius-chip)] bg-[color-mix(in_oklab,var(--color-accent-orange)_12%,transparent)] px-3 py-2 text-body-sm text-on-surface">
+            {typed === 1 ? 'The person typed in as leading it now is' : `The ${typed} people typed in as leading it now are`} replaced by whoever the rota has.
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <ActionButton type="submit" disabled={busy || !chosen}>
+            {busy ? 'Saving…' : 'Follow the rota'}
+          </ActionButton>
+          <ActionButton tone="quiet" onClick={onClose} disabled={busy}>
+            Cancel
+          </ActionButton>
+        </div>
+      </form>
+    </Overlay>
+  )
+}

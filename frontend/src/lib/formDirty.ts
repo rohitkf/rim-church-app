@@ -2,7 +2,8 @@ export interface TemplateFormState {
   name: string
   startTime: string
   /** `description` is what whoever takes the session should do (0341): a change to it is a change. */
-  sessions: { session_name: string; duration_minutes: number; description?: string }[]
+  /** `follow` is the rota its leaders come from (0376), as lib/sessionFollow's followValue: a change to it is a change too. */
+  sessions: { session_name: string; duration_minutes: number; description?: string; follow?: string }[]
 }
 
 /** Canonical form of a template draft: trimmed, ignoring blank session
@@ -14,7 +15,7 @@ function canonical(state: TemplateFormState): string {
     startTime: state.startTime,
     sessions: state.sessions
       .filter((s) => s.session_name.trim())
-      .map((s) => ({ name: s.session_name.trim(), minutes: s.duration_minutes, what: (s.description ?? '').trim() })),
+      .map((s) => ({ name: s.session_name.trim(), minutes: s.duration_minutes, what: (s.description ?? '').trim(), follow: s.follow ?? '' })),
   })
 }
 

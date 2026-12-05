@@ -355,6 +355,32 @@ T.user_roles.push({ id: 'r7', user_id: 'u7', role_type: 'department_head', depar
   { id: 'r8', user_id: 'u7', role_type: 'pastor', department_id: null, service_id: null })
 T.department_members.push({ id: 'm7', department_id: 'd1', user_id: 'u7', member_type: 'core', created_at: now, profiles: whole },
   { id: 'm8', department_id: 'd2', user_id: 'u7', member_type: 'guest', created_at: now, profiles: whole })
+// A session that takes its leaders from the worship rota (0376): next Sunday's Worship follows everybody in
+// Worship Leaders, the rota has two of them, a band and singers, and one long name; a second session follows
+// one role nobody holds yet. The Dashboard shows the sweep's own person a session their team is in.
+T.department_role_groups = [...(T.department_role_groups ?? []),
+  { id: 'wg1', department_id: 'd2', name: 'Worship Leaders', sort_order: 1 }, { id: 'wg2', department_id: 'd2', name: 'Band', sort_order: 2 },
+  { id: 'wg3', department_id: 'd2', name: 'Backing Vocals', sort_order: 3 }]
+T.department_roles = [...(T.department_roles ?? []),
+  { id: 'wr1', department_id: 'd2', name: 'Worship Leader 1', sort_order: 18, group_id: 'wg1' }, { id: 'wr2', department_id: 'd2', name: 'Worship Leader 2', sort_order: 19, group_id: 'wg1' },
+  { id: 'wr3', department_id: 'd2', name: 'Worship Leader 3', sort_order: 20, group_id: 'wg1' },
+  { id: 'wr4', department_id: 'd2', name: 'Keys 1', sort_order: 15, group_id: 'wg2' }, { id: 'wr5', department_id: 'd2', name: 'Electric guitar 1 (E GTR)', sort_order: 11, group_id: 'wg2' },
+  { id: 'wr6', department_id: 'd2', name: 'Backing Vocal 1', sort_order: 2, group_id: 'wg3' }, { id: 'wr7', department_id: 'd2', name: 'Backing Vocal 2', sort_order: 3, group_id: 'wg3' },
+  { id: 'wr8', department_id: 'd2', name: 'Song Verse', sort_order: 17, group_id: null }]
+const band = [['w1', 'Joel', 'Mathew', 'Worship Leader 1', 'wr1'], ['w2', 'Rose', 'Kurian', 'Worship Leader 2', 'wr2'], ['w3', 'Ben', 'Thomas', 'Keys 1', 'wr4'],
+  ['p-long', 'Bartholomew-Alexander', 'Kunnumpurathu-Varghesekutty', 'Electric guitar 1 (E GTR)', 'wr5'], ['w5', 'Anu', 'George', 'Backing Vocal 1', 'wr6'],
+  ['w6', 'Nijimol', 'Varghese', 'Backing Vocal 2', 'wr7'], ['w7', 'Sam', 'Varghese', 'Song Verse', 'wr8']]
+T.rota_assignments.push(...band.map(([uid, first, last, role, roleId], i) => ({ id: `wa${i}`, service_id: 'n1', department_id: 'd2', user_id: uid, role_label: role, role_id: roleId,
+  include_pre: true, include_post: true, assignment_tags: [], profile: { id: uid, first_name: first, last_name: last }, department: { id: 'd2', name: 'Worship', color: '#ef4444' } })))
+const fromRota = (id, uid, first, last, order) => ({ id, user_id: uid, guest_id: null, order_index: order, is_substitute: false, is_translator: false, from_rota: true,
+  profile: { id: uid, first_name: first, last_name: last }, guest: null })
+Object.assign(T.service_sessions.find((x) => x.id === 'x3'), { session_name: 'Worship', follows_group_id: 'wg1', follows_role_id: null,
+  assignees: [fromRota('sa1', 'w1', 'Joel', 'Mathew', 0), fromRota('sa2', 'w2', 'Rose', 'Kurian', 1)] })
+T.service_sessions.push({ ...session('x5', 'n1', 7, -6.4, 20), session_name: 'Worship 3', order_index: 1, follows_role_id: 'wr3', follows_group_id: null },
+  { ...session('x6', 'n1', 7, -6, 40), session_name: 'Message', order_index: 2 })
+T.service_template_follows = []
+RPC.my_team_sessions = [{ rota_id: 'wa9', role: 'Electric guitar 1 (E GTR)', team: 'Worship', session_id: 'x5', session_name: 'Worship 3', starts_at: at(7, -6.4), minutes: 20, note: null,
+  service: { id: 'n1', date: day(7), service_type: 'English Service' }, leaders: ['Joel Mathew', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'] }]
 // What PostgREST embeds for `service:services(date, service_type)`.
 for (const a of T.rota_assignments) a.service = T.services.find((v) => v.id === a.service_id) ?? null
 const served = (id, service, label, shadow = false) => ({ id, service_id: service, department_id: 'd1', user_id: 'u7', role_label: label, role_id: null,
@@ -504,8 +530,9 @@ for (const route of routes) {
   // CLICK="Raise a claim,Who is owed": press each button of that name, in turn, before anything is measured.
   // An option in an open list counts too: CLICK="Raise a claim,Category,Honorarium" chooses one.
   // So does one of a set of choices: CLICK="Add a visit,Ask them".
+  // And something in a menu: CLICK="Actions for Message,Take who leads from a rota".
   for (const name of (process.env.CLICK ?? '').split(',').filter(Boolean)) {
-    await p.getByRole('button', { name, exact: false }).or(p.getByRole('tab', { name, exact: true })).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).or(p.getByRole('radio', { name, exact: false })).first().click()
+    await p.getByRole('button', { name, exact: false }).or(p.getByRole('tab', { name, exact: true })).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).or(p.getByRole('radio', { name, exact: false })).or(p.getByRole('menuitem', { name, exact: false })).first().click()
     await p.waitForTimeout(350)
   }
   // TYPE="Find somebody=godlee": type into the box with that label before anything is measured.

@@ -6,6 +6,8 @@ import type { MySession } from '../lib/mySessions'
 
 const state = vi.hoisted(() => ({
   sessions: [] as unknown[],
+  // The sessions the team they are on the rota of is in (0376).
+  team: [] as unknown[],
   planner: true,
   colour: 'blue',
   show: { whatToDo: true, note: true, others: true, length: true, link: true } as Record<string, boolean>,
@@ -21,6 +23,11 @@ vi.mock('../lib/monthGrid', async (original) => ({ ...(await original<typeof imp
 vi.mock('../lib/mySessions', async (original) => ({
   ...(await original<typeof import('../lib/mySessions')>()),
   fetchMySessions: () => Promise.resolve(state.sessions),
+}))
+
+vi.mock('../lib/sessionFollow', async (original) => ({
+  ...(await original<typeof import('../lib/sessionFollow')>()),
+  fetchMyTeamSessions: () => Promise.resolve(state.team),
 }))
 
 import { MySessionsCard } from './MySessionsCard'
@@ -54,6 +61,7 @@ function show() {
 
 beforeEach(() => {
   state.sessions = [session()]
+  state.team = []
   state.planner = true
   state.colour = 'blue'
   state.show = { whatToDo: true, note: true, others: true, length: true, link: true }
@@ -229,5 +237,64 @@ describe('your sessions, at the top of the Dashboard', () => {
     show()
     await new Promise((r) => setTimeout(r, 30))
     expect(screen.queryByRole('region', { name: 'Your sessions' })).toBeNull()
+  })
+})
+
+// 0376: the Owner, asked whether the band and the singers should see the worship session here too: "Yes, everyone".
+describe('the sessions their team is in', () => {
+  const teamSession = (over: Record<string, unknown> = {}) => ({
+    rota_id: 'ra1',
+    role: 'Keys 1',
+    team: 'Worship',
+    session_id: 's1',
+    session_name: 'Worship 1',
+    starts_at: '2026-11-29T10:15:00Z',
+    minutes: 25,
+    note: null,
+    service: sunday,
+    leaders: ['Joel Lead'],
+    ...over,
+  })
+
+  it('shows a player the session by their own part in it, with its time, its length and who leads it', async () => {
+    state.sessions = []
+    state.team = [teamSession()]
+    show()
+    const card = await screen.findByRole('region', { name: 'Your sessions' })
+    const row = within(card).getByRole('listitem', { name: 'You are on Keys 1 Worship 1' })
+    expect(row.textContent).toMatch(/^You are on Keys 1Worship 110:1525 min · led by Joel Lead$/)
+    // Nothing was written for them: it is not theirs to take.
+    expect(within(row).queryByRole('note')).toBeNull()
+  })
+
+  it('says every leader of a session several people lead', async () => {
+    state.sessions = []
+    state.team = [teamSession({ session_name: 'Worship', leaders: ['Joel Lead', 'Rose Lead', 'Binitha Lead'] })]
+    show()
+    const card = await screen.findByRole('region', { name: 'Your sessions' })
+    expect(within(card).getByRole('listitem', { name: 'You are on Keys 1 Worship' }).textContent).toContain('led by Joel Lead, Rose Lead and Binitha Lead')
+  })
+
+  it('puts them among the sessions the person is on themselves, in the order they come', async () => {
+    state.sessions = [session({ session_name: 'Offering', starts_at: '2026-11-29T11:00:00Z', minutes: 10 })]
+    state.team = [teamSession(), teamSession({ rota_id: 'ra1', session_id: 's2', session_name: 'Worship 2', starts_at: '2026-11-29T11:30:00Z', leaders: [] })]
+    show()
+    const card = await screen.findByRole('region', { name: 'Your sessions' })
+    const service = within(card).getByRole('region', { name: 'English Service, Tomorrow' })
+    expect(within(service).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual([
+      'You are on Keys 1 Worship 1',
+      'You are leading Offering',
+      'You are on Keys 1 Worship 2',
+    ])
+    expect(service.textContent).toMatch(/^Tomorrow · 3 sessions/)
+    // Nobody on the rota to lead it yet: the session is still theirs to turn up for.
+    expect(within(service).getByRole('listitem', { name: 'You are on Keys 1 Worship 2' }).textContent).toMatch(/^You are on Keys 1Worship 211:3025 min$/)
+  })
+
+  it('is drawn for somebody whose only sessions are their team’s', async () => {
+    state.sessions = []
+    state.team = [teamSession()]
+    show()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Your session' })).toBeInTheDocument()
   })
 })
