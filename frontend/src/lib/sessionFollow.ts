@@ -1,0 +1,230 @@
+import { z } from 'zod'
+import { supabase } from './supabaseClient'
+import type { Department, DepartmentRole, DepartmentRoleGroup, RotaAssignment } from './types'
+
+/*
+ * A session that takes whoever leads it from a team's rota (0376).
+ *
+ * The Owner: "Wouldn't it be easier if the service planner auto populates
+ * based on the workship leader they assign ? And would be great if the rest
+ * of the band or people in worship team that supports the worship team is
+ * also shown in that worship card".
+ *
+ * A session follows one rota role ("Worship 1" and Worship Leader 1), or
+ * every role in one of a team's groups ("Worship" and everybody in Worship
+ * Leaders), or nothing: then whoever leads it is typed by hand, as every
+ * session was. The database keeps a following session's leaders in step
+ * with the rota and refuses them typed; this file says what a session
+ * follows in words, and reads the rest of the team off the rota for the
+ * card. Nothing of the team is kept twice.
+ */
+
+/** What a session, or a template's session, follows. One of the two, or neither. */
+export interface Follow {
+  roleId: string | null
+  groupId: string | null
+}
+
+export const BY_HAND: Follow = { roleId: null, groupId: null }
+
+export function followOf(session: { follows_role_id?: string | null; follows_group_id?: string | null }): Follow | null {
+  const roleId = session.follows_role_id ?? null
+  const groupId = session.follows_group_id ?? null
+  return roleId || groupId ? { roleId, groupId } : null
+}
+
+/** The columns a choice is kept in. */
+export const followColumns = (f: Follow | null) => ({ follows_role_id: f?.roleId ?? null, follows_group_id: f?.groupId ?? null })
+
+/** "role:<id>" or "group:<id>": one value for a list of choices. "" is by hand. */
+export const followValue = (f: Follow | null) => (f?.roleId ? `role:${f.roleId}` : f?.groupId ? `group:${f.groupId}` : '')
+export function followFromValue(value: string): Follow | null {
+  if (value.startsWith('role:')) return { roleId: value.slice(5), groupId: null }
+  if (value.startsWith('group:')) return { roleId: null, groupId: value.slice(6) }
+  return null
+}
+
+/** A session's follow, worked out against the teams there are. */
+export interface FollowInfo {
+  departmentId: string
+  team: string
+  /** "Worship Leader 1", or "Worship Leaders" for a group. */
+  what: string
+  /** Whether it is everybody in a group. */
+  everybody: boolean
+  /** The roles whose people lead it. */
+  roleIds: string[]
+}
+
+export interface TeamShape {
+  departments: Pick<Department, 'id' | 'name'>[]
+  roles: DepartmentRole[]
+  groups: DepartmentRoleGroup[]
+}
+
+/** Null for by hand, and for a role or group that has since gone (the database unlinks those). */
+export function describeFollow(follow: Follow | null, shape: TeamShape): FollowInfo | null {
+  if (!follow) return null
+  const teamOf = (departmentId: string) => shape.departments.find((d) => d.id === departmentId)?.name ?? 'the team'
+  if (follow.roleId) {
+    const role = shape.roles.find((r) => r.id === follow.roleId)
+    return role ? { departmentId: role.department_id, team: teamOf(role.department_id), what: role.name, everybody: false, roleIds: [role.id] } : null
+  }
+  const group = shape.groups.find((g) => g.id === follow.groupId)
+  if (!group) return null
+  return {
+    departmentId: group.department_id,
+    team: teamOf(group.department_id),
+    what: group.name,
+    everybody: true,
+    roleIds: shape.roles.filter((r) => r.group_id === group.id).map((r) => r.id),
+  }
+}
+
+/** "Worship › Worship Leader 1", "Worship › everybody in Worship Leaders": a choice, and what a template row says. */
+export const followWords = (info: FollowInfo) => `${info.team} › ${info.everybody ? `everybody in ${info.what}` : info.what}`
+
+/** Under a following session with nobody on it yet. */
+export const nobodyYetWords = (info: FollowInfo) =>
+  info.everybody ? `Nobody is on the ${info.team} rota in ${info.what} yet` : `Nobody is on the ${info.team} rota as ${info.what} yet`
+
+export interface FollowChoice {
+  value: string
+  label: string
+}
+
+/**
+ * What a session can follow, a team at a time: each group that has roles
+ * ("everybody in Worship Leaders") and then each role, in the team's own
+ * order. A role called Coordinator is the team's running of itself, not a
+ * part in the service, so it is not offered.
+ */
+export function followChoices(shape: TeamShape): { team: string; choices: FollowChoice[] }[] {
+  const isCoordinator = (name: string) => ['coordinator', 'team coordinator'].includes(name.trim().toLowerCase())
+  return [...shape.departments]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((d) => {
+      const roles = shape.roles.filter((r) => r.department_id === d.id && !isCoordinator(r.name)).sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
+      const groups = shape.groups
+        .filter((g) => g.department_id === d.id && roles.some((r) => r.group_id === g.id))
+        .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
+      return {
+        team: d.name,
+        choices: [
+          ...groups.map((g) => ({ value: `group:${g.id}`, label: `Everybody in ${g.name}` })),
+          ...roles.map((r) => ({ value: `role:${r.id}`, label: r.name })),
+        ],
+      }
+    })
+    .filter((t) => t.choices.length > 0)
+}
+
+// -- the rest of the team, off the rota ------------------------------------------------
+
+export interface TeamPerson {
+  key: string
+  name: string
+  role: string
+}
+export interface TeamLine {
+  /** The team's own group name, or null for roles in no group. */
+  group: string | null
+  people: TeamPerson[]
+}
+
+/**
+ * Everybody else the rota has on the team for this service, grouped as the
+ * team groups its roles and in its order. Whoever leads the session is
+ * left out: they are already on the card, above.
+ *
+ * `leading` holds the keys of the session's leaders as the rota keys
+ * people: an account's id, or `guest:<id>` (lib/guestRota).
+ */
+export function teamOnRota(info: FollowInfo, serviceId: string, rota: RotaAssignment[], shape: TeamShape, leading: Set<string>): TeamLine[] {
+  const roleOf = new Map(shape.roles.map((r) => [r.id, r]))
+  const rows = rota
+    .filter((a) => a.service_id === serviceId && a.department_id === info.departmentId && !leading.has(a.user_id))
+    .map((a) => {
+      const role = a.role_id ? roleOf.get(a.role_id) : undefined
+      return {
+        key: a.id,
+        name: `${a.profile?.first_name ?? ''} ${a.profile?.last_name ?? ''}`.trim() || 'Somebody',
+        role: a.role_label,
+        groupId: role?.group_id ?? null,
+        order: role?.sort_order ?? Number.MAX_SAFE_INTEGER,
+      }
+    })
+    .sort((a, b) => a.order - b.order || a.role.localeCompare(b.role, undefined, { numeric: true }) || a.name.localeCompare(b.name))
+  const lines: TeamLine[] = shape.groups
+    .filter((g) => g.department_id === info.departmentId)
+    .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
+    .map((g) => ({ group: g.name, people: rows.filter((r) => r.groupId === g.id) }))
+  const known = new Set(shape.groups.map((g) => g.id))
+  lines.push({ group: null, people: rows.filter((r) => !r.groupId || !known.has(r.groupId)) })
+  return lines.filter((l) => l.people.length > 0).map((l) => ({ group: l.group, people: l.people.map(({ key, name, role }) => ({ key, name, role })) }))
+}
+
+// -- what a template says --------------------------------------------------------------
+
+export const TEMPLATE_FOLLOWS_KEY = ['service-templates', 'follows'] as const
+
+const templateFollowSchema = z.object({ template_id: z.string(), session_key: z.string(), role_id: z.string().nullable(), group_id: z.string().nullable() })
+
+/** A session's name as a template keys it: lower case, trimmed. */
+export const sessionKey = (name: string) => name.trim().toLowerCase()
+
+/** What each of a template's sessions follows, by the session's name as keyed. */
+export async function fetchTemplateFollows(templateId: string): Promise<Map<string, Follow>> {
+  const { data, error } = await supabase.from('service_template_follows').select('template_id, session_key, role_id, group_id').eq('template_id', templateId)
+  if (error) throw error
+  return new Map(z.array(templateFollowSchema).parse(data ?? []).map((f) => [f.session_key, { roleId: f.role_id, groupId: f.group_id }]))
+}
+
+/**
+ * Say what a template's sessions follow. The database replaces what it
+ * said, and, unless `upcoming` is false, brings into line the services to
+ * come that were made from it and have not begun: `linked` and `unlinked`
+ * are how many sessions that changed.
+ */
+export async function saveTemplateFollows(
+  templateId: string,
+  sessions: { session_name: string; follow: Follow | null }[],
+  upcoming = true,
+): Promise<{ linked: number; unlinked: number }> {
+  const follows = sessions
+    .filter((s) => s.session_name.trim() && s.follow && (s.follow.roleId || s.follow.groupId))
+    .map((s) => ({ session_name: s.session_name.trim(), ...(s.follow!.roleId ? { role_id: s.follow!.roleId } : { group_id: s.follow!.groupId }) }))
+  const { data, error } = await supabase.rpc('set_service_template_follows', { p_template: templateId, p_follows: follows, p_upcoming: upcoming })
+  if (error) throw error
+  return z.object({ linked: z.number().default(0), unlinked: z.number().default(0) }).parse(data ?? {})
+}
+
+// -- the sessions my team is in --------------------------------------------------------
+
+export const teamSessionSchema = z.object({
+  rota_id: z.string(),
+  role: z.string(),
+  team: z.string(),
+  session_id: z.string(),
+  session_name: z.string(),
+  starts_at: z.string(),
+  minutes: z.number().default(0),
+  note: z.string().nullable().default(null),
+  service: z.object({ id: z.string(), date: z.string(), service_type: z.string() }),
+  leaders: z.array(z.string()).default([]),
+})
+export type TeamSession = z.infer<typeof teamSessionSchema>
+
+/** Under the `my-sessions` prefix, so whatever refreshes Your sessions refreshes these. */
+export const MY_TEAM_SESSIONS_KEY = ['my-sessions', 'team'] as const
+
+/**
+ * The sessions, in services to come, that follow the rota of a team the
+ * asker is on the rota of, and which they are not leading themselves: a
+ * drummer's "Worship 1, 10:15". The database answers for whoever asks.
+ */
+export async function fetchMyTeamSessions(): Promise<TeamSession[]> {
+  const { data, error } = await supabase.rpc('my_team_sessions')
+  if (error) throw error
+  return z.array(teamSessionSchema).parse(data ?? [])
+}

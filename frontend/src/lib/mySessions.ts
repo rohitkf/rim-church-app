@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
+import type { TeamSession } from './sessionFollow'
 
 /*
  * Your sessions (0339).
@@ -53,6 +54,43 @@ export const PART_WORDS: Record<MySessionPart, { says: string; tone: 'blue' | 'o
   translator: { says: 'You are translating', tone: 'indigo' },
 }
 
+/**
+ * A session as the card shows it: one they are on, or one the team they
+ * are on the rota of is in (0376) — the band and the singers with whoever
+ * leads. Those are not theirs to take, so they are said by their own part
+ * in it ("You are on Keys 1") and carry no word written for them.
+ */
+export type ShownPart = MySessionPart | 'team'
+export interface ShownSession extends Omit<MySession, 'part'> {
+  part: ShownPart
+  /** Their role on the team's rota, for a session their team is in. */
+  role?: string
+}
+
+/** A team's session in the card's own shape. Its key cannot meet an assignee's: it is not a uuid. */
+export function teamAsShown(t: TeamSession): ShownSession {
+  return {
+    assignee_id: `team:${t.rota_id}:${t.session_id}`,
+    part: 'team',
+    role: t.role,
+    session_id: t.session_id,
+    session_name: t.session_name,
+    starts_at: t.starts_at,
+    minutes: t.minutes,
+    note: t.note,
+    my_note: null,
+    my_note_from: null,
+    service: t.service,
+    with: t.leaders.map((name) => ({ name, part: 'lead' as const })),
+  }
+}
+
+/** The first line of a session on the card: what they are on it as. */
+export function saysOf(s: Pick<ShownSession, 'part' | 'role'>): { says: string; tone: 'blue' | 'orange' | 'indigo' | 'teal' } {
+  if (s.part === 'team') return { says: s.role ? `You are on ${s.role}` : 'Your team is on', tone: 'teal' }
+  return PART_WORDS[s.part]
+}
+
 /** "30 min", "1 hr", "1 hr 15 min"; nothing for a session with no length. */
 export function lengthWords(minutes: number): string | null {
   if (!Number.isFinite(minutes) || minutes <= 0) return null
@@ -66,12 +104,15 @@ export function lengthWords(minutes: number): string | null {
  * Who else is on it, in a line: "with Grace Mensah and Sam Varghese", and
  * the substitute or translator said as that. Null when it is theirs alone.
  */
-export function withWords(session: Pick<MySession, 'with' | 'part'>): string | null {
+export function withWords(session: Pick<ShownSession, 'with' | 'part'>): string | null {
   const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
   const of = (part: MySessionPart) => session.with.filter((w) => w.part === part).map((w) => w.name)
   const leads = of('lead')
   const parts: string[] = []
-  if (leads.length > 0) parts.push(session.part === 'lead' ? `with ${list(leads)}` : `${list(leads)} ${leads.length === 1 ? 'is' : 'are'} taking it`)
+  if (leads.length > 0)
+    parts.push(
+      session.part === 'lead' ? `with ${list(leads)}` : session.part === 'team' ? `led by ${list(leads)}` : `${list(leads)} ${leads.length === 1 ? 'is' : 'are'} taking it`,
+    )
   const subs = of('substitute')
   if (subs.length > 0) parts.push(`${list(subs)} standing in`)
   const translators = of('translator')
@@ -80,9 +121,9 @@ export function withWords(session: Pick<MySession, 'with' | 'part'>): string | n
 }
 
 /** One service, and the sessions this person is on in it, in the order they come. */
-export interface ServiceGroup {
+export interface ServiceGroup<T extends ShownSession = MySession> {
   service: MySession['service']
-  sessions: MySession[]
+  sessions: T[]
 }
 
 /**
@@ -96,9 +137,9 @@ export interface ServiceGroup {
  * Services in the order their first session comes; sessions inside in the
  * order they come.
  */
-export function groupByService(sessions: readonly MySession[]): ServiceGroup[] {
+export function groupByService<T extends ShownSession = MySession>(sessions: readonly T[]): ServiceGroup<T>[] {
   const inOrder = [...sessions].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
-  const groups = new Map<string, ServiceGroup>()
+  const groups = new Map<string, ServiceGroup<T>>()
   for (const s of inOrder) {
     const group = groups.get(s.service.id)
     if (group) group.sessions.push(s)

@@ -81,6 +81,9 @@ import {
   type SessionComment,
 } from '../lib/sessionComments'
 import { useAuth } from '../auth/AuthContext'
+import { SessionFollowDialog, SessionTeam } from '../components/SessionFollow'
+import { useSessionFollow } from '../lib/useSessionFollow'
+import { TEMPLATE_FOLLOWS_KEY, fetchTemplateFollows, followColumns, followOf, nobodyYetWords, sessionKey } from '../lib/sessionFollow'
 import { fetchServiceSeries, repeatSummary, stopServiceSeries } from '../lib/serviceRepeat'
 import {
   serviceSchema,
@@ -101,7 +104,7 @@ async function fetchSessions(serviceId: string): Promise<ServiceSessionRow[]> {
   const { data, error } = await supabase
     .from('service_sessions')
     .select(
-      '*, assignees:service_session_assignees(id, user_id, guest_id, order_index, is_substitute, is_translator, profile:profiles(id, first_name, last_name), guest:guests(id, name, title, note))',
+      '*, assignees:service_session_assignees(id, user_id, guest_id, order_index, is_substitute, is_translator, from_rota, profile:profiles(id, first_name, last_name), guest:guests(id, name, title, note))',
     )
     .eq('service_id', serviceId)
     .order('order_index')
@@ -161,7 +164,7 @@ export function ServicePlannerPage() {
 
   // Whether the Countdown is theirs to open, once that is known: a button
   // that appears and then goes is worse than one that arrives a moment late.
-  const { canOpen, settled: accessSettled } = usePageAccess()
+  const { canOpen, standing: myStanding, settled: accessSettled } = usePageAccess()
   const seesCountdown = accessSettled && canOpen('/countdown')
 
   const serviceQuery = useQuery({
@@ -899,6 +902,20 @@ export function ServicePlannerPage() {
     enabled: !!seriesId,
   })
   const series = seriesQuery.data ?? null
+
+  // A session that takes whoever leads it from a team's rota (0376): what it
+  // follows in words, the rest of that team off the rota, and the sheet a
+  // planner chooses a rota in.
+  const [choosingFollowFor, setChoosingFollowFor] = useState<string | null>(null)
+  // Who the rota is read by, as the database has it (0376): anybody on a team, or with Team Rota open to them.
+  const follows = useSessionFollow(serviceId, sessions, choosingFollowFor !== null, myStanding !== 'church' || canOpen('/rota'))
+  const templateId = serviceQuery.data?.template_id ?? series?.template_id ?? null
+  const templateFollowsQuery = useQuery({
+    queryKey: [...TEMPLATE_FOLLOWS_KEY, templateId],
+    queryFn: () => fetchTemplateFollows(templateId!),
+    enabled: canEdit && !!templateId && choosingFollowFor !== null,
+  })
+  const choosingFollow = choosingFollowFor ? (sessions.find((s) => s.id === choosingFollowFor) ?? null) : null
   const stopSeries = useMutation({
     mutationFn: () => stopServiceSeries(series!.id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['service-series', seriesId] }),
@@ -1275,6 +1292,21 @@ export function ServicePlannerPage() {
         )
       })()}
 
+      {choosingFollow && canEdit && (
+        <SessionFollowDialog
+          sessionName={choosingFollow.session_name}
+          shape={follows.shape}
+          suggested={templateFollowsQuery.data?.get(sessionKey(choosingFollow.session_name)) ?? null}
+          typed={peopleOn(choosingFollow).length}
+          busy={updateField.isPending}
+          onClose={() => setChoosingFollowFor(null)}
+          onChoose={(follow) => {
+            updateField.mutate({ id: choosingFollow.id, patch: followColumns(follow), label: `taking ${choosingFollow.session_name} from the rota` })
+            setChoosingFollowFor(null)
+          }}
+        />
+      )}
+
       {addingTimeTo && mayControl('add_time') && (() => {
         const session = sessions.find((s) => s.id === addingTimeTo)
         if (!session) return null
@@ -1465,6 +1497,9 @@ export function ServicePlannerPage() {
                     // A dropped session needs nobody on it, so it is never
                     // the thing the page is nagging about.
                     const unassigned = !skipped && peopleOn(session).length === 0
+                    // Whether a rota decides who leads it (0376), and that rota in words once the teams are in.
+                    const followsRota = !!followOf(session)
+                    const follow = follows.describe(session)
                     const timing = progress.byId.get(session.id)
                     const running = progress.runningId === session.id
                     const drift = variance.get(session.id)
@@ -1654,6 +1689,26 @@ export function ServicePlannerPage() {
                     // the buttons somebody can be given. A session that has
                     // one shows it, to be changed where it stands.
                     const note = noteOf(session)
+                    // Who decides who leads it (0376): the rota, or the planner's own hand. Part of the plan, as a note is.
+                    if (canEdit && !skipped) {
+                      const removes = sessionActions.findIndex((a) => a.tone === 'danger')
+                      sessionActions.splice(
+                        removes < 0 ? sessionActions.length : removes,
+                        0,
+                        followsRota
+                          ? {
+                              label: 'Set who leads by hand',
+                              hint: `Stops following ${follow ? `the ${follow.team} rota` : 'the rota'}. The names stay, for you to change.`,
+                              disabled: updateField.isPending,
+                              onSelect: () => updateField.mutate({ id: session.id, patch: followColumns(null), label: `setting ${session.session_name} by hand` }),
+                            }
+                          : {
+                              label: 'Take who leads from a rota',
+                              hint: 'A team’s rota decides who leads it, and the card shows the rest of the team',
+                              onSelect: () => setChoosingFollowFor(session.id),
+                            },
+                      )
+                    }
                     if (canEdit && !skipped && !note) {
                       const removes = sessionActions.findIndex((a) => a.tone === 'danger')
                       sessionActions.splice(removes < 0 ? sessionActions.length : removes, 0, {
@@ -1848,7 +1903,7 @@ export function ServicePlannerPage() {
                                   the pair reads as one fact, and neither
                                   has to compete with a row of controls. */}
                               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-                                {canEdit ? (
+                                {canEdit && !followsRota ? (
                                   <LeadPicker
                                     label={`Who leads ${session.session_name}`}
                                     options={leadOptions}
@@ -1873,9 +1928,15 @@ export function ServicePlannerPage() {
                                   })
                                 )}
 
+                                {/* Whose word the names above are (0376): the rota's, not a planner's. */}
+                                {followsRota && !skipped && (
+                                  <span className="rounded-full bg-raised px-2.5 py-1 text-label-sm text-on-surface-variant" title={follow ? `${follow.team} › ${follow.what}` : undefined}>
+                                    {follow ? `From the ${follow.team} rota` : 'From the rota'}
+                                  </span>
+                                )}
                                 {unassigned && (
                                   <span className="text-label-md text-accent-orange-soft">
-                                    Nobody assigned yet
+                                    {followsRota && follow ? nobodyYetWords(follow) : 'Nobody assigned yet'}
                                   </span>
                                 )}
                                 {skipped && (
@@ -1889,6 +1950,12 @@ export function ServicePlannerPage() {
                                   </span>
                                 )}
                               </div>
+
+                              {/* The rest of the team the rota has on (0376):
+                                  the band and the singers with whoever leads. */}
+                              {follow && !skipped && (
+                                <SessionTeam team={follow.team} sessionName={session.session_name} lines={follows.teamFor(session, follow, peopleOn(session))} />
+                              )}
 
                               {/* Whoever steps in if the person on it
                                   cannot (0182): a row of its own, labelled,

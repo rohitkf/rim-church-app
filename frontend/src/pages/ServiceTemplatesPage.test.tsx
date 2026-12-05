@@ -11,7 +11,13 @@ const db = vi.hoisted(() => ({
   upcoming: 6,
   result: { id: 't1', updated: 5, kept: 1, untouched: 0 } as { id: string; updated: number; kept: number; untouched: number; told?: number },
   descriptions: [] as { session_key: string; note: string }[],
+  // What the template says its sessions follow (0376), and what saving that changed in the services to come.
+  follows: [] as { template_id: string; session_key: string; role_id: string | null; group_id: string | null }[],
+  followed: { linked: 0, unlinked: 0 },
 }))
+/** The template's own save, apart from the one that says what its sessions follow. */
+const saves = () => db.rpc.filter((r) => r.fn === 'save_service_template_described')
+const followSaves = () => db.rpc.filter((r) => r.fn === 'set_service_template_follows')
 
 vi.mock('../lib/usePermissions', () => ({ usePermissions: () => ({ can: () => true }) }))
 vi.mock('../lib/usePageAccess', () => ({ usePageAccess: () => ({ settled: true, canOpen: () => true }) }))
@@ -24,6 +30,13 @@ vi.mock('../lib/queries', () => ({
       { id: 's1', template_id: 't1', order_index: 1, session_name: 'Worship', duration_minutes: 25 },
       { id: 's2', template_id: 't1', order_index: 2, session_name: 'Conclusion | Live Ens', duration_minutes: 2 },
     ]),
+  fetchDepartments: () => Promise.resolve([{ id: 'w', name: 'Worship' }]),
+  fetchDepartmentRoles: () =>
+    Promise.resolve([
+      { id: 'r-wl1', department_id: 'w', name: 'Worship Leader 1', sort_order: 18, group_id: 'g-lead' },
+      { id: 'r-wl2', department_id: 'w', name: 'Worship Leader 2', sort_order: 19, group_id: 'g-lead' },
+    ]),
+  fetchRoleGroupsFor: () => Promise.resolve([{ id: 'g-lead', department_id: 'w', name: 'Worship Leaders', sort_order: 1 }]),
 }))
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
@@ -32,7 +45,14 @@ vi.mock('../lib/supabaseClient', () => ({
         const chain = {
           eq: () =>
             Promise.resolve({
-              data: table === 'service_series' ? [{ id: 'ser1' }] : table === 'service_template_descriptions' ? db.descriptions : [],
+              data:
+                table === 'service_series'
+                  ? [{ id: 'ser1' }]
+                  : table === 'service_template_descriptions'
+                    ? db.descriptions
+                    : table === 'service_template_follows'
+                      ? db.follows
+                      : [],
               error: null,
             }),
           in: () => chain,
@@ -43,7 +63,7 @@ vi.mock('../lib/supabaseClient', () => ({
     }),
     rpc: (fn: string, args: Record<string, unknown>) => {
       db.rpc.push({ fn, args })
-      return Promise.resolve({ data: db.result, error: null })
+      return Promise.resolve({ data: fn === 'set_service_template_follows' ? db.followed : db.result, error: null })
     },
   },
 }))
@@ -64,6 +84,8 @@ beforeEach(() => {
   db.upcoming = 6
   db.result = { id: 't1', updated: 5, kept: 1, untouched: 0 }
   db.descriptions = []
+  db.follows = []
+  db.followed = { linked: 0, unlinked: 0 }
 })
 
 describe('editing a template reaches the services it made (0222)', () => {
@@ -75,8 +97,8 @@ describe('editing a template reaches the services it made (0222)', () => {
     await user.clear(fix)
     await user.type(fix, 'Conclusion | Live End')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(db.rpc).toHaveLength(1))
-    expect(db.rpc[0]).toEqual({
+    await waitFor(() => expect(saves()).toHaveLength(1))
+    expect(saves()[0]).toEqual({
       fn: 'save_service_template_described',
       args: {
         p_id: 't1',
@@ -97,7 +119,7 @@ describe('editing a template reaches the services it made (0222)', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     await chooseOption(user, await screen.findByLabelText('What saving does to the upcoming services'), 'Update them all to match exactly')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(db.rpc[0]?.args.p_upcoming).toBe('all'))
+    await waitFor(() => expect(saves()[0]?.args.p_upcoming).toBe('all'))
   })
 
   it('asks nothing when no repeat has made a service from it', async () => {
@@ -107,7 +129,7 @@ describe('editing a template reaches the services it made (0222)', () => {
     await screen.findByDisplayValue('Worship')
     expect(screen.queryByLabelText('What saving does to the upcoming services')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(db.rpc[0]?.args.p_upcoming).toBe('none'))
+    await waitFor(() => expect(saves()[0]?.args.p_upcoming).toBe('none'))
   })
 })
 
@@ -125,9 +147,9 @@ describe('a template says what to do in a session (0341)', () => {
     expect(box).toHaveAttribute('maxlength', '2000')
     await user.type(box, 'Three songs:{Enter}1. The new one   {Enter}{Enter}{Enter}{Enter}Hand over to the MC.  ')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(db.rpc).toHaveLength(1))
-    expect(db.rpc[0].fn).toBe('save_service_template_described')
-    expect(db.rpc[0].args.p_sessions).toEqual([
+    await waitFor(() => expect(saves()).toHaveLength(1))
+    expect(saves()[0].fn).toBe('save_service_template_described')
+    expect(saves()[0].args.p_sessions).toEqual([
       { session_name: 'Worship', duration_minutes: 25, description: 'Three songs:\n1. The new one\n\nHand over to the MC.' },
       { session_name: 'Conclusion | Live Ens', duration_minutes: 2, description: '' },
     ])
@@ -150,8 +172,8 @@ describe('a template says what to do in a session (0341)', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     await user.clear(await screen.findByRole('textbox', { name: 'What to do in session 1' }))
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(db.rpc).toHaveLength(1))
-    expect((db.rpc[0].args.p_sessions as { description: string }[])[0].description).toBe('')
+    await waitFor(() => expect(saves()).toHaveLength(1))
+    expect((saves()[0].args.p_sessions as { description: string }[])[0].description).toBe('')
   })
 
   it('says how many people already on those sessions were told', async () => {
@@ -163,5 +185,58 @@ describe('a template says what to do in a session (0341)', () => {
     await user.type(screen.getByRole('textbox', { name: 'What to do in session 1' }), 'Three songs.')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByRole('status')).toHaveTextContent('3 people already on those sessions were told there is something new to read.')
+  })
+})
+
+describe('a template says which sessions take their leaders from a rota (0376)', () => {
+  it('offers it under a session when asked for, and saves it after the template, for the services to come too', async () => {
+    db.followed = { linked: 2, unlinked: 0 }
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await screen.findByDisplayValue('Worship')
+    // Nothing to choose until it is asked for: most sessions are typed by whoever plans the service.
+    expect(screen.queryByLabelText('Who leads session 1')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Take who leads session 1 from a rota' }))
+    await chooseOption(user, screen.getByLabelText('Who leads session 1'), 'Worship Leader 1')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => expect(followSaves()).toHaveLength(1))
+    // The template first: the services it renames or adds sessions in are brought into line by name after.
+    expect(db.rpc.map((r) => r.fn)).toEqual(['save_service_template_described', 'set_service_template_follows'])
+    expect(followSaves()[0].args).toEqual({ p_template: 't1', p_follows: [{ session_name: 'Worship', role_id: 'r-wl1' }], p_upcoming: true })
+    expect(await screen.findByRole('status')).toHaveTextContent('2 sessions in the services to come now take their leaders from the rota.')
+  })
+
+  it('shows what a template already says, a group as everybody in it', async () => {
+    db.upcoming = 0
+    db.follows = [{ template_id: 't1', session_key: 'worship', role_id: null, group_id: 'g-lead' }]
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(screen.getByLabelText('Who leads session 1')).toHaveTextContent('Everybody in Worship Leaders'))
+    expect(screen.queryByLabelText('Who leads session 2')).toBeNull()
+    // Unchanged, it is saved as it was.
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(followSaves()).toHaveLength(1))
+    expect(followSaves()[0].args.p_follows).toEqual([{ session_name: 'Worship', group_id: 'g-lead' }])
+  })
+
+  it('can go back to typed by whoever plans the service', async () => {
+    db.upcoming = 0
+    db.follows = [{ template_id: 't1', session_key: 'worship', role_id: 'r-wl1', group_id: null }]
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await chooseOption(user, await screen.findByLabelText('Who leads session 1'), 'Typed in by whoever plans the service')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(followSaves()).toHaveLength(1))
+    expect(followSaves()[0].args.p_follows).toEqual([])
+  })
+
+  it('leaves the services to come alone when that is what saving was told to do', async () => {
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await chooseOption(user, await screen.findByLabelText('What saving does to the upcoming services'), 'Leave them as they are')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(followSaves()).toHaveLength(1))
+    expect(followSaves()[0].args.p_upcoming).toBe(false)
   })
 })

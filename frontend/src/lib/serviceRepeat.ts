@@ -127,13 +127,15 @@ export const serviceSeriesSchema = z.object({
   frequency: z.enum(['weekly', 'fortnightly', 'monthly_weekday', 'monthly_date']),
   anchor_date: z.string(),
   stopped_at: z.string().nullable(),
+  /** The template its services are made from (0341), which says what their sessions follow (0376). */
+  template_id: z.string().nullable().optional(),
 })
 export type ServiceSeries = z.infer<typeof serviceSeriesSchema>
 
 export async function fetchServiceSeries(id: string): Promise<ServiceSeries | null> {
   const { data, error } = await supabase
     .from('service_series')
-    .select('id, service_type, frequency, anchor_date, stopped_at')
+    .select('id, service_type, frequency, anchor_date, stopped_at, template_id')
     .eq('id', id)
     .maybeSingle()
   if (error) throw error

@@ -53,6 +53,13 @@ describe('isTemplateFormDirty', () => {
     expect(isTemplateFormDirty({ ...plain, sessions: [{ ...plain.sessions[0], description: '' }] }, plain)).toBe(false)
   })
 
+  it('notices a session taking its leaders from a rota, or no longer (0376)', () => {
+    const plain: TemplateFormState = { name: 'English', startTime: '10:00', sessions: [{ session_name: 'Worship 1', duration_minutes: 20 }] }
+    expect(isTemplateFormDirty({ ...plain, sessions: [{ ...plain.sessions[0], follow: 'role:r1' }] }, plain)).toBe(true)
+    // Typed by whoever plans it, said as nothing or as an empty choice: the same.
+    expect(isTemplateFormDirty({ ...plain, sessions: [{ ...plain.sessions[0], follow: '' }] }, plain)).toBe(false)
+  })
+
   it('notices a removed session', () => {
     const baseline: TemplateFormState = {
       name: 'English',

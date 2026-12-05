@@ -6,12 +6,13 @@ import { churchClock } from '../lib/clockIn'
 import type { SessionsColour } from '../lib/display'
 import { todayIso } from '../lib/monthGrid'
 import { relativeDay } from '../lib/myCallTimes'
-import { MY_SESSIONS_KEY, PART_WORDS, fetchMySessions, groupByService, lengthWords, withWords } from '../lib/mySessions'
+import { MY_SESSIONS_KEY, fetchMySessions, groupByService, lengthWords, saysOf, teamAsShown, withWords, type ShownSession } from '../lib/mySessions'
+import { MY_TEAM_SESSIONS_KEY, fetchMyTeamSessions } from '../lib/sessionFollow'
 import { usePageAccess } from '../lib/usePageAccess'
 import { IconBadge, Tile, type BadgeTone } from './Surface'
 import { MicIcon } from './icons'
 
-const SAYS_TONE = { blue: 'text-accent-blue-soft', orange: 'text-accent-orange-soft', indigo: 'text-accent-indigo-soft' } as const
+const SAYS_TONE = { blue: 'text-accent-blue-soft', orange: 'text-accent-orange-soft', indigo: 'text-accent-indigo-soft', teal: 'text-accent-teal-soft' } as const
 
 /**
  * The colour the church chose for the card (Settings › Page by Page ›
@@ -54,6 +55,13 @@ const LOOKS: Record<SessionsColour, { accent: string; badge: BadgeTone }> = {
  * It asks nothing about teams or pages: the database answers for whoever
  * is signed in. Shown from the moment they are put on until the session
  * is over.
+ *
+ * And the sessions their team is in (0376): a session that takes its
+ * leaders from a team's rota is, to the drummer on that rota, as much
+ * theirs to turn up for as it is the leader's. Those are said by their own
+ * part ("You are on Drums 1") with who leads it, among the rest in the
+ * order they come. The Owner, asked whether the band should see them here:
+ * "Yes, everyone".
  */
 export function MySessionsCard({ className = '' }: { className?: string }) {
   const { session } = useAuth()
@@ -71,7 +79,13 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
     enabled: !!myId,
     refetchOnWindowFocus: true,
   })
-  const sessions = query.data ?? []
+  const teamQuery = useQuery({
+    queryKey: [...MY_TEAM_SESSIONS_KEY, myId],
+    queryFn: fetchMyTeamSessions,
+    enabled: !!myId,
+    refetchOnWindowFocus: true,
+  })
+  const sessions: ShownSession[] = [...(query.data ?? []), ...(teamQuery.data ?? []).map(teamAsShown)]
   if (sessions.length === 0) return null
 
   const today = todayIso()
@@ -104,7 +118,7 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
 
                   <ul className="divide-y divide-border-subtle">
                     {mine.map((s) => {
-                      const part = PART_WORDS[s.part]
+                      const part = saysOf(s)
                       const others = show.others ? withWords(s) : null
                       const length = show.length ? lengthWords(s.minutes) : null
                       const detail = [length, others].filter(Boolean)
