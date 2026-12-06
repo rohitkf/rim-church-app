@@ -27,6 +27,19 @@ export type SheetPerson = string | { name: string; note?: string | null }
 const personOf = (person: SheetPerson): { name: string; note: string | null } =>
   typeof person === 'string' ? { name: person, note: null } : { name: person.name, note: person.note?.trim() || null }
 
+/**
+ * The rest of a team on a session that takes its leaders from that team's
+ * rota (0376): the band and the singers under a worship session, as the
+ * planner's card lists them. The Owner, of the export: "Let's show the
+ * band as well in the export".
+ */
+export interface SheetTeam {
+  /** The team's name: "Worship". */
+  team: string
+  /** As the team groups its roles; `group` is null for roles in none. */
+  lines: { group: string | null; people: { name: string; role: string }[] }[]
+}
+
 export interface SheetSession {
   time: string
   minutes: number
@@ -43,6 +56,12 @@ export interface SheetSession {
    * a TRANSLATOR label in indigo: neither taking it nor standing by.
    */
   translators?: SheetPerson[]
+  /**
+   * Everybody else the rota has on the team it follows, drawn under its
+   * leaders as lines of prose, a group at a time: nothing at all for a
+   * session that follows no rota, or whose team has nobody else on.
+   */
+  team?: SheetTeam | null
   /**
    * What the session's note says (0316), drawn last under a NOTE label in
    * teal: for everybody who reads the running order, so it is on the sheet
@@ -264,6 +283,42 @@ const SUB_LABEL_H = 16
 /** A guest's note inside their pill, under the name: a size down from it, and not bold. */
 const PILL_NOTE_SIZE = 10.5
 const PILL_NOTE_LINE = 13.5
+
+/**
+ * The rest of the team, as prose: a group's name at the left and its
+ * people beside it, each with their role in brackets. A size under a note,
+ * because it is eight names where a leader is one.
+ */
+const TEAM_SIZE = 11.5
+const TEAM_LINE = 15.5
+const TEAM_LABEL_SIZE = 10
+/** Between one group's lines and the next. */
+const TEAM_ROW_GAP = 4
+/** Between a group's name and its people. */
+const TEAM_LABEL_GAP = 12
+
+/**
+ * People on a line, a dot between them, each kept whole: "Ben Thomas (Keys
+ * 1)" goes to the next line together rather than leaving "1)" alone on
+ * one. Only somebody too long for a whole line is broken, as any text is.
+ */
+function wrapPeople(people: string[], width: number): string[] {
+  const lines: string[] = []
+  let line = ''
+  for (const person of people) {
+    const joined = line ? `${line} · ${person}` : person
+    if (textWidth(joined, TEAM_SIZE, false) <= width) {
+      line = joined
+      continue
+    }
+    if (line) lines.push(line)
+    const own = wrapText(person, TEAM_SIZE, width, false)
+    lines.push(...own.slice(0, -1))
+    line = own[own.length - 1] ?? ''
+  }
+  if (line) lines.push(line)
+  return lines
+}
 
 /** A session's note, as prose under its people: smaller than a name, larger than a label. */
 const NOTE_SIZE = 12.5
@@ -524,6 +579,25 @@ export function serviceSheetPage(
     const subs = apart(session.substitutes)
     // And whoever translates, the same way under theirs (0315).
     const trs = apart(session.translators)
+    // The rest of the team the rota has on it, under its leaders: a line
+    // or more for each of the team's groups, its name at the left. The
+    // names are one paragraph a group rather than a pill each: a band is
+    // read as a list, and eight pills would bury the leader above them.
+    const teamLines = session.team?.lines.filter((line) => line.people.length > 0) ?? []
+    const team = (() => {
+      if (!session.team || teamLines.length === 0) return null
+      const labels = teamLines.map((line) => line.group ?? `Also on ${session.team!.team}`)
+      // The label column is as wide as its widest label, and never more than a third of the row.
+      const labelW = Math.min(Math.max(...labels.map((label) => textWidth(label, TEAM_LABEL_SIZE, true))), innerW / 3) + TEAM_LABEL_GAP
+      const rows = teamLines.map((line, index) => {
+        const label = wrapText(labels[index], TEAM_LABEL_SIZE, labelW - TEAM_LABEL_GAP, true)
+        const body = wrapPeople(line.people.map((p) => (p.role.trim() ? `${p.name} (${p.role.trim()})` : p.name)), innerW - labelW)
+        return { label, body, h: Math.max(label.length, body.length) * TEAM_LINE }
+      })
+      const heading = wrapText(`${session.team.team} team`.toUpperCase(), EYEBROW_SIZE, innerW, true)
+      const bodyH = rows.reduce((sum, row) => sum + row.h, 0) + (rows.length - 1) * TEAM_ROW_GAP
+      return { heading, rows, labelW, bodyH, total: SUB_GAP + heading.length * SUB_LABEL_H + bodyH }
+    })()
     // And what its note says, under its own label: wrapped to the row,
     // every word of it, the way a name is.
     // Line by line: a note keeps its line breaks, and a blank one stays a gap.
@@ -532,6 +606,7 @@ export function serviceSheetPage(
       : null
     const pillsH =
       leads.total +
+      (team ? team.total : 0) +
       (subs ? SUB_GAP + SUB_LABEL_H + subs.total : 0) +
       (trs ? SUB_GAP + SUB_LABEL_H + trs.total : 0) +
       (noteLines ? SUB_GAP + SUB_LABEL_H + noteLines.length * NOTE_LINE - (NOTE_LINE - NOTE_SIZE) : 0)
@@ -657,6 +732,26 @@ export function serviceSheetPage(
       pillY += lines.heights[rowIndex] + PILL_ROW_GAP
     })
     drawPills(leads, 'lead')
+    if (team) {
+      // pillY has stepped one gap past the last line above.
+      pillY += SUB_GAP - PILL_ROW_GAP
+      for (const line of team.heading) {
+        texts.push({ x: ROW_X + ROW_PAD_X, y: pillY + EYEBROW_SIZE, size: EYEBROW_SIZE, text: line, bold: true, color: MUTED })
+        pillY += SUB_LABEL_H
+      }
+      let rowY = pillY
+      for (const row of team.rows) {
+        row.label.forEach((line, i) =>
+          texts.push({ x: ROW_X + ROW_PAD_X, y: rowY + TEAM_SIZE * 0.86 + i * TEAM_LINE, size: TEAM_LABEL_SIZE, text: line, bold: true, color: MUTED }),
+        )
+        row.body.forEach((line, i) =>
+          texts.push({ x: ROW_X + ROW_PAD_X + team.labelW, y: rowY + TEAM_SIZE * 0.86 + i * TEAM_LINE, size: TEAM_SIZE, text: line, color: INK }),
+        )
+        rowY += row.h + TEAM_ROW_GAP
+      }
+      // And one gap past it again, as the pills leave it, for whatever comes next.
+      pillY += team.bodyH + PILL_ROW_GAP
+    }
     const drawApart = (lines: ReturnType<typeof pillLines>, part: 'substitute' | 'translator') => {
       // pillY has stepped one gap past the last line above.
       pillY += SUB_GAP - PILL_ROW_GAP

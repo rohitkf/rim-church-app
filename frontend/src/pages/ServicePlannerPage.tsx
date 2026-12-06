@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabaseClient'
 import { usePermissions } from '../lib/usePermissions'
 import { LeadPicker, type LeadOption } from '../components/LeadPicker'
 import { ExportServiceDialog } from '../components/ExportServiceDialog'
-import type { SheetSession } from '../lib/serviceSheet'
+import type { ServiceSheet, SheetSession } from '../lib/serviceSheet'
 import { editingLocked, editingLocksAt, serviceStanding } from '../lib/serviceState'
 import { useAppSettings } from '../lib/appSettings'
 import { RUN_CONTROLS, type PlannerControl } from '../lib/plannerControls'
@@ -908,6 +908,23 @@ export function ServicePlannerPage() {
   // planner chooses a rota in.
   const [choosingFollowFor, setChoosingFollowFor] = useState<string | null>(null)
   const follows = useSessionFollow(serviceId, sessions, choosingFollowFor !== null)
+  // The sheet, with the rest of each following session's team under its
+  // leaders, as the card lists them. The Owner: "Let's show the band as well
+  // in the export". Worked out when the sheet is asked for, off the same
+  // rows the page is drawing.
+  const exportWithTeams = (): ServiceSheet => {
+    const shown = sessions.filter((s) => !s.skipped_at)
+    return {
+      ...exportSheet,
+      sessions: exportSheet.sessions.map((row, index) => {
+        const session = shown[index]
+        const info = session ? follows.describe(session) : null
+        const lines = info ? follows.teamFor(info, peopleOn(session)) : []
+        if (!info || lines.length === 0) return row
+        return { ...row, team: { team: info.team, lines: lines.map((line) => ({ group: line.group, people: line.people.map(({ name, role }) => ({ name, role })) })) } }
+      }),
+    }
+  }
   const templateId = serviceQuery.data?.template_id ?? series?.template_id ?? null
   const templateFollowsQuery = useQuery({
     queryKey: [...TEMPLATE_FOLLOWS_KEY, templateId],
@@ -1242,7 +1259,7 @@ export function ServicePlannerPage() {
         )}
 
         {exporting && (
-        <ExportServiceDialog sheet={exportSheet} onClose={() => setExporting(false)} />
+        <ExportServiceDialog sheet={exportWithTeams()} onClose={() => setExporting(false)} />
       )}
 
       {confirming && mayControl(confirming.action) && (() => {

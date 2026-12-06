@@ -740,3 +740,78 @@ describe('the pill that names who is leading', () => {
   })
 })
 
+// The Owner, of the planner's Export: "Let's show the band as well in the export".
+describe('the rest of the team on a session that follows a rota', () => {
+  const band = {
+    team: 'Worship',
+    lines: [
+      { group: 'Band', people: [{ name: 'Ben Thomas', role: 'Keys 1' }, { name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', role: 'Electric guitar 1 (E GTR)' }] },
+      { group: 'Backing Vocals', people: [{ name: 'Anu George', role: 'Backing Vocal 1' }, { name: 'Nijimol Varghese', role: 'Backing Vocal 2' }] },
+      { group: null, people: [{ name: 'Sam Varghese', role: 'Song Verse' }] },
+    ],
+  }
+  const worship = (team: typeof band | null = band) =>
+    sheet({
+      sessions: [
+        { time: '10:00 AM', minutes: 25, name: 'Worship 1', leads: ['Joel Mathew'], team },
+        { time: '10:25 AM', minutes: 40, name: 'Message', leads: ['Ps Godlee Cherian'] },
+      ],
+    })
+  const said = (page: ReturnType<typeof serviceSheetPage>) => words(page).join(' ')
+
+  it('names the team, each of its groups, and every person with their role', () => {
+    const page = serviceSheetPage(worship())
+    expect(words(page)).toContain('WORSHIP TEAM')
+    expect(words(page)).toContain('Band')
+    expect(words(page)).toContain('Backing Vocals')
+    // Roles in no group go under the team's own name, as on the card.
+    expect(words(page)).toContain('Also on Worship')
+    const all = said(page)
+    for (const part of ['Ben Thomas (Keys 1)', 'Anu George (Backing Vocal 1)', 'Nijimol Varghese (Backing Vocal 2)', 'Sam Varghese (Song Verse)', 'Varghesekutty', '(Electric guitar 1 (E GTR))'])
+      expect(all, part).toContain(part)
+  })
+
+  it('draws it under the leaders and above the next session, growing the row to hold it', () => {
+    const withTeam = serviceSheetPage(worship(), 'content')
+    const without = serviceSheetPage(worship(null), 'content')
+    expect(withTeam.height).toBeGreaterThan(without.height)
+    const y = (page: typeof withTeam, text: string) => page.texts.find((t) => t.text === text)!.y
+    expect(y(withTeam, 'WORSHIP TEAM')).toBeGreaterThan(y(withTeam, 'Joel Mathew'))
+    expect(y(withTeam, 'Also on Worship')).toBeLessThan(y(withTeam, 'Message'))
+    // Each group starts under the one before it.
+    expect(y(withTeam, 'Band')).toBeLessThan(y(withTeam, 'Backing Vocals'))
+    expect(y(withTeam, 'Backing Vocals')).toBeLessThan(y(withTeam, 'Also on Worship'))
+  })
+
+  it('comes before whoever stands in and before the note', () => {
+    const page = serviceSheetPage(
+      sheet({ sessions: [{ time: '10:00 AM', minutes: 25, name: 'Worship 1', leads: ['Joel Mathew'], team: band, substitutes: ['Rose Kurian'], note: 'Communion follows.' }] }),
+    )
+    const y = (text: string) => page.texts.find((t) => t.text === text)!.y
+    expect(y('WORSHIP TEAM')).toBeLessThan(y('SUBSTITUTE'))
+    expect(y('SUBSTITUTE')).toBeLessThan(y('NOTE'))
+    // The stand-in's pill sits clear of the team's last line.
+    const lastTeamLine = Math.max(...page.texts.filter((t) => t.text === 'Also on Worship' || t.text.includes('Sam Varghese')).map((t) => t.y))
+    expect(y('SUBSTITUTE')).toBeGreaterThan(lastTeamLine + 8)
+  })
+
+  it('leaves no line running off the edge, however long a name or a role', () => {
+    const page = serviceSheetPage(worship())
+    for (const t of page.texts) expect(t.x + textWidth(t.text, t.size, !!t.bold), t.text).toBeLessThanOrEqual(page.width - 34)
+  })
+
+  it('is the same sheet as before for a session with no team, or a team with nobody else on', () => {
+    const plain = serviceSheetPage(worship(null))
+    expect(serviceSheetPage(worship({ team: 'Worship', lines: [] }))).toEqual(plain)
+    expect(serviceSheetPage(worship({ team: 'Worship', lines: [{ group: 'Band', people: [] }] }))).toEqual(plain)
+    expect(words(plain)).not.toContain('WORSHIP TEAM')
+  })
+
+  it('reads on paper as on black', () => {
+    for (const theme of ['dark', 'light'] as const) {
+      const page = serviceSheetPage(worship(), 'page', theme)
+      for (const t of page.texts.filter((x) => ['WORSHIP TEAM', 'Band'].includes(x.text) || x.text.includes('Ben Thomas')))
+        expect(contrastRatio(t.color ?? '#000000', theme === 'dark' ? '#1c1c22' : '#ffffff'), `${theme} ${t.text}`).toBeGreaterThanOrEqual(contrastFloor({ size: t.size, bold: t.bold }))
+    }
+  })
+})

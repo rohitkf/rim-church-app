@@ -55,6 +55,10 @@ backend is fixtures.
    and scrolled down, and fails the page if anything but the panel is on
    top where the panel is: a page's own pinned heading raised as high as
    the top strip is drawn across it. `BELL=0` skips that.
+   `DOWNLOAD="JPG"` presses the button of that name after the clicks and
+   saves the file it hands over into `$S`, to look at what an export
+   draws (`CLICK="Actions for this service,Export" DOWNLOAD="JPG"` on
+   `/service-planner/n1` is the running order as an image).
    `TYPE="Find somebody=godlee"` types into the box with that label first,
    so a page is measured as it is while something is being looked for.
    `FONT=android FONT_DIR=<absolute dir of Roboto and Roboto Mono woff2>`

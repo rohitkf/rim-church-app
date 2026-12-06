@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ServiceSheet } from '../lib/serviceSheet'
 import { ServicePlannerPage } from './ServicePlannerPage'
 
 /*
@@ -34,6 +35,16 @@ const db = vi.hoisted(() => ({
   rows: {} as Record<string, Record<string, unknown>[]>,
   updates: [] as { table: string; id: unknown; patch: Record<string, unknown> }[],
   rights: [] as string[],
+  // What the export dialog is handed.
+  sheet: null as unknown,
+}))
+
+// The dialog draws a file; what matters here is the sheet it is handed.
+vi.mock('../components/ExportServiceDialog', () => ({
+  ExportServiceDialog: ({ sheet }: { sheet: unknown }) => {
+    db.sheet = sheet
+    return <div role="dialog" aria-label="Export" />
+  },
 }))
 
 vi.mock('../lib/supabaseClient', () => {
@@ -157,6 +168,7 @@ const menuOf = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
 }
 
 beforeEach(() => {
+  db.sheet = null
   db.updates = []
   db.asked = []
   db.standing = 'member'
@@ -349,5 +361,43 @@ describe('somebody who reads the running order and does not plan it', () => {
     show()
     await screen.findAllByText('Sermon')
     expect(db.asked.map(([fn]) => fn)).not.toContain('service_follow_teams')
+  })
+})
+
+// The Owner, of the planner's Export: "Let's show the band as well in the export".
+describe('the exported running order', () => {
+  const exported = async () => {
+    const user = show()
+    await screen.findByLabelText('The Worship team on Worship 1')
+    await user.click(screen.getByRole('button', { name: 'Actions for this service' }))
+    await user.click(screen.getByRole('menuitem', { name: /Export/ }))
+    await screen.findByRole('dialog', { name: 'Export' })
+    return db.sheet as ServiceSheet
+  }
+
+  it('carries the rest of the team under a session that follows a rota, as the card lists it', async () => {
+    const sheet = await exported()
+    expect(sheet.sessions.map((s) => s.name)).toEqual(['Worship 1', 'Worship 2', 'Sermon'])
+    expect(sheet.sessions[0].leads).toEqual([{ name: 'Joel Lead', note: null }])
+    expect(sheet.sessions[0].team).toEqual({
+      team: 'Worship',
+      lines: [
+        { group: 'Worship Leaders', people: [{ name: 'Rose Lead', role: 'Worship Leader 2' }] },
+        { group: 'Band', people: [{ name: 'Ben Keys', role: 'Keys 1' }] },
+        { group: 'Backing Vocals', people: [{ name: 'Anu Vocal', role: 'Backing Vocal 1' }] },
+      ],
+    })
+  })
+
+  it('says nothing of a team under a session set by hand', async () => {
+    const sheet = await exported()
+    expect(sheet.sessions[1].team).toBeUndefined()
+    expect(sheet.sessions[2].team).toBeUndefined()
+  })
+
+  it('carries it for somebody who only reads the running order too', async () => {
+    db.rights = []
+    const sheet = await exported()
+    expect(sheet.sessions[0].team?.lines.map((l) => l.group)).toEqual(['Worship Leaders', 'Band', 'Backing Vocals'])
   })
 })
