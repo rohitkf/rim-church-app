@@ -543,6 +543,14 @@ for (const route of routes) {
     await p.getByRole('button', { name, exact: false }).or(p.getByRole('tab', { name, exact: true })).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).or(p.getByRole('radio', { name, exact: false })).or(p.getByRole('menuitem', { name, exact: false })).first().click()
     await p.waitForTimeout(350)
   }
+  // DOWNLOAD="JPG": press the button of that name and keep the file it hands over, in $S, so what an
+  // export draws can be looked at. With CLICK="Actions for this service,Export" it is the running order.
+  if (process.env.DOWNLOAD) {
+    const [file] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: process.env.DOWNLOAD, exact: false }).first().click()])
+    const to = `${S}/download_${file.suggestedFilename().replace(/[^A-Za-z0-9._-]+/g, '_')}`
+    await file.saveAs(to)
+    console.log(`saved ${to}`)
+  }
   // TYPE="Find somebody=godlee": type into the box with that label before anything is measured.
   if (process.env.TYPE) {
     const [label, ...words] = process.env.TYPE.split('=')

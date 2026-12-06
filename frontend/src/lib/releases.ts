@@ -46,6 +46,15 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'export-shows-the-band',
+    date: '2026-12-06',
+    title: 'The exported running order shows the band',
+    lead: 'Export a service and each worship session lists the rest of the team under its leaders: the band and the singers, with what each is doing.',
+    points: ['On the image and the PDF, dark and light.', 'It is what the session’s card shows, so change the rota and the next export follows.'],
+    link: { to: '/service-planner', label: 'Open the services' },
+    page: '/service-planner',
+  },
+  {
     key: 'planner-changes-rota-leaders',
     date: '2026-12-05',
     title: 'Change who leads a worship session from the planner',
