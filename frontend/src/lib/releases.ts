@@ -46,6 +46,16 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'template-sessions-reorder',
+    date: '2026-12-06',
+    title: 'Service Templates: move a session, or add one in the middle',
+    lead: 'Each session in a template has a grip at its left. Hold it and drag to put the session where it belongs.',
+    points: ['“+ Session below” under any session adds a new one right there, ready to be named.', 'With a keyboard, the arrow keys on the grip move it a place at a time.'],
+    link: { to: '/service-planner/templates', label: 'Open Service Templates' },
+    page: '/service-planner/templates',
+    holds: ['svc.templates'],
+  },
+  {
     key: 'export-shows-the-band',
     date: '2026-12-06',
     title: 'The exported running order shows the band',
