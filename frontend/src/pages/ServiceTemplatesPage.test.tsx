@@ -267,3 +267,68 @@ describe('a template says which sessions take their leaders from a rota (0376)',
     expect(followSaves()[0].args.p_upcoming).toBe(false)
   })
 })
+
+// The Owner: "When i edit a template I'm not able to reorder things when i wanna add something new and all that."
+describe('the order of a template’s sessions', () => {
+  const names = () => screen.getAllByRole('textbox', { name: /^Session \d+ name$/ }).map((box) => (box as HTMLInputElement).value)
+  const saved = () => (saves()[0].args.p_sessions as { session_name: string }[]).map((x) => x.session_name)
+
+  it('moves a session up by its grip with the arrow keys, what it says with it, and saves in that order', async () => {
+    db.upcoming = 0
+    db.descriptions = [{ session_key: 'worship', note: 'Three songs.' }]
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await screen.findByDisplayValue('Worship')
+    expect(names()).toEqual(['Worship', 'Conclusion | Live Ens'])
+
+    screen.getByRole('button', { name: /^Reorder Conclusion \| Live Ens\./ }).focus()
+    await user.keyboard('{ArrowUp}')
+    await waitFor(() => expect(names()).toEqual(['Conclusion | Live Ens', 'Worship']))
+    // What Worship says to do went down the list with it.
+    expect(screen.getByRole('textbox', { name: 'What to do in session 2' })).toHaveValue('Three songs.')
+    expect(screen.queryByRole('textbox', { name: 'What to do in session 1' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(saves()).toHaveLength(1))
+    expect(saved()).toEqual(['Conclusion | Live Ens', 'Worship'])
+  })
+
+  it('adds a session under the one it belongs after, ready to be named', async () => {
+    db.upcoming = 0
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await screen.findByDisplayValue('Worship')
+    await user.click(screen.getByRole('button', { name: 'Add a session below session 1' }))
+    expect(names()).toEqual(['Worship', '', 'Conclusion | Live Ens'])
+    expect(screen.getByRole('textbox', { name: 'Session 2 name' })).toHaveFocus()
+    await user.keyboard('Offering')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(saves()).toHaveLength(1))
+    expect(saved()).toEqual(['Worship', 'Offering', 'Conclusion | Live Ens'])
+  })
+
+  it('still adds one at the foot, and that can then be moved up', async () => {
+    db.upcoming = 0
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await screen.findByDisplayValue('Worship')
+    await user.click(screen.getByRole('button', { name: '+ Add session' }))
+    expect(screen.getByRole('textbox', { name: 'Session 3 name' })).toHaveFocus()
+    await user.keyboard('Notices')
+    screen.getByRole('button', { name: /^Reorder Notices\./ }).focus()
+    await user.keyboard('{ArrowUp}{ArrowUp}')
+    await waitFor(() => expect(names()).toEqual(['Notices', 'Worship', 'Conclusion | Live Ens']))
+  })
+
+  it('takes a session out by the row it is on, wherever it has been moved to', async () => {
+    db.upcoming = 0
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await screen.findByDisplayValue('Worship')
+    screen.getByRole('button', { name: /^Reorder Worship\./ }).focus()
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(names()).toEqual(['Conclusion | Live Ens', 'Worship']))
+    await user.click(screen.getByRole('button', { name: 'Remove session 1' }))
+    expect(names()).toEqual(['Worship'])
+  })
+})

@@ -21,12 +21,16 @@ import { useConfirmAction } from '../components/ConfirmAction'
 import { Select } from '../components/Select'
 import { todayIso } from '../lib/monthGrid'
 import { CloseIcon } from '../components/icons'
+import { DragHandle } from '../components/DragHandle'
+import { useDragReorder } from '../lib/useDragReorder'
 import { PERSON_NOTE_MAX, tidyPersonNote } from '../lib/sessionPersonNotes'
 import { descriptionKey, fetchTemplateDescriptions } from '../lib/templateDescriptions'
 import { fetchDepartmentRoles, fetchDepartments, fetchRoleGroupsFor } from '../lib/queries'
 import { describeFollow, fetchTemplateFollows, followByName, followChoices, followFromValue, followValue, followWords, saveTemplateFollows, sessionKey } from '../lib/sessionFollow'
 
 interface SessionDraft {
+  /** Which row of the form this is, so it can be moved and added to (not kept, and nothing of the template's). */
+  key: string
   session_name: string
   duration_minutes: number
   /** What whoever takes it should do (0341). Empty for a session that says nothing. */
@@ -39,7 +43,9 @@ interface SessionDraft {
   following: boolean
 }
 
-const emptyDraft: SessionDraft = { session_name: '', duration_minutes: 5, description: '', describing: false, follow: '', following: false }
+let draftCount = 0
+const draftKey = () => `draft-${(draftCount += 1)}`
+const newDraft = (): SessionDraft => ({ key: draftKey(), session_name: '', duration_minutes: 5, description: '', describing: false, follow: '', following: false })
 
 /**
  * What whoever takes a session should do: several lines, in a box that
@@ -132,7 +138,31 @@ export function ServiceTemplatesPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [startTime, setStartTime] = useState('10:00')
-  const [drafts, setDrafts] = useState<SessionDraft[]>([{ ...emptyDraft }])
+  const [drafts, setDrafts] = useState<SessionDraft[]>(() => [newDraft()])
+  /** The row just added, whose name is about to be typed. */
+  const [focusKey, setFocusKey] = useState<string | null>(null)
+  const patch = (key: string, change: Partial<SessionDraft>) => setDrafts((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)))
+  /** A new session under the row of that key, or at the foot. */
+  const addAfter = (key: string | null) => {
+    const added = newDraft()
+    setFocusKey(added.key)
+    setDrafts((rows) => {
+      const at = key ? rows.findIndex((row) => row.key === key) : -1
+      return at < 0 ? [...rows, added] : [...rows.slice(0, at + 1), added, ...rows.slice(at + 1)]
+    })
+  }
+  /*
+   * The order of a template's sessions, changed by dragging a row by its
+   * grip or with the arrow keys on it. The Owner: "When i edit a template
+   * I'm not able to reorder things when i wanna add something new". The
+   * order is the form's until Save, as every other change here is.
+   */
+  const { ordered, handleProps, rowProps } = useDragReorder(
+    drafts.map((d) => d.key),
+    (keys) => setDrafts((rows) => keys.map((key) => rows.find((row) => row.key === key)).filter((row): row is SessionDraft => !!row)),
+  )
+  // As drawn: during a drag that is a step ahead of what is kept.
+  const shown = ordered.map((key) => drafts.find((d) => d.key === key)).filter((d): d is SessionDraft => !!d)
   const [formError, setFormError] = useState<string | null>(null)
   const [upcoming, setUpcoming] = useState<Upcoming>('keep')
   const [savedNote, setSavedNote] = useState<string | null>(null)
@@ -172,7 +202,7 @@ export function ServiceTemplatesPage() {
     setEditingId(null)
     setName('')
     setStartTime('10:00')
-    setDrafts([{ ...emptyDraft }])
+    setDrafts([newDraft()])
     setFormError(null)
     setBaseline({ name: '', startTime: '10:00', sessions: [] })
     setUpcoming('keep')
@@ -233,12 +263,12 @@ export function ServiceTemplatesPage() {
     const loaded = sessions.map((s) => {
       const description = descriptions.get(descriptionKey(s.session_name)) ?? ''
       const follow = followValue(follows.get(sessionKey(s.session_name)) ?? null)
-      return { session_name: s.session_name, duration_minutes: s.duration_minutes, description, describing: description !== '', follow, following: follow !== '' }
+      return { key: draftKey(), session_name: s.session_name, duration_minutes: s.duration_minutes, description, describing: description !== '', follow, following: follow !== '' }
     })
     setEditingId(template.id)
     setName(template.name)
     setStartTime(template.start_time.slice(0, 5))
-    setDrafts(loaded.length > 0 ? loaded : [{ ...emptyDraft }])
+    setDrafts(loaded.length > 0 ? loaded : [newDraft()])
     setBaseline({ name: template.name, startTime: template.start_time.slice(0, 5), sessions: loaded })
     setFormError(null)
     setSavedNote(null)
@@ -297,15 +327,19 @@ export function ServiceTemplatesPage() {
           Say what to do in a session and whoever is put on it reads that on their Dashboard, in every service made from this template. A session can also take whoever leads it from a team’s rota, so nobody types them in twice.
         </p>
         <ul className="mt-2 flex flex-col gap-2">
-          {drafts.map((d, i) => (
-            <li key={i} className="min-w-0">
+          {shown.map((d, i) => (
+            <li key={d.key} {...rowProps(d.key)} className="min-w-0 rounded-[var(--radius-chip)]">
               {/* Its length and the cross go under the name before the name is squeezed on a small phone. */}
               <div className="flex flex-wrap items-center justify-end gap-2">
-              <span className="w-6 shrink-0 text-right font-mono text-label-sm text-on-surface-variant">{i + 1}.</span>
+              {/* Hold and drag, or the arrow keys: a session added late goes where it belongs. */}
+              <DragHandle label={d.session_name.trim() || `session ${i + 1}`} {...handleProps(d.key)} />
+              <span className="w-5 shrink-0 text-right font-mono text-label-sm text-on-surface-variant">{i + 1}.</span>
               <input
+                // A session just added is the one about to be named.
+                autoFocus={d.key === focusKey}
                 value={d.session_name}
                 onChange={(e) =>
-                  setDrafts(drafts.map((x, j) => (j === i ? { ...x, session_name: e.target.value } : x)))
+                  patch(d.key, { session_name: e.target.value })
                 }
                 aria-label={`Session ${i + 1} name`}
                 placeholder="Worship, Sermon, Announcements…"
@@ -316,7 +350,7 @@ export function ServiceTemplatesPage() {
                 <NumberDialField
                   value={d.duration_minutes}
                   onChange={(next) =>
-                    setDrafts(drafts.map((x, j) => (j === i ? { ...x, duration_minutes: next } : x)))
+                    patch(d.key, { duration_minutes: next })
                   }
                   min={0}
                   max={180}
@@ -326,7 +360,7 @@ export function ServiceTemplatesPage() {
                 />
                 <button
                   type="button"
-                  onClick={() => setDrafts(drafts.length > 1 ? drafts.filter((_, j) => j !== i) : [{ ...emptyDraft }])}
+                  onClick={() => setDrafts(drafts.length > 1 ? drafts.filter((x) => x.key !== d.key) : [newDraft()])}
                   aria-label={`Remove session ${i + 1}`}
                   className="tap-square inline-flex shrink-0 items-center justify-center px-1 text-on-surface-faint transition-colors duration-200 hover:text-error"
                 >
@@ -334,24 +368,18 @@ export function ServiceTemplatesPage() {
                 </button>
               </span>
               </div>
-              {/* Under the name, in line with it: what whoever takes it should do (0341). */}
-              <div className="mt-1 pl-8">
-                {d.describing ? (
+              {/* Under the name, in line with it: what whoever takes it should do (0341),
+                  and which rota its leaders come from (0376). Each opens when asked for;
+                  the ways of asking sit together on one line, or wrap flush under each
+                  other on a phone. */}
+              <div className="mt-1 pl-[3.75rem]">
+                {d.describing && (
                   <WhatToDoField
                     value={d.description}
                     label={`What to do in session ${i + 1}`}
                     autoFocus={d.description === ''}
-                    onChange={(next) => setDrafts(drafts.map((x, j) => (j === i ? { ...x, description: next } : x)))}
+                    onChange={(next) => patch(d.key, { description: next })}
                   />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setDrafts(drafts.map((x, j) => (j === i ? { ...x, describing: true } : x)))}
-                    aria-label={`Say what to do in session ${i + 1}`}
-                    className="tap inline-flex items-center text-label-md font-medium text-accent-blue-soft hover:underline"
-                  >
-                    + What to do
-                  </button>
                 )}
                 {/* Its name alone links it (0378): said, so nobody chooses what is already so. */}
                 {d.follow === '' && byName(d.session_name) && (
@@ -360,29 +388,51 @@ export function ServiceTemplatesPage() {
                   </p>
                 )}
                 {/* Who leads it, from a team's rota (0376): chosen once here, for every service made from this. */}
-                {d.following ? (
+                {d.following && (
                   <label className="mt-1.5 flex flex-col gap-1 text-label-md text-on-surface-variant">
                     Who leads it
                     <Select
                       aria-label={`Who leads session ${i + 1}`}
                       value={d.follow}
-                      onChange={(next) => setDrafts(drafts.map((x, j) => (j === i ? { ...x, follow: next } : x)))}
+                      onChange={(next) => patch(d.key, { follow: next })}
                       // With nothing chosen, a name that links itself still does: the choice says so and not "typed in".
                       options={byName(d.session_name) ? [{ value: '', label: `By its name: ${byName(d.session_name)}` }, ...followOptions.slice(1)] : followOptions}
                       search
                       className="sm:max-w-md"
                     />
                   </label>
-                ) : (
+                )}
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-4">
+                  {!d.describing && (
+                    <button
+                      type="button"
+                      onClick={() => patch(d.key, { describing: true })}
+                      aria-label={`Say what to do in session ${i + 1}`}
+                      className="tap inline-flex items-center text-label-md font-medium text-accent-blue-soft hover:underline"
+                    >
+                      + What to do
+                    </button>
+                  )}
+                  {!d.following && (
+                    <button
+                      type="button"
+                      onClick={() => patch(d.key, { following: true })}
+                      aria-label={`Take who leads session ${i + 1} from a rota`}
+                      className="tap inline-flex items-center text-label-md font-medium text-accent-blue-soft hover:underline"
+                    >
+                      + Who leads, from a rota
+                    </button>
+                  )}
+                  {/* A new session here and not at the foot, to be dragged up past ten others on a phone. */}
                   <button
                     type="button"
-                    onClick={() => setDrafts(drafts.map((x, j) => (j === i ? { ...x, following: true } : x)))}
-                    aria-label={`Take who leads session ${i + 1} from a rota`}
-                    className="tap ml-4 inline-flex items-center text-label-md font-medium text-accent-blue-soft hover:underline"
+                    onClick={() => addAfter(d.key)}
+                    aria-label={`Add a session below session ${i + 1}`}
+                    className="tap inline-flex items-center text-label-md font-medium text-accent-blue-soft hover:underline"
                   >
-                    + Who leads, from a rota
+                    + Session below
                   </button>
-                )}
+                </div>
               </div>
             </li>
           ))}
@@ -390,7 +440,7 @@ export function ServiceTemplatesPage() {
         <div className="mt-3 flex items-center justify-between">
           <button
             type="button"
-            onClick={() => setDrafts([...drafts, { ...emptyDraft }])}
+            onClick={() => addAfter(null)}
             className="tap inline-flex items-center text-body-sm font-medium text-accent-blue-soft hover:underline"
           >
             + Add session

@@ -59,6 +59,9 @@ backend is fixtures.
    saves the file it hands over into `$S`, to look at what an export
    draws (`CLICK="Actions for this service,Export" DOWNLOAD="JPG"` on
    `/service-planner/n1` is the running order as an image).
+   `DRAG="Reorder Conclusion:-330"` holds the grip of that name and drags
+   it that many pixels (negative is up), so a list's reordering is tried
+   with a pointer and the shot shows where the row landed.
    `TYPE="Find somebody=godlee"` types into the box with that label first,
    so a page is measured as it is while something is being looked for.
    `FONT=android FONT_DIR=<absolute dir of Roboto and Roboto Mono woff2>`

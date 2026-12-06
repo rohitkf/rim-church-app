@@ -385,6 +385,11 @@ T.service_sessions.push({ ...session('x5', 'n1', 7, -6.4, 20), session_name: 'Wo
   assignees: [fromRota('sa3', 'w2', 'Rose', 'Kurian', 0)] },
   { ...session('x6', 'n1', 7, -6, 40), session_name: 'Message', order_index: 2 })
 T.service_template_follows = []
+// A template with enough sessions to move about, one of them named at length: CLICK="Edit" opens it.
+T.service_templates = [{ id: 'tp1', name: 'English Service', start_time: '10:00:00', created_at: now }]
+T.service_template_sessions = [['Welcome', 5], ['Worship 1', 25], ['Welcome | Introduction | Short Message from the visiting team', 10], ['Message', 40], ['Conclusion | Live Ens', 2]]
+  .map(([name, mins], i) => ({ id: `tps${i}`, template_id: 'tp1', order_index: i, session_name: name, duration_minutes: mins, department_id: null, role_label: null }))
+T.service_template_descriptions = []
 // The people on the teams that service's sessions follow, as service_follow_teams() answers (0377).
 RPC.service_follow_teams = band.map(([uid, first, last, role, roleId], i) => ({ id: `wa${i}`, department_id: 'd2', person: uid, name: `${first} ${last}`, role, role_id: roleId, shadow: false }))
 RPC.my_team_sessions = [{ rota_id: 'wa9', role: 'Electric guitar 1 (E GTR)', team: 'Worship', session_id: 'x5', session_name: 'Worship 2', starts_at: at(7, -6.4), minutes: 20, note: null,
@@ -542,6 +547,22 @@ for (const route of routes) {
   for (const name of (process.env.CLICK ?? '').split(',').filter(Boolean)) {
     await p.getByRole('button', { name, exact: false }).or(p.getByRole('tab', { name, exact: true })).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).or(p.getByRole('radio', { name, exact: false })).or(p.getByRole('menuitem', { name, exact: false })).first().click()
     await p.waitForTimeout(350)
+  }
+  // DRAG="Reorder Conclusion:-260": hold the grip of that name and drag it that many pixels down (or up,
+  // if negative), in steps, as a hand does. The shot then shows where the row landed.
+  if (process.env.DRAG) {
+    const [grip, by] = process.env.DRAG.split(':')
+    const box = await p.getByRole('button', { name: grip, exact: false }).first().boundingBox()
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await p.mouse.move(x, y)
+    await p.mouse.down()
+    for (let step = 1; step <= 20; step += 1) {
+      await p.mouse.move(x, y + (Number(by) * step) / 20)
+      await p.waitForTimeout(25)
+    }
+    await p.mouse.up()
+    await p.waitForTimeout(400)
   }
   // DOWNLOAD="JPG": press the button of that name and keep the file it hands over, in $S, so what an
   // export draws can be looked at. With CLICK="Actions for this service,Export" it is the running order.
