@@ -483,6 +483,18 @@ if (ANDROID) {
     if (!put()) new MutationObserver((_, watch) => put() && watch.disconnect()).observe(document, { childList: true })
   })
 }
+// CSP=1: the app's own pages are served with production's Content-Security-Policy (vercel.json), so
+// something that needs a looser one (eval, a script from elsewhere) fails here as it would live.
+if (process.env.CSP === '1') {
+  const { readFileSync } = await import('node:fs')
+  const vercel = JSON.parse(readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8'))
+  const policy = vercel.headers.find((h) => h.source === '/(.*)').headers.find((x) => x.key === 'Content-Security-Policy').value
+  await ctx.route(`${BASE}/**`, async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue()
+    const res = await route.fetch()
+    return route.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': policy.replace("connect-src 'self'", "connect-src 'self' http://supabase.test") } })
+  })
+}
 await ctx.route('http://supabase.test/**', async (route) => {
   const req = route.request(); const url = req.url()
   if (url.includes('/auth/v1/')) return route.fulfill({ json: user })

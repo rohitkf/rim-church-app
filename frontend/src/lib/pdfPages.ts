@@ -16,8 +16,10 @@ GlobalWorkerOptions.workerSrc = workerUrl
 /** Each page as a JPEG, `width` CSS pixels across at the screen's sharpness, in order. At most `max` pages. */
 export async function pdfPagesAsImages(bytes: Uint8Array, width: number, max = 40): Promise<Blob[]> {
   // A copy: pdf.js takes the buffer to its worker, and the caller still wants the bytes to download.
-  // isEvalSupported off: the app's script policy has no 'unsafe-eval', and fonts are drawn without it.
-  const doc = await getDocument({ data: bytes.slice(), isEvalSupported: false }).promise
+  // (pdf.js 6 draws fonts without eval at all, so the app's script policy, which has no
+  // 'unsafe-eval', needs nothing said here; 4 had to be told isEvalSupported: false.)
+  const loading = getDocument({ data: bytes.slice() })
+  const doc = await loading.promise
   const ratio = Math.min(window.devicePixelRatio || 1, 2)
   const out: Blob[] = []
   try {
@@ -28,16 +30,15 @@ export async function pdfPagesAsImages(bytes: Uint8Array, width: number, max = 4
       const canvas = document.createElement('canvas')
       canvas.width = Math.round(viewport.width)
       canvas.height = Math.round(viewport.height)
-      const ctx = canvas.getContext('2d')
-      if (!ctx) throw new Error('This browser would not give us a canvas to draw on.')
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-      await page.render({ canvasContext: ctx, viewport }).promise
+      if (!canvas.getContext('2d')) throw new Error('This browser would not give us a canvas to draw on.')
+      // On white: a page with no background of its own is paper, not the JPEG's black.
+      await page.render({ canvas, viewport, background: '#ffffff' }).promise
       out.push(await new Promise<Blob>((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error('A page could not be drawn.'))), 'image/jpeg', 0.9)))
       page.cleanup()
     }
   } finally {
-    void doc.destroy()
+    // The document is let go by its loading task in pdf.js 6.
+    void loading.destroy()
   }
   return out
 }
