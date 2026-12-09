@@ -58,8 +58,12 @@ export function QuickNavButton({
   const activeRef = useRef<string | null>(null)
   const swallowClick = useRef(false)
 
-  openRef.current = open
-  activeRef.current = active
+  // Kept for the handlers on the window, which outlive a render: set after
+  // each one, not during it.
+  useLayoutEffect(() => {
+    openRef.current = open
+    activeRef.current = active
+  })
 
   const here =
     items.find((i) => (i.to === '/' ? location.pathname === '/' : location.pathname === i.to || location.pathname.startsWith(`${i.to}/`)))?.to ?? null
