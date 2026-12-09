@@ -10,6 +10,9 @@ import { translateYOf } from './useDragReorder'
 const withTransform = (transform: string) => {
   const el = document.createElement('div')
   el.style.transform = transform
+  // In the page: an element nowhere in it has no computed style at all, in a
+  // browser and in jsdom from 31 (30 read the inline style back).
+  document.body.appendChild(el)
   return el
 }
 

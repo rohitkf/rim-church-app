@@ -42,6 +42,12 @@ describe('TimelineRow', () => {
   })
 })
 
+/**
+ * The elapsed line's clip, with only its bottom inset said: the browser writes
+ * `inset(0 0 75% 0)` back as `inset(0px 0px 75%)`, and jsdom does too from 31.
+ */
+const inset = (bottom: string) => new RegExp(`^inset\\(0(px)? 0(px)? ${bottom.replace('%', '\\%')}( 0(px)?)?\\)$`)
+
 describe('the rail as a clock', () => {
   const rowWith = (props: { fill?: number; running?: boolean }) =>
     render(
@@ -60,13 +66,13 @@ describe('the rail as a clock', () => {
   it('clips the elapsed line to how much of the session has gone', () => {
     const { container } = rowWith({ fill: 0.25 })
     const elapsed = container.querySelector('[data-rail="elapsed"]') as HTMLElement
-    expect(elapsed.style.clipPath).toBe('inset(0 0 75% 0)')
+    expect(elapsed.style.clipPath).toMatch(inset('75%'))
   })
 
   it('fills the whole segment for a session that is over', () => {
     const { container } = rowWith({ fill: 1 })
     const elapsed = container.querySelector('[data-rail="elapsed"]') as HTMLElement
-    expect(elapsed.style.clipPath).toBe('inset(0 0 0% 0)')
+    expect(elapsed.style.clipPath).toMatch(inset('0%'))
     // A finished session's dot is green too, not just its line.
     expect((container.querySelector('[data-rail="dot"]') as HTMLElement).className).toContain(
       'bg-accent-green',
@@ -75,9 +81,7 @@ describe('the rail as a clock', () => {
 
   it('refuses a fill outside the segment rather than drawing past it', () => {
     const { container } = rowWith({ fill: 4 })
-    expect((container.querySelector('[data-rail="elapsed"]') as HTMLElement).style.clipPath).toBe(
-      'inset(0 0 0% 0)',
-    )
+    expect((container.querySelector('[data-rail="elapsed"]') as HTMLElement).style.clipPath).toMatch(inset('0%'))
   })
 
   it('writes an overrun under the time it broke, and only when there is one', () => {
