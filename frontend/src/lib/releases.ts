@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'diary-queue-place',
+    date: '2026-12-09',
+    title: 'Pastor’s Diary: your place in the queue',
+    lead: 'Ask for a time in the Pastor’s free time, and see where your request stands while it waits.',
+    points: [
+      'Under “Your requests”: 1st, 2nd, 3rd in the queue, and how many asked before you. It moves as the ones ahead are answered.',
+      'If somebody ahead asked for the same time, it says so: if they are given it, you are told and can ask for another.',
+      'The Pastor sees the requests in the order they were asked.',
+    ],
+    link: { to: '/diary', label: 'Open Pastor’s Diary' },
+    page: '/diary',
+    holds: ['diary.book', 'diary.keep'],
+  },
+  {
     key: 'template-sessions-reorder',
     date: '2026-12-06',
     title: 'Service Templates: move a session, or add one in the middle',

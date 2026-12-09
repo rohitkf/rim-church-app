@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mayCancel, meetingFrom, toStep } from './diaryBookings'
+import { mayCancel, meetingFrom, queueLine, toStep } from './diaryBookings'
 
 /*
  * Asking for time in the Pastor's diary (0362): what a press or a drag on
@@ -38,5 +38,21 @@ describe('cancelling a request', () => {
     expect(mayCancel({ status: 'approved', starts_at: t('10:00').toISOString() }, now)).toBe(true)
     expect(mayCancel({ status: 'approved', starts_at: t('08:30').toISOString() }, now)).toBe(false)
     expect(mayCancel({ status: 'declined', starts_at: t('10:00').toISOString() }, now)).toBe(false)
+  })
+})
+
+describe('your place in the queue', () => {
+  it('says who is first, and nobody ahead', () => {
+    expect(queueLine({ place: 1, waiting: 3, sameTimeBefore: 0 })).toEqual({ line: '1st in the queue: nobody asked before you', sameTime: null })
+  })
+  it('counts the people who asked before you', () => {
+    expect(queueLine({ place: 2, waiting: 3, sameTimeBefore: 0 }).line).toBe('2nd in the queue: 1 person asked before you')
+    expect(queueLine({ place: 3, waiting: 3, sameTimeBefore: 0 }).line).toBe('3rd in the queue: 2 people asked before you')
+    expect(queueLine({ place: 11, waiting: 12, sameTimeBefore: 0 }).line).toBe('11th in the queue: 10 people asked before you')
+    expect(queueLine({ place: 22, waiting: 30, sameTimeBefore: 0 }).line).toBe('22nd in the queue: 21 people asked before you')
+  })
+  it('warns when somebody ahead asked for the same time', () => {
+    expect(queueLine({ place: 2, waiting: 2, sameTimeBefore: 1 }).sameTime).toBe('Somebody ahead of you asked for the same time. If they are given it, you are told, and you can ask for another.')
+    expect(queueLine({ place: 4, waiting: 4, sameTimeBefore: 2 }).sameTime).toBe('2 people ahead of you asked for the same time. If one of them is given it, you are told, and you can ask for another.')
   })
 })

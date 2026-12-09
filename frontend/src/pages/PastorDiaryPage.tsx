@@ -41,6 +41,7 @@ import {
   fetchFreeSlots,
   fetchKeeperBookings,
   fetchMyBookings,
+  fetchMyQueue,
   meetingFrom,
   type DiaryBooking,
   type FreeSlot,
@@ -359,6 +360,9 @@ function BookTime() {
   const weekEnd = plusDays(week, 7)
   const slots = useQuery({ queryKey: [...DIARY_BOOKINGS_KEY, 'free', keeper, localIso(week)], queryFn: () => fetchFreeSlots(keeper, week, weekEnd), enabled: !!keeper })
   const mine = useQuery({ queryKey: [...DIARY_BOOKINGS_KEY, 'mine', me], queryFn: () => fetchMyBookings(me), enabled: !!me })
+  // Places in the queue, only while something of yours waits; live with diary_bookings (lib/liveTables).
+  const anyWaiting = (mine.data ?? []).some((b) => b.status === 'waiting')
+  const queue = useQuery({ queryKey: [...DIARY_BOOKINGS_KEY, 'queue', me], queryFn: fetchMyQueue, enabled: !!me && anyWaiting })
   const days = Array.from({ length: 7 }, (_, i) => plusDays(week, i))
   const refresh = () => queryClient.invalidateQueries({ queryKey: DIARY_BOOKINGS_KEY })
 
@@ -391,7 +395,7 @@ function BookTime() {
                 When the Pastor marks time free, it shows here. If it can’t wait, <Link to="/calls" className="font-medium text-primary underline-offset-2 hover:underline">ask for a call</Link>.
               </p>
             </Tile>
-            <MyDiaryRequests bookings={mine.data ?? []} now={now} onChanged={async (said) => { await refresh(); showToast(said) }} />
+            <MyDiaryRequests bookings={mine.data ?? []} queue={queue.data} now={now} onChanged={async (said) => { await refresh(); showToast(said) }} />
           </div>
         ) : (
           <div className="flex flex-col gap-5">
@@ -401,7 +405,7 @@ function BookTime() {
                 <Select value={keeper} onChange={setChosen} options={(bookable.data ?? []).map((k) => ({ value: k.id, label: k.name || 'Somebody' }))} aria-label="Whose diary" />
               </div>
             )}
-            <MyDiaryRequests bookings={mine.data ?? []} now={now} onChanged={async (said) => { await refresh(); showToast(said) }} />
+            <MyDiaryRequests bookings={mine.data ?? []} queue={queue.data} now={now} onChanged={async (said) => { await refresh(); showToast(said) }} />
             <WeekNav week={week} setWeek={setWeek} now={now} earliest={now} latest={plusDays(now, BOOKING_RULES.weeksAhead * 7)} />
             <p className="-mt-2 text-body-sm text-on-surface-variant">
               Tap a time in the green to ask for it — or drag down it for longer; on a phone, press and hold first. Up to two hours, at least two hours ahead.

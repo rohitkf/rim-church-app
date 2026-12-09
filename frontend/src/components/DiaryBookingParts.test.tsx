@@ -70,6 +70,20 @@ describe('the keeper answering', () => {
     expect(calls).toEqual([{ fn: 'diary_book_decide', args: { p_booking: 'b1', p_approve: true, p_reply: 'See you then' } }])
   })
 
+  it('lists them in the order they asked, the queue each asker sees', () => {
+    render(
+      <DiaryRequestsWaiting
+        bookings={[
+          booking({ id: 'late', asked_by_name: 'Lena Third', starts_at: t('09:00').toISOString(), created_at: t('08:30').toISOString() }),
+          booking({ id: 'early', asked_by_name: 'Kofi First', starts_at: t('15:00').toISOString(), created_at: t('07:30').toISOString() }),
+        ]}
+        onAnswer={() => {}}
+      />,
+    )
+    expect(screen.getAllByRole('button', { name: /^Answer / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Answer Kofi First', 'Answer Lena Third'])
+    expect(screen.getByText('In the order they asked. Each sees their place in the queue.')).toBeInTheDocument()
+  })
+
   it('shows nothing when nobody is asking', () => {
     const { container } = render(<DiaryRequestsWaiting bookings={[booking({ status: 'declined' })]} onAnswer={() => {}} />)
     expect(container).toBeEmptyDOMElement()
@@ -97,5 +111,20 @@ describe('your own requests', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel it' }))
     await waitFor(() => expect(onChanged).toHaveBeenCalledWith('Cancelled'))
     expect(calls).toEqual([{ fn: 'diary_book_cancel', args: { p_booking: 'b1' } }])
+  })
+
+  it('says a waiting request\'s place in the queue, and when somebody ahead wants the same time', () => {
+    render(
+      <MyDiaryRequests
+        bookings={[booking(), booking({ id: 'b4', status: 'approved', starts_at: t('14:00').toISOString(), ends_at: t('14:30').toISOString() })]}
+        queue={new Map([['b1', { place: 3, waiting: 4, sameTimeBefore: 1 }], ['b4', { place: 1, waiting: 4, sameTimeBefore: 0 }]])}
+        now={t('07:00')}
+        onChanged={async () => {}}
+      />,
+    )
+    expect(screen.getByText('3rd in the queue: 2 people asked before you')).toBeInTheDocument()
+    expect(screen.getByText(/^Somebody ahead of you asked for the same time/)).toBeInTheDocument()
+    // A booked meeting has no place in a queue.
+    expect(screen.queryByText(/^1st in the queue/)).not.toBeInTheDocument()
   })
 })

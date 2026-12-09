@@ -11,10 +11,12 @@ import {
   decideBooking,
   mayCancel,
   meetingWhen,
+  queueLine,
   requestBooking,
   type DiaryBooking,
   type FreeSlot,
   type MeetingHow,
+  type QueuePlace,
 } from '../lib/diaryBookings'
 import { useErrorText } from '../lib/useErrorText'
 
@@ -208,15 +210,20 @@ export function DiaryAnswerSheet({ booking, onDone, onClose }: { booking: DiaryB
   )
 }
 
-/** The requests waiting on the keeper, soonest first, each opening its answer. Nothing when none wait. */
+/**
+ * The requests waiting on the keeper, in the order they were asked — the
+ * queue each asker sees their place in (0381) — each opening its answer.
+ * Nothing when none wait.
+ */
 export function DiaryRequestsWaiting({ bookings, onAnswer }: { bookings: DiaryBooking[]; onAnswer: (b: DiaryBooking) => void }) {
-  const waiting = bookings.filter((b) => b.status === 'waiting').sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+  const waiting = bookings.filter((b) => b.status === 'waiting').sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
   if (waiting.length === 0) return null
   return (
     <Tile as="section" aria-label="Asking for your time" tone="warning" className="flex flex-col gap-3">
       <h2 className="text-headline-sm text-on-surface">
         {waiting.length === 1 ? 'One person is asking for your time' : `${waiting.length} people are asking for your time`}
       </h2>
+      {waiting.length > 1 && <p className="-mt-2 text-body-sm text-on-surface-variant">In the order they asked. Each sees their place in the queue.</p>}
       <ul className="flex flex-col divide-y divide-outline-variant">
         {waiting.map((b) => (
           <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
@@ -237,8 +244,18 @@ export function DiaryRequestsWaiting({ bookings, onAnswer }: { bookings: DiaryBo
   )
 }
 
-/** Your own requests (0362): where each stands, what was said back, and Cancel while it can be. */
-export function MyDiaryRequests({ bookings, now, onChanged }: { bookings: DiaryBooking[]; now: Date; onChanged: (said: string) => Promise<void> }) {
+/** Your own requests (0362): where each stands — a waiting one's place in the queue (0381) — what was said back, and Cancel while it can be. */
+export function MyDiaryRequests({
+  bookings,
+  queue,
+  now,
+  onChanged,
+}: {
+  bookings: DiaryBooking[]
+  queue?: Map<string, QueuePlace>
+  now: Date
+  onChanged: (said: string) => Promise<void>
+}) {
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
   const [error, setError] = useState<string | null>(null)
@@ -252,6 +269,8 @@ export function MyDiaryRequests({ bookings, now, onChanged }: { bookings: DiaryB
         {shown.map((b) => {
           const start = new Date(b.starts_at)
           const end = new Date(b.ends_at)
+          const place = b.status === 'waiting' ? queue?.get(b.id) : undefined
+          const said = place ? queueLine(place) : null
           return (
             <li key={b.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-2.5">
               <div className="min-w-0 flex-1 basis-56">
@@ -263,6 +282,12 @@ export function MyDiaryRequests({ bookings, now, onChanged }: { bookings: DiaryB
                 <p className="break-words text-body-sm text-on-surface-variant">
                   {HOW_LABEL[b.how]} · {b.about}
                 </p>
+                {said && (
+                  <div className="mt-1">
+                    <p className="text-body-sm font-medium text-on-surface">{said.line}</p>
+                    {said.sameTime && <p className="text-body-sm text-on-surface-variant">{said.sameTime}</p>}
+                  </div>
+                )}
                 {b.reply && <p className="mt-1 break-words text-body-sm text-on-surface">“{b.reply}”</p>}
               </div>
               {mayCancel(b, now) && (
