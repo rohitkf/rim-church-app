@@ -5,7 +5,8 @@ import { RollingDigits } from './RollingDigits'
 /** Where a digit's strip is sitting, in ems down from the top. */
 const rows = (container: HTMLElement) =>
   [...container.querySelectorAll<HTMLElement>('span[style*="translateY"]')].map((strip) =>
-    Number(/translateY\(-(\d+)em\)/.exec(strip.style.transform)?.[1] ?? -1),
+    // "-0em" is written back as "0em", as a browser writes it (and jsdom from 31).
+    Number(/translateY\(-?(\d+)em\)/.exec(strip.style.transform)?.[1] ?? -1),
   )
 
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))

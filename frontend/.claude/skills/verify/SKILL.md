@@ -62,6 +62,8 @@ backend is fixtures.
    `DRAG="Reorder Conclusion:-330"` holds the grip of that name and drags
    it that many pixels (negative is up), so a list's reordering is tried
    with a pointer and the shot shows where the row landed.
+   `PROBE="<expression>"` evaluates it in the page and prints the answer,
+   to measure what a check flagged (where a row's words start, say).
    `TYPE="Find somebody=godlee"` types into the box with that label first,
    so a page is measured as it is while something is being looked for.
    `FONT=android FONT_DIR=<absolute dir of Roboto and Roboto Mono woff2>`

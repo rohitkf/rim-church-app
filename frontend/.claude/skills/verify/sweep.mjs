@@ -404,7 +404,11 @@ T.households = [{ id: 'h7', address_line1: 'Flat 14, Wilberforce House', address
 T.household_members = [{ id: 'hm7', household_id: 'h7', kind: 'adult', user_id: 'u7', first_name: null, last_name: null, dob: null, gender: 'male', school: null, year_group: null }]
 T.profile_sensitive = [{ user_id: 'u7', visa_type: 'skilled_worker', has_dbs: true, visa_has_expiry: true, visa_expiry: day(400), visa_note: 'Applied to extend; waiting on a decision.' }]
 Object.assign(RPC, {
-  birth_dates: [{ id: 'u1', dob: '1990-01-01', birthday: '01-01' }, { id: 'u7', dob: '1988-03-14', birthday: '03-14' }],
+  // Somebody's birthday today, already wished, and one in two days, so the Dashboard's Celebrations card has
+  // both kinds of row: the Owner's screenshot of 9 December 2026 was of a row on the day.
+  birth_dates: [{ id: 'u1', dob: '1990-01-01', birthday: '01-01' }, { id: 'u7', dob: '1988-03-14', birthday: '03-14' },
+    { id: 'w6', dob: `1999-${day(0).slice(5)}`, birthday: day(0).slice(5) }, { id: 'p-long', dob: `1985-${day(2).slice(5)}`, birthday: day(2).slice(5) }],
+  celebration_wishes_today: [{ kind: 'birthday', people: ['w6'], count: 1, mine: true }],
   people_details: [{ id: 'u1', marital_status: 'single', joined_at: at(-400, 0), email_confirmed_at: at(-400, 1), last_sign_in_at: at(0, -2) },
     { id: 'u7', marital_status: 'married', joined_at: at(-212, 0), email_confirmed_at: at(-212, 2), last_sign_in_at: at(-3, 5) }],
   people_setup: [{ user_id: 'u1', joined: true, gaps: [], notifications: true, completed_at: at(-399, 0) },
@@ -479,6 +483,18 @@ if (ANDROID) {
     if (!put()) new MutationObserver((_, watch) => put() && watch.disconnect()).observe(document, { childList: true })
   })
 }
+// CSP=1: the app's own pages are served with production's Content-Security-Policy (vercel.json), so
+// something that needs a looser one (eval, a script from elsewhere) fails here as it would live.
+if (process.env.CSP === '1') {
+  const { readFileSync } = await import('node:fs')
+  const vercel = JSON.parse(readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8'))
+  const policy = vercel.headers.find((h) => h.source === '/(.*)').headers.find((x) => x.key === 'Content-Security-Policy').value
+  await ctx.route(`${BASE}/**`, async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue()
+    const res = await route.fetch()
+    return route.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': policy.replace("connect-src 'self'", "connect-src 'self' http://supabase.test") } })
+  })
+}
 await ctx.route('http://supabase.test/**', async (route) => {
   const req = route.request(); const url = req.url()
   if (url.includes('/auth/v1/')) return route.fulfill({ json: user })
@@ -548,6 +564,8 @@ for (const route of routes) {
     await p.getByRole('button', { name, exact: false }).or(p.getByRole('tab', { name, exact: true })).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).or(p.getByRole('radio', { name, exact: false })).or(p.getByRole('menuitem', { name, exact: false })).first().click()
     await p.waitForTimeout(350)
   }
+  // PROBE="<expression>": evaluate it in the page and print what it gives, to measure something a check flagged.
+  if (process.env.PROBE) console.log('probe', JSON.stringify(await p.evaluate(process.env.PROBE)))
   // DRAG="Reorder Conclusion:-260": hold the grip of that name and drag it that many pixels down (or up,
   // if negative), in steps, as a hand does. The shot then shows where the row landed.
   if (process.env.DRAG) {

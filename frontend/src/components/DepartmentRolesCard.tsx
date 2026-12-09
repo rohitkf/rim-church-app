@@ -755,6 +755,10 @@ const REVEAL_ON_POINT = {
     'transition-opacity duration-200 ease-[var(--ease-glide)] [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover/group:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/group:opacity-100',
 }
 
+/** Something under a role that opens and shuts: words and a chevron, starting where the line does. */
+const DISCLOSURE =
+  'tap inline-flex items-center gap-1.5 text-label-md font-semibold text-on-surface-variant transition-colors duration-200 hover:text-on-surface'
+
 /** One role: its name, what may be done to it, and its checklist. */
 function RoleRow({
   role,
@@ -873,40 +877,47 @@ function RoleRow({
 
         {/* Wraps: with Permanent beside Checklist, Edit and Delete, the four
             are wider than a phone, and a row that will not shrink pushed
-            them out past the card's edge. */}
-        <span className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
+            them out past the card's edge.
+
+            On a phone they are always a line of their own, starting under
+            the role's name: in by the grip's width and its gap (1.5rem +
+            0.375rem). Permanent and Checklist open something under the row,
+            so they are drawn as words with a chevron and no box: as
+            unfilled buttons their words began a button's padding in, and
+            Edit and Delete under them began at the box, so no two things on
+            the line started together. Right-aligned, the line fell to a
+            line of its own anyway and started under nothing. */}
+        <span
+          className={`flex min-w-0 max-w-full basis-full flex-wrap items-center gap-x-4 gap-y-2 sm:basis-auto sm:justify-end ${
+            dragHandle ? 'pl-[1.875rem] sm:pl-0' : ''
+          }`}
+        >
           {/* Who is always on it. Offered to whoever may choose them, and
               to anybody once somebody is — to read, not to change. */}
           {permanents && (canPermanents || permanentPeople.length > 0) && (
-            <ActionButton
-              size="sm"
-              tone="ghost"
+            <button
+              type="button"
               onClick={() => setShowPermanents((was) => !was)}
               aria-expanded={showPermanents}
-              glyph={<Chevron open={showPermanents} />}
+              className={DISCLOSURE}
             >
+              <Chevron open={showPermanents} />
               Permanent
               {permanentPeople.length > 0 && (
-                <span className="ml-1.5 font-mono text-label-sm text-on-surface-faint">
-                  {permanentPeople.length}
-                </span>
+                <span className="font-mono text-label-sm text-on-surface-faint">{permanentPeople.length}</span>
               )}
-            </ActionButton>
+            </button>
           )}
-          <ActionButton
-            size="sm"
-            tone="ghost"
+          <button
+            type="button"
             onClick={() => setShowChecklist((was) => !was)}
             aria-expanded={showChecklist}
-            glyph={<Chevron open={showChecklist} />}
+            className={DISCLOSURE}
           >
+            <Chevron open={showChecklist} />
             Checklist
-            {mine.length > 0 && (
-              <span className="ml-1.5 font-mono text-label-sm text-on-surface-faint">
-                {mine.length}
-              </span>
-            )}
-          </ActionButton>
+            {mine.length > 0 && <span className="font-mono text-label-sm text-on-surface-faint">{mine.length}</span>}
+          </button>
 
           {/* The Team Coordinator is not an ordinary role: whoever the rota
               puts in it can verify this team's checklist, and every team is

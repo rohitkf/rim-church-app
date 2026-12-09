@@ -906,12 +906,9 @@ function LocationEditor({ draft, set }: { draft: EventDraft; set: (patch: Partia
     onError: (err: unknown) => setNote(err instanceof Error ? err.message : 'Could not reach the map service.'),
   })
   // The map is remade when the pin first lands; after that it follows the pin.
-  const [mapKey, setMapKey] = useState(0)
-  useEffect(() => {
-    if (draft.latitude !== null) setMapKey((k) => k + 1)
-    // Only when a pin appears, not on every drag.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft.latitude === null])
+  // Worked out, not counted in an effect: it only changes when a pin appears
+  // or goes, never on a drag.
+  const mapKey = draft.latitude === null ? 'no-pin' : 'pin'
 
   return (
     <div className="flex flex-col gap-4">

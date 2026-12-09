@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -45,7 +45,9 @@ export function PlaceMap({
   const phone = useRef<L.Circle | null>(null)
   // The latest handler, without remaking the map when it changes.
   const moved = useRef(onMove)
-  moved.current = onMove
+  useLayoutEffect(() => {
+    moved.current = onMove
+  })
 
   useEffect(() => {
     if (!holder.current || map.current) return
