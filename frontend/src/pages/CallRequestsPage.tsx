@@ -340,10 +340,12 @@ function AskerCard({ request: r, now, onWithdraw, onDelete }: { request: CallReq
       </div>
       <p className="whitespace-pre-line break-words text-body-md text-on-surface">{r.about}</p>
       <p className="text-body-sm text-on-surface-variant">{standingWords(r)}</p>
+      {/* Filled, so each starts where the words above it do: as unfilled buttons their
+          words began a button's padding in, under nothing. */}
       <div className="flex flex-wrap gap-2">
         {isOpen(r) && (
           <ActionButton
-            tone="ghost"
+            tone="quiet"
             size="sm"
             disabled={busy}
             onClick={() =>
@@ -366,9 +368,8 @@ function AskerCard({ request: r, now, onWithdraw, onDelete }: { request: CallReq
         )}
         {/* Gone for good, at any stage (0357): withdrawing keeps it on record, deleting does not. */}
         <ActionButton
-          tone="ghost"
+          tone="danger-quiet"
           size="sm"
-          className="text-accent-red-soft"
           disabled={busy}
           onClick={() =>
             ask({

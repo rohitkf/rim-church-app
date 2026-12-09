@@ -92,61 +92,77 @@ function OccasionRow({
   const counted = today ? wishCountWords(wishes.count, isMe) : null
   const whom = occasion.couple ? occasion.couple.names.join(' and ') : occasion.name
 
+  const wishLine = today && (canWish || counted)
+  /*
+   * Three columns that hold however narrow the phone: the icon, the person,
+   * and when, flush to the right. On the day, wishing them goes on a line of
+   * its own under their name, starting where the name does.
+   *
+   * It was one row of two ends that wrapped. On a phone the right end fell
+   * to a second line by itself and started at neither the icon nor the
+   * name; "Wished" began inside an unfilled button's padding; and "Today"
+   * over the date ended a third of the way short of the card's edge. The
+   * Owner sent the screenshot: "Fix these kinda of broken alignments".
+   */
   return (
     <li
-      className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm px-2 py-2 ${
+      className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 rounded-[var(--radius-chip)] px-2 py-2.5 ${
         today ? 'bg-secondary/10' : ''
       }`}
     >
-      <span className="flex min-w-0 items-center gap-2.5">
-        <kind.icon aria-hidden="true" width={18} height={18} className="shrink-0 text-on-surface-faint" />
-        <span className="flex min-w-0 flex-col">
-          <span className="break-words text-body-sm text-on-surface">
-            {occasion.name}
-            {isMe && <span className="ml-2 font-mono text-label-sm text-accent-blue-soft">You</span>}
-          </span>
-          <span className="flex items-center gap-2">
-            <span className={`rounded-full px-1.5 py-0.5 font-mono text-label-sm ${kind.chip}`}>{kind.label}</span>
-            {ages && occasion.years !== null && (occasion.kind !== 'birthday' || seesAges) && (
-              <span className="text-label-sm text-on-surface-variant">
-                {occasion.kind === 'birthday'
-                  ? `Turns ${occasion.years}`
-                  : `${occasion.years} ${occasion.years === 1 ? 'year' : 'years'}`}
-              </span>
-            )}
-          </span>
+      <kind.icon aria-hidden="true" width={18} height={18} className="mt-0.5 shrink-0 text-on-surface-faint" />
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="break-words text-body-sm text-on-surface">
+          {occasion.name}
+          {isMe && <span className="ml-2 font-mono text-label-sm text-accent-blue-soft">You</span>}
         </span>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className={`rounded-full px-1.5 py-0.5 font-mono text-label-sm ${kind.chip}`}>{kind.label}</span>
+          {ages && occasion.years !== null && (occasion.kind !== 'birthday' || seesAges) && (
+            <span className="text-label-sm text-on-surface-variant">
+              {occasion.kind === 'birthday'
+                ? `Turns ${occasion.years}`
+                : `${occasion.years} ${occasion.years === 1 ? 'year' : 'years'}`}
+            </span>
+          )}
+        </span>
+      </span>
+      <span className="flex flex-col items-end text-right">
+        <span className={`font-mono text-label-sm ${today ? 'text-accent-blue-soft' : 'text-on-surface'}`}>
+          {whenLabel(occasion.daysAway)}
+        </span>
+        <span className="whitespace-nowrap font-mono text-label-sm text-on-surface-variant">{formatDay(occasion.nextIso)}</span>
       </span>
 
-      <span className="flex shrink-0 items-center gap-3">
-        {/* On the day: wish them, once, and how many have. Never who: they are told that alone. */}
-        {today && (canWish || counted) && (
-          <span className="flex items-center gap-2">
-            {canWish && (
+      {/* On the day: wish them, once, and how many have. Never who: they are told that alone. */}
+      {wishLine && (
+        <span className="col-span-2 col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          {canWish &&
+            (wishes.mine ? (
+              // Said, not offered: no fill, so no padding either, or "Wished" starts inside an
+              // empty box and not under the name.
+              <button
+                type="button"
+                disabled
+                aria-label={`You wished ${whom}`}
+                className="text-label-md font-semibold text-on-surface-variant"
+              >
+                Wished ✓
+              </button>
+            ) : (
               <ActionButton
                 size="sm"
-                tone={wishes.mine ? 'ghost' : 'quiet'}
-                disabled={wishes.mine || wishing}
+                tone="quiet"
+                disabled={wishing}
                 onClick={onWish}
-                aria-label={
-                  wishes.mine
-                    ? `You wished ${whom}`
-                    : `Wish ${whom} a happy ${occasion.kind === 'birthday' ? 'birthday' : 'anniversary'}`
-                }
+                aria-label={`Wish ${whom} a happy ${occasion.kind === 'birthday' ? 'birthday' : 'anniversary'}`}
               >
-                {wishes.mine ? 'Wished ✓' : occasion.kind === 'birthday' ? 'Wish 🎂' : 'Wish ❣️'}
+                {occasion.kind === 'birthday' ? 'Wish 🎂' : 'Wish ❣️'}
               </ActionButton>
-            )}
-            {counted && <span className="font-mono text-label-sm text-on-surface-variant">{counted}</span>}
-          </span>
-        )}
-        <span className="flex flex-col items-end">
-          <span className={`font-mono text-label-sm ${today ? 'text-accent-blue-soft' : 'text-on-surface'}`}>
-            {whenLabel(occasion.daysAway)}
-          </span>
-          <span className="font-mono text-label-sm text-on-surface-variant">{formatDay(occasion.nextIso)}</span>
+            ))}
+          {counted && <span className="font-mono text-label-sm text-on-surface-variant">{counted}</span>}
         </span>
-      </span>
+      )}
     </li>
   )
 }
@@ -258,11 +274,16 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
             <section
               key={kind}
               aria-label={label}
-              className="relative isolate overflow-hidden rounded-[var(--radius-row)] bg-surface-lowest px-3 py-3 hairline sm:px-4"
+              // Not a card of its own: a box in a box in the panel, each with its own edge and its own
+              // gap, was the third frame round one name. It only holds what rises behind its rows.
+              // Out into the panel's padding by as much as a row is padded (it clips, so the list inside
+              // cannot reach past it), so a row's icon is under the panel's own and the day's tint
+              // reaches past both edges evenly.
+              className="relative isolate -mx-2 overflow-hidden rounded-[var(--radius-row)]"
             >
               {rises && <FloatingCelebration birthdays={kind === 'birthday'} anniversaries={kind === 'anniversary'} />}
               {groups.length > 1 && (
-                <p className="flex items-center gap-2 px-1 font-mono text-label-sm text-on-surface-variant">
+                <p className="flex items-center gap-2 px-2 font-mono text-label-sm text-on-surface-variant">
                   {kind === 'birthday' ? (
                     <CakeIcon aria-hidden="true" width={13} height={13} />
                   ) : (
@@ -271,7 +292,7 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
                   {label}
                 </p>
               )}
-              <ul aria-label={label} className={`-mx-1 flex flex-col ${groups.length > 1 ? 'mt-1' : ''}`}>
+              <ul aria-label={label} className={`flex flex-col ${groups.length > 1 ? 'mt-1' : ''}`}>
                 {items.map((o) => (
                   <OccasionRow
                     key={o.id}
@@ -292,11 +313,11 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
       </div>
       {more > 0 &&
         (canOpen('/events') ? (
-          <Link to="/events" className="mt-2 inline-block px-1 text-label-md text-accent-blue-soft hover:underline">
+          <Link to="/events" className="mt-2 inline-block text-label-md text-accent-blue-soft hover:underline">
             +{more} more on the Calendar
           </Link>
         ) : (
-          <p className="mt-2 px-1 font-mono text-label-sm text-on-surface-variant">+{more} more</p>
+          <p className="mt-2 font-mono text-label-sm text-on-surface-variant">+{more} more</p>
         ))}
       {burst && <WishBurst kind={burst} onDone={endBurst} />}
     </SectionPanel>

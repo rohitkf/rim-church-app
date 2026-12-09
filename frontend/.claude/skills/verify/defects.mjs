@@ -23,7 +23,10 @@
  *   - a control, a picture or an icon sticking out of its card, or cut off by it;
  *   - an icon not lined up with the line of text beside it;
  *   - text with no room either side inside its pill;
- *   - the end of the page hidden under the bottom bar.
+ *   - the end of the page hidden under the bottom bar;
+ *   - a two-ended row that has wrapped, its far end starting off the line of
+ *     everything above it;
+ *   - a control with no fill whose words start inset from what is above it.
  *
  * `detect` runs in the page (page.evaluate), so it uses nothing from here.
  * Each finding is { kind, what, detail }. A finding that is meant to be so
@@ -431,6 +434,96 @@ export function detect() {
     if (Math.abs(dy) > 3) add('icon not lined up with its text', svg, `${Math.abs(dy).toFixed(0)}px ${dy > 0 ? 'below' : 'above'} the middle of "${sib.textContent.trim().slice(0, 30)}"`)
   }
 
+  /* -- lined up: what a row or a card draws starts where the rest of it does ---- */
+  // The Owner, 9 December 2026, with a screenshot of the Dashboard's Celebrations card: "Fix these
+  // kinda of broken alignments etc everywhere in the app". A row of two ends (a name at the left,
+  // a date and a button at the right) had wrapped on a phone, and its right end landed on a line of
+  // its own starting nowhere in particular; a button with no fill started its word inset by its
+  // padding from everything above it. (It also sat in a box in a box in a card. A check for that
+  // was tried and dropped: every other box in a box it found was a callout or a preview drawn so on
+  // purpose, and it found nothing the eye had not.)
+  //
+  // Where ink starts: the leftmost letter, icon, picture or filled box inside an element.
+  const inkLeft = (el) => {
+    let left = Infinity
+    const consider = (r) => { if (r.width > 0.5 && r.height > 0.5) left = Math.min(left, r.left) }
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) })
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) if (n.parentElement && shown(n.parentElement)) rectsOf(n).forEach(consider)
+    for (const e of [el, ...el.querySelectorAll('svg, img, input, select, textarea, button, [role="switch"], span, div, a')]) {
+      if (e.closest('svg') && e.tagName.toLowerCase() !== 'svg') continue
+      if (!shown(e)) continue
+      if (e.tagName === 'svg' || e.tagName === 'IMG' || painted(e)) consider(e.getBoundingClientRect())
+    }
+    return left
+  }
+  // Whether a box shows an edge at all: a fill, a border, or a ring drawn as a shadow.
+  const edged = (el) => {
+    if (painted(el)) return true
+    const cs = getComputedStyle(el)
+    // Tailwind's ring is a stack of shadows, most of them see-through: a layer counts when it can be seen.
+    const layers = cs.boxShadow === 'none' ? [] : cs.boxShadow.split(/,(?![^(]*\))/)
+    const ringed = layers.some((l) => {
+      const colour = (l.match(/(rgba?|oklab|oklch|color)\([^)]*\)/) || [])[0]
+      const sizes = l.replace(colour ?? '', '').match(/-?[\d.]+px/g)?.map(parseFloat) ?? []
+      return alpha(colour) > 0.04 && sizes.slice(2).some((n) => n !== 0)
+    })
+    return ringed || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0)
+  }
+  // A control with no fill and no edge whose words start well inside its own box.
+  const unpaintedInset = (el) => {
+    if (!el.matches('button, a[href], [role="button"]') || edged(el)) return 0
+    // Its first ink: a filled tile inside it (a logo) is where it visibly starts, not the words in the tile.
+    const left = inkLeft(el)
+    return Number.isFinite(left) ? left - el.getBoundingClientRect().left : 0
+  }
+  for (const row of document.querySelectorAll('body *')) {
+    if (excused(row) || !shown(row)) continue
+    const cs = getComputedStyle(row)
+    if (!cs.display.includes('flex') || !cs.flexDirection.startsWith('row') || cs.flexWrap !== 'wrap') continue
+    const kids = [...row.children].filter((k) => shown(k) && getComputedStyle(k).position !== 'absolute')
+    if (kids.length < 2) continue
+    const first = kids[0].getBoundingClientRect()
+    // Laid out as two ends: space between, or the last pushed over by an auto margin.
+    const ends = cs.justifyContent === 'space-between' || getComputedStyle(kids[kids.length - 1]).marginLeft === 'auto'
+    if (!ends) continue
+    const wrapped = kids.filter((k) => k.getBoundingClientRect().top >= first.bottom - 1)
+    if (!wrapped.length) continue
+    // The columns the first line starts things at: where its ink starts, and where its words start.
+    // Every run of words in it counts: the first may be a grip's dots, and the name after it is the column.
+    const cols = [inkLeft(kids[0])]
+    const tw = document.createTreeWalker(kids[0], NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) })
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) { const r = rectsOf(n)[0]; if (r) cols.push(r.left) }
+    for (const k of wrapped) {
+      if (k.getBoundingClientRect().left > row.getBoundingClientRect().left + parseFloat(cs.paddingLeft) + 2) continue
+      const ink = inkLeft(k)
+      if (!Number.isFinite(ink)) continue
+      const off = Math.min(...cols.map((c) => Math.abs(c - ink)))
+      if (off > 3) add('wrapped row out of line', k, `the end of a two-ended row fell to its own line and starts ${off.toFixed(0)}px off anything above it in ${say(row).slice(0, 40)}`)
+    }
+  }
+  // A control with no fill at the start of a line, under or over something that starts where its box does.
+  for (const c of document.querySelectorAll('button, a[href], [role="button"]')) {
+    if (excused(c) || !shown(c)) continue
+    const inset = unpaintedInset(c)
+    if (inset < 6) continue
+    const cr = c.getBoundingClientRect()
+    let frame = c.parentElement
+    while (frame && frame !== document.body && !painted(frame)) frame = frame.parentElement
+    if (!frame) continue
+    // Only a control with words in it: an icon in a round button is centred in it on purpose.
+    if (!c.textContent.trim() || c.getAttribute('aria-label') && !c.textContent.trim()) continue
+    const others = [...frame.querySelectorAll('*')].filter((e) => e !== c && !c.contains(e) && !e.contains(c) && e.children.length === 0 && e.textContent.trim() && shown(e))
+    // The line just above or just below it, not something a screen away that happens to share an edge.
+    const lined = others.find((e) => {
+      const range = document.createRange(); range.selectNodeContents(e)
+      const r = [...range.getClientRects()][0]
+      if (!r || Math.abs(r.left - cr.left) > 2) return false
+      const above = r.bottom <= cr.top + 2 && cr.top - r.bottom < 28
+      const below = r.top >= cr.bottom - 2 && r.top - cr.bottom < 28
+      return above || below
+    })
+    if (lined) add('words inset from the line', c, `a control with no fill starts its words ${inset.toFixed(0)}px in from "${lined.textContent.trim().slice(0, 30)}", which starts where its box does`)
+  }
   /* -- pictures ---------------------------------------------------------------- */
   for (const img of document.querySelectorAll('img')) {
     if (img.complete && img.naturalWidth === 0 && shown(img) && !excused(img)) add('image did not load', img, img.getAttribute('src')?.slice(0, 60) ?? '')
