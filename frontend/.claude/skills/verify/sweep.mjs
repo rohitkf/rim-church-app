@@ -260,7 +260,11 @@ T.diary_bookings = [
     about: 'Advice about baptism for my son, and which Sunday would suit the family', how: 'in_person', status: 'waiting', reply: null, entry_id: null, created_at: hour(-1, 9) },
   { id: 'bk2', keeper_id: 'u3', keeper_name: 'Paul Pastor', asked_by: 'u1', asked_by_name: 'Rohit Test', starts_at: hour(1, 10), ends_at: halfPast(1, 10),
     about: 'Talking through the youth weekend', how: 'phone', status: 'approved', reply: 'See you then', entry_id: null, created_at: hour(-1, 10) },
+  // The sweep's own, still waiting, second in the queue behind somebody who asked for the same time (0381).
+  { id: 'bk3', keeper_id: 'u3', keeper_name: 'Paul Pastor', asked_by: 'u1', asked_by_name: 'Rohit Test', starts_at: hour(2, 14), ends_at: halfPast(2, 14),
+    about: 'A blessing for the new flat', how: 'in_person', status: 'waiting', reply: null, entry_id: null, created_at: hour(-1, 11) },
 ]
+RPC.diary_queue = [{ booking: 'bk3', place: 2, waiting: 2, same_time_before: 1 }]
 // Whose diary has free time, and when (0362): what somebody booking sees.
 RPC.diary_bookable = [{ id: 'u3', name: 'Paul Pastor' }]
 RPC.diary_free_slots = [

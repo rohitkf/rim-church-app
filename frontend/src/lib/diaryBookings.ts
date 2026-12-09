@@ -65,6 +65,41 @@ export async function fetchMyBookings(me: string): Promise<DiaryBooking[]> {
   return z.array(bookingSchema).parse(data ?? [])
 }
 
+/** Where one of your waiting requests stands in the keeper's queue (0381): numbers only, never who. */
+export interface QueuePlace {
+  place: number
+  waiting: number
+  sameTimeBefore: number
+}
+
+/** Your waiting requests' places, by request. The keeper answers in the order people asked. */
+export async function fetchMyQueue(): Promise<Map<string, QueuePlace>> {
+  const { data, error } = await supabase.rpc('diary_queue')
+  if (error) throw error
+  const rows = z.array(z.object({ booking: z.string(), place: z.number(), waiting: z.number(), same_time_before: z.number() })).parse(data ?? [])
+  return new Map(rows.map((r) => [r.booking, { place: r.place, waiting: r.waiting, sameTimeBefore: r.same_time_before }]))
+}
+
+/** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st. */
+export function ordinal(n: number): string {
+  const tens = n % 100
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
+  return `${n}${suffix}`
+}
+
+/** What a waiting request says of its place: how many asked before you, and whether any of them want the same time. */
+export function queueLine(q: QueuePlace): { line: string; sameTime: string | null } {
+  const before = q.place - 1
+  const line = `${ordinal(q.place)} in the queue: ${before === 0 ? 'nobody' : before === 1 ? '1 person' : `${before} people`} asked before you`
+  const sameTime =
+    q.sameTimeBefore === 0
+      ? null
+      : q.sameTimeBefore === 1
+        ? 'Somebody ahead of you asked for the same time. If they are given it, you are told, and you can ask for another.'
+        : `${q.sameTimeBefore} people ahead of you asked for the same time. If one of them is given it, you are told, and you can ask for another.`
+  return { line, sameTime }
+}
+
 export interface FreeSlot {
   start: Date
   end: Date
