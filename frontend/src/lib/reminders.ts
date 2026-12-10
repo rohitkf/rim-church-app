@@ -107,6 +107,14 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
     href: () => '/calls',
     detail: (r) => r.detail ?? undefined,
   },
+  // A report on a call, in and waiting to be read (0385): for whoever oversees calls, until they close
+  // the request or send it back. The detail says who called; the report itself is on the page.
+  call_report: {
+    eyebrow: 'A call report to read',
+    action: 'Read it',
+    href: () => '/calls',
+    detail: (r) => r.detail ?? undefined,
+  },
   mention: {
     eyebrow: 'You were mentioned',
     action: 'Open',

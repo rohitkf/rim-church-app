@@ -247,6 +247,9 @@ T.call_requests = [
     best_times: 'After 5pm', status: 'waiting', created_at: at(0, -0.5) }),
 ]
 
+// Waiting on the viewer, on the Dashboard: a call report to read (0385), who was called and who called.
+RPC.my_open_requests = [{ kind: 'call_report', ref_id: 'cr5', title: 'Grace Mensah', detail: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty called them and wrote a report', on_date: null, due_at: null, created_at: at(0, -1) }]
+
 // Recently deleted (0359): one thing in the bin on each page, with a long label.
 RPC.recycle_bin_list = [{ id: 'bin1', kind: 'expense_claim', item_id: 'ec9', label: 'Claim 12 · £64.20 · Taxi to and from the conference centre for the visiting worship team, both nights · for Bartholomew-Alexander Kunnumpurathu-Varghesekutty', deleted_at: at(-2, 0), deleted_by_name: 'Grace Mensah', kept_until: at(28, 0) }]
 // A guest's claim status page (0358), as the link in their emails opens it.
