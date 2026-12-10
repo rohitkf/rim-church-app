@@ -77,9 +77,11 @@ export function detect() {
     const parts = m[1].split(',')
     return parts.length === 4 ? parseFloat(parts[3]) : 1
   }
+  // The app's faintest fill is `raised`, black at 3.5% in the light scheme: a row drawn with it has a box
+  // that can be seen, and 0.04 read it as having none (the Page by Page links, the Feedback kinds).
   const painted = (el) => {
     const cs = getComputedStyle(el)
-    return alpha(cs.backgroundColor) > 0.04 || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderLeftWidth) > 0 || (cs.boxShadow !== 'none' && /inset/.test(cs.boxShadow))
+    return alpha(cs.backgroundColor) > 0.03 || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderLeftWidth) > 0 || (cs.boxShadow !== 'none' && /inset/.test(cs.boxShadow))
   }
   const layer = (el) => {
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
