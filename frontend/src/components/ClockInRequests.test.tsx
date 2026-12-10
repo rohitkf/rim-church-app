@@ -11,13 +11,15 @@ import { ClockInRequests } from './ClockInRequests'
 
 const state = vi.hoisted(() => ({
   admin: false,
+  owner: false,
+  asked: [] as unknown[][],
   requests: [] as unknown[],
   decided: [] as unknown[],
   lookups: 0,
 }))
 
 vi.mock('../auth/AuthContext', () => ({
-  useAuth: () => ({ session: { user: { id: 'me' } }, isAdmin: state.admin, isSuperAdmin: false }),
+  useAuth: () => ({ session: { user: { id: 'me' } }, isAdmin: state.admin, isSuperAdmin: state.owner }),
 }))
 vi.mock('../lib/useErrorText', () => ({ useErrorText: () => (_e: unknown, fallback: string) => fallback }))
 vi.mock('../lib/appSettings', () => ({ useAppSettings: () => ({ timezone: 'Europe/London', clock_in_radius_m: 100 }) }))
@@ -26,7 +28,10 @@ vi.mock('./PlaceMap', () => ({
 }))
 vi.mock('../lib/clockIn', async (original) => ({
   ...(await original<typeof import('../lib/clockIn')>()),
-  fetchClockInRequestsToAnswer: () => Promise.resolve(state.requests),
+  fetchClockInRequestsToAnswer: (...args: unknown[]) => {
+    state.asked.push(args)
+    return Promise.resolve(state.requests)
+  },
   fetchClockInPlace: () =>
     Promise.resolve({ label: 'Church', postcode: null, latitude: 51.5, longitude: -0.12, updated_at: '2026-10-01T00:00:00Z' }),
   decideClockInRequest: (...args: unknown[]) => {
@@ -68,6 +73,8 @@ function show() {
 
 beforeEach(() => {
   state.admin = false
+  state.owner = false
+  state.asked = []
   state.requests = []
   state.decided = []
   state.lookups = 0
@@ -137,5 +144,37 @@ describe('requests to be clocked in', () => {
     show()
     expect(await screen.findByText('Looking up the address…')).toBeInTheDocument()
     expect(state.lookups).toBe(1)
+  })
+})
+
+/*
+ * The Owner, 10 December 2026: on their own things they found only the
+ * asker's steps. Nobody answers their own request to be clocked in, bar the
+ * Owner, who has nobody above them to do it (0392).
+ */
+describe('a request of one’s own', () => {
+  it('is left out for an Admin, who cannot answer it', async () => {
+    state.admin = true
+    show()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(state.asked).toEqual([['me', false]])
+  })
+
+  it('is handed to the Owner, says it is theirs, and is theirs to approve', async () => {
+    state.owner = true
+    state.requests = [request({ user_id: 'me', person: { first_name: 'Olu', last_name: 'Owner' } })]
+    const user = show()
+    const item = await screen.findByRole('listitem', { name: 'Olu Owner’s request' })
+    expect(state.asked).toEqual([['me', true]])
+    expect(item).toHaveTextContent('This is your own request. As the Owner you may answer it; the record will say you did.')
+    await user.click(within(item).getByRole('button', { name: 'Approve' }))
+    expect(state.decided).toEqual([['r1', true, '']])
+  })
+
+  it('says nothing of the kind on somebody else’s', async () => {
+    state.owner = true
+    state.requests = [request()]
+    show()
+    expect(await screen.findByRole('listitem', { name: 'Joel Skaria’s request' })).not.toHaveTextContent('your own request')
   })
 })

@@ -33,6 +33,11 @@ vi.mock('../lib/supabaseClient', () => ({
         order: () => list,
         gte: () => list,
         lte: () => list,
+        range: () => list,
+        not: (k: string) => {
+          filters.push((r) => r[k] != null)
+          return list
+        },
         eq: (k: string, v: unknown) => {
           filters.push((r) => r[k] === v)
           return list
@@ -150,6 +155,122 @@ describe('the directory', () => {
  * and a removed visit were gone for good: "Add 30 day recovery (can be
  * customised in settings)".
  */
+/*
+ * The Owner, 10 December 2026: a timeline of when the guest pastors came,
+ * "for a single pastor or all pastors or selected ones", and "a dashboard
+ * showing relevant information and total money given to them".
+ */
+/** Whose visit a card on the rail is: its link carries the avatar’s letters too, so read where it goes. */
+const whose = (l: HTMLElement) => l.getAttribute('href')!.split('/').pop()
+
+describe('the timeline', () => {
+  beforeEach(() => {
+    rows.guest_pastor_visits.push({ ...visit('annas', -400, -399, { occasion: 'Easter convention' }), pastor_id: 'p2' })
+    rows.guest_pastor_money.push({ id: 'm2', visit_id: 'annas', kind: 'travel', amount_pence: 4250, note: null, paid_on: null })
+  })
+
+  it('hangs every visit off the rail, newest first, with what they spoke at and were given, and today between', async () => {
+    const user = show('/guest-pastors')
+    await user.click(await screen.findByRole('tab', { name: 'Timeline' }))
+    const rail = within(await screen.findByRole('list', { name: 'Visits' }))
+    expect(rail.getAllByRole('link').map(whose)).toEqual(['p1', 'p1', 'p2'])
+    expect(rail.getByText('Coming')).toBeInTheDocument()
+    expect(rail.getByText('Today')).toBeInTheDocument()
+    expect(rail.getByText('Missions conference')).toBeInTheDocument()
+    expect(within(rail.getAllByRole('list', { name: 'Spoke at' })[0]).getByText(/Sunday Service/)).toHaveTextContent('Faith that moves')
+    expect(rail.getByText('£150.00')).toBeInTheDocument()
+    expect(rail.getByText(/Honorarium £150.00/)).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('3 visits by 2 pastors · £192.50 given')
+  })
+
+  it('narrows to the pastors picked, and back to everybody', async () => {
+    const user = show('/guest-pastors?tab=timeline')
+    const pick = within(await screen.findByRole('group', { name: 'Pick pastors' }))
+    expect(pick.getByRole('button', { name: 'Everybody' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(pick.getByRole('button', { name: 'Anna George' }))
+    expect(within(screen.getByRole('list', { name: 'Visits' })).getAllByRole('link').map(whose)).toEqual(['p2'])
+    expect(screen.getByRole('status')).toHaveTextContent('One visit · £42.50 given')
+    await user.click(pick.getByRole('button', { name: 'Pastor Godlee Cherian' }))
+    expect(within(screen.getByRole('list', { name: 'Visits' })).getAllByRole('link')).toHaveLength(3)
+    await user.click(pick.getByRole('button', { name: 'Everybody' }))
+    expect(pick.getByRole('button', { name: 'Anna George' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('opens on one pastor from their own page', async () => {
+    const user = show('/guest-pastors/p1')
+    await user.click(await screen.findByRole('link', { name: 'See as a timeline' }))
+    const pick = within(await screen.findByRole('group', { name: 'Pick pastors' }))
+    expect(pick.getByRole('button', { name: 'Pastor Godlee Cherian' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(screen.getByRole('list', { name: 'Visits' })).getAllByRole('link').map(whose)).toEqual(['p1', 'p1'])
+  })
+
+  it('runs oldest first when asked', async () => {
+    const user = show('/guest-pastors?tab=timeline')
+    await user.click(await screen.findByRole('radio', { name: 'Oldest first' }))
+    expect(within(screen.getByRole('list', { name: 'Visits' })).getAllByRole('link').map(whose)).toEqual(['p2', 'p1', 'p1'])
+  })
+})
+
+describe('the overview', () => {
+  beforeEach(() => {
+    rows.guest_pastor_visits.push({ ...visit('annas', -400, -399, { occasion: 'Easter convention' }), pastor_id: 'p2' })
+    rows.guest_pastor_money.push({ id: 'm2', visit_id: 'annas', kind: 'travel', amount_pence: 4250, note: null, paid_on: null })
+    rows.guest_pastors[0] = { ...pastor, guest_id: 'g1' }
+    rows.expense_claims = [
+      { id: 'c1', owed_guest: 'g1', amount_pence: 8800, spent_on: iso(-31), status: 'paid' },
+      { id: 'c2', owed_guest: 'g1', amount_pence: 999, spent_on: iso(-31), status: 'raised' },
+    ]
+  })
+
+  it('adds up everybody: what was given, visits, pastors, services and days, and who is next', async () => {
+    show('/guest-pastors?tab=overview')
+    const totals = within(await screen.findByRole('region', { name: 'Totals' }))
+    const figure = (label: string) => totals.getByText(label).parentElement!
+    expect(figure('Given')).toHaveTextContent('£192.50')
+    // The visits that have begun: the one still to come is said beside them.
+    expect(figure('Visits')).toHaveTextContent('2')
+    expect(figure('Pastors')).toHaveTextContent('2')
+    expect(figure('Services spoken at')).toHaveTextContent('1')
+    expect(figure('Days hosted')).toHaveTextContent('5')
+    expect(totals.getByText(/1 visit still to come is not in them\./)).toBeInTheDocument()
+    // A claim paid for somebody on the guest list is said beside the total, never inside it; one not paid is not said at all.
+    expect(totals.getByText(/£88.00 was paid to them through 1 expense claim/)).toBeInTheDocument()
+    const next = within(screen.getByRole('region', { name: 'Now and next' }))
+    expect(next.getByRole('link', { name: 'Pastor Godlee Cherian' })).toBeInTheDocument()
+    expect(next.getByText(/in 10 days · Anniversary weekend/)).toBeInTheDocument()
+    expect(next.getByText('1 visit still to come has no form back yet.')).toBeInTheDocument()
+    const kinds = within(screen.getByRole('region', { name: 'What it was for' }))
+    expect(kinds.getByText('Honorarium').closest('li')).toHaveTextContent('£150.00')
+    expect(kinds.getByText('Travel').closest('li')).toHaveTextContent('£42.50')
+  })
+
+  it('gives each pastor a line, whoever was given most first, and opens their timeline', async () => {
+    const user = show('/guest-pastors?tab=overview')
+    const list = within(await screen.findByRole('region', { name: 'Pastor by pastor' }))
+    const lines = list.getAllByRole('listitem')
+    expect(lines.map((l) => within(l).getByRole('link').textContent)).toEqual(['Pastor Godlee Cherian', 'Anna George'])
+    expect(lines[0]).toHaveTextContent('£150.00')
+    expect(lines[0]).toHaveTextContent('1 visit · 1 service')
+    expect(lines[0]).toHaveTextContent(/ · coming \d+ \w+ \d{4}/)
+    expect(lines[0]).toHaveTextContent('£88.00 more through claims')
+    await user.click(within(lines[1]).getByRole('button', { name: 'Timeline' }))
+    expect(within(await screen.findByRole('list', { name: 'Visits' })).getAllByRole('link').map(whose)).toEqual(['p2'])
+  })
+
+  it('narrows to a year from the year’s own line, and back', async () => {
+    const user = show('/guest-pastors?tab=overview')
+    const years = within(await screen.findByRole('region', { name: 'Year by year' }))
+    const old = iso(-400).slice(0, 4)
+    await user.click(years.getByRole('button', { name: new RegExp(`^${old}`) }))
+    const totals = within(screen.getByRole('region', { name: 'Totals' }))
+    // Only Anna's visit was that long ago, unless today is early in the year and last month's falls in it too.
+    const inOld = iso(-30).startsWith(old) ? 1 : 0
+    expect(totals.getByText('Visits').parentElement).toHaveTextContent(String(1 + inOld))
+    await user.click(years.getByRole('button', { name: new RegExp(`^${old}`) }))
+    expect(totals.getByText('Visits').parentElement).toHaveTextContent('2')
+  })
+})
+
 describe('a pastor or a visit removed', () => {
   const binned = (id: string, kind: string, label: string, parent: string | null = null) => ({
     id,

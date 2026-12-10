@@ -110,7 +110,10 @@ export function CallRequestsPage() {
   // Every request for whoever takes or oversees calls; only what they were handed for anybody else (row security).
   const all = query.data ?? []
   const mine = all.filter((r) => r.asked_by === me)
-  const others = all.filter((r) => r.asked_by !== me)
+  // Nobody deals with their own request, except the Owner, who may do
+  // everything (the database agrees, 0383): theirs is in the lists above
+  // as well as under their own, so every step is where the others are.
+  const others = all.filter((r) => r.asked_by !== me || isSuperAdmin)
   const everyRequest = takes || oversees
   const staff = everyRequest || others.length > 0
   const [chosen, setShow] = useState<Show | null>(null)

@@ -18,12 +18,13 @@ import type { CallRequest } from '../lib/callRequests'
  */
 const state = vi.hoisted(() => ({
   me: 'kofi',
+  owner: false,
   rights: new Set<string>(),
   requests: [] as unknown[],
   calls: [] as unknown[][],
 }))
 
-vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: state.me } }, isSuperAdmin: false, profile: { phone: '07700 900999' } }) }))
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: state.me } }, isSuperAdmin: state.owner, profile: { phone: '07700 900999' } }) }))
 vi.mock('../lib/usePermissions', () => ({ usePermissions: () => ({ can: (cap: string) => state.rights.has(cap) }) }))
 vi.mock('../lib/useErrorText', () => ({ useErrorText: () => (_e: unknown, fallback: string) => fallback }))
 vi.mock('../lib/toast', () => ({ showToast: () => undefined }))
@@ -75,6 +76,7 @@ beforeEach(() => {
   state.calls = []
   state.requests = []
   state.me = 'kofi'
+  state.owner = false
   state.rights = new Set()
 })
 
@@ -273,5 +275,42 @@ describe('the times somebody can be called', () => {
     show()
     await screen.findByText('Mia Member')
     expect(screen.queryByText('Best times to call')).toBeNull()
+  })
+})
+
+/*
+ * The Owner, 10 December 2026: "i raised a call request and was able to
+ * see only withdraw and delete". Nobody deals with their own request,
+ * except the Owner, who may do everything; the database has said so since
+ * 0383, and the page left theirs out of the lists that carry the steps.
+ */
+describe('a request of one’s own', () => {
+  const everyRight = ['calls.ask', 'calls.take', 'calls.oversee', 'calls.help']
+
+  it('is the Owner’s to deal with like anybody’s, and still theirs to withdraw', async () => {
+    state.me = 'olu'
+    state.owner = true
+    state.rights = new Set(everyRight)
+    state.requests = [request({ asked_by: 'olu', asked_by_name: 'Olu Owner' })]
+    const user = show()
+    const list = within(await screen.findByRole('region', { name: 'Requests' }))
+    expect(screen.getByRole('tab', { name: 'Open · 1' })).toHaveAttribute('aria-selected', 'true')
+    for (const name of ['I’ll call', 'Called', 'Couldn’t reach', 'Close without calling']) expect(list.getByRole('button', { name })).toBeInTheDocument()
+    expect(list.getByText('Hand to')).toBeInTheDocument()
+    const own = within(screen.getByRole('region', { name: 'Your requests' }))
+    expect(own.getByRole('button', { name: 'Withdraw' })).toBeInTheDocument()
+    await user.click(list.getByRole('button', { name: 'I’ll call' }))
+    await waitFor(() => expect(state.calls).toContainEqual(['step', 'r1', 'take', null, null]))
+  })
+
+  it('is not a Pastor’s to deal with: the database refuses, so the steps are not offered', async () => {
+    state.me = 'paul'
+    state.rights = new Set(everyRight)
+    state.requests = [request({ asked_by: 'paul', asked_by_name: 'Paul Pastor' })]
+    show()
+    const own = within(await screen.findByRole('region', { name: 'Your requests' }))
+    expect(own.getByRole('button', { name: 'Withdraw' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Open · 0' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'I’ll call' })).toBeNull()
   })
 })

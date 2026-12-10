@@ -381,9 +381,25 @@ T.guest_pastor_visits = [
   gv('gvC', 'gp2', 40, 41, { answers: { full_name: 'Evangelist Bartholomew-Alexander Kunnumpurathu-Varghesekutty', phone: '+2348031234567', arrival_from: 'Lagos', diet: ['non_vegetarian'] },
     answers_by: 'u-admin', submitted_at: at(-2, 0), answered_at: at(-2, 0) }),
 ]
-T.guest_pastor_talks = [{ id: 'gt1', visit_id: 'gvB', service_id: null, on_date: day(-10), service_name: 'Sunday Service', topic: 'Faith that moves mountains (Mark 11)' },
+// A claim paid for somebody on the guest list: the overview says it beside what was written on visits.
+T.expense_claims.push({ ...T.expense_claims.find((c) => c.id === 'ec6'), id: 'ec7', number: 18, status: 'paid', amount_pence: 8800, spent_on: day(-11), what_for: 'Train from the airport' })
+// Years of visits for the timeline and the overview: one on now, two long over, and a sum long enough to test a tile.
+T.guest_pastor_visits.push(
+  gv('gvG', 'gp3', -1, 1, { occasion: 'Women’s conference', answers: { full_name: 'Pastor Mary Koshy' }, submitted_at: at(-9, 0), answered_at: at(-9, 0) }),
+  gv('gvF', 'gp2', -400, -398, { occasion: 'Easter convention and the leaders’ retreat at the conference centre' }),
+  gv('gvH', 'gp1', -800, -797, { occasion: 'Church dedication' }),
+)
+T.guest_pastor_talks = [{ id: 'gt3', visit_id: 'gvF', service_id: null, on_date: day(-399), service_name: 'Good Friday Service', topic: null },
+  { id: 'gt4', visit_id: 'gvF', service_id: null, on_date: day(-398), service_name: 'Easter Sunday Service', topic: 'He is not here: the empty tomb and what it asks of a church that says it believes it' },
+  { id: 'gt5', visit_id: 'gvH', service_id: null, on_date: day(-798), service_name: 'Dedication Service', topic: 'Unless the Lord builds the house' },
+  { id: 'gt1', visit_id: 'gvB', service_id: null, on_date: day(-10), service_name: 'Sunday Service', topic: 'Faith that moves mountains (Mark 11)' },
   { id: 'gt2', visit_id: 'gvA', service_id: null, on_date: day(21), service_name: 'English Service', topic: 'Faith that works' }]
-T.guest_pastor_money = [{ id: 'gm1', visit_id: 'gvB', kind: 'honorarium', amount_pence: 15000, note: 'In cash, by the treasurer', paid_on: day(-10) },
+T.guest_pastor_money = [{ id: 'gm3', visit_id: 'gvF', kind: 'accommodation', amount_pence: 12000, note: null, paid_on: null },
+  { id: 'gm4', visit_id: 'gvF', kind: 'meals', amount_pence: 3550, note: null, paid_on: null },
+  { id: 'gm5', visit_id: 'gvG', kind: 'gift', amount_pence: 5000, note: null, paid_on: null },
+  { id: 'gm6', visit_id: 'gvH', kind: 'honorarium', amount_pence: 10000, note: null, paid_on: day(-797) },
+  { id: 'gm7', visit_id: 'gvH', kind: 'travel', amount_pence: 125575, note: 'Flights from Kochi', paid_on: day(-810) },
+  { id: 'gm1', visit_id: 'gvB', kind: 'honorarium', amount_pence: 15000, note: 'In cash, by the treasurer', paid_on: day(-10) },
   { id: 'gm2', visit_id: 'gvB', kind: 'travel', amount_pence: 4250, note: null, paid_on: null }]
 T.guest_pastor_files = [{ id: 'gf1', pastor_id: 'gp1', visit_id: 'gvB', path: 'files/gp1/x.pdf', file_name: 'Signed guest form - Missions conference 2026.pdf', mime: 'application/pdf', bytes: 348211, created_at: now }]
 T.guest_pastor_mail = [{ id: 'gml1', visit_id: 'gvA', kind: 'invite', email: 'godlee.cherian@gracechurch-kochi.example.org', created_at: at(-1, 0), sent_at: at(-1, 0), failed: null }]
@@ -593,6 +609,9 @@ await ctx.route('http://supabase.test/**', async (route) => {
   // gets that row rather than the whole table.
   for (const [k, v] of new URL(url).searchParams)
     if (v.startsWith('eq.') && rows.length && k in rows[0]) rows = rows.filter((r) => String(r[k]) === v.slice(3))
+    // "not null" and "one of these": the guest pastors' ledger asks for paid claims owed to a guest, and gets those.
+    else if (v === 'not.is.null') rows = rows.filter((r) => r[k] != null)
+    else if (v.startsWith('in.(') && rows.length && k in rows[0]) rows = rows.filter((r) => v.slice(4, -1).split(',').map((x) => x.replace(/^"|"$/g, '')).includes(String(r[k])))
   if ((req.headers()['accept'] || '').includes('pgrst.object'))
     return rows.length ? route.fulfill({ json: rows[0] }) : route.fulfill({ status: 406, json: { code: 'PGRST116', message: 'no rows' } })
   return route.fulfill({ json: rows })

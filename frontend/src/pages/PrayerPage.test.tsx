@@ -257,6 +257,15 @@ describe('praying on the pastors’ behalf', () => {
     expect(state.calls).toEqual([['assign', 'r1', ['p9'], false, 'This week, please']])
   })
 
+  // The Owner, 10 December 2026: on their own things they found only the
+  // asker's steps. Here the one missing was this.
+  it('asks somebody to pray for a request of one’s own', async () => {
+    const user = show({ pastoral: true, moderator: true, may_assign: true, requests: [request({ mine: true, body: 'For my own family' })] }, '/prayer?tab=mine')
+    expect(await screen.findByText('For my own family')).toBeInTheDocument()
+    await fromMenu(user, 'Ask someone to pray')
+    expect(screen.getByRole('dialog', { name: 'Ask someone to pray' })).toBeInTheDocument()
+  })
+
   it('shows a member what they were asked to pray for, by whom', async () => {
     show({
       requests: [

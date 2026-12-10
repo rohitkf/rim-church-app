@@ -37,8 +37,8 @@ export function ClockInRequests({ className = '' }: { className?: string }) {
   const myId = session?.user.id
   const runsIt = isAdmin || isSuperAdmin
   const query = useQuery({
-    queryKey: [...CLOCK_IN_REQUESTS_KEY, myId],
-    queryFn: () => fetchClockInRequestsToAnswer(myId!),
+    queryKey: [...CLOCK_IN_REQUESTS_KEY, myId, isSuperAdmin],
+    queryFn: () => fetchClockInRequestsToAnswer(myId!, isSuperAdmin),
     enabled: !!myId,
     refetchInterval: (q) => ((q.state.data ?? []).some(waitingForAddress) ? 5_000 : 60_000),
   })
@@ -62,14 +62,14 @@ export function ClockInRequests({ className = '' }: { className?: string }) {
     >
       <ul className="flex flex-col gap-3">
         {requests.map((r) => (
-          <RequestItem key={r.id} request={r} withMap={runsIt} />
+          <RequestItem key={r.id} request={r} withMap={runsIt} own={r.user_id === myId} />
         ))}
       </ul>
     </SectionTile>
   )
 }
 
-function RequestItem({ request: r, withMap }: { request: ClockInRequest; withMap: boolean }) {
+function RequestItem({ request: r, withMap, own }: { request: ClockInRequest; withMap: boolean; own: boolean }) {
   const settings = useAppSettings()
   const timeZone = settings.timezone
   const errorText = useErrorText()
@@ -113,6 +113,8 @@ function RequestItem({ request: r, withMap }: { request: ClockInRequest; withMap
         <p className="mt-0.5 text-label-md text-on-surface-variant">Approving clocks them in at the time they arrived.</p>
       )}
       {r.failed_because && <p className="mt-0.5 text-label-md text-on-surface-variant">{FAILED_BECAUSE_WORDS[r.failed_because]}</p>}
+      {/* Only the Owner is handed their own (0392), and the record will have their name against their own request. */}
+      {own && <p className="mt-0.5 text-label-md text-on-surface-variant">This is your own request. As the Owner you may answer it; the record will say you did.</p>}
 
       <div className="mt-2 text-body-sm text-on-surface-variant">
         {r.latitude === null ? (

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QueryState } from '../components/QueryState'
-import { ActionButton, PageHeader, Tile } from '../components/Surface'
+import { ActionButton, PageHeader, SegmentedControl, Tile } from '../components/Surface'
 import { SearchField } from '../components/SearchField'
 import { GuestAvatar } from '../components/GuestAvatar'
 import { PastorSheet } from '../components/GuestPastorSheets'
+import { GuestTimeline } from '../components/GuestTimeline'
+import { GuestOverview } from '../components/GuestOverview'
 import { supabase } from '../lib/supabaseClient'
 import { matchScore } from '../lib/searchMatch'
 import { showToast } from '../lib/toast'
@@ -18,6 +20,7 @@ import {
   approvePastor,
   clearGuestOrphans,
   fetchDirectory,
+  fetchGuestLedger,
   fetchOpenLink,
   openUrl,
   pastorName,
@@ -42,12 +45,21 @@ function visitLine(s: PastorSummary): string {
   return `Last here ${days}${what}`
 }
 
+type Tab = 'directory' | 'timeline' | 'overview'
+const TABS: Tab[] = ['directory', 'timeline', 'overview']
+
 /**
  * Guest Pastors (0366): everybody who has come to minister, or is to, for
  * whoever keeps the directory — a Pastor and an Admin out of the box, and
  * the Owner. Whoever is here or coming is first; then everybody else, most
  * recent visit first. Each opens to their own page: who they are, and a
  * card a visit.
+ *
+ * Three ways to read it (the Owner, 10 December 2026): the directory; a
+ * timeline of when they came, for everybody or the pastors picked; and an
+ * overview that adds it up, what was given included. All three are behind
+ * the page's one right, so nobody sees the sums who could not already open
+ * a pastor's own page and read them there.
  */
 export function GuestPastorsPage() {
   const [today] = useState(() => todayIso())
@@ -56,6 +68,15 @@ export function GuestPastorsPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const directory = useQuery({ queryKey: [...GUEST_PASTORS_KEY, 'directory'], queryFn: fetchDirectory })
+  // Which of the three is open, and for the timeline whose visits, are in the address: a pastor's page links straight to their own timeline.
+  const [params, setParams] = useSearchParams()
+  const wanted = params.get('tab') as Tab | null
+  const tab: Tab = wanted && TABS.includes(wanted) ? wanted : 'directory'
+  const who = useMemo(() => (params.get('who') ?? '').split(',').filter(Boolean), [params])
+  const show = (next: Tab, pastors: string[] = []) =>
+    setParams({ ...(next === 'directory' ? {} : { tab: next }), ...(next === 'timeline' && pastors.length > 0 ? { who: pastors.join(',') } : {}) }, { replace: true })
+  // The services and the money, read only once one of the two that need them is opened.
+  const ledger = useQuery({ queryKey: [...GUEST_PASTORS_KEY, 'ledger'], queryFn: fetchGuestLedger, enabled: tab !== 'directory' })
   const { viewAs } = useAuth()
   // Files of pastors and visits gone for good, out of the bin as well (0373): whoever keeps the directory clears them, quietly, once a visit. Not a preview's to do.
   useEffect(() => {
@@ -88,6 +109,30 @@ export function GuestPastorsPage() {
           Add a guest pastor
         </ActionButton>
       </div>
+      <SegmentedControl
+        kind="tab"
+        label="Guest pastors, shown as"
+        value={tab}
+        onChange={(next) => show(next, next === 'timeline' ? who : [])}
+        options={[
+          { value: 'directory', label: 'Directory' },
+          { value: 'timeline', label: 'Timeline' },
+          { value: 'overview', label: 'Overview' },
+        ]}
+        className="mb-5 sm:w-fit"
+      />
+      {tab !== 'directory' && (
+        <QueryState isLoading={directory.isLoading || ledger.isLoading} error={directory.error ?? ledger.error}>
+          {directory.data &&
+            ledger.data &&
+            (tab === 'timeline' ? (
+              <GuestTimeline directory={directory.data} ledger={ledger.data} today={today} photos={photos.data} who={who} onWho={(ids) => show('timeline', ids)} />
+            ) : (
+              <GuestOverview directory={directory.data} ledger={ledger.data} today={today} onTimeline={(id) => show('timeline', [id])} />
+            ))}
+        </QueryState>
+      )}
+      {tab === 'directory' && (
       <QueryState isLoading={directory.isLoading} error={directory.error}>
         {directory.data && (
           <div className="flex flex-col gap-4">
@@ -139,6 +184,7 @@ export function GuestPastorsPage() {
           </div>
         )}
       </QueryState>
+      )}
       {adding && (
         <PastorSheet
           pastor={null}

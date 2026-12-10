@@ -577,17 +577,17 @@ export const CLOCK_IN_REQUESTS_KEY = ['clock-in-requests'] as const
 /**
  * Requests waiting for an answer that this person may give — the database
  * shows an approver every one, and anybody else only their own, which is
- * left out here: nobody answers their own.
+ * left out here: nobody answers their own. Bar the Owner (0392), who has
+ * nobody above them to answer it and so is handed theirs too.
  */
-export async function fetchClockInRequestsToAnswer(myId: string): Promise<ClockInRequest[]> {
-  const { data, error } = await supabase
+export async function fetchClockInRequestsToAnswer(myId: string, isOwner = false): Promise<ClockInRequest[]> {
+  const waiting = supabase
     .from('clock_in_requests')
     .select(
       'id, user_id, on_date, asked_at, arrived_at, note, latitude, longitude, accuracy_m, distance_m, read_at, failed_because, address, address_tries, person:profiles!clock_in_requests_user_id_fkey(first_name, last_name)',
     )
     .eq('status', 'pending')
-    .neq('user_id', myId)
-    .order('asked_at')
+  const { data, error } = await (isOwner ? waiting : waiting.neq('user_id', myId)).order('asked_at')
   if (error) throw error
   return z.array(clockInRequestSchema).parse(data ?? [])
 }

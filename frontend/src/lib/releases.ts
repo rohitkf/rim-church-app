@@ -46,6 +46,33 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'guest-pastors-timeline-and-overview',
+    date: '2026-12-10',
+    title: 'Guest Pastors: a timeline, and the totals',
+    lead: 'Two new tabs on Guest Pastors: when everybody came, and what it adds up to.',
+    points: [
+      'Timeline shows every visit on a rail, with the services they spoke at and what they were given. Pick one pastor, a few, or everybody.',
+      'Overview has who is here and who is next, and the totals for all time or one year: what was given, visits, services and days hosted.',
+      'Each pastor has a line of their own, and a pastor’s page opens their own timeline.',
+    ],
+    link: { to: '/guest-pastors', label: 'Open Guest Pastors' },
+    page: '/guest-pastors',
+    holds: ['guests.pastors'],
+  },
+  {
+    key: 'calls-and-diary-for-everybody',
+    date: '2026-12-10',
+    title: 'Ask the Pastor for a call, or for a time',
+    lead: 'Call Requests and the Pastor’s Diary are open to everybody.',
+    points: [
+      'Call Requests: say what it is about and when you can be rung, and the Pastor is told at once.',
+      'Pastor’s Diary: see when the Pastor is free and ask for a time. Only the times are shown, never what is in the diary.',
+    ],
+    link: { to: '/calls', label: 'Open Call Requests' },
+    page: '/calls',
+    holds: ['calls.ask'],
+  },
+  {
     key: 'small-donations-scheme',
     date: '2026-12-10',
     title: 'Giving Records: claim on the plate, without declarations',

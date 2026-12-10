@@ -224,6 +224,40 @@ export async function fetchGuestRecord(id: string): Promise<GuestRecord | null> 
   }
 }
 
+/**
+ * What the timeline and the overview add to the directory: every service
+ * spoken at, every sum written on a visit, and the paid claims raised for
+ * somebody on the guest list (row security hands back only the claims this
+ * person may read: none, for somebody who handles no claims).
+ */
+export interface GuestLedger {
+  talks: GuestTalk[]
+  money: GuestMoney[]
+  claims: GuestPaidClaim[]
+}
+const paidClaimSchema = z.object({ id: z.string(), owed_guest: z.string(), amount_pence: z.number(), spent_on: z.string() })
+export type GuestPaidClaim = z.infer<typeof paidClaimSchema>
+
+/** Every row of a table, a thousand at a time: the API hands back no more than that in one answer. */
+async function everyRow(table: string, columns: string, narrow: (q: ReturnType<ReturnType<typeof supabase.from>['select']>) => ReturnType<ReturnType<typeof supabase.from>['select']> = (q) => q): Promise<unknown[]> {
+  const rows: unknown[] = []
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await narrow(supabase.from(table).select(columns)).order('id').range(from, from + 999)
+    if (error) throw error
+    rows.push(...(data ?? []))
+    if ((data ?? []).length < 1000) return rows
+  }
+}
+
+export async function fetchGuestLedger(): Promise<GuestLedger> {
+  const [talks, money, claims] = await Promise.all([
+    everyRow('guest_pastor_talks', 'id, visit_id, service_id, on_date, service_name, topic'),
+    everyRow('guest_pastor_money', 'id, visit_id, kind, amount_pence, note, paid_on'),
+    everyRow('expense_claims', 'id, owed_guest, amount_pence, spent_on', (q) => q.not('owed_guest', 'is', null).in('status', ['paid', 'closed'])),
+  ])
+  return { talks: z.array(talkSchema).parse(talks), money: z.array(moneySchema).parse(money), claims: z.array(paidClaimSchema).parse(claims) }
+}
+
 /** A signed address for a file in the bucket, good for an hour. Null when it cannot be read. */
 export async function signedGuestFile(path: string): Promise<string | null> {
   const { data, error } = await supabase.storage.from(GUEST_BUCKET).createSignedUrl(path, 3600)
