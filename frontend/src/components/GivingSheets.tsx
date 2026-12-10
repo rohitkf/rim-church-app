@@ -6,6 +6,7 @@ import { DateField } from './DateTimeFields'
 import { Select } from './Select'
 import { Switch } from './SettingRows'
 import { useConfirmAction } from './ConfirmAction'
+import { showToast } from '../lib/toast'
 import { parsePounds, poundsText, pounds } from '../lib/money'
 import {
   COMMON_FUNDS,
@@ -21,6 +22,8 @@ import {
   isoDay,
   parseCsv,
   giverIn,
+  referenceToRemake,
+  remakeReference,
   removeGift,
   removeGiver,
   saveGift,
@@ -159,6 +162,11 @@ export function GiverSheet({
   const [past, setPast] = useState(true)
   const { busy, error, setError, run } = useSaving('The giver could not be saved.')
   const { ask, dialog } = useConfirmAction()
+  // The reference the saved name would give, where it is not the one they have (0387); and whether
+  // the name in the boxes is no longer the saved one, when what it would give is not yet known.
+  const remake = giver ? referenceToRemake(giver) : null
+  const renaming = !!giver && (d.first.trim() !== giver.first_name || d.last.trim() !== giver.last_name)
+  const was = giver?.reference_was ?? []
 
   const save = () => {
     if (!d.first.trim() || !d.last.trim()) return setError('A giver needs a first and a last name.')
@@ -198,10 +206,57 @@ export function GiverSheet({
       }
     >
       {giver && (
-        <p className="text-body-sm text-on-surface-variant">
-          Reference <span className="font-mono text-on-surface">{giver.reference}</span>
-          {giver.user_id ? ' · a member of the app' : ''}
-        </p>
+        <div className="flex flex-col gap-2">
+          <p className="text-body-sm text-on-surface-variant">
+            Reference <span className="font-mono text-on-surface">{giver.reference}</span>
+            {giver.user_id ? ' · a member of the app' : ''}
+          </p>
+          {/* 0387. Offered only where the name on the record gives a different reference from the one they have. */}
+          {remake && !renaming && (
+            <div className="flex flex-col items-start gap-2 rounded-[var(--radius-row)] bg-raised px-4 py-3">
+              <p className="text-body-sm text-on-surface">
+                The name on the record now gives <span className="whitespace-nowrap font-mono">{remake}</span>.
+              </p>
+              <ActionButton
+                tone="quiet"
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                  ask({
+                    title: `Remake the reference as ${remake}?`,
+                    body: `${giver.reference} still finds ${giverName(giver)} on a bank statement, so a standing order already set up does not need changing. Tell them the new one for transfers from now on.`,
+                    confirmLabel: 'Remake it',
+                    onConfirm: () =>
+                      void run(async () => {
+                        const made = await remakeReference(giver.id)
+                        showToast(`The reference is now ${made}.`)
+                      }, onSaved),
+                  })
+                }
+              >
+                Remake the reference
+              </ActionButton>
+            </div>
+          )}
+          {renaming && (
+            <p className="text-label-md text-on-surface-variant">
+              Saving a new name leaves the reference as it is. Open the giver again afterwards to remake it from the new name.
+            </p>
+          )}
+          {was.length > 0 && (
+            <p className="break-words text-label-md text-on-surface-faint">
+              Had before:{' '}
+              {was.map((r, i) => (
+                <span key={r}>
+                  {/* Each kept whole: a reference broken at its hyphen reads as two things. */}
+                  <span className="whitespace-nowrap font-mono">{r}</span>
+                  {i < was.length - 1 ? ', ' : ''}
+                </span>
+              ))}
+              . Still matched on a bank statement.
+            </p>
+          )}
+        </div>
       )}
       <div className="grid grid-cols-[5rem_1fr] gap-3">
         <Field label="Title">

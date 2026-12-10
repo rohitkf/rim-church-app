@@ -51,6 +51,10 @@ const giverSchema = z.object({
   id: z.string(),
   number: z.number(),
   reference: z.string(),
+  // 0387. References they had before a remake, which a statement still matches; and what the name
+  // on the record would give today, which is the reference unless the name was changed since.
+  reference_was: z.array(z.string()).optional(),
+  reference_from_name: z.string().nullable().optional(),
   user_id: z.string().nullable(),
   title: z.string().nullable(),
   first_name: z.string(),
@@ -106,7 +110,7 @@ const claimSchema = z.object({
 })
 export type GiftAidClaim = z.infer<typeof claimSchema>
 
-const GIVER_COLUMNS = 'id, number, reference, user_id, title, first_name, last_name, house, postcode, address, email, phone, notes, created_at'
+const GIVER_COLUMNS = 'id, number, reference, reference_was, reference_from_name, user_id, title, first_name, last_name, house, postcode, address, email, phone, notes, created_at'
 const DECLARATION_COLUMNS = 'id, giver_id, made_on, covers_from, how, wording, cancelled_on'
 const GIFT_COLUMNS = 'id, giver_id, amount_pence, given_on, method, fund, aidable, note, bank_text, claim_id, created_at'
 
@@ -256,6 +260,21 @@ export const saveGiver = (g: GiverDraft) =>
     p_notes: g.notes,
   })
 export const removeGiver = (id: string) => call('giver_remove', { p_id: id })
+
+/**
+ * Make a giver's reference again from the name the record holds now (0387). The one it had still
+ * finds them on a statement. Returns the reference as it now is.
+ */
+export async function remakeReference(id: string): Promise<string> {
+  const { data, error } = await supabase.rpc('giver_reference_remake', { p_giver: id })
+  if (error) throw error
+  return z.string().parse(data)
+}
+
+/** The reference a giver's saved name would give, where that is not the one they have; null where it is. */
+export function referenceToRemake(giver: Pick<Giver, 'reference' | 'reference_from_name'>): string | null {
+  return giver.reference_from_name && giver.reference_from_name !== giver.reference ? giver.reference_from_name : null
+}
 export const declareFor = (giver: string, madeOn: string, how: DeclarationHow, past: boolean) =>
   call('gift_aid_declare_for', { p_giver: giver, p_made_on: madeOn, p_how: how, p_past: past })
 export const cancelDeclaration = (id: string, on: string) => call('gift_aid_cancel', { p_declaration: id, p_on: on })
@@ -439,12 +458,14 @@ const referenceName = (reference: string): string | null => /^RIM-([A-Z]+)-/.exe
  * name is left to be matched by hand, not put with the wrong person.
  * `gifts_import()` in the database decides the same way: one rule written twice, change both.
  */
-export function giverIn<G extends { number: number; reference: string }>(text: string, givers: G[]): G | null {
+export function giverIn<G extends { number: number; reference: string; reference_was?: string[] }>(text: string, givers: G[]): G | null {
   const ref = referenceIn(text)
   if (!ref) return null
   const giver = givers.find((v) => v.number === ref.number)
   if (!giver) return null
-  return ref.name === null || ref.name === referenceName(giver.reference) ? giver : null
+  if (ref.name === null) return giver
+  // The name in the reference they have, or in one they had before it was remade (0387).
+  return [giver.reference, ...(giver.reference_was ?? [])].some((r) => referenceName(r) === ref.name) ? giver : null
 }
 
 // ---- HMRC ------------------------------------------------------------------------------
