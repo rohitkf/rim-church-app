@@ -6,6 +6,9 @@ import { ActionButton, ActionLink, Field, PageHeader, SectionTile, SegmentedCont
 import { useConfirmAction } from '../components/ConfirmAction'
 import { Select } from '../components/Select'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
+import { CallSlotsField, CallSlotsShown } from '../components/CallSlots'
+import { churchToday, slotProblem, slotsToSend, type SlotDraft } from '../lib/callSlots'
+import { useAppSettings } from '../lib/appSettings'
 import { RECYCLE_BIN_KEY, daysWords, deletedWithUndo, useBinDays } from '../lib/recycleBin'
 import { agoWords } from '../lib/appHealth'
 import {
@@ -286,6 +289,7 @@ function TakerCard({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const steps = stepsForCall(r, viewer)
+  const { timezone: timeZone } = useAppSettings()
   const guard = async (work: () => Promise<void>) => {
     setBusy(true)
     setError(null)
@@ -339,8 +343,8 @@ function TakerCard({
           </ActionLink>
         )}
         {!isOpen(r) && <span className="font-mono">{r.phone}</span>}
-        {r.best_times && <span>Best: {r.best_times}</span>}
       </div>
+      <CallSlotsShown slots={r.best_slots} words={r.best_times} now={now} timeZone={timeZone} live={isOpen(r)} />
       {r.status === 'taken' && (
         <p className="text-body-sm text-on-surface-variant">
           {mine ? 'You are to call' : `${r.taken_by_name ?? 'Somebody'} is to call`}
@@ -473,6 +477,7 @@ function TakerCard({
 /** One of your own requests: where it stands, and withdrawing it while it is open. */
 function AskerCard({ request: r, now, onWithdraw, onDelete }: { request: CallRequest; now: number; onWithdraw: () => Promise<void>; onDelete: () => Promise<void> }) {
   const binDays = useBinDays()
+  const { timezone: timeZone } = useAppSettings()
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
   const [busy, setBusy] = useState(false)
@@ -487,6 +492,8 @@ function AskerCard({ request: r, now, onWithdraw, onDelete }: { request: CallReq
         <Chip className={STATUS_CHIP[r.status].tone}>{STATUS_CHIP[r.status].label}</Chip>
       </div>
       <p className="whitespace-pre-line break-words text-body-md text-on-surface">{r.about}</p>
+      {/* What they said about when, as whoever rings reads it. Not whether now is one of the times: that is the caller's to know. */}
+      <CallSlotsShown slots={r.best_slots} words={r.best_times} now={now} timeZone={timeZone} live={false} />
       <p className="text-body-sm text-on-surface-variant">{standingWords(r)}</p>
       {/* Filled, so each starts where the words above it do: as unfilled buttons their
           words began a button's padding in, under nothing. */}
@@ -549,7 +556,7 @@ function AskerCard({ request: r, now, onWithdraw, onDelete }: { request: CallReq
   )
 }
 
-type Spot = 'category' | 'phone' | 'about' | 'urgency'
+type Spot = 'category' | 'phone' | 'about' | 'urgency' | 'times'
 
 /** Asking for a call: the number, what about, how soon, and when is best. Every problem said at once (AGENTS §5). */
 function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[]; onSent: () => Promise<void>; onCancel: () => void }) {
@@ -561,6 +568,10 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
   const [urgency, setUrgency] = useState<Urgency | null>(null)
   const [category, setCategory] = useState('')
   const [bestTimes, setBestTimes] = useState('')
+  const [times, setTimes] = useState<SlotDraft[]>([])
+  const { timezone } = useAppSettings()
+  // Read once, when the form opens: the first date that can be chosen.
+  const [today] = useState(() => churchToday(new Date(), timezone))
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -573,6 +584,9 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
   if (!urgency) problems.push({ spot: 'urgency', text: 'Say how soon.' })
   // The church's list (0383). Where it offers nothing, nothing is asked.
   if (categories.length > 0 && !category) problems.push({ spot: 'category', text: 'Choose what kind of call it is.' })
+  // A time added and left half said (0386): finished or taken off before it is sent.
+  const unfinished = times.findIndex((t) => slotProblem(t, today) !== null)
+  if (unfinished >= 0) problems.push({ spot: 'times', text: `Time ${unfinished + 1} to call is not finished: finish it, or take it off.` })
 
   const of = (spot: Spot) => (tried ? (problems.find((p) => p.spot === spot) ?? null) : null)
   const errorId = (spot: Spot) => `${ids}-${spot}-error`
@@ -601,7 +615,7 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
     setBusy(true)
     setError(null)
     try {
-      await askForCall({ phone: tidy!, about: about.trim(), urgency: urgency!, bestTimes, category: category || null })
+      await askForCall({ phone: tidy!, about: about.trim(), urgency: urgency!, bestTimes, category: category || null, slots: slotsToSend(times) })
       await onSent()
     } catch (err) {
       setError(errorText(err, 'The request could not be sent.'))
@@ -676,8 +690,12 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
         </Field>
         {under('about')}
       </div>
-      <Field label="Best times to call (if it matters)">
-        <input className={inputClasses} value={bestTimes} maxLength={200} onChange={(e) => setBestTimes(e.target.value)} placeholder="After 6pm, or any time on Saturday" aria-label="Best times to call" />
+      <div ref={at('times')} className="flex flex-col gap-2">
+        <span className="text-label-md text-on-surface-variant">Best times to call (if it matters)</span>
+        <CallSlotsField rows={times} onChange={setTimes} today={today} showErrors={tried} />
+      </div>
+      <Field label={times.length > 0 ? 'Anything else about when' : 'Or say it in your own words'}>
+        <input className={inputClasses} value={bestTimes} maxLength={200} onChange={(e) => setBestTimes(e.target.value)} placeholder="After 6pm, or not during the school run" aria-label="Best times to call, in your own words" />
       </Field>
       {tried && problems.length > 0 && (
         <div role="alert" aria-label="What to put right" className="rounded-[var(--radius-chip)] bg-error-container px-3.5 py-3 text-body-sm text-on-error-container">

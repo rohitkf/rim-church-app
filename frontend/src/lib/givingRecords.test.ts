@@ -8,6 +8,7 @@ import {
   parseBankDate,
   parseCsv,
   recentTaxYears,
+  giverIn,
   referenceIn,
   statementCsv,
   statementLines,
@@ -110,15 +111,40 @@ describe('a bank statement', () => {
   })
 
   it('finds a giver’s reference however the bank spaced it', () => {
-    expect(referenceIn('give 0042 tithe')).toBe(42)
-    expect(referenceIn('FP RIM-0042 REF')).toBe(42)
-    expect(referenceIn('RIM0042')).toBe(42)
-    // As references read before they were RIM-0042.
-    expect(referenceIn('GIVE0042 TITHE')).toBe(42)
+    expect(referenceIn('FP RIM-FRANCIS-0042 REF')).toEqual({ number: 42, name: 'FRANCIS' })
+    expect(referenceIn('rim francis 0042 tithe')).toEqual({ number: 42, name: 'FRANCIS' })
+    expect(referenceIn('RIMFRANCIS0042')).toEqual({ number: 42, name: 'FRANCIS' })
+    // As references read before they carried a name (0386), and before they were RIM- at all (0365).
+    expect(referenceIn('FP RIM-0042 REF')).toEqual({ number: 42, name: null })
+    expect(referenceIn('RIM0042')).toEqual({ number: 42, name: null })
+    expect(referenceIn('give 0042 tithe')).toEqual({ number: 42, name: null })
+    expect(referenceIn('GIVE0042 TITHE')).toEqual({ number: 42, name: null })
+    // The church's name earlier in the line does not hide the reference after it.
+    expect(referenceIn('RIM CHURCH RIM-FRANCIS-0042')).toEqual({ number: 42, name: 'FRANCIS' })
     // Not the tail of another word, nor the head of a longer number.
     expect(referenceIn('TRIM 0042')).toBeNull()
     expect(referenceIn('RIM-00421')).toBeNull()
+    expect(referenceIn('RIM-FRANCIS-00421')).toBeNull()
     expect(referenceIn('J SMITH')).toBeNull()
+  })
+
+  it('puts a line with its giver by the number, and only if a name on it is theirs', () => {
+    const francis = { number: 42, reference: 'RIM-FRANCIS-0042' }
+    const ade = { number: 43, reference: 'RIM-ADE-0043' }
+    const unnamed = { number: 44, reference: 'RIM-0044' }
+    const givers = [francis, ade, unnamed]
+    expect(giverIn('FP RIM-FRANCIS-0042', givers)).toBe(francis)
+    expect(giverIn('rim francis 0042', givers)).toBe(francis)
+    // The reference a standing order was set up with before today still finds them.
+    expect(giverIn('RIM-0042 TITHE', givers)).toBe(francis)
+    expect(giverIn('GIVE0043', givers)).toBe(ade)
+    expect(giverIn('RIM 0044', givers)).toBe(unnamed)
+    // A mistyped number under somebody else's name: matched by hand, not put with the wrong giver.
+    expect(giverIn('RIM-FRANCIS-0043', givers)).toBeNull()
+    expect(giverIn('RIM-SMITH-0044', givers)).toBeNull()
+    // Nobody of that number, and no reference at all.
+    expect(giverIn('RIM-FRANCIS-0099', givers)).toBeNull()
+    expect(giverIn('J SMITH TITHE', givers)).toBeNull()
   })
 })
 

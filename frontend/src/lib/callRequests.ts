@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
+import { slotSchema, type CallSlot } from './callSlots'
 
 /**
  * Call Requests (0353): somebody asks the Pastor to call them — at a time
@@ -47,6 +48,8 @@ const requestSchema = z.object({
   about: z.string(),
   urgency: z.enum(URGENCIES),
   best_times: z.string().nullable(),
+  // 0386. A list this page cannot read (a kind of day from a later build) is shown as none; the words beside it still are.
+  best_slots: z.array(slotSchema).nullable().optional().catch(null),
   status: z.enum(CALL_STATUSES),
   taken_by: z.string().nullable(),
   taken_by_name: z.string().nullable(),
@@ -70,7 +73,7 @@ export async function fetchCallRequests(): Promise<CallRequest[]> {
   const { data, error } = await supabase
     .from('call_requests')
     .select(
-      'id, number, asked_by, asked_by_name, phone, about, urgency, best_times, status, taken_by, taken_by_name, taken_at, called, close_reason, finished_at, created_at, assigned_by_name, reported_at, category:call_categories(id, name), events:call_request_events(id, kind, by_name, note, at)',
+      'id, number, asked_by, asked_by_name, phone, about, urgency, best_times, best_slots, status, taken_by, taken_by_name, taken_at, called, close_reason, finished_at, created_at, assigned_by_name, reported_at, category:call_categories(id, name), events:call_request_events(id, kind, by_name, note, at)',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -246,6 +249,8 @@ export interface CallDraft {
   bestTimes: string
   /** One of the church's categories (0383); null where it has none to offer. */
   category?: string | null
+  /** The times they can be rung (0386), beside the free words in `bestTimes`. */
+  slots?: CallSlot[]
 }
 
 export async function askForCall(d: CallDraft): Promise<string> {
@@ -255,6 +260,7 @@ export async function askForCall(d: CallDraft): Promise<string> {
     p_urgency: d.urgency,
     p_best_times: d.bestTimes.trim() || null,
     p_category: d.category ?? null,
+    p_slots: d.slots && d.slots.length > 0 ? d.slots : null,
   })
   if (error) throw error
   return z.string().parse(data)

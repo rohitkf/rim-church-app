@@ -46,6 +46,31 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'call-times-several',
+    date: '2026-12-10',
+    title: 'Call Requests: say every time you can be rung',
+    lead: 'Asking for a call, add as many as six times you can take it, each a day and a time, instead of one line of words.',
+    points: [
+      'A day can be any day, weekdays, weekends, a day of the week, one date or a run of dates. A time can be any time, morning, afternoon, evening, around a time or between two.',
+      'Whoever rings you sees them on your request, and is shown when now is one of them.',
+      'The line for your own words is still there, for anything a list cannot say.',
+    ],
+    link: { to: '/calls', label: 'Open Call Requests' },
+    page: '/calls',
+  },
+  {
+    key: 'giving-reference-with-a-name',
+    date: '2026-12-10',
+    title: 'A giving reference with your name in it',
+    lead: 'Your giving reference now carries your surname as well as your number, like RIM-FRANCIS-0042.',
+    points: [
+      'Use it on bank transfers from now on. A standing order already set up with the old one, like RIM-0042, is still matched to you.',
+      'It is made once and stays the same, so it never needs changing on a standing order.',
+    ],
+    link: { to: '/giving', label: 'Open Giving' },
+    page: '/giving',
+  },
+  {
     key: 'call-report-on-the-dashboard',
     date: '2026-12-10',
     title: 'Call Requests: a report to read stays on your Dashboard',

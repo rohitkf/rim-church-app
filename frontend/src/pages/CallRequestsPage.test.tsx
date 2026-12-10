@@ -181,6 +181,97 @@ describe('asking for a call', () => {
     expect(screen.queryByRole('option', { name: 'Old one' })).toBeNull()
     await user.click(screen.getByRole('option', { name: 'Just to talk' }))
     await user.click(screen.getByRole('button', { name: 'Send the request' }))
-    await waitFor(() => expect(state.calls).toEqual([['ask', { phone: '07700 900999', about: 'A chat about baptism', urgency: 'today', bestTimes: '', category: 'c2' }]]))
+    await waitFor(() => expect(state.calls).toEqual([['ask', { phone: '07700 900999', about: 'A chat about baptism', urgency: 'today', bestTimes: '', category: 'c2', slots: [] }]]))
+  })
+
+  // 0386. The Owner, 10 December 2026: "add ui option ... to add multiple timings for availability or even time periods".
+  it('takes several times to be called, each a day and a time', async () => {
+    state.me = 'mia'
+    state.rights = new Set(['calls.ask'])
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Ask for a call' }))
+    await user.click(screen.getByRole('radio', { name: 'This week' }))
+    await user.type(screen.getByRole('textbox', { name: 'What it is about' }), 'A chat about baptism')
+    await user.click(screen.getByRole('combobox', { name: 'What kind of call' }))
+    await user.click(screen.getByRole('option', { name: 'Just to talk' }))
+    // Nothing is asked about when until a time is added.
+    expect(screen.queryByRole('group', { name: 'Time 1 to call' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Add a time' }))
+    await user.click(screen.getByRole('combobox', { name: 'Day for time 1' }))
+    await user.click(screen.getByRole('option', { name: 'Mondays' }))
+    await user.click(screen.getByRole('combobox', { name: 'Hours for time 1' }))
+    await user.click(screen.getByRole('option', { name: 'Evening, 5 to 9' }))
+    await user.click(screen.getByRole('button', { name: 'Add another time' }))
+    await user.click(screen.getByRole('combobox', { name: 'Day for time 2' }))
+    await user.click(screen.getByRole('option', { name: 'Weekends' }))
+    await user.type(screen.getByRole('textbox', { name: 'Best times to call, in your own words' }), 'Not during the school run')
+    await user.click(screen.getByRole('button', { name: 'Send the request' }))
+    await waitFor(() =>
+      expect(state.calls).toEqual([
+        ['ask', {
+          phone: '07700 900999', about: 'A chat about baptism', urgency: 'week', bestTimes: 'Not during the school run', category: 'c2',
+          slots: [{ day: 'mon', from: '17:00', to: '21:00' }, { day: 'weekend' }],
+        }],
+      ]),
+    )
+  })
+
+  it('does not send a time left half said, and sends once it is taken off', async () => {
+    state.me = 'mia'
+    state.rights = new Set(['calls.ask'])
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Ask for a call' }))
+    await user.click(screen.getByRole('radio', { name: 'Today' }))
+    await user.type(screen.getByRole('textbox', { name: 'What it is about' }), 'A chat about baptism')
+    await user.click(screen.getByRole('combobox', { name: 'What kind of call' }))
+    await user.click(screen.getByRole('option', { name: 'Prayer' }))
+    await user.click(screen.getByRole('button', { name: 'Add a time' }))
+    await user.click(screen.getByRole('combobox', { name: 'Day for time 1' }))
+    await user.click(screen.getByRole('option', { name: 'One date' }))
+    await user.click(screen.getByRole('button', { name: 'Send the request' }))
+    const problems = screen.getByRole('alert', { name: 'What to put right' })
+    expect(within(problems).getByText('Time 1 to call is not finished: finish it, or take it off.')).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Time 1 to call' })).getByText('Choose the date.')).toBeInTheDocument()
+    expect(state.calls).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Take time 1 off' }))
+    await user.click(screen.getByRole('button', { name: 'Send the request' }))
+    await waitFor(() => expect(state.calls).toHaveLength(1))
+    expect(state.calls[0][1]).toMatchObject({ slots: [] })
+  })
+})
+
+describe('the times somebody can be called', () => {
+  it('are on the card of whoever rings, with a mark when now is one of them', async () => {
+    state.me = 'paul'
+    state.rights = new Set(['calls.take'])
+    // Weekdays and weekends between them are every day: now is always one of these.
+    state.requests = [request({ best_slots: [{ day: 'weekdays' }, { day: 'weekend' }, { day: 'date', date: '2026-01-05', from: '09:30' }], best_times: 'Not during the school run' })]
+    show()
+    const card = (await screen.findByText('Mia Member')).closest('article')!
+    expect(within(card).getByText('Best times to call')).toBeInTheDocument()
+    expect(within(card).getByText('Weekdays, any time')).toBeInTheDocument()
+    expect(within(card).getByText('Weekends, any time')).toBeInTheDocument()
+    // A date that has gone by is said to be.
+    expect(within(card).getByText(/around 0?9:30.*\(gone by\)/)).toBeInTheDocument()
+    expect(within(card).getByText('Not during the school run')).toBeInTheDocument()
+    expect(within(card).getByText('A good time now')).toBeInTheDocument()
+  })
+
+  it('are on the asker’s own card as they said them, without the mark', async () => {
+    state.me = 'mia'
+    state.rights = new Set(['calls.ask'])
+    state.requests = [request({ best_slots: [{ day: 'weekdays' }, { day: 'weekend' }] })]
+    show()
+    expect(await screen.findByText('Weekdays, any time')).toBeInTheDocument()
+    expect(screen.queryByText('A good time now')).toBeNull()
+  })
+
+  it('show nothing where none were given', async () => {
+    state.me = 'paul'
+    state.rights = new Set(['calls.take'])
+    state.requests = [request()]
+    show()
+    await screen.findByText('Mia Member')
+    expect(screen.queryByText('Best times to call')).toBeNull()
   })
 })
