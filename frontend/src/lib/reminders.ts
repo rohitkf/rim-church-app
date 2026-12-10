@@ -115,6 +115,15 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
     href: () => '/calls',
     detail: (r) => r.detail ?? undefined,
   },
+  // Your own Gift Aid declaration, a year on from when it was made or last said to be right (0390):
+  // HMRC asks a charity to remind donors regularly that they must have paid enough tax. It goes when
+  // you say it is still right, change your details, or cancel it, all on Giving.
+  gift_aid_check: {
+    eyebrow: 'Your Gift Aid declaration',
+    action: 'Check it',
+    href: () => '/giving',
+    detail: (r) => r.detail ?? undefined,
+  },
   mention: {
     eyebrow: 'You were mentioned',
     action: 'Open',

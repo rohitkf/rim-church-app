@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addressProblem,
+  checkDue,
+  inForce,
+  lastChecked,
+  writtenRecord,
   giftAidOn,
   guessColumns,
   hmrcDate,
@@ -16,6 +21,7 @@ import {
   summarise,
   taxYearOf,
   toCsv,
+  type Declaration,
   type Gift,
   type Giver,
 } from './givingRecords'
@@ -178,10 +184,79 @@ describe('HMRC’s schedule', () => {
   it('is one row per gift, in date order, in HMRC’s columns, with names they accept', () => {
     const givers = new Map([['v1', giver({ first_name: 'Grace (Gigi)', last_name: 'Oyelaran-Smith' })]])
     const rows = hmrcScheduleRows([gift({ id: 'b', given_on: '2026-06-01', amount_pence: 1000 }), gift({ id: 'a' }), gift({ id: 'c', giver_id: null })], givers)
+    // HMRC's own spreadsheet: a first name is "up to 35 characters with no spaces", so the first of two.
     expect(rows).toEqual([
-      ['Mrs', 'Grace Gigi', 'Oyelaran-Smith', '14', 'SE15 4QT', '', '', '03/05/26', '25.00'],
-      ['Mrs', 'Grace Gigi', 'Oyelaran-Smith', '14', 'SE15 4QT', '', '', '01/06/26', '10.00'],
+      ['Mrs', 'Grace', 'Oyelaran-Smith', '14', 'SE15 4QT', '', '', '03/05/26', '25.00'],
+      ['Mrs', 'Grace', 'Oyelaran-Smith', '14', 'SE15 4QT', '', '', '01/06/26', '10.00'],
     ])
+  })
+
+  // 0390. HMRC's spreadsheet: "For donors living abroad, enter their address and put X in the 'Postcode' column."
+  it('writes a giver living abroad as HMRC asks: the address in the house column, X for the postcode', () => {
+    const givers = new Map([
+      ['v1', giver({ title: 'Mr', first_name: 'Jean', last_name: 'Dupont', house: '100 Champs Elysees', address: 'Paris', postcode: '75008', residence: 'abroad', country: 'France' })],
+      ['v2', giver({ id: 'v2', first_name: 'Ann', last_name: 'Le Page', house: 'La Maison', address: 'St Helier', postcode: null, residence: 'islands', country: 'Jersey' })],
+    ])
+    const rows = hmrcScheduleRows([gift(), gift({ id: 'g2', giver_id: 'v2' })], givers)
+    expect(rows[0].slice(0, 5)).toEqual(['Mr', 'Jean', 'Dupont', '100 Champs Elysees, Paris, France', 'X'])
+    // The Channel Islands: abroad to HMRC, and no postcode is ever sent.
+    expect(rows[1].slice(3, 5)).toEqual(['La Maison, St Helier, Jersey', 'X'])
+    // Forty characters is all the column holds.
+    const long = new Map([['v1', giver({ house: '1234 A Very Long Avenue Name', address: 'Some District, A City', residence: 'abroad', country: 'Australia' })]])
+    expect(hmrcScheduleRows([gift()], long)[0][3]).toHaveLength(40)
+  })
+})
+
+describe('a declaration as HMRC counts it (0390)', () => {
+  const declaration = (over: Partial<Declaration> = {}): Declaration => ({
+    id: 'd1', giver_id: 'v1', made_on: '2026-12-01', covers_from: '2022-12-01', how: 'spoken', cancelled_on: null, written_sent_on: null, confirmed_on: null,
+    wording: 'I want to Gift Aid my donation and any donations I make in the future to Rehoboth. I am a UK taxpayer and understand that if I pay less Income Tax…',
+    ...over,
+  })
+
+  it('counts one made out loud only once its written record has been sent', () => {
+    expect(inForce(declaration())).toBe(false)
+    expect(inForce(declaration({ written_sent_on: '2026-12-03' }))).toBe(true)
+    expect(inForce(declaration({ how: 'paper' }))).toBe(true)
+    expect(inForce(declaration({ how: 'app' }))).toBe(true)
+  })
+
+  it('writes the record HMRC asks to be sent: what was said, the tax, the 30 days, and both dates', () => {
+    const text = writtenRecord(giver({ address: 'Peckham, London' }), declaration(), '2026-12-10')
+    expect(text).toContain('Dear Mrs Grace Oyelaran,')
+    expect(text).toContain('"I want to Gift Aid my donation and any donations I make in the future to Rehoboth.')
+    expect(text).toContain('Home address: 14, Peckham, London, SE15 4QT')
+    expect(text).toContain('You must pay at least as much Income Tax and/or Capital Gains Tax in each tax year as the Gift Aid claimed')
+    expect(text).toContain('within 30 days of this record, and it will be as if it had never been made')
+    expect(text).toContain('Declaration given: 1 December 2026')
+    expect(text).toContain('This record sent: 10 December 2026')
+  })
+
+  it('says when a declaration has gone a year, or two, without being checked', () => {
+    const d = declaration({ how: 'app', made_on: '2025-12-10' })
+    expect(lastChecked(d)).toBe('2025-12-10')
+    expect(checkDue(d, '2026-12-09', 12)).toBe(false)
+    expect(checkDue(d, '2026-12-10', 12)).toBe(true)
+    expect(checkDue(d, '2026-12-10', 24)).toBe(false)
+    expect(checkDue(d, '2027-12-10', 24)).toBe(true)
+    // Said to be still right: the year starts again from that day.
+    expect(checkDue({ ...d, confirmed_on: '2026-06-01' }, '2026-12-10', 12)).toBe(false)
+    expect(checkDue({ ...d, confirmed_on: '2026-06-01' }, '2027-06-01', 12)).toBe(true)
+    // A cancelled one is nobody's to check.
+    expect(checkDue({ ...d, cancelled_on: '2026-01-01' }, '2027-12-10', 12)).toBe(false)
+    // The 31st less a month is the last day of the month before.
+    expect(checkDue(declaration({ how: 'app', made_on: '2026-11-30' }), '2026-12-31', 1)).toBe(true)
+  })
+
+  it('asks a home outside the UK for the address in full, and the islands for no postcode', () => {
+    const a = { title: '', first: 'Mia', last: 'Member', house: '', postcode: '', residence: 'uk' as const, address: '', country: '' }
+    expect(addressProblem(a)).toBe('HMRC needs your house name or number and your postcode.')
+    expect(addressProblem({ ...a, house: '7', postcode: 'SW1A 1AA' })).toBeNull()
+    expect(addressProblem({ ...a, first: '' })).toBe('HMRC needs your first and last name.')
+    expect(addressProblem({ ...a, residence: 'abroad', house: '12 Rue A' })).toBe('HMRC needs the rest of your home address: street, town and region.')
+    expect(addressProblem({ ...a, residence: 'abroad', house: '12 Rue A', address: 'Lyon' })).toBe('HMRC needs the country your home is in.')
+    expect(addressProblem({ ...a, residence: 'abroad', house: '12 Rue A', address: 'Lyon', country: 'France' })).toBeNull()
+    expect(addressProblem({ ...a, residence: 'islands', house: 'La Maison', address: 'St Helier' })).toBeNull()
   })
 
   it('quotes cells that need it and never hands a spreadsheet a formula', () => {

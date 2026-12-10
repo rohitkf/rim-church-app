@@ -248,7 +248,9 @@ T.call_requests = [
 ]
 
 // Waiting on the viewer, on the Dashboard: a call report to read (0385), who was called and who called.
-RPC.my_open_requests = [{ kind: 'call_report', ref_id: 'cr5', title: 'Grace Mensah', detail: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty called them and wrote a report', on_date: null, due_at: null, created_at: at(0, -1) }]
+RPC.my_open_requests = [{ kind: 'call_report', ref_id: 'cr5', title: 'Grace Mensah', detail: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty called them and wrote a report', on_date: null, due_at: null, created_at: at(0, -1) },
+  // The yearly Gift Aid check (0390).
+  { kind: 'gift_aid_check', ref_id: 'gd1', title: 'Your Gift Aid declaration', detail: 'Is it still right? You pay enough UK tax, and your name and address are the same', on_date: null, due_at: null, created_at: at(-35, 0) }]
 
 // Recently deleted (0359): one thing in the bin on each page, with a long label.
 RPC.recycle_bin_list = [{ id: 'bin1', kind: 'expense_claim', item_id: 'ec9', label: 'Claim 12 · £64.20 · Taxi to and from the conference centre for the visiting worship team, both nights · for Bartholomew-Alexander Kunnumpurathu-Varghesekutty', deleted_at: at(-2, 0), deleted_by_name: 'Grace Mensah', kept_until: at(28, 0) }]
@@ -299,12 +301,20 @@ const g = (id, giver, pence, n, method, fund, over = {}) => ({ id, giver_id: giv
   aidable: true, note: null, bank_text: null, claim_id: null, created_at: now, ...over })
 T.givers = [
   { id: 'gv1', number: 42, reference: 'RIM-ROHITT-0042', reference_was: ['RIM-TEST-0042', 'RIM-ROHIT-0042'], reference_from_name: 'RIM-ROHITT-0042', user_id: 'u1', title: 'Mr', first_name: 'Rohit', last_name: 'Test', house: '14', postcode: 'SE15 4QT',
-    address: null, email: null, phone: null, notes: null, created_at: now },
+    address: null, residence: 'uk', country: null, email: null, phone: null, notes: null, created_at: now },
   { id: 'gv2', number: 43, reference: 'RIM-BARTOLOK-0043', reference_was: ['RIM-KUNNUMPU-0043', 'RIM-BARTOLOM-0043', 'RIM-0043'], reference_from_name: 'RIM-BARTHOLK-0043', user_id: null, title: null, first_name: 'Bartholomew-Alexander', last_name: 'Kunnumpurathu-Varghesekutty',
-    house: null, postcode: null, address: null, email: null, phone: null, notes: null, created_at: now },
+    // 0390: a home outside the UK, with a long address, and a declaration made out loud whose written record has not gone.
+    house: '100 Avenue des Champs-Élysées', postcode: '75008', address: 'Huitième arrondissement, Paris, Île-de-France', residence: 'abroad', country: 'France', email: null, phone: null, notes: null, created_at: now },
+  { id: 'gv3', number: 44, reference: 'RIM-GRACEM-0044', reference_was: [], reference_from_name: 'RIM-GRACEM-0044', user_id: null, title: 'Mrs', first_name: 'Grace', last_name: 'Mensah',
+    house: '3', postcode: 'E1 6AN', address: null, residence: 'uk', country: null, email: null, phone: null, notes: null, created_at: now },
 ]
-T.gift_aid_declarations = [{ id: 'gd1', giver_id: 'gv1', made_on: day(-200), covers_from: day(-1600), how: 'app',
-  wording: 'I want to Gift Aid my donation and any donations I make in the future or have made in the past 4 years to the church. I am a UK taxpayer…', cancelled_on: null }]
+// The signed-in member's own, made over a year ago: the yearly check is asked on Giving. One made out
+// loud and waiting for its record; and one nobody has checked in over two years.
+T.gift_aid_declarations = [{ id: 'gd1', giver_id: 'gv1', made_on: day(-400), covers_from: day(-1800), how: 'app',
+  wording: 'I want to Gift Aid my donation and any donations I make in the future or have made in the past 4 years to the church. I am a UK taxpayer…', cancelled_on: null, written_sent_on: null, confirmed_on: null },
+  { id: 'gd2', giver_id: 'gv2', made_on: day(-5), covers_from: day(-5), how: 'spoken',
+    wording: 'I want to Gift Aid my donation and any donations I make in the future to the church. I am a UK taxpayer and understand that if I pay less Income Tax and/or Capital Gains Tax than the amount of Gift Aid claimed on all my donations in that tax year it is my responsibility to pay any difference. I am a non-UK donor: my home address is outside the UK.', cancelled_on: null, written_sent_on: null, confirmed_on: null },
+  { id: 'gd3', giver_id: 'gv3', made_on: day(-900), covers_from: day(-900), how: 'paper', wording: 'I want to Gift Aid my donation and any donations I make in the future to the church. I am a UK taxpayer…', cancelled_on: null, written_sent_on: null, confirmed_on: null }]
 T.gifts = [
   g('gf1', 'gv1', 5000, -1, 'bank', 'Tithe'),
   g('gf2', 'gv2', 125050, -3, 'cheque', 'Building fund'),
@@ -315,7 +325,7 @@ T.gifts = [
 T.gift_aid_claims = [{ id: 'gc1', number: 1, period_from: day(-40), period_to: day(-8), gifts: 1, total_pence: 2500, aid_pence: 625,
   made_by_name: 'Rohit Test', made_at: now, sent_on: day(-7), hmrc_reference: 'X1234567' }]
 RPC.gift_aid_standings = [
-  { gift_id: 'gf1', standing: 'claimable' }, { gift_id: 'gf2', standing: 'no_declaration' }, { gift_id: 'gf3', standing: 'no_giver' },
+  { gift_id: 'gf1', standing: 'claimable' }, { gift_id: 'gf2', standing: 'no_written_record' }, { gift_id: 'gf3', standing: 'no_giver' },
   { gift_id: 'gf4', standing: 'claimed' }, { gift_id: 'gf5', standing: 'no_giver' },
 ]
 RPC.gift_aid_wording = 'I want to Gift Aid my donation and any donations I make in the future or have made in the past 4 years to the church. I am a UK taxpayer and understand that if I pay less Income Tax and/or Capital Gains Tax than the amount of Gift Aid claimed on all my donations in that tax year it is my responsibility to pay any difference.'

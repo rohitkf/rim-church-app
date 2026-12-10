@@ -46,6 +46,33 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'gift-aid-yearly-check-and-abroad',
+    date: '2026-12-10',
+    title: 'Gift Aid: a yearly check, and declaring from outside the UK',
+    lead: 'Once a year Giving asks whether your Gift Aid declaration is still right. One press answers.',
+    points: [
+      'It asks that you still pay enough UK tax and that your name and home address are the same. You can put them right there too.',
+      'If your home is outside the UK you can now make a declaration, with your address in full.',
+      'If you pay tax at the higher or additional rate, the page says how to claim your own extra relief.',
+    ],
+    link: { to: '/giving', label: 'Open Giving' },
+    page: '/giving',
+  },
+  {
+    key: 'gift-aid-as-hmrc-asks',
+    date: '2026-12-10',
+    title: 'Giving Records: Gift Aid as HMRC asks',
+    lead: 'Three things HMRC’s guidance asks for are now in the records.',
+    points: [
+      'A declaration made out loud does not count until its written record has been sent. The giver’s sheet writes the record; say when it went.',
+      'A giver living outside the UK is recorded with the address in full, and goes into the claim as HMRC’s spreadsheet wants.',
+      'Each declaration shows when it was last checked. Givers on the app are asked once a year; record a check you make in person.',
+    ],
+    link: { to: '/giving-records', label: 'Open Giving Records' },
+    page: '/giving-records',
+    holds: ['giving.records'],
+  },
+  {
     key: 'giving-reference-remake',
     date: '2026-12-10',
     title: 'Giving Records: remake a reference from a corrected name',

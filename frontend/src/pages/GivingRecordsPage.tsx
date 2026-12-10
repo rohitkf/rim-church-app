@@ -14,16 +14,19 @@ import { downloadFile } from '../lib/downloadFile'
 import { supabase } from '../lib/supabaseClient'
 import { matchScore } from '../lib/searchMatch'
 import {
+  CHECK_MONTHS_KEEPER,
   GIVING_RECORDS_KEY,
   HMRC_SCHEDULE_HEADINGS,
   METHOD_LABEL,
   STANDING_LABEL,
+  checkDue,
   dayWords,
   fetchGivingBook,
   giftAidOn,
   giverName,
   giverTotals,
   hmrcScheduleRows,
+  inForce,
   isoDay,
   makeClaim,
   markClaimSent,
@@ -55,6 +58,7 @@ const STANDING_TONE: Record<Standing, string> = {
   not_aidable: 'bg-raised-strong text-on-surface-variant',
   no_giver: 'bg-accent-orange/15 text-accent-orange-soft',
   no_declaration: 'bg-raised-strong text-on-surface-variant',
+  no_written_record: 'bg-accent-orange/15 text-accent-orange-soft',
   no_address: 'bg-accent-orange/15 text-accent-orange-soft',
 }
 
@@ -178,7 +182,7 @@ function Overview({ book, year, onShow }: { book: GivingBook; year: TaxYear; onS
       </div>
       <Panel title="Still to do">
         <ul className="flex flex-col gap-2 text-body-sm text-on-surface-variant">
-          {(['no_giver', 'no_address', 'no_declaration'] as Standing[]).map((st) => {
+          {(['no_giver', 'no_address', 'no_written_record', 'no_declaration'] as Standing[]).map((st) => {
             const n = counts(st)
             if (!n) return null
             return (
@@ -186,7 +190,9 @@ function Overview({ book, year, onShow }: { book: GivingBook; year: TaxYear; onS
                 <span>
                   {n} {n === 1 ? 'gift' : 'gifts'}: {STANDING_LABEL[st].toLowerCase()}
                   {st === 'no_declaration' && '. Gift Aid can be claimed once the giver makes a declaration covering it.'}
-                  {st === 'no_address' && '. HMRC needs the house and postcode.'}
+                  {st === 'no_address' && '. HMRC needs the house and postcode, or the address in full for a home outside the UK.'}
+                  {st === 'no_written_record' &&
+                    '. The giver made their declaration out loud: send them its written record, then mark it sent on their record under Givers.'}
                 </span>
                 <ActionButton tone="accent-quiet" size="sm" onClick={() => onShow(st)}>
                   Show them
@@ -200,7 +206,9 @@ function Overview({ book, year, onShow }: { book: GivingBook; year: TaxYear; onS
               these a year, without declarations; ask your accountant.
             </li>
           )}
-          {!counts('no_giver') && !counts('no_address') && !counts('no_declaration') && s.smallCash === 0 && <li>Nothing: every gift is matched and accounted for.</li>}
+          {!counts('no_giver') && !counts('no_address') && !counts('no_written_record') && !counts('no_declaration') && s.smallCash === 0 && (
+            <li>Nothing: every gift is matched and accounted for.</li>
+          )}
         </ul>
       </Panel>
     </div>
@@ -296,6 +304,7 @@ function Givers({ book, year, onChanged }: { book: GivingBook; year: TaxYear; on
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<Giver | 'new' | null>(null)
   const totals = useMemo(() => giverTotals(book.gifts), [book.gifts])
+  const [today] = useState(() => isoDay(new Date()))
   const shown = book.givers
     .filter((v) => !query.trim() || matches(query, [giverName(v), v.reference, v.postcode ?? '', v.email ?? '']))
     .sort((a, b) => (totals.get(b.id)?.pence ?? 0) - (totals.get(a.id)?.pence ?? 0) || a.last_name.localeCompare(b.last_name))
@@ -352,7 +361,13 @@ function Givers({ book, year, onChanged }: { book: GivingBook; year: TaxYear; on
                   </span>
                   <span className="flex flex-col items-end gap-1">
                     <span className="font-mono tabular text-body-md text-on-surface">{pounds(t?.pence ?? 0)}</span>
-                    <Chip className={d ? 'bg-accent-green/15 text-accent-green-soft' : 'bg-raised-strong text-on-surface-variant'}>{d ? 'Gift Aid' : 'No Gift Aid'}</Chip>
+                    {/* 0390. One made out loud counts once its written record has gone; and each is checked every two years. */}
+                    {d && !inForce(d) ? (
+                      <Chip className="bg-accent-orange/15 text-accent-orange-soft">Record to send</Chip>
+                    ) : (
+                      <Chip className={d ? 'bg-accent-green/15 text-accent-green-soft' : 'bg-raised-strong text-on-surface-variant'}>{d ? 'Gift Aid' : 'No Gift Aid'}</Chip>
+                    )}
+                    {d && inForce(d) && checkDue(d, today, CHECK_MONTHS_KEEPER) && <Chip className="bg-accent-orange/15 text-accent-orange-soft">Check due</Chip>}
                   </span>
                 </button>
               </li>

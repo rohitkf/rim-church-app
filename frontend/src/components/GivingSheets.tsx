@@ -6,19 +6,27 @@ import { DateField } from './DateTimeFields'
 import { Select } from './Select'
 import { Switch } from './SettingRows'
 import { useConfirmAction } from './ConfirmAction'
+import { CopyButton } from './CopyButton'
 import { showToast } from '../lib/toast'
+import { downloadFile } from '../lib/downloadFile'
 import { parsePounds, poundsText, pounds } from '../lib/money'
 import {
+  CHECK_MONTHS_KEEPER,
   COMMON_FUNDS,
   DECLARATION_HOWS,
   GIFT_METHODS,
   HOW_LABEL,
   METHOD_LABEL,
+  RESIDENCES,
+  RESIDENCE_LABEL,
   cancelDeclaration,
+  checkDue,
+  confirmDeclaration,
   declareFor,
   giverName,
   guessColumns,
   importLines,
+  inForce,
   isoDay,
   parseCsv,
   giverIn,
@@ -29,12 +37,15 @@ import {
   saveGift,
   saveGiver,
   statementLines,
+  writtenRecord,
+  writtenSent,
   type Declaration,
   type DeclarationHow,
   type Gift,
   type GiftMethod,
   type Giver,
   type ImportResult,
+  type Residence,
 } from '../lib/givingRecords'
 
 const today = () => isoDay(new Date())
@@ -151,6 +162,8 @@ export function GiverSheet({
     house: giver?.house ?? '',
     postcode: giver?.postcode ?? '',
     address: giver?.address ?? '',
+    residence: (giver?.residence ?? 'uk') as Residence,
+    country: giver?.country ?? '',
     email: giver?.email ?? '',
     phone: giver?.phone ?? '',
     notes: giver?.notes ?? '',
@@ -158,6 +171,8 @@ export function GiverSheet({
   const set = (k: keyof typeof d) => (e: { target: { value: string } }) => setD({ ...d, [k]: e.target.value })
   const [declaring, setDeclaring] = useState(false)
   const [madeOn, setMadeOn] = useState(today())
+  // 0390. The day the written record of a declaration made out loud went to the giver.
+  const [sentOn, setSentOn] = useState(today())
   const [how, setHow] = useState<DeclarationHow>('paper')
   const [past, setPast] = useState(true)
   const { busy, error, setError, run } = useSaving('The giver could not be saved.')
@@ -269,17 +284,62 @@ export function GiverSheet({
       <Field label="Last name">
         <input className={inputClasses} value={d.last} maxLength={60} onChange={set('last')} autoComplete="off" />
       </Field>
-      <div className="grid grid-cols-2 gap-3">
+      {/* 0390. Somebody living outside the UK can Gift Aid if they pay UK tax: HMRC then wants the address in full. */}
+      <Field label="Where their home is">
+        <Select
+          aria-label="Where their home is"
+          value={d.residence}
+          onChange={(v) => setD({ ...d, residence: v as Residence })}
+          options={RESIDENCES.map((r) => ({ value: r, label: RESIDENCE_LABEL[r] }))}
+        />
+      </Field>
+      {declaration && (giver?.residence ?? 'uk') !== d.residence && ((giver?.residence ?? 'uk') === 'uk' || d.residence === 'uk') && (
+        <p className="text-label-md text-on-surface-variant">
+          Their declaration was made as a {(giver?.residence ?? 'uk') === 'uk' ? 'UK' : 'non-UK'} donor. After saving, cancel it from today and ask them for a new one: HMRC wants
+          the words to say where they live.
+        </p>
+      )}
+      {d.residence === 'uk' ? (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="House name or number">
+            <input className={inputClasses} value={d.house} maxLength={60} onChange={set('house')} />
+          </Field>
+          <Field label="Postcode">
+            <input className={inputClasses} value={d.postcode} maxLength={10} onChange={set('postcode')} autoCapitalize="characters" />
+          </Field>
+        </div>
+      ) : (
         <Field label="House name or number">
           <input className={inputClasses} value={d.house} maxLength={60} onChange={set('house')} />
         </Field>
-        <Field label="Postcode">
-          <input className={inputClasses} value={d.postcode} maxLength={10} onChange={set('postcode')} autoCapitalize="characters" />
-        </Field>
-      </div>
-      <Field label="Rest of the address" hint="Not needed for Gift Aid: HMRC asks only for the house and postcode.">
+      )}
+      <Field
+        label="Rest of the address"
+        hint={
+          d.residence === 'uk'
+            ? 'Not needed for Gift Aid: HMRC asks only for the house and postcode.'
+            : 'Street, town or city, and region. Needed for Gift Aid: HMRC asks for a home outside the UK in full.'
+        }
+      >
         <input className={inputClasses} value={d.address} maxLength={300} onChange={set('address')} />
       </Field>
+      {d.residence === 'abroad' && (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Postal or ZIP code">
+            <input className={inputClasses} value={d.postcode} maxLength={10} onChange={set('postcode')} />
+          </Field>
+          <Field label="Country">
+            <input className={inputClasses} value={d.country} maxLength={60} onChange={set('country')} />
+          </Field>
+        </div>
+      )}
+      {d.residence === 'islands' && (
+        <>
+          <Field label="Which island" hint="Jersey, Guernsey, the Isle of Man. No postcode is kept: HMRC does not take one for these.">
+            <input className={inputClasses} value={d.country} maxLength={60} onChange={set('country')} />
+          </Field>
+        </>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Email">
           <input className={inputClasses} type="email" value={d.email} maxLength={254} onChange={set('email')} />
@@ -297,8 +357,54 @@ export function GiverSheet({
         {declaration ? (
           <>
             <p className="text-body-sm text-on-surface-variant">
-              Made {HOW_LABEL[declaration.how].toLowerCase()} on {declaration.made_on}; covers gifts from {declaration.covers_from}.
+              Made {declaration.how === 'spoken' ? 'out loud' : HOW_LABEL[declaration.how].toLowerCase()} on {declaration.made_on}; covers gifts from{' '}
+              {declaration.covers_from}.
             </p>
+            {/* 0390. HMRC (3.10.1): one made out loud "is not effective" until a written record of it has been sent. */}
+            {giver && declaration.how === 'spoken' && !declaration.written_sent_on && (
+              <div role="group" aria-label="The written record to send" className="flex flex-col items-start gap-3 rounded-[var(--radius-row)] bg-surface-lowest px-4 py-3 hairline">
+                <p className="text-body-sm text-on-surface">
+                  Not counted yet. HMRC counts a declaration made out loud only once a written record of it has been sent to the giver. Send them the record below, by post
+                  or email, then say when it went.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <CopyButton value={writtenRecord(giver, declaration, sentOn)} what="The written record" />
+                  <ActionButton
+                    tone="quiet"
+                    size="sm"
+                    onClick={() =>
+                      downloadFile(new TextEncoder().encode(writtenRecord(giver, declaration, sentOn)), `gift-aid-record-${giver.reference}.txt`, 'text/plain')
+                    }
+                  >
+                    Download it
+                  </ActionButton>
+                </div>
+                <Field label="Sent on">
+                  <DateField value={sentOn} onChange={setSentOn} min={declaration.made_on} max={today()} aria-label="Written record sent on" />
+                </Field>
+                <ActionButton size="sm" disabled={busy || !sentOn} onClick={() => void run(() => writtenSent(declaration.id, sentOn), onSaved)}>
+                  Mark the record as sent
+                </ActionButton>
+              </div>
+            )}
+            {declaration.how === 'spoken' && declaration.written_sent_on && (
+              <p className="text-body-sm text-on-surface-variant">Written record sent on {declaration.written_sent_on}.</p>
+            )}
+            {/* 0390. HMRC (3.5.5, 3.9.2): remind donors regularly, and check their details every two years. */}
+            {/* Not while it waits for its written record: there is nothing in force to check yet. */}
+            {inForce(declaration) && (
+              <div role="group" aria-label="Checking it is still right" className="flex flex-col items-start gap-2">
+                <p className={`text-body-sm ${checkDue(declaration, today(), CHECK_MONTHS_KEEPER) ? 'text-on-surface' : 'text-on-surface-variant'}`}>
+                  {declaration.confirmed_on ? `Last said to be still right on ${declaration.confirmed_on}.` : 'Nobody has said it is still right since it was made.'}
+                  {checkDue(declaration, today(), CHECK_MONTHS_KEEPER) &&
+                    ' That is two years or more: HMRC suggests checking that a giver still pays enough tax and lives at the same address every two years.'}
+                  {giver?.user_id ? ' They are asked once a year on their own Giving page.' : ''}
+                </p>
+                <ActionButton tone="quiet" size="sm" disabled={busy} onClick={() => void run(() => confirmDeclaration(declaration.id, today()), onSaved)}>
+                  I checked with them today
+                </ActionButton>
+              </div>
+            )}
             <details className="text-body-sm text-on-surface-variant">
               <summary className="cursor-pointer">The words they agreed to</summary>
               <p className="mt-2">{declaration.wording}</p>
@@ -331,7 +437,7 @@ export function GiverSheet({
             <Switch checked={past} onChange={setPast} label="Covers the past four years too" />
             <p className="text-label-sm text-on-surface-faint">
               {how === 'spoken'
-                ? 'HMRC asks for a written record of a declaration made out loud to be sent to the giver.'
+                ? 'HMRC does not count a declaration made out loud until a written record of it has been sent to the giver. After saving, open the giver again: the record to send is there.'
                 : 'Keep the signed form: HMRC can ask to see it.'}{' '}
               It is saved with the giver.
             </p>
