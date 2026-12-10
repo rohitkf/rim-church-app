@@ -36,7 +36,7 @@ export const DECLARATION_HOWS = ['app', 'paper', 'spoken'] as const
 export type DeclarationHow = (typeof DECLARATION_HOWS)[number]
 export const HOW_LABEL: Record<DeclarationHow, string> = { app: 'In the app', paper: 'On paper', spoken: 'Said out loud' }
 
-export const STANDINGS = ['claimable', 'claimed', 'not_aidable', 'no_giver', 'no_declaration', 'no_address'] as const
+export const STANDINGS = ['claimable', 'claimed', 'not_aidable', 'no_giver', 'no_declaration', 'no_written_record', 'no_address'] as const
 export type Standing = (typeof STANDINGS)[number]
 export const STANDING_LABEL: Record<Standing, string> = {
   claimable: 'Gift Aid can be claimed',
@@ -44,7 +44,22 @@ export const STANDING_LABEL: Record<Standing, string> = {
   not_aidable: 'No Gift Aid on this gift',
   no_giver: 'Nobody matched yet',
   no_declaration: 'No declaration',
+  // 0390. A declaration made out loud counts only once its written record has gone to the giver.
+  no_written_record: 'Written record not sent',
   no_address: 'Address missing',
+}
+
+/**
+ * Where a giver's home is (0390). HMRC lets somebody living outside the UK Gift Aid if they pay UK
+ * tax; their declaration says "non-UK donor", their address is given in full, and for the Channel
+ * Islands and the Isle of Man no postcode is kept at all.
+ */
+export const RESIDENCES = ['uk', 'islands', 'abroad'] as const
+export type Residence = (typeof RESIDENCES)[number]
+export const RESIDENCE_LABEL: Record<Residence, string> = {
+  uk: 'In the UK',
+  islands: 'Channel Islands or Isle of Man',
+  abroad: 'Outside the UK',
 }
 
 const giverSchema = z.object({
@@ -55,6 +70,9 @@ const giverSchema = z.object({
   // on the record would give today, which is the reference unless the name was changed since.
   reference_was: z.array(z.string()).optional(),
   reference_from_name: z.string().nullable().optional(),
+  // 0390. Absent from an answer older than that: a home in the UK.
+  residence: z.enum(RESIDENCES).optional(),
+  country: z.string().nullable().optional(),
   user_id: z.string().nullable(),
   title: z.string().nullable(),
   first_name: z.string(),
@@ -77,6 +95,9 @@ const declarationSchema = z.object({
   how: z.enum(DECLARATION_HOWS),
   wording: z.string(),
   cancelled_on: z.string().nullable(),
+  // 0390. For one made out loud, the day its written record went; and the last day it was said to be still right.
+  written_sent_on: z.string().nullable().optional(),
+  confirmed_on: z.string().nullable().optional(),
 })
 export type Declaration = z.infer<typeof declarationSchema>
 
@@ -110,8 +131,8 @@ const claimSchema = z.object({
 })
 export type GiftAidClaim = z.infer<typeof claimSchema>
 
-const GIVER_COLUMNS = 'id, number, reference, reference_was, reference_from_name, user_id, title, first_name, last_name, house, postcode, address, email, phone, notes, created_at'
-const DECLARATION_COLUMNS = 'id, giver_id, made_on, covers_from, how, wording, cancelled_on'
+const GIVER_COLUMNS = 'id, number, reference, reference_was, reference_from_name, user_id, title, first_name, last_name, house, postcode, address, residence, country, email, phone, notes, created_at'
+const DECLARATION_COLUMNS = 'id, giver_id, made_on, covers_from, how, wording, cancelled_on, written_sent_on, confirmed_on'
 const GIFT_COLUMNS = 'id, giver_id, amount_pence, given_on, method, fund, aidable, note, bank_text, claim_id, created_at'
 
 // ---- tax years -------------------------------------------------------------------------
@@ -210,8 +231,8 @@ export async function fetchMyGiving(me: string): Promise<MyGiving> {
 /** Put yourself on the records, for a giving reference to use. */
 export const becomeGiver = () => call<string>('giving_me', {})
 
-export async function fetchWording(past: boolean): Promise<string> {
-  const { data, error } = await supabase.rpc('gift_aid_wording', { p_past: past })
+export async function fetchWording(past: boolean, nonUk = false): Promise<string> {
+  const { data, error } = await supabase.rpc('gift_aid_wording', { p_past: past, p_non_uk: nonUk })
   if (error) throw error
   return String(data)
 }
@@ -230,16 +251,45 @@ export interface AddressParts {
   last: string
   house: string
   postcode: string
+  /** 0390. Where the home is; the rest of the address and the country, which a home outside the UK needs. */
+  residence: Residence
+  address: string
+  country: string
 }
 
+/** What a declaration still needs of somebody's name and address, in words for under the form; null when it has it all. */
+export function addressProblem(a: AddressParts): string | null {
+  if (!a.first.trim() || !a.last.trim()) return 'HMRC needs your first and last name.'
+  if (a.residence === 'uk') return a.house.trim() && a.postcode.trim() ? null : 'HMRC needs your house name or number and your postcode.'
+  if (!a.house.trim()) return 'HMRC needs your house name or number.'
+  if (!a.address.trim()) return 'HMRC needs the rest of your home address: street, town and region.'
+  if (a.residence === 'abroad' && !a.country.trim()) return 'HMRC needs the country your home is in.'
+  return null
+}
+
+/**
+ * Make a declaration; or, under one that stands, put a name or address right, which HMRC asks no
+ * new declaration for and which counts as saying it is still right.
+ */
 export const declareMine = (a: AddressParts, past: boolean) =>
-  call('gift_aid_declare_mine', { p_title: a.title, p_first: a.first, p_last: a.last, p_house: a.house, p_postcode: a.postcode, p_past: past })
+  call('gift_aid_declare_mine', {
+    p_title: a.title,
+    p_first: a.first,
+    p_last: a.last,
+    p_house: a.house,
+    p_postcode: a.residence === 'islands' ? null : a.postcode,
+    p_past: past,
+    p_residence: a.residence,
+    p_address: a.address,
+    p_country: a.residence === 'abroad' ? a.country : null,
+  })
 export const cancelMine = () => call('gift_aid_cancel_mine', {})
+/** "Yes, it is still right": the yearly check (0390). */
+export const confirmMine = () => call('gift_aid_confirm_mine', {})
 
 export interface GiverDraft extends AddressParts {
   id: string | null
   user: string | null
-  address: string
   email: string
   phone: string
   notes: string
@@ -258,6 +308,8 @@ export const saveGiver = (g: GiverDraft) =>
     p_email: g.email,
     p_phone: g.phone,
     p_notes: g.notes,
+    p_residence: g.residence,
+    p_country: g.residence === 'abroad' || g.residence === 'islands' ? g.country : null,
   })
 export const removeGiver = (id: string) => call('giver_remove', { p_id: id })
 
@@ -278,6 +330,76 @@ export function referenceToRemake(giver: Pick<Giver, 'reference' | 'reference_fr
 export const declareFor = (giver: string, madeOn: string, how: DeclarationHow, past: boolean) =>
   call('gift_aid_declare_for', { p_giver: giver, p_made_on: madeOn, p_how: how, p_past: past })
 export const cancelDeclaration = (id: string, on: string) => call('gift_aid_cancel', { p_declaration: id, p_on: on })
+/** The written record of a declaration made out loud went to the giver on this day; null: it has not after all (0390). */
+export const writtenSent = (id: string, on: string | null) => call('gift_aid_written_sent', { p_declaration: id, p_on: on })
+/** A check made with the giver in person or by letter, recorded by whoever keeps the records (0390). */
+export const confirmDeclaration = (id: string, on: string) => call('gift_aid_confirm', { p_declaration: id, p_on: on })
+
+// ---- a declaration, as HMRC counts it (0390) -------------------------------------------------
+
+/**
+ * Whether HMRC counts the declaration yet. One made out loud does not until a written record of
+ * it has been sent to the giver; every other kind does from the day it is made.
+ */
+export const inForce = (d: Pick<Declaration, 'how' | 'written_sent_on'>): boolean => d.how !== 'spoken' || !!d.written_sent_on
+
+/** The day a declaration was last said to be right: when it was confirmed, else when it was made. */
+export const lastChecked = (d: Pick<Declaration, 'made_on' | 'confirmed_on'>): string => d.confirmed_on ?? d.made_on
+
+/** How often a member is asked whether their declaration is still right, and how long before whoever keeps the records is told nobody has checked. */
+export const CHECK_MONTHS_MEMBER = 12
+export const CHECK_MONTHS_KEEPER = 24
+
+/** "2026-12-10" less so many months, as a date. */
+function monthsBefore(day: string, months: number): string {
+  const [y, m, d] = day.split('-').map(Number)
+  const at = new Date(Date.UTC(y, m - 1 - months, d))
+  // The 31st less a month is the last day of the month before, not the 1st of the one after.
+  if (at.getUTCDate() !== d) at.setUTCDate(0)
+  return at.toISOString().slice(0, 10)
+}
+
+/** Whether an open declaration has gone so many months without anybody saying it is still right. */
+export function checkDue(d: Pick<Declaration, 'made_on' | 'confirmed_on' | 'cancelled_on'>, today: string, months: number): boolean {
+  return !d.cancelled_on && lastChecked(d) <= monthsBefore(today, months)
+}
+
+/** A giver's home address on one line, as much of it as the record holds. */
+export function addressLine(v: Pick<Giver, 'house' | 'address' | 'postcode' | 'country'>): string {
+  return [v.house, v.address, v.postcode, v.country].map((p) => (p ?? '').trim()).filter(Boolean).join(', ')
+}
+
+/**
+ * The written record HMRC asks a charity to send for a declaration made out loud (chapter 3,
+ * 3.10.1): everything the giver said, what they must have paid in tax, their right to cancel
+ * within 30 days as if it had never been made, the day it was given and the day this is sent.
+ * Plain text, for a letter or an email.
+ */
+export function writtenRecord(giver: Giver, d: Declaration, sentOn: string): string {
+  const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  return [
+    `Dear ${giverName(giver)},`,
+    '',
+    `On ${day(d.made_on)} you told us you would like Gift Aid claimed on your gifts. HM Revenue and Customs asks us to send you a written record of a declaration made out loud. This is that record.`,
+    '',
+    'What you declared:',
+    `"${d.wording}"`,
+    '',
+    'Your details as we hold them:',
+    `Name: ${giverName(giver)}`,
+    `Home address: ${addressLine(giver) || 'not yet given'}`,
+    `Gifts covered: from ${day(d.covers_from)}`,
+    '',
+    'You must pay at least as much Income Tax and/or Capital Gains Tax in each tax year as the Gift Aid claimed on all your donations in that year. If you pay less, it is your responsibility to pay any difference.',
+    '',
+    'You may cancel this declaration within 30 days of this record, and it will be as if it had never been made. After that you can still cancel it at any time, and it stops from the day you tell us.',
+    '',
+    'Please tell us if you want to cancel this declaration, if you change your name or home address, or if you no longer pay enough tax on your income or capital gains.',
+    '',
+    `Declaration given: ${day(d.made_on)}`,
+    `This record sent: ${day(sentOn)}`,
+  ].join('\n')
+}
 
 export interface GiftDraft {
   id: string | null
@@ -503,12 +625,17 @@ export function hmrcScheduleRows(gifts: Gift[], givers: Map<string, Giver>): str
     .flatMap((g) => {
       const v = g.giver_id ? givers.get(g.giver_id) : undefined
       if (!v) return []
+      // HMRC's spreadsheet: "For donors living abroad, enter their address and put X in the
+      // 'Postcode' column." The Channel Islands and the Isle of Man are abroad to it, and their
+      // postcodes are never sent (0390).
+      const abroad = (v.residence ?? 'uk') !== 'uk'
       return [[
         name(v.title ?? '', 4),
-        name(v.first_name, 35),
+        // "up to 35 characters with no spaces, or just enter an initial": the first of two names.
+        name(v.first_name, 35).split(' ')[0],
         name(v.last_name, 35),
-        (v.house ?? '').trim().slice(0, 40),
-        (v.postcode ?? '').toUpperCase(),
+        (abroad ? [v.house, v.address, v.country].map((p) => (p ?? '').trim()).filter(Boolean).join(', ') : (v.house ?? '').trim()).slice(0, 40),
+        abroad ? 'X' : (v.postcode ?? '').toUpperCase(),
         '',
         '',
         hmrcDate(g.given_on),

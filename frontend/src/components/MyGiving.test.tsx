@@ -141,6 +141,84 @@ describe('your own giving', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel it' }))
     await waitFor(() => expect(calls.map((c) => c.fn)).toContain('gift_aid_cancel_mine'))
   })
+
+  // 0390. The Owner, 10 December 2026, sent HMRC's Gift Aid page "to see if we missed anything or not".
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86400e3).toISOString().slice(0, 10)
+  const declared = (over: Record<string, unknown> = {}) => ({
+    id: 'd1', giver_id: 'v1', made_on: daysAgo(30), covers_from: daysAgo(30), how: 'app', wording: 'I want to Gift Aid…', cancelled_on: null, written_sent_on: null, confirmed_on: null, ...over,
+  })
+
+  it('says what HMRC’s own form says: why the address is asked, and what a higher-rate taxpayer does', async () => {
+    const user = show(<MyGiving />)
+    await user.click(await screen.findByRole('button', { name: 'Make a Gift Aid declaration' }))
+    expect(screen.getByText(/Gift Aid is claimed from the tax you pay in the current tax year/)).toHaveTextContent('your home address, which is how it knows you as a UK taxpayer')
+    expect(screen.getByText(/If you pay Income Tax at the higher or additional rate/)).toHaveTextContent('Self Assessment tax return, or ask HMRC to adjust your tax code')
+    expect(screen.getByText(/Tell the church if you want to cancel this declaration, change your name or home address/)).toBeInTheDocument()
+  })
+
+  it('lets somebody living outside the UK declare: the address in full, and the words say non-UK donor', async () => {
+    const user = show(<MyGiving />)
+    await user.click(await screen.findByRole('button', { name: 'Make a Gift Aid declaration' }))
+    await user.click(screen.getByRole('combobox', { name: 'Where your home is' }))
+    await user.click(screen.getByRole('option', { name: 'Outside the UK' }))
+    expect(screen.getByText(/You can still Gift Aid if you pay UK Income Tax or Capital Gains Tax/)).toBeInTheDocument()
+    // The wording is asked for again, as a non-UK donor's.
+    await waitFor(() => expect(calls.some((c) => c.fn === 'gift_aid_wording' && c.args.p_non_uk === true)).toBe(true))
+    await user.type(screen.getByRole('textbox', { name: 'House name or number' }), '12 Rue A')
+    await user.click(screen.getByRole('button', { name: 'I agree: make my declaration' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('the rest of your home address')
+    await user.type(screen.getByRole('textbox', { name: /^Rest of your address/ }), 'Lyon')
+    await user.type(screen.getByRole('textbox', { name: 'Postal or ZIP code' }), '69001')
+    await user.type(screen.getByRole('textbox', { name: 'Country' }), 'France')
+    await user.click(screen.getByRole('button', { name: 'I agree: make my declaration' }))
+    await waitFor(() => expect(calls.find((c) => c.fn === 'gift_aid_declare_mine')).toBeTruthy())
+    expect(calls.find((c) => c.fn === 'gift_aid_declare_mine')?.args).toMatchObject({ p_house: '12 Rue A', p_postcode: '69001', p_residence: 'abroad', p_address: 'Lyon', p_country: 'France' })
+  })
+
+  it('asks no postcode of the Channel Islands or the Isle of Man, and sends none', async () => {
+    const user = show(<MyGiving />)
+    await user.click(await screen.findByRole('button', { name: 'Make a Gift Aid declaration' }))
+    await user.click(screen.getByRole('combobox', { name: 'Where your home is' }))
+    await user.click(screen.getByRole('option', { name: 'Channel Islands or Isle of Man' }))
+    expect(screen.queryByRole('textbox', { name: /Postcode|ZIP/ })).toBeNull()
+    expect(screen.getByText(/No postcode is asked for/)).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'House name or number' }), 'La Maison')
+    await user.type(screen.getByRole('textbox', { name: /^Rest of your address/ }), 'St Helier, Jersey')
+    await user.click(screen.getByRole('button', { name: 'I agree: make my declaration' }))
+    await waitFor(() => expect(calls.find((c) => c.fn === 'gift_aid_declare_mine')).toBeTruthy())
+    expect(calls.find((c) => c.fn === 'gift_aid_declare_mine')?.args).toMatchObject({ p_residence: 'islands', p_postcode: null, p_country: null })
+  })
+
+  it('asks once a year whether the declaration is still right, and one press answers', async () => {
+    rows = { givers: [giver], gifts: [], gift_aid_declarations: [declared({ made_on: daysAgo(400), covers_from: daysAgo(400) })] }
+    const user = show(<MyGiving />)
+    const ask = await screen.findByRole('group', { name: 'Is your declaration still right?' })
+    expect(ask).toHaveTextContent('you pay at least as much Income Tax or Capital Gains Tax as the Gift Aid claimed on your gifts')
+    await user.click(screen.getByRole('button', { name: 'Yes, still right' }))
+    await waitFor(() => expect(calls.map((c) => c.fn)).toContain('gift_aid_confirm_mine'))
+  })
+
+  it('does not ask within the year, and still lets a name or address be put right', async () => {
+    rows = { givers: [giver], gifts: [], gift_aid_declarations: [declared()] }
+    const user = show(<MyGiving />)
+    await screen.findByText(/You have a Gift Aid declaration/)
+    expect(screen.queryByRole('group', { name: 'Is your declaration still right?' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Change my name or address' }))
+    // The declaration stands: nothing new is agreed to.
+    expect(screen.getByText(/Your declaration stays as it is/)).toBeInTheDocument()
+    const house = screen.getByRole('textbox', { name: 'House name or number' })
+    await user.clear(house)
+    await user.type(house, '9')
+    await user.click(screen.getByRole('button', { name: 'Save my details' }))
+    await waitFor(() => expect(calls.find((c) => c.fn === 'gift_aid_declare_mine')).toBeTruthy())
+    expect(calls.find((c) => c.fn === 'gift_aid_declare_mine')?.args).toMatchObject({ p_house: '9', p_postcode: 'SE15 4QT', p_residence: 'uk' })
+  })
+
+  it('says a declaration made out loud waits for its written record', async () => {
+    rows = { givers: [giver], gifts: [], gift_aid_declarations: [declared({ how: 'spoken' })] }
+    show(<MyGiving />)
+    expect(await screen.findByText(/You made it out loud\. HMRC counts it once the church has sent you a written record/)).toBeInTheDocument()
+  })
 })
 
 describe('the giving records', () => {
