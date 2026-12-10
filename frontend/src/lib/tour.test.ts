@@ -111,6 +111,7 @@ describe('the tour keeps up with the app', () => {
     '/settings/giving',
     '/settings/stage',
     '/settings/prayer',
+    '/settings/calls',
     '/settings/feedback',
   ]
 

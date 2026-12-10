@@ -221,14 +221,25 @@ T.expense_claims.push({ id: 'ec6', number: 17, raised_by: 'u3', raised_by_name: 
 
 // Call Requests (0353): one urgent and waiting with a long name, one the viewer will call, one called; and the viewer's own, waiting.
 const callEvent = (id, kind, by, note, h) => ({ id, kind, by_name: by, note, at: at(0, h) })
-const call = (o) => ({ best_times: null, taken_by: null, taken_by_name: null, taken_at: null, called: null, close_reason: null, finished_at: null, events: [], ...o })
+const call = (o) => ({ best_times: null, taken_by: null, taken_by_name: null, taken_at: null, called: null, close_reason: null, finished_at: null, category: null, assigned_by_name: null, reported_at: null, events: [], ...o })
+// The church's categories (0383), and who a call can be handed to.
+T.call_categories = ['Prayer', 'Counselling or advice', 'Family or marriage', 'Illness or hospital', 'Bereavement', 'Just to talk', 'Something else']
+  .map((name, i) => ({ id: `cc${i + 1}`, name, position: i + 1, hidden: false }))
+  .concat([{ id: 'cc9', name: 'Finance', position: 9, hidden: true }])
+RPC.call_assignable = [{ id: 'u3', name: 'Paul Pastor' }, { id: 'u9', name: 'Grace Mensah' }, { id: 'p-long', name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty' }, { id: 'u1', name: 'Rohit Test' }]
 T.call_requests = [
   call({ id: 'cr1', number: 7, asked_by: 'p-long', asked_by_name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', phone: '+44 7700 900123',
     about: 'My father was taken into hospital this morning and the family would like the Pastor to pray with us on the phone before the operation this evening.',
-    urgency: 'now', best_times: 'Any time before 6pm', status: 'waiting', created_at: at(0, -1), events: [callEvent('c1', 'asked', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', null, -1)] }),
+    urgency: 'now', best_times: 'Any time before 6pm', status: 'waiting', category: { id: 'cc4', name: 'Illness or hospital' }, created_at: at(0, -1), events: [callEvent('c1', 'asked', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', null, -1)] }),
   call({ id: 'cr2', number: 6, asked_by: 'u9', asked_by_name: 'Grace Mensah', phone: '07700 900456', about: 'Advice about baptism for my son', urgency: 'week',
-    status: 'taken', taken_by: 'u1', taken_by_name: 'Rohit Test', taken_at: at(0, -3), created_at: at(-1, 0),
-    events: [callEvent('c2', 'asked', 'Grace Mensah', null, -24), callEvent('c3', 'taken', 'Rohit Test', null, -3), callEvent('c4', 'tried', 'Rohit Test', 'No answer, left a voicemail', -2)] }),
+    status: 'taken', taken_by: 'u1', taken_by_name: 'Rohit Test', taken_at: at(0, -3), created_at: at(-1, 0), category: { id: 'cc2', name: 'Counselling or advice' }, assigned_by_name: 'Paul Pastor',
+    events: [callEvent('c2', 'asked', 'Grace Mensah', null, -24), callEvent('c3', 'assigned', 'Paul Pastor', 'Rohit Test', -3), callEvent('c4', 'tried', 'Rohit Test', 'No answer, left a voicemail', -2)] }),
+  // Called by somebody it was handed to, the report in, and waiting on whoever oversees calls (0383).
+  call({ id: 'cr5', number: 9, asked_by: 'u9', asked_by_name: 'Grace Mensah', phone: '07700 900456', about: 'Prayer for my mother, who goes into hospital on Thursday', urgency: 'today',
+    status: 'reported', called: true, taken_by: 'p-long', taken_by_name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', taken_at: at(0, -5), reported_at: at(0, -1), created_at: at(0, -6),
+    category: { id: 'cc1', name: 'Prayer' }, assigned_by_name: 'Paul Pastor',
+    events: [callEvent('c6', 'asked', 'Grace Mensah', null, -6), callEvent('c7', 'assigned', 'Paul Pastor', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', -5),
+      callEvent('c8', 'called', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'We spoke for twenty minutes. Her mother has the operation on Thursday morning and the family are anxious; we prayed together, and she would welcome a visit from the Pastor afterwards.', -1)] }),
   call({ id: 'cr3', number: 5, asked_by: 'u9', asked_by_name: 'Grace Mensah', phone: '07700 900456', about: 'Visiting a neighbour', urgency: 'today',
     status: 'done', called: true, taken_by: 'u1', taken_by_name: 'Rohit Test', taken_at: at(-3, 0), finished_at: at(-3, 2), created_at: at(-3, -1),
     events: [callEvent('c5', 'called', 'Rohit Test', null, -70)] }),
@@ -453,7 +464,7 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
   '/service-planner/templates', '/service-planner/n1', '/checklists/d1/n1', '/inventory/d1', '/stage/n1',
   '/countdown', '/songs', '/clock-in', '/on-my-way', '/registrations', '/registrations/new', '/door', '/prayer', '/serving',
   '/location', '/settings/notices', '/settings/health', '/settings/onboarding', '/settings/reception',
-  '/settings/overwatch', '/settings/clock-in', '/settings/prayer', '/settings/video', '/settings/church',
+  '/settings/overwatch', '/settings/clock-in', '/settings/prayer', '/settings/calls', '/settings/video', '/settings/church',
   // Page by Page opens one page's settings at a time, by its anchor: each of them, so none goes unlooked-at.
   '/settings/pages#dashboard', '/settings/pages#events', '/settings/pages#availability', '/settings/pages#rota',
   '/settings/pages#checklists', '/settings/pages#clock-in', '/settings/pages#on-my-way',

@@ -83,6 +83,7 @@ export const PAGE_ROOMS: Record<string, { to: string; label: string; blurb: stri
   '/rota': [SHARED_SERVICES, { to: '/settings/rota', label: 'Team Rota', blurb: 'Role tags, and how the Team Coordinator stands out.' }],
   '/clock-in': [{ to: '/settings/clock-in', label: 'Clock In', blurb: 'Where church is, who sees it, who approves, and whose phone allows location.' }],
   '/prayer': [{ to: '/settings/prayer', label: 'Prayer', blurb: 'Who reads private requests, asks people to pray, and runs prayer lists.' }],
+  '/calls': [{ to: '/settings/calls', label: 'Call Requests', blurb: 'What a call can be about, and who a call can be handed to.' }],
   '/': [
     { to: '/settings/pages#clock-in', label: 'Page by Page › Clock In', blurb: 'When clock-in opens, which the dashboard’s card follows.' },
     { to: '/settings/pages#messages', label: 'Page by Page › Message Board', blurb: 'When the board clears, which the dashboard’s panel follows.' },

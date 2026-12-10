@@ -46,6 +46,22 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'calls-handed-over-and-reported',
+    date: '2026-12-10',
+    title: 'Call Requests: hand a call to somebody, and read their report',
+    lead: 'Whoever oversees calls chooses who rings each person, reads the report, and closes the request or asks for a follow-up.',
+    points: [
+      '“Hand to” on a request: pick the person. They are told, and they see only the requests handed to them.',
+      'Called now comes with a report. Only whoever wrote it and whoever oversees calls read it; the person who asked does not.',
+      'With the person’s agreement, what was heard on the call can be added as a private prayer request in their name.',
+      'Reports wait under “Reports”: close the request, or send it back saying what still needs doing.',
+      'Asking for a call now starts with what kind of call it is. The list is in Settings › Call Requests, with who a call can be handed to.',
+    ],
+    link: { to: '/calls', label: 'Open Call Requests' },
+    page: '/calls',
+    holds: ['calls.take', 'calls.oversee', 'calls.help'],
+  },
+  {
     key: 'diary-no-end-and-taken-time',
     date: '2026-12-10',
     title: 'Pastor’s Diary: repeats with no end date, shorter meetings, and time already asked for',

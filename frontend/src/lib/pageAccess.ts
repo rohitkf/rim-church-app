@@ -263,8 +263,8 @@ export const PAGE_RULES: Record<string, PageRule> = {
     default: 'owner',
     choices: ['owner'],
     enforcement: 'permission',
-    by: ['calls.ask', 'calls.take'],
-    note: 'Call requests (0353): the Owner, and whoever Access & Privileges gives one of its two rows — everybody may ask the Pastor to call them out of the box, and a Pastor takes the requests. Somebody who only asks sees only their own.',
+    by: ['calls.ask', 'calls.take', 'calls.oversee', 'calls.help'],
+    note: 'Call requests (0353): the Owner, and whoever Access & Privileges gives one of its four rows — everybody may ask the Pastor to call them out of the box, and a Pastor takes the requests. Somebody who only asks sees only their own. Since 0383 whoever oversees calls hands them out and reads the reports, and whoever may be handed one sees only those.',
   },
   '/diary': {
     default: 'owner',

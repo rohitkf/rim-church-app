@@ -101,7 +101,8 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
     detail: (r) => r.detail ?? undefined,
   },
   call_promised: {
-    eyebrow: 'You said you would call',
+    // Said by them, or handed to them by whoever oversees calls (0383): either way it is theirs to make.
+    eyebrow: 'A call for you to make',
     action: 'Open',
     href: () => '/calls',
     detail: (r) => r.detail ?? undefined,

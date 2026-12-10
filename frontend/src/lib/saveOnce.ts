@@ -55,6 +55,8 @@ export const SAVE_ONCE_TABLES: ReadonlySet<string> = new Set([
   'team_messages', 'team_poll_options', 'team_poll_votes', 'team_polls', 'user_roles',
   // The church's claim categories (0352) and the Pastor's Diary (0354): the app inserts both.
   'expense_claim_categories', 'diary_entries',
+  // The church's call categories (0383): the app inserts them.
+  'call_categories',
 ])
 
 /**
