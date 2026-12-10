@@ -386,7 +386,9 @@ function RequestCard({
   }
   if (r.mine && r.status === 'answered') actions.push({ label: 'Change testimony', onSelect: () => setAnswering(true) })
   if (r.mine && !open) actions.push({ label: 'Reopen', onSelect: () => reopen.mutate(undefined), disabled: reopen.isPending })
-  if (open && board.may_assign && !r.mine) actions.push({ label: 'Ask someone to pray', onSelect: () => setAssigning(true) })
+  // Their own as well: whoever may ask people to pray may ask for theirs
+  // (prayer_assign has always allowed it; it only never asks the author).
+  if (open && board.may_assign) actions.push({ label: 'Ask someone to pray', onSelect: () => setAssigning(true) })
   if (open && board.may_run_lists && board.lists.length > 0 && !onList)
     actions.push({ label: 'Add to a list', onSelect: () => setListing(true) })
   if (onList && board.may_run_lists)

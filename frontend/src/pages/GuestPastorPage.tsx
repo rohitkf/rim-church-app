@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QueryState } from '../components/QueryState'
-import { ActionButton, Eyebrow, PageHeader, Tile } from '../components/Surface'
+import { ActionButton, ActionLink, Eyebrow, PageHeader, Tile } from '../components/Surface'
 import { Select } from '../components/Select'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { GuestAvatar } from '../components/GuestAvatar'
@@ -242,9 +242,17 @@ function Record({ record, today, openVisit, onChanged }: { record: GuestRecord; 
       <section aria-label="Visits" className="flex flex-col gap-3">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-headline-sm text-on-surface">Visits</h2>
-          <ActionButton glyph="+" onClick={() => setPlanning(true)}>
-            Add a visit
-          </ActionButton>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Their visits on the rail, with what they spoke at and were given (the Owner, 10 December 2026). */}
+            {record.visits.length > 0 && !pastor.pending && (
+              <ActionLink as={Link} to={`/guest-pastors?tab=timeline&who=${pastor.id}`}>
+                See as a timeline
+              </ActionLink>
+            )}
+            <ActionButton glyph="+" onClick={() => setPlanning(true)}>
+              Add a visit
+            </ActionButton>
+          </div>
         </header>
         {record.visits.length === 0 ? (
           <Tile>

@@ -7,6 +7,7 @@ import { Select } from '../components/Select'
 import { DateField } from '../components/DateTimeFields'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { ClaimSentSheet, GiftSheet, GiverSheet, StatementSheet } from '../components/GivingSheets'
+import { SmallDonations } from '../components/SmallDonations'
 import { pounds } from '../lib/money'
 import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
@@ -202,8 +203,8 @@ function Overview({ book, year, onShow }: { book: GivingBook; year: TaxYear; onS
           })}
           {s.smallCash > 0 && (
             <li>
-              {pounds(s.smallCash)} in cash gifts of £30 or less has no Gift Aid on it. The Gift Aid Small Donations Scheme may let the church claim on up to £8,000 of
-              these a year, without declarations; ask your accountant.
+              {pounds(s.smallCash)} in cash gifts of £30 or less has no Gift Aid on it. The Gift Aid Small Donations Scheme lets the church claim on up to £8,000 of
+              small donations a year, without declarations: record plate collections under Gift Aid, in Small donations.
             </li>
           )}
           {!counts('no_giver') && !counts('no_address') && !counts('no_written_record') && !counts('no_declaration') && s.smallCash === 0 && (
@@ -496,6 +497,8 @@ function GiftAid({ book, year, onChanged }: { book: GivingBook; year: TaxYear; o
           </ul>
         )}
       </Panel>
+      {/* 0391. The plate: 25% on cash and contactless gifts of £30 or less, with no declaration. */}
+      <SmallDonations year={year} />
       {sending && (
         <ClaimSentSheet
           number={sending.number}
