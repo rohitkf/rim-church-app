@@ -196,6 +196,7 @@ const router = createBrowserRouter(
             <Route path="overwatch" lazy={page(() => import('./pages/SettingsPage'), 'OverwatchSettingsPane')} />
             <Route path="clock-in" lazy={page(() => import('./pages/SettingsPage'), 'ClockInSettingsPane')} />
             <Route path="prayer" lazy={page(() => import('./pages/SettingsPage'), 'PrayerSettingsPane')} />
+            <Route path="calls" lazy={page(() => import('./pages/SettingsPage'), 'CallSettingsPane')} />
             <Route path="logo" lazy={page(() => import('./pages/SettingsPage'), 'AppLogoPane')} />
             <Route path="video" lazy={page(() => import('./pages/SettingsPage'), 'VideoTutorialPane')} />
             <Route path="data" lazy={page(() => import('./pages/SettingsPage'), 'EraseDataPane')} />

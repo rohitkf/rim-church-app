@@ -121,6 +121,7 @@ export const LIVE_TABLES: LiveTable[] = [
   // Call Requests (0353): a request asked or taken shows at once; the Dashboard's reminders read them too.
   { table: 'call_requests', keys: ['call-requests', 'my-requests'] },
   { table: 'call_request_events', keys: ['call-requests'] },
+  { table: 'call_categories', keys: ['call-requests'] },
   // The Pastor's Diary (0354), on the phone and the computer alike.
   { table: 'diary_entries', keys: ['pastor-diary'] },
   // Meetings asked for in it (0362): the asker's screen and the keeper's.

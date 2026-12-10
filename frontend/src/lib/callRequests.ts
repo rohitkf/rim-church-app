@@ -8,6 +8,14 @@ import { supabase } from './supabaseClient'
  * is pushed at once and sees every request, with the steps that deal with
  * it. The database decides who may do what; this decides which buttons to
  * draw, and reads what somebody types into the shape the database holds.
+ *
+ * Since 0383 a request has a category from the church's own list; whoever
+ * oversees calls (`calls.oversee`) hands a request to somebody
+ * (`calls.help`: they see only what they are handed); "Called" from
+ * anybody but an overseer comes with a report, and the request is then
+ * `reported` until an overseer closes it or sends it back for a
+ * follow-up. A report is read by whoever wrote it and whoever oversees
+ * calls, nobody else.
  */
 
 export const CALL_REQUESTS_KEY = ['call-requests'] as const
@@ -18,7 +26,8 @@ export const URGENCY_LABEL: Record<Urgency, string> = { now: 'As soon as possibl
 /** The soonest first, when the list is put in the order to deal with it. */
 const URGENCY_ORDER: Record<Urgency, number> = { now: 0, today: 1, week: 2 }
 
-export const CALL_STATUSES = ['waiting', 'taken', 'done', 'withdrawn'] as const
+/** `reported` (0383): called, the report is in, and whoever oversees calls has not yet closed it. */
+export const CALL_STATUSES = ['waiting', 'taken', 'reported', 'done', 'withdrawn'] as const
 export type CallStatus = (typeof CALL_STATUSES)[number]
 
 const eventSchema = z.object({
@@ -46,6 +55,10 @@ const requestSchema = z.object({
   close_reason: z.string().nullable(),
   finished_at: z.string().nullable(),
   created_at: z.string(),
+  // 0383. Absent from an answer older than that.
+  category: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
+  assigned_by_name: z.string().nullable().optional(),
+  reported_at: z.string().nullable().optional(),
   // The takers' own history; whoever asked reads none of it (row security), so it is empty for them.
   events: z.array(eventSchema),
 })
@@ -57,7 +70,7 @@ export async function fetchCallRequests(): Promise<CallRequest[]> {
   const { data, error } = await supabase
     .from('call_requests')
     .select(
-      'id, number, asked_by, asked_by_name, phone, about, urgency, best_times, status, taken_by, taken_by_name, taken_at, called, close_reason, finished_at, created_at, events:call_request_events(id, kind, by_name, note, at)',
+      'id, number, asked_by, asked_by_name, phone, about, urgency, best_times, status, taken_by, taken_by_name, taken_at, called, close_reason, finished_at, created_at, assigned_by_name, reported_at, category:call_categories(id, name), events:call_request_events(id, kind, by_name, note, at)',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -91,11 +104,16 @@ export function dialable(phone: string): string {
 
 export interface CallViewer {
   me: string | null
+  /** Sees every request, and may say "I'll call" (`calls.take`). */
   takes: boolean
   isOwner: boolean
+  /** Hands requests to people, reads the reports, closes or sends back (`calls.oversee`, 0383). */
+  oversees?: boolean
+  /** May be handed a request, and sees only those (`calls.help`, 0383). */
+  helps?: boolean
 }
 
-export type CallStep = 'take' | 'called' | 'tried' | 'close'
+export type CallStep = 'take' | 'called' | 'tried' | 'close' | 'finish' | 'follow_up'
 
 export interface CallButton {
   step: CallStep
@@ -109,29 +127,40 @@ const BUTTON: Record<CallStep, Omit<CallButton, 'step'>> = {
   called: { label: 'Called', note: 'optional', tone: 'primary' },
   tried: { label: 'Couldn’t reach', note: 'optional', tone: 'quiet' },
   close: { label: 'Close without calling', note: 'required', tone: 'danger' },
+  finish: { label: 'Close the request', note: 'optional', tone: 'primary' },
+  follow_up: { label: 'Ask for a follow-up', note: 'required', tone: 'quiet' },
 }
 
 /**
  * The buttons a request gets for this person, the one that moves it on
- * first. The same rules as call_request_step(): whoever takes calls, never
- * on a request of their own (bar the Owner), while it is open. Waiting, the
- * first move is to say you will call; once somebody has, it is to say it is done.
+ * first. The same rules as call_request_step(): never on a request of
+ * their own (bar the Owner). While it is open, whoever takes or oversees
+ * calls has every step; somebody only handed it rings and reports. Called
+ * needs a report from anybody who does not oversee calls. Once the report
+ * is in, whoever oversees calls closes it or asks for a follow-up.
  */
 export function stepsForCall(r: CallRequest, viewer: CallViewer): CallButton[] {
-  if (!viewer.takes || !viewer.me) return []
+  if (!viewer.me) return []
   if (r.asked_by === viewer.me && !viewer.isOwner) return []
-  const steps: CallStep[] = r.status === 'waiting' ? ['take', 'called', 'tried', 'close'] : r.status === 'taken' ? ['called', 'tried', 'close'] : []
+  const all = viewer.takes || !!viewer.oversees
+  const handed = r.taken_by === viewer.me && !!viewer.helps
+  let steps: CallStep[] = []
+  if (r.status === 'reported') steps = viewer.oversees ? ['finish', 'follow_up'] : []
+  else if (r.status === 'waiting') steps = all ? ['take', 'called', 'tried', 'close'] : []
+  else if (r.status === 'taken') steps = all ? ['called', 'tried', 'close'] : handed ? ['called', 'tried'] : []
   return steps.map((step) => {
-    const b = { step, ...BUTTON[step] }
+    let b: CallButton = { step, ...BUTTON[step] }
+    // The report: the Pastor reads it, so it is asked for unless it is the overseer's own call.
+    if (step === 'called' && !viewer.oversees) b = { ...b, note: 'required' }
     // Only one primary: while it waits, that is "I'll call", and Called is the quieter one beside it.
     return r.status === 'waiting' && step === 'called' ? { ...b, tone: 'quiet' as const } : b
   })
 }
 
-/** Whether a request is this person's to move on: any waiting one, or one they said they would call. */
+/** Whether a request is this person's to move on: any waiting one, one they are to call, or a report for them to read. */
 export function callNeedsMe(r: CallRequest, viewer: CallViewer): boolean {
   if (stepsForCall(r, viewer).length === 0) return false
-  return r.status === 'waiting' || r.taken_by === viewer.me
+  return r.status === 'waiting' || r.status === 'reported' || r.taken_by === viewer.me
 }
 
 /** Open requests in the order to deal with them: the most urgent, then the longest waiting. */
@@ -139,8 +168,14 @@ export function inCallOrder(list: CallRequest[]): CallRequest[] {
   return [...list].sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || a.created_at.localeCompare(b.created_at))
 }
 
+/** Still to be called. A reported one has been: it waits on whoever oversees calls, not on a call. */
 export function isOpen(r: Pick<CallRequest, 'status'>): boolean {
   return r.status === 'waiting' || r.status === 'taken'
+}
+
+/** The report on a request: what whoever called last wrote. Null where there is none, or it is not this person's to read. */
+export function reportOf(r: Pick<CallRequest, 'events'>): CallEvent | null {
+  return [...r.events].reverse().find((e) => e.kind === 'called' && !!e.note) ?? null
 }
 
 /** Where a request stands, said to whoever asked. */
@@ -150,11 +185,56 @@ export function standingWords(r: CallRequest): string {
       return 'Waiting. The Pastor has been told.'
     case 'taken':
       return `${r.taken_by_name ?? 'Somebody'} will call you.`
+    case 'reported':
+      return `Called${r.taken_by_name ? ` by ${r.taken_by_name}` : ''}.`
     case 'done':
       return r.called ? `Called${r.taken_by_name ? ` by ${r.taken_by_name}` : ''}.` : `Closed without a call${r.close_reason ? `: ${r.close_reason}` : '.'}`
     case 'withdrawn':
       return 'You withdrew it.'
   }
+}
+
+// -- the church's categories (0383) -----------------------------------------------------
+
+export const CALL_CATEGORIES_KEY = [...CALL_REQUESTS_KEY, 'categories'] as const
+
+const categorySchema = z.object({ id: z.string(), name: z.string(), position: z.number(), hidden: z.boolean() })
+export type CallCategory = z.infer<typeof categorySchema>
+
+/** The church's categories, in their order; hidden ones too, for the requests that have them. */
+export async function fetchCallCategories(): Promise<CallCategory[]> {
+  const { data, error } = await supabase.from('call_categories').select('id, name, position, hidden').order('position').order('name')
+  if (error) throw error
+  return z.array(categorySchema).parse(data)
+}
+
+/** A category added at the end of the list; whoever oversees calls. */
+export async function addCallCategory(name: string, position: number): Promise<void> {
+  const { error } = await supabase.from('call_categories').insert({ name: name.trim(), position })
+  if (error) throw error
+}
+
+/** Rename a category, or hide it from new requests. */
+export async function changeCallCategory(id: string, patch: Partial<Pick<CallCategory, 'name' | 'hidden'>>): Promise<void> {
+  const { error } = await supabase.from('call_categories').update(patch).eq('id', id)
+  if (error) throw error
+}
+
+// -- handing a request to somebody (0383) ------------------------------------------------
+
+export const CALL_ASSIGNABLE_KEY = [...CALL_REQUESTS_KEY, 'assignable'] as const
+
+/** Who a request can be handed to: whoever may be handed one, or takes calls. For whoever oversees calls. */
+export async function fetchAssignable(): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await supabase.rpc('call_assignable')
+  if (error) throw error
+  return z.array(z.object({ id: z.string(), name: z.string() })).parse(data ?? [])
+}
+
+/** Hand a request to somebody, or take it back to waiting with null. They are told, and so is whoever asked. */
+export async function assignCall(id: string, person: string | null): Promise<void> {
+  const { error } = await supabase.rpc('call_request_assign', { p_request: id, p_person: person })
+  if (error) throw error
 }
 
 // -- doing it --------------------------------------------------------------------------
@@ -164,6 +244,8 @@ export interface CallDraft {
   about: string
   urgency: Urgency
   bestTimes: string
+  /** One of the church's categories (0383); null where it has none to offer. */
+  category?: string | null
 }
 
 export async function askForCall(d: CallDraft): Promise<string> {
@@ -172,13 +254,19 @@ export async function askForCall(d: CallDraft): Promise<string> {
     p_about: d.about,
     p_urgency: d.urgency,
     p_best_times: d.bestTimes.trim() || null,
+    p_category: d.category ?? null,
   })
   if (error) throw error
   return z.string().parse(data)
 }
 
-export async function takeCallStep(id: string, step: CallStep, note: string | null): Promise<void> {
-  const { error } = await supabase.rpc('call_request_step', { p_request: id, p_step: step, p_note: note })
+/**
+ * Move a request on. With Called, `prayer` is what to pray for (0383): it
+ * becomes a private prayer request in the name of whoever asked for the
+ * call, saying who added it.
+ */
+export async function takeCallStep(id: string, step: CallStep, note: string | null, prayer: string | null = null): Promise<void> {
+  const { error } = await supabase.rpc('call_request_step', { p_request: id, p_step: step, p_note: note, p_prayer: prayer })
   if (error) throw error
 }
 

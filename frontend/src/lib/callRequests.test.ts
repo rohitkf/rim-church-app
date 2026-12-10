@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { callNeedsMe, dialable, inCallOrder, standingWords, stepsForCall, tidyPhone, type CallRequest, type CallViewer } from './callRequests'
+import { callNeedsMe, dialable, inCallOrder, isOpen, reportOf, standingWords, stepsForCall, tidyPhone, type CallRequest, type CallViewer } from './callRequests'
 
 const MIA = '00000000-0000-4000-8000-0000000000c1'
 const PAUL = '00000000-0000-4000-8000-0000000000a3'
@@ -10,7 +10,11 @@ const request = (over: Partial<CallRequest> = {}): CallRequest => ({
   urgency: 'now', best_times: null, status: 'waiting', taken_by: null, taken_by_name: null, taken_at: null, called: null,
   close_reason: null, finished_at: null, created_at: '2026-12-02T09:00:00Z', events: [], ...over,
 })
-const pastor: CallViewer = { me: PAUL, takes: true, isOwner: false }
+// A Pastor takes calls and oversees them (0383); an Admin whose "Oversee calls" is off only takes them.
+const pastor: CallViewer = { me: PAUL, takes: true, isOwner: false, oversees: true, helps: true }
+const taker: CallViewer = { me: QUINN, takes: true, isOwner: false }
+const KOFI = '00000000-0000-4000-8000-0000000000a5'
+const helper: CallViewer = { me: KOFI, takes: false, isOwner: false, helps: true }
 const member: CallViewer = { me: MIA, takes: false, isOwner: false }
 const steps = (r: CallRequest, v: CallViewer) => stepsForCall(r, v).map((s) => s.step)
 
@@ -76,5 +80,49 @@ describe('what the asker is told', () => {
     expect(standingWords(request({ status: 'done', called: true, taken_by_name: 'Paul Pastor' }))).toBe('Called by Paul Pastor.')
     expect(standingWords(request({ status: 'done', called: false, close_reason: 'Spoke after the service' }))).toBe('Closed without a call: Spoke after the service')
     expect(standingWords(request({ status: 'withdrawn' }))).toBe('You withdrew it.')
+  })
+})
+
+describe('a request handed to somebody, and its report (0383)', () => {
+  const handed = request({ status: 'taken', taken_by: KOFI, taken_by_name: 'Kofi Helper', assigned_by_name: 'Paul Pastor' })
+  const reported = request({ status: 'reported', taken_by: KOFI, taken_by_name: 'Kofi Helper', called: true, events: [
+    { id: 'e1', kind: 'tried', by_name: 'Kofi Helper', note: 'Left a voicemail', at: '2026-12-02T10:00:00Z' },
+    { id: 'e2', kind: 'called', by_name: 'Kofi Helper', note: 'We prayed together.', at: '2026-12-02T11:00:00Z' },
+  ] })
+
+  it('gives somebody handed a request the ring and the report, and nothing on any other', () => {
+    expect(steps(handed, helper)).toEqual(['called', 'tried'])
+    expect(steps(request(), helper)).toEqual([])
+    expect(steps(request({ status: 'taken', taken_by: PAUL }), helper)).toEqual([])
+    // Handed, but no longer somebody who may be: nothing.
+    expect(steps(handed, { ...helper, helps: false })).toEqual([])
+    expect(callNeedsMe(handed, helper)).toBe(true)
+  })
+
+  it('asks anybody who does not oversee calls for a report with Called', () => {
+    expect(stepsForCall(handed, helper).find((b) => b.step === 'called')?.note).toBe('required')
+    expect(stepsForCall(request(), taker).find((b) => b.step === 'called')?.note).toBe('required')
+    expect(stepsForCall(request(), pastor).find((b) => b.step === 'called')?.note).toBe('optional')
+  })
+
+  it('once the report is in, gives whoever oversees calls Close and a follow-up, and nobody else anything', () => {
+    expect(stepsForCall(reported, pastor).map((b) => [b.step, b.note, b.tone])).toEqual([
+      ['finish', 'optional', 'primary'],
+      ['follow_up', 'required', 'quiet'],
+    ])
+    expect(steps(reported, helper)).toEqual([])
+    expect(steps(reported, taker)).toEqual([])
+    expect(callNeedsMe(reported, pastor)).toBe(true)
+    expect(callNeedsMe(reported, helper)).toBe(false)
+  })
+
+  it('a reported request is no longer waiting on a call, and the asker is told only that they were called', () => {
+    expect(isOpen(reported)).toBe(false)
+    expect(standingWords(reported)).toBe('Called by Kofi Helper.')
+  })
+
+  it('reads the report as the last thing whoever called wrote', () => {
+    expect(reportOf(reported)?.note).toBe('We prayed together.')
+    expect(reportOf(handed)).toBeNull()
   })
 })

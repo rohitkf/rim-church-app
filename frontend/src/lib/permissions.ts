@@ -933,6 +933,13 @@ export const CATALOG = {
   'guests.pastors': { ...given('all'), pastor: offer('none all', 'all') },
   // A Pastor and an Admin out of the box (0357, the Owner: "accessible by owner and admin").
   'calls.take': { ...given('all'), pastor: offer('none all', 'all') },
+  // Handing a request to somebody, reading the reports, and closing a request or sending it back (0383).
+  // A Pastor and an Admin out of the box. The Owner chose reports for the Pastor and whoever called: an
+  // Admin's cell starts at Yes by the standing rule, and is the Owner's to turn off.
+  'calls.oversee': { ...given('all'), pastor: offer('none all', 'all') },
+  // Being handed a request (0383): seeing only those, ringing, and reporting. A Pastor and an Admin out of
+  // the box; anybody else as the church gives it, by role, team or name.
+  'calls.help': { ...given('all'), pastor: offer('none all', 'all') },
   // The Pastor's Diary (0354): keeping a diary of one's own, which only its
   // keeper and the Owner read (0356). A Pastor's out of the box.
   'diary.keep': { ...given('none'), pastor: offer('none all', 'all') },

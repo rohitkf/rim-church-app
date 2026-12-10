@@ -37,6 +37,7 @@ import { ReceptionSettingsCard } from '../components/ReceptionSettingsCard'
 import { OverwatchCard } from '../components/OverwatchCard'
 import { ClockInCard } from '../components/ClockInCard'
 import { PrayerSettingsCard } from '../components/PrayerSettingsCard'
+import { CallSettingsCard } from '../components/CallSettingsCard'
 import { useAppSettings } from '../lib/appSettings'
 import { withPageAccess } from '../lib/permissionMatrix'
 import { usePageLevels } from '../lib/usePageLevels'
@@ -421,6 +422,11 @@ export function ClockInSettingsPane() {
 /** Who reads the private prayer requests (0197). */
 export function PrayerSettingsPane() {
   return <PrayerSettingsCard />
+}
+
+/** Call Requests (0383): the categories, and who a call can be handed to. */
+export function CallSettingsPane() {
+  return <CallSettingsCard />
 }
 
 /** The rota's tags and the Coordinator's colour. */

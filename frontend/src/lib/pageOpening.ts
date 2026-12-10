@@ -86,9 +86,9 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
   if (path === '/guest-pastors' || path.startsWith('/guest-pastors/')) {
     return who.isOwner || !!who.opens?.('guests.pastors') ? { open: true, via: 'grant', level } : { open: false, level }
   }
-  // Call Requests (0353): whoever may ask or take them, and the Owner.
+  // Call Requests (0353): whoever may ask or take them, oversee them or be handed one (0383), and the Owner.
   if (path === '/calls') {
-    return who.isOwner || (['calls.ask', 'calls.take'] as CapabilityKey[]).some((c) => !!who.opens?.(c))
+    return who.isOwner || (['calls.ask', 'calls.take', 'calls.oversee', 'calls.help'] as CapabilityKey[]).some((c) => !!who.opens?.(c))
       ? { open: true, via: 'grant', level }
       : { open: false, level }
   }

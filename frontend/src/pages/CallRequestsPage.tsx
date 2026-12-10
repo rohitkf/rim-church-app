@@ -4,19 +4,26 @@ import { useAuth } from '../auth/AuthContext'
 import { QueryState } from '../components/QueryState'
 import { ActionButton, ActionLink, Field, PageHeader, SectionTile, SegmentedControl, Tile, inputClasses } from '../components/Surface'
 import { useConfirmAction } from '../components/ConfirmAction'
+import { Select } from '../components/Select'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
 import { RECYCLE_BIN_KEY, daysWords, deletedWithUndo, useBinDays } from '../lib/recycleBin'
 import { agoWords } from '../lib/appHealth'
 import {
+  CALL_ASSIGNABLE_KEY,
+  CALL_CATEGORIES_KEY,
   CALL_REQUESTS_KEY,
   URGENCIES,
   URGENCY_LABEL,
   askForCall,
+  assignCall,
   callNeedsMe,
   dialable,
+  fetchAssignable,
+  fetchCallCategories,
   fetchCallRequests,
   inCallOrder,
   isOpen,
+  reportOf,
   standingWords,
   stepsForCall,
   takeCallStep,
@@ -24,6 +31,7 @@ import {
   withdrawCall,
   deleteCallRequest,
   type CallButton,
+  type CallCategory,
   type CallRequest,
   type CallViewer,
   type Urgency,
@@ -33,7 +41,7 @@ import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
 import { usePermissions } from '../lib/usePermissions'
 
-type Show = 'open' | 'yours' | 'done'
+type Show = 'open' | 'yours' | 'reports' | 'done'
 
 const URGENCY_CHIP: Record<Urgency, string> = {
   now: 'bg-accent-red/15 text-accent-red-soft',
@@ -43,6 +51,8 @@ const URGENCY_CHIP: Record<Urgency, string> = {
 const STATUS_CHIP: Record<CallRequest['status'], { label: string; tone: string }> = {
   waiting: { label: 'Waiting', tone: 'bg-accent-blue/15 text-accent-blue-soft' },
   taken: { label: 'Will be called', tone: 'bg-accent-orange/15 text-accent-orange-soft' },
+  // Whoever asked is told they were called; that a report waits on the Pastor is not theirs to know.
+  reported: { label: 'Called', tone: 'bg-accent-green/15 text-accent-green-soft' },
   done: { label: 'Done', tone: 'bg-accent-green/15 text-accent-green-soft' },
   withdrawn: { label: 'Withdrawn', tone: 'bg-raised-strong text-on-surface-variant' },
 }
@@ -53,13 +63,21 @@ const EVENT_WORD: Record<string, string> = {
   called: 'Called',
   closed: 'Closed without a call',
   withdrawn: 'Withdrawn',
+  assigned: 'Handed over',
+  unassigned: 'Taken back',
+  follow_up: 'Asked for a follow-up',
+  finished: 'Closed after the report',
 }
 const NOTE_PROMPT: Record<CallButton['step'], string> = {
   take: '',
-  called: 'A note for whoever takes calls, if you like. They see it; the person who asked does not.',
+  called: 'A note on the call, if you like. The person who asked does not see it.',
   tried: 'A note, if you like: left a voicemail…',
   close: 'Why it is closed without a call. They are told.',
+  finish: 'A word back to whoever called, if you like.',
+  follow_up: 'What still needs doing. Whoever called is told.',
 }
+/** The report, from anybody who does not oversee calls: asked for, and read by the Pastor. */
+const REPORT_PROMPT = 'Your report: what was said, and how they are. The Pastor reads it; the person who asked does not.'
 
 const Chip = ({ className, children }: { className: string; children: string }) => (
   <span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-label-sm ${className}`}>{children}</span>
@@ -78,20 +96,30 @@ export function CallRequestsPage() {
   const { can } = usePermissions()
   const asks = can('calls.ask')
   const takes = can('calls.take')
-  const viewer: CallViewer = useMemo(() => ({ me, takes, isOwner: isSuperAdmin }), [me, takes, isSuperAdmin])
+  const oversees = can('calls.oversee')
+  const helps = can('calls.help')
+  const viewer: CallViewer = useMemo(() => ({ me, takes, isOwner: isSuperAdmin, oversees, helps }), [me, takes, isSuperAdmin, oversees, helps])
   const queryClient = useQueryClient()
   const query = useQuery({ queryKey: CALL_REQUESTS_KEY, queryFn: fetchCallRequests, enabled: !!me })
+  const categories = useQuery({ queryKey: CALL_CATEGORIES_KEY, queryFn: fetchCallCategories, enabled: !!me })
+  const assignable = useQuery({ queryKey: CALL_ASSIGNABLE_KEY, queryFn: fetchAssignable, enabled: !!me && oversees })
   const now = useNow(true, 30_000).getTime()
-  const [show, setShow] = useState<Show>('open')
-  const [asking, setAsking] = useState(false)
-
+  // Every request for whoever takes or oversees calls; only what they were handed for anybody else (row security).
   const all = query.data ?? []
   const mine = all.filter((r) => r.asked_by === me)
-  const others = takes ? all.filter((r) => r.asked_by !== me) : []
+  const others = all.filter((r) => r.asked_by !== me)
+  const everyRequest = takes || oversees
+  const staff = everyRequest || others.length > 0
+  const [chosen, setShow] = useState<Show | null>(null)
+  const [asking, setAsking] = useState(false)
+
   const open = inCallOrder(others.filter(isOpen))
   const yours = open.filter((r) => r.taken_by === me)
-  const done = others.filter((r) => !isOpen(r))
-  const listed = show === 'open' ? open : show === 'yours' ? yours : done
+  // Called, with the report in: for whoever oversees calls to close, and for whoever wrote one to see where it stands.
+  const reports = others.filter((r) => r.status === 'reported')
+  const done = others.filter((r) => !isOpen(r) && r.status !== 'reported')
+  const show: Show = chosen ?? (everyRequest ? 'open' : 'yours')
+  const listed = show === 'open' ? open : show === 'yours' ? yours : show === 'reports' ? reports : done
   const refresh = () => queryClient.invalidateQueries({ queryKey: CALL_REQUESTS_KEY })
 
   return (
@@ -99,14 +127,16 @@ export function CallRequestsPage() {
       <PageHeader
         title="Call Requests"
         description={
-          takes
-            ? 'People asking the Pastor to call them back. Say you will call, then that it is done.'
-            : 'Ask the Pastor to call you back, when you need to talk and cannot get through.'
+          oversees
+            ? 'People asking the Pastor to call them back. Call, or hand a request to somebody; read their report, then close it.'
+            : staff
+              ? 'People asking the Pastor to call them back. Ring, then say how it went.'
+              : 'Ask the Pastor to call you back, when you need to talk and cannot get through.'
         }
       />
       <QueryState isLoading={query.isLoading} error={query.error}>
         <div className="flex flex-col gap-8">
-          {takes && (
+          {staff && (
             <section aria-label="Requests" className="flex flex-col gap-4">
               <h2 className="text-headline-sm text-on-surface">Requests</h2>
               <SegmentedControl
@@ -115,9 +145,10 @@ export function CallRequestsPage() {
                 value={show}
                 onChange={setShow}
                 options={[
-                  { value: 'open', label: `Open · ${open.length}` },
-                  { value: 'yours', label: `You’ll call · ${yours.length}` },
-                  { value: 'done', label: 'Finished' },
+                  ...(everyRequest ? [{ value: 'open' as const, label: `Open · ${open.length}` }] : []),
+                  { value: 'yours' as const, label: `You’ll call · ${yours.length}` },
+                  ...(oversees || reports.length > 0 ? [{ value: 'reports' as const, label: `Reports · ${reports.length}` }] : []),
+                  { value: 'done' as const, label: 'Finished' },
                 ]}
               />
               {listed.length > 0 ? (
@@ -128,10 +159,25 @@ export function CallRequestsPage() {
                         request={r}
                         viewer={viewer}
                         now={now}
-                        onStep={async (step, note) => {
-                          await takeCallStep(r.id, step, note)
+                        assignable={assignable.data ?? []}
+                        onAssign={async (person) => {
+                          await assignCall(r.id, person)
                           await refresh()
-                          showToast({ take: 'They have been told you will call', called: 'Marked called', tried: 'They have been told you tried', close: 'Closed, and they have been told' }[step])
+                          showToast(person ? 'Handed over, and they have been told' : 'Back to waiting')
+                        }}
+                        onStep={async (step, note, prayer) => {
+                          await takeCallStep(r.id, step, note, prayer)
+                          await refresh()
+                          showToast(
+                            {
+                              take: 'They have been told you will call',
+                              called: oversees ? 'Marked called' : 'Report sent to the Pastor',
+                              tried: 'They have been told you tried',
+                              close: 'Closed, and they have been told',
+                              finish: 'Closed',
+                              follow_up: 'Sent back, and whoever called has been told',
+                            }[step],
+                          )
                         }}
                       />
                     </li>
@@ -140,7 +186,15 @@ export function CallRequestsPage() {
               ) : (
                 <Tile>
                   <p className="text-body-md text-on-surface-variant">
-                    {show === 'done' ? 'Nothing finished in the last 90 days.' : show === 'yours' ? 'Nobody is waiting on a call from you.' : 'Nothing waiting. You are told the moment somebody asks.'}
+                    {show === 'done'
+                      ? 'Nothing finished in the last 90 days.'
+                      : show === 'yours'
+                        ? 'Nobody is waiting on a call from you.'
+                        : show === 'reports'
+                          ? oversees
+                            ? 'No reports waiting to be read.'
+                            : 'None of your reports is waiting on the Pastor.'
+                          : 'Nothing waiting. You are told the moment somebody asks.'}
                   </p>
                 </Tile>
               )}
@@ -153,6 +207,7 @@ export function CallRequestsPage() {
               {asking ? (
                 <SectionTile title="Ask for a call">
                   <AskForm
+                    categories={(categories.data ?? []).filter((c) => !c.hidden)}
                     onCancel={() => setAsking(false)}
                     onSent={async () => {
                       setAsking(false)
@@ -163,8 +218,8 @@ export function CallRequestsPage() {
                 </SectionTile>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-headline-sm text-on-surface">{takes ? 'Your own requests' : 'Your requests'}</h2>
-                  <ActionButton tone={takes ? 'quiet' : 'primary'} onClick={() => setAsking(true)}>
+                  <h2 className="text-headline-sm text-on-surface">{staff ? 'Your own requests' : 'Your requests'}</h2>
+                  <ActionButton tone={staff ? 'quiet' : 'primary'} onClick={() => setAsking(true)}>
                     Ask for a call
                   </ActionButton>
                 </div>
@@ -205,28 +260,57 @@ export function CallRequestsPage() {
   )
 }
 
-/** One request, for whoever takes calls: who, the number to ring, what about, and the steps. */
-function TakerCard({ request: r, viewer, now, onStep }: { request: CallRequest; viewer: CallViewer; now: number; onStep: (step: CallButton['step'], note: string | null) => Promise<void> }) {
+/** One request, for whoever deals with it: who, the number to ring, what about, who is to call, the report, and the steps. */
+function TakerCard({
+  request: r,
+  viewer,
+  now,
+  assignable,
+  onAssign,
+  onStep,
+}: {
+  request: CallRequest
+  viewer: CallViewer
+  now: number
+  /** Who it can be handed to; empty for anybody who does not oversee calls. */
+  assignable: { id: string; name: string }[]
+  onAssign: (person: string | null) => Promise<void>
+  onStep: (step: CallButton['step'], note: string | null, prayer: string | null) => Promise<void>
+}) {
   const errorText = useErrorText()
+  const ids = useId()
   const [writing, setWriting] = useState<CallButton | null>(null)
   const [note, setNote] = useState('')
+  const [pray, setPray] = useState(false)
+  const [prayer, setPrayer] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const steps = stepsForCall(r, viewer)
-  const run = async (b: CallButton, words: string | null) => {
+  const guard = async (work: () => Promise<void>) => {
     setBusy(true)
     setError(null)
     try {
-      await onStep(b.step, words)
+      await work()
       setWriting(null)
       setNote('')
+      setPray(false)
+      setPrayer('')
     } catch (err) {
       setError(errorText(err, 'That did not go through.'))
     } finally {
       setBusy(false)
     }
   }
+  const run = (b: CallButton, words: string | null, toPray: string | null = null) => guard(() => onStep(b.step, words, toPray))
   const mine = callNeedsMe(r, viewer) && r.taken_by === viewer.me
+  const report = reportOf(r)
+  // The report, where Called asks for one: its own wording, and the prayer request beside it.
+  const reporting = writing?.step === 'called'
+  const prompt = writing ? (reporting && writing.note === 'required' ? REPORT_PROMPT : NOTE_PROMPT[writing.step]) : ''
+  const missing = !!writing && ((writing.note === 'required' && !note.trim()) || (reporting && pray && !prayer.trim()))
+  // Handing it to somebody: whoever oversees calls, while it is still to be called, and never their own request.
+  const mayAssign = !!viewer.oversees && isOpen(r) && (r.asked_by !== viewer.me || viewer.isOwner)
+  const people = assignable.filter((p) => p.id !== r.asked_by)
   return (
     <Tile as="article" tone={r.status === 'waiting' && r.urgency === 'now' ? 'warning' : 'plain'} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -237,7 +321,14 @@ function TakerCard({ request: r, viewer, now, onStep }: { request: CallRequest; 
           <p className="mt-1 break-words text-body-lg font-semibold text-on-surface">{r.asked_by_name}</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {isOpen(r) ? <Chip className={URGENCY_CHIP[r.urgency]}>{URGENCY_LABEL[r.urgency]}</Chip> : <Chip className={STATUS_CHIP[r.status].tone}>{STATUS_CHIP[r.status].label}</Chip>}
+          {r.category && <Chip className="bg-raised-strong text-on-surface-variant">{r.category.name}</Chip>}
+          {isOpen(r) ? (
+            <Chip className={URGENCY_CHIP[r.urgency]}>{URGENCY_LABEL[r.urgency]}</Chip>
+          ) : r.status === 'reported' ? (
+            <Chip className="bg-accent-orange/15 text-accent-orange-soft">Report in</Chip>
+          ) : (
+            <Chip className={STATUS_CHIP[r.status].tone}>{STATUS_CHIP[r.status].label}</Chip>
+          )}
         </div>
       </div>
       <p className="whitespace-pre-line break-words text-body-md text-on-surface">{r.about}</p>
@@ -252,26 +343,80 @@ function TakerCard({ request: r, viewer, now, onStep }: { request: CallRequest; 
       </div>
       {r.status === 'taken' && (
         <p className="text-body-sm text-on-surface-variant">
-          {mine ? 'You said you will call' : `${r.taken_by_name ?? 'Somebody'} said they will call`}
+          {mine ? 'You are to call' : `${r.taken_by_name ?? 'Somebody'} is to call`}
+          {r.assigned_by_name && <> · handed over by {r.assigned_by_name}</>}
           {r.taken_at && <> · {agoWords(r.taken_at, now)}</>}
         </p>
       )}
+      {r.status === 'reported' && (
+        <p className="text-body-sm text-on-surface-variant">
+          Called by {r.taken_by_name ?? 'somebody'}
+          {r.reported_at && <> · {agoWords(r.reported_at, now)}</>}
+          {!viewer.oversees && <> · waiting for the Pastor to read the report</>}
+        </p>
+      )}
+      {report && r.status !== 'waiting' && r.status !== 'taken' && (
+        <div className="rounded-[var(--radius-row)] bg-raised px-4 py-3">
+          <p className="text-label-md text-on-surface-variant">Report{report.by_name ? ` by ${report.by_name}` : ''}</p>
+          <p className="mt-1 whitespace-pre-line break-words text-body-md text-on-surface">{report.note}</p>
+        </div>
+      )}
       {r.status === 'done' && !r.called && r.close_reason && <p className="text-body-sm text-on-surface-variant">Closed without a call: {r.close_reason}</p>}
 
+      {mayAssign && !writing && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="text-label-md text-on-surface-variant" id={`${ids}-hand`}>
+            {r.taken_by ? 'Hand to somebody else' : 'Hand to'}
+          </span>
+          <Select
+            value=""
+            placeholder="Choose who calls"
+            disabled={busy}
+            search={people.length > 8}
+            onChange={(v) => void guard(() => onAssign(v === 'nobody' ? null : v))}
+            options={[
+              ...people.filter((p) => p.id !== r.taken_by).map((p) => ({ value: p.id, label: p.name || 'Somebody' })),
+              ...(r.taken_by ? [{ value: 'nobody', label: 'Nobody: back to waiting' }] : []),
+            ]}
+            aria-label={`Hand ${r.asked_by_name}’s request to`}
+          />
+        </div>
+      )}
+
       {writing ? (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           <textarea
             autoFocus
             className={`${inputClasses} min-h-20 py-2.5`}
             value={note}
             maxLength={1000}
             onChange={(e) => setNote(e.target.value)}
-            placeholder={NOTE_PROMPT[writing.step]}
-            aria-label={NOTE_PROMPT[writing.step]}
+            placeholder={prompt}
+            aria-label={prompt}
           />
+          {reporting && (
+            <>
+              <label className="flex cursor-pointer items-start gap-3 text-body-sm text-on-surface">
+                <input type="checkbox" checked={pray} onChange={(e) => setPray(e.target.checked)} disabled={busy} className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  Add a private prayer request for {r.asked_by_name}. They agreed to it. Only the pastors read it; {r.asked_by_name} sees it among their own.
+                </span>
+              </label>
+              {pray && (
+                <textarea
+                  className={`${inputClasses} min-h-20 py-2.5`}
+                  value={prayer}
+                  maxLength={2000}
+                  onChange={(e) => setPrayer(e.target.value)}
+                  placeholder="What to pray for, as they would put it"
+                  aria-label="What to pray for"
+                />
+              )}
+            </>
+          )}
           <div className="flex flex-wrap gap-2">
-            <ActionButton tone={writing.tone === 'danger' ? 'danger' : 'primary'} disabled={busy || (writing.note === 'required' && !note.trim())} onClick={() => void run(writing, note.trim() || null)}>
-              {writing.label}
+            <ActionButton tone={writing.tone === 'danger' ? 'danger' : 'primary'} disabled={busy || missing} onClick={() => void run(writing, note.trim() || null, reporting && pray ? prayer.trim() : null)}>
+              {reporting && writing.note === 'required' ? 'Send the report' : writing.label}
             </ActionButton>
             <ActionButton tone="quiet" disabled={busy} onClick={() => setWriting(null)}>
               Cancel
@@ -312,8 +457,10 @@ function TakerCard({ request: r, viewer, now, onStep }: { request: CallRequest; 
             {r.events.map((e) => (
               <li key={e.id} className="text-on-surface-variant">
                 <span className="text-on-surface">{EVENT_WORD[e.kind] ?? e.kind}</span>
+                {/* A handing over is "to" somebody, and that name is its note. */}
+                {(e.kind === 'assigned' || e.kind === 'unassigned') && e.note && <> {e.kind === 'assigned' ? 'to' : 'from'} {e.note}</>}
                 {e.by_name && <> by {e.by_name}</>} · <span className="font-mono text-label-sm">{agoWords(e.at, now)}</span>
-                {e.note && <p className="whitespace-pre-line break-words text-on-surface">{e.note}</p>}
+                {e.note && e.kind !== 'assigned' && e.kind !== 'unassigned' && <p className="whitespace-pre-line break-words text-on-surface">{e.note}</p>}
               </li>
             ))}
           </ol>
@@ -334,7 +481,8 @@ function AskerCard({ request: r, now, onWithdraw, onDelete }: { request: CallReq
     <Tile as="article" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <p className="font-mono text-label-sm text-on-surface-faint">
-          Asked {agoWords(r.created_at, now)} · {URGENCY_LABEL[r.urgency].toLowerCase()} · on {r.phone}
+          Asked {agoWords(r.created_at, now)} · {URGENCY_LABEL[r.urgency].toLowerCase()}
+          {r.category && <> · {r.category.name}</>} · on {r.phone}
         </p>
         <Chip className={STATUS_CHIP[r.status].tone}>{STATUS_CHIP[r.status].label}</Chip>
       </div>
@@ -401,16 +549,17 @@ function AskerCard({ request: r, now, onWithdraw, onDelete }: { request: CallReq
   )
 }
 
-type Spot = 'phone' | 'about' | 'urgency'
+type Spot = 'category' | 'phone' | 'about' | 'urgency'
 
 /** Asking for a call: the number, what about, how soon, and when is best. Every problem said at once (AGENTS §5). */
-function AskForm({ onSent, onCancel }: { onSent: () => Promise<void>; onCancel: () => void }) {
+function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[]; onSent: () => Promise<void>; onCancel: () => void }) {
   const { profile } = useAuth()
   const errorText = useErrorText()
   const ids = useId()
   const [phone, setPhone] = useState(profile?.phone ?? '')
   const [about, setAbout] = useState('')
   const [urgency, setUrgency] = useState<Urgency | null>(null)
+  const [category, setCategory] = useState('')
   const [bestTimes, setBestTimes] = useState('')
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -422,6 +571,8 @@ function AskForm({ onSent, onCancel }: { onSent: () => Promise<void>; onCancel: 
   if (!tidy) problems.push({ spot: 'phone', text: phone.trim() ? 'That is not a number that can be called: write it like 07700 900123.' : 'The number to call you on is missing.' })
   if (!about.trim()) problems.push({ spot: 'about', text: 'Say what it is about, even in a few words.' })
   if (!urgency) problems.push({ spot: 'urgency', text: 'Say how soon.' })
+  // The church's list (0383). Where it offers nothing, nothing is asked.
+  if (categories.length > 0 && !category) problems.push({ spot: 'category', text: 'Choose what kind of call it is.' })
 
   const of = (spot: Spot) => (tried ? (problems.find((p) => p.spot === spot) ?? null) : null)
   const errorId = (spot: Spot) => `${ids}-${spot}-error`
@@ -450,7 +601,7 @@ function AskForm({ onSent, onCancel }: { onSent: () => Promise<void>; onCancel: 
     setBusy(true)
     setError(null)
     try {
-      await askForCall({ phone: tidy!, about: about.trim(), urgency: urgency!, bestTimes })
+      await askForCall({ phone: tidy!, about: about.trim(), urgency: urgency!, bestTimes, category: category || null })
       await onSent()
     } catch (err) {
       setError(errorText(err, 'The request could not be sent.'))
@@ -480,6 +631,20 @@ function AskForm({ onSent, onCancel }: { onSent: () => Promise<void>; onCancel: 
         />
         {under('urgency')}
       </div>
+      {categories.length > 0 && (
+        <div ref={at('category')} className="flex flex-col gap-2">
+          <Field label="What kind of call">
+            <Select
+              value={category}
+              onChange={setCategory}
+              placeholder="Choose one"
+              options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              aria-label="What kind of call"
+            />
+          </Field>
+          {under('category')}
+        </div>
+      )}
       <div ref={at('phone')} className="flex flex-col gap-2">
         <Field label="Number to call you on">
           <input
