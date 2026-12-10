@@ -46,6 +46,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'giving-reference-remake',
+    date: '2026-12-10',
+    title: 'Giving Records: remake a reference from a corrected name',
+    lead: 'When a giver’s name has been put right, their sheet offers to make the reference again from it.',
+    points: [
+      'Open the giver under Givers. Where the name gives a different reference, it says what it will be: press Remake the reference.',
+      'The reference they had still finds them on a bank statement, so a standing order already set up keeps working.',
+    ],
+    link: { to: '/giving-records', label: 'Open Giving Records' },
+    page: '/giving-records',
+    holds: ['giving.records'],
+  },
+  {
     key: 'call-times-several',
     date: '2026-12-10',
     title: 'Call Requests: say every time you can be rung',

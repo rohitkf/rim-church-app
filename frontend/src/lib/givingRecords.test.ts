@@ -10,6 +10,7 @@ import {
   recentTaxYears,
   giverIn,
   referenceIn,
+  referenceToRemake,
   statementCsv,
   statementLines,
   summarise,
@@ -145,6 +146,27 @@ describe('a bank statement', () => {
     // Nobody of that number, and no reference at all.
     expect(giverIn('RIM-FRANCIS-0099', givers)).toBeNull()
     expect(giverIn('J SMITH TITHE', givers)).toBeNull()
+  })
+
+  // 0387. The Owner, 10 December 2026: "Add a button to remake the reference from a corrected name".
+  it('still finds a giver by the reference they had before it was remade', () => {
+    const grace = { number: 42, reference: 'RIM-FRANCIS-0042', reference_was: ['RIM-FANCIS-0042'] }
+    const ade = { number: 43, reference: 'RIM-ADE-0043', reference_was: [] }
+    const givers = [grace, ade]
+    expect(giverIn('RIM-FRANCIS-0042', givers)).toBe(grace)
+    // A standing order set up with the misspelt one.
+    expect(giverIn('SO RIM FANCIS 0042', givers)).toBe(grace)
+    // Her old name under somebody else's number is still nobody's.
+    expect(giverIn('RIM-FANCIS-0043', givers)).toBeNull()
+    expect(giverIn('RIM-ADE-0042', givers)).toBeNull()
+  })
+
+  it('offers a remake only where the saved name gives another reference', () => {
+    expect(referenceToRemake({ reference: 'RIM-FANCIS-0042', reference_from_name: 'RIM-FRANCIS-0042' })).toBe('RIM-FRANCIS-0042')
+    expect(referenceToRemake({ reference: 'RIM-FRANCIS-0042', reference_from_name: 'RIM-FRANCIS-0042' })).toBeNull()
+    // An answer from before 0387 says nothing of what the name gives: nothing is offered.
+    expect(referenceToRemake({ reference: 'RIM-FRANCIS-0042' })).toBeNull()
+    expect(referenceToRemake({ reference: 'RIM-FRANCIS-0042', reference_from_name: null })).toBeNull()
   })
 })
 
