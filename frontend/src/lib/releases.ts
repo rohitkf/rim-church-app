@@ -46,6 +46,33 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'expense-claims-for-heads',
+    date: '2026-12-10',
+    title: 'Expense Claims: Team Heads and Assisting Heads can raise a claim',
+    lead: 'Spent your own money for the church? Claim it back from Expense Claims.',
+    points: [
+      'Press Raise a claim: what it was for, how much, and a photo of the receipt.',
+      'You can raise one for yourself, or for somebody on your team who spent it.',
+      'You are told as it is checked, approved and paid.',
+    ],
+    link: { to: '/expenses', label: 'Open Expense Claims' },
+    page: '/expenses',
+    holds: ['claims.raise'],
+  },
+  {
+    key: 'giving-records-a-tab-of-giving',
+    date: '2026-12-10',
+    title: 'Giving Records is now a tab on Giving',
+    lead: 'One entry in the menu, Giving, with Giving Records as its second tab.',
+    points: [
+      'Open Giving, then press Giving Records at the top. Nothing in it has changed.',
+      'Only the people who keep the books see the second tab.',
+    ],
+    link: { to: '/giving-records', label: 'Open Giving Records' },
+    page: '/giving-records',
+    holds: ['giving.records'],
+  },
+  {
     key: 'gift-aid-declarations-list',
     date: '2026-12-10',
     title: 'Giving Records: everybody who has made a Gift Aid declaration',

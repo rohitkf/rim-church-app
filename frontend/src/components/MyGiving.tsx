@@ -396,7 +396,11 @@ function YourGifts({ mine }: { mine: Mine }) {
           ))}
         </ul>
       )}
-      <p className="mt-3 text-label-sm text-on-surface-faint">What the church has recorded so far. Something missing? Ask whoever keeps the giving records.</p>
+      {/* The Owner, 10 December 2026, gave through the PayPal link and found nothing here: a link or a transfer does not tell the app, and the page did not say so. */}
+      <p className="mt-3 text-body-sm text-on-surface-variant">
+        This is what the church has recorded so far. Giving through a link or by bank transfer does not show here by itself: whoever keeps the giving records adds it, usually from the church’s bank
+        statement, so it can be some days. Put your giving reference on a bank transfer and it is matched to you. Something missing? Ask whoever keeps the giving records.
+      </p>
     </Panel>
   )
 }

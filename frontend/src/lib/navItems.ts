@@ -277,7 +277,9 @@ export const NAV_ITEMS: NavItem[] = [
   // whoever keeps the church's books.
   { to: '/giving', label: 'Giving', icon: GiftHeartIcon, group: 'Giving & Finance' },
   { to: '/expenses', label: 'Expense Claims', icon: ReceiptIcon, group: 'Giving & Finance' },
-  { to: '/giving-records', label: 'Giving Records', icon: CoinsIcon, group: 'Giving & Finance' },
+  // A tab beside Giving for whoever keeps the books (the Owner, 10 December 2026: "Let's have giving
+  // records as a 2nd tab in giving page"): one entry in the menu, and everybody else sees Giving alone.
+  { to: '/giving-records', label: 'Giving Records', icon: CoinsIcon, group: 'Giving & Finance', within: '/giving', tab: true },
 
   // Who is coming and who is here, for whoever watches the door on the day.
   //
