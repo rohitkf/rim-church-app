@@ -234,6 +234,18 @@ T.call_requests = [
   call({ id: 'cr2', number: 6, asked_by: 'u9', asked_by_name: 'Grace Mensah', phone: '07700 900456', about: 'Advice about baptism for my son', urgency: 'week',
     status: 'taken', taken_by: 'u1', taken_by_name: 'Rohit Test', taken_at: at(0, -3), created_at: at(-1, 0), category: { id: 'cc2', name: 'Counselling or advice' }, assigned_by_name: 'Paul Pastor',
     events: [callEvent('c2', 'asked', 'Grace Mensah', null, -24), callEvent('c3', 'assigned', 'Paul Pastor', 'Rohit Test', -3), callEvent('c4', 'tried', 'Rohit Test', 'No answer, left a voicemail', -2)] }),
+  // With somebody else, tried twice and reminded twenty minutes ago (0393): tracked under "Others", the next reminder still to wait for.
+  call({ id: 'cr6', number: 10, asked_by: 'u9', asked_by_name: 'Grace Mensah', phone: '07700 900456', about: 'A word of encouragement before my interview on Friday', urgency: 'today',
+    status: 'taken', taken_by: 'p-long', taken_by_name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', taken_at: at(0, -26), created_at: at(0, -30),
+    category: { id: 'cc1', name: 'Prayer' }, assigned_by_name: 'Paul Pastor',
+    events: [callEvent('c20', 'asked', 'Grace Mensah', null, -30), callEvent('c21', 'assigned', 'Paul Pastor', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', -26),
+      callEvent('c22', 'tried', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'No answer', -20), callEvent('c23', 'tried', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Voicemail left', -4),
+      { ...callEvent('c24', 'reminded', 'Rohit Test', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 0), at: new Date(Date.now() - 20 * 60_000).toISOString() }] }),
+  // Sent back after a report, with what still needs doing; nothing heard since, and a reminder may go.
+  call({ id: 'cr7', number: 11, asked_by: 'u9', asked_by_name: 'Grace Mensah', phone: '07700 900456', about: 'Help finding a home group', urgency: 'week',
+    status: 'taken', taken_by: 'u7', taken_by_name: 'Kofi Helper', taken_at: at(-4, 0), created_at: at(-5, 0), category: { id: 'cc2', name: 'Counselling or advice' }, assigned_by_name: 'Rohit Test',
+    events: [callEvent('c30', 'asked', 'Grace Mensah', null, -120), callEvent('c31', 'assigned', 'Rohit Test', 'Kofi Helper', -96), callEvent('c32', 'called', 'Kofi Helper', 'Gave her the Tuesday group’s details.', -72),
+      callEvent('c33', 'follow_up', 'Rohit Test', 'Ring her after the first Tuesday and ask how it went, and whether she would like to be introduced to the leaders', -48)] }),
   // Called by somebody it was handed to, the report in, and waiting on whoever oversees calls (0383).
   call({ id: 'cr5', number: 9, asked_by: 'u9', asked_by_name: 'Grace Mensah', phone: '07700 900456', about: 'Prayer for my mother, who goes into hospital on Thursday', urgency: 'today',
     status: 'reported', called: true, taken_by: 'p-long', taken_by_name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', taken_at: at(0, -5), reported_at: at(0, -1), created_at: at(0, -6),

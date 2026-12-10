@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'call-requests-tracked-and-reminded',
+    date: '2026-12-10',
+    title: 'Call Requests: see where a handed-over call stands, and remind them',
+    lead: 'A request you handed to somebody is tracked until their report is in.',
+    points: [
+      'Others lists every request that is with somebody else to call, with who has it, since when, and how often they have tried.',
+      'Each card shows where it stands: Asked, Calling, Report, Closed.',
+      'Remind tells whoever has it once more, on their bell and their phone. One reminder an hour at most, and it is kept in the history.',
+    ],
+    link: { to: '/calls', label: 'Open Call Requests' },
+    page: '/calls',
+    holds: ['calls.oversee'],
+  },
+  {
     key: 'guest-pastors-timeline-and-overview',
     date: '2026-12-10',
     title: 'Guest Pastors: a timeline, and the totals',

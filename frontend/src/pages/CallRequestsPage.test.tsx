@@ -50,6 +50,7 @@ vi.mock('../lib/callRequests', async (original) => {
     fetchAssignable: () => Promise.resolve([{ id: 'kofi', name: 'Kofi Helper' }, { id: 'paul', name: 'Paul Pastor' }, { id: 'mia', name: 'Mia Member' }]),
     takeCallStep: record('step'),
     assignCall: record('assign'),
+    remindCall: record('remind'),
     askForCall: record('ask'),
   }
 })
@@ -312,5 +313,104 @@ describe('a request of one’s own', () => {
     expect(own.getByRole('button', { name: 'Withdraw' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Open · 0' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'I’ll call' })).toBeNull()
+  })
+})
+
+/*
+ * The Owner, 10 December 2026: "For requests assigned to someone else, can
+ * we keep tract of the status until they send back the report ? Can we
+ * click a button to remind them to complete it ?"
+ */
+describe('a request that is with somebody else', () => {
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+  const ev = (kind: string, minutes: number, note: string | null = null) => ({ id: `${kind}-${minutes}`, kind, by_name: 'Paul Pastor', note, at: ago(minutes) })
+  const withKofi = (events: unknown[] = [ev('assigned', 300, 'Kofi Helper')]) =>
+    request({ status: 'taken', taken_by: 'kofi', taken_by_name: 'Kofi Helper', taken_at: ago(300), assigned_by_name: 'Paul Pastor', events: events as CallRequest['events'] })
+
+  beforeEach(() => {
+    state.me = 'paul'
+    state.rights = new Set(['calls.take', 'calls.oversee', 'calls.help'])
+  })
+
+  it('has a tab of its own for whoever oversees calls, and says where it stands', async () => {
+    state.requests = [withKofi([ev('assigned', 300, 'Kofi Helper'), ev('tried', 120, 'No answer')]), request({ id: 'r2', number: 5 })]
+    const user = show()
+    await user.click(await screen.findByRole('tab', { name: 'Others · 1' }))
+    const card = within(screen.getByRole('article'))
+    const stages = within(card.getByRole('list', { name: 'Where Mia Member’s request stands' })).getAllByRole('listitem')
+    expect(stages.map((s) => s.textContent?.match(/Asked|Calling|Report|Closed/)?.[0])).toEqual(['Asked', 'Calling', 'Report', 'Closed'])
+    expect(stages[1]).toHaveAttribute('aria-current', 'step')
+    expect(card.getByText(/Kofi Helper is to call/)).toHaveTextContent('handed over by Paul Pastor')
+    expect(card.getByLabelText('How it is going')).toHaveTextContent(/^tried once, last 2 hours ago$/i)
+  })
+
+  it('says so when they have not been heard from', async () => {
+    state.requests = [withKofi()]
+    show()
+    expect(await screen.findByLabelText('How it is going')).toHaveTextContent(/^no word from them yet$/i)
+  })
+
+  it('reminds whoever has it at a press, and says who was reminded', async () => {
+    state.requests = [withKofi()]
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Remind Kofi' }))
+    await waitFor(() => expect(state.calls).toEqual([['remind', 'r1']]))
+  })
+
+  it('waits an hour before another reminder, and says how long is left', async () => {
+    state.requests = [withKofi([ev('assigned', 300, 'Kofi Helper'), ev('reminded', 20, 'Kofi Helper')])]
+    show()
+    expect(await screen.findByRole('button', { name: 'Remind Kofi' })).toBeDisabled()
+    expect(screen.getByText('Another reminder can go in 40 min.')).toBeInTheDocument()
+    expect(screen.getByLabelText('How it is going')).toHaveTextContent(/^no word from them yet · reminded 20 min ago$/i)
+  })
+
+  it('lets another go once the hour is up, and counts them', async () => {
+    state.requests = [withKofi([ev('assigned', 300, 'Kofi Helper'), ev('reminded', 200, 'Kofi Helper'), ev('reminded', 90, 'Kofi Helper')])]
+    show()
+    expect(await screen.findByRole('button', { name: 'Remind Kofi' })).toBeEnabled()
+    expect(screen.getByLabelText('How it is going')).toHaveTextContent('reminded 2 times, last 2 hours ago')
+  })
+
+  it('shows what still needs doing when a report was sent back', async () => {
+    state.requests = [withKofi([ev('assigned', 3000, 'Kofi Helper'), ev('called', 2000, 'We spoke'), ev('follow_up', 60, 'Ring her again on Friday')])]
+    show()
+    expect(await screen.findByLabelText('How it is going')).toHaveTextContent(/^sent back for a follow-up 1 hour ago · no word from them yet$/i)
+    expect(screen.getByText('Still to do: Ring her again on Friday')).toBeInTheDocument()
+  })
+
+  it('moves to Reports once the report is in, with nobody left to remind', async () => {
+    state.requests = [request({ status: 'reported', taken_by: 'kofi', taken_by_name: 'Kofi Helper', reported_at: ago(5), events: [ev('called', 5, 'We spoke and prayed')] as CallRequest['events'] })]
+    const user = show()
+    expect(await screen.findByRole('tab', { name: 'Others · 0' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Reports · 1' }))
+    const stages = within(screen.getByRole('list', { name: 'Where Mia Member’s request stands' })).getAllByRole('listitem')
+    expect(stages[2]).toHaveAttribute('aria-current', 'step')
+    expect(screen.queryByRole('button', { name: /^Remind/ })).toBeNull()
+  })
+
+  it('offers no reminder on a call that is one’s own to make', async () => {
+    state.requests = [request({ status: 'taken', taken_by: 'paul', taken_by_name: 'Paul Pastor', taken_at: ago(30) })]
+    const user = show()
+    await user.click(await screen.findByRole('tab', { name: 'You’ll call · 1' }))
+    expect(screen.getByText(/You are to call/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Remind/ })).toBeNull()
+    expect(screen.queryByLabelText('How it is going')).toBeNull()
+  })
+
+  it('is not somebody’s to chase who only takes calls', async () => {
+    state.rights = new Set(['calls.take'])
+    state.requests = [withKofi()]
+    show()
+    expect(await screen.findByText(/Kofi Helper is to call/)).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /^Others/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Remind/ })).toBeNull()
+  })
+
+  it('says in the history who was reminded, and by whom', async () => {
+    state.requests = [withKofi([ev('assigned', 300, 'Kofi Helper'), ev('reminded', 90, 'Kofi Helper')])]
+    show()
+    expect(await screen.findByText('Reminded')).toBeInTheDocument()
+    expect(screen.getByText('Reminded').closest('li')).toHaveTextContent('Reminded Kofi Helper by Paul Pastor')
   })
 })

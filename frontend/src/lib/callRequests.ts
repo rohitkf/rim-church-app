@@ -197,6 +197,85 @@ export function standingWords(r: CallRequest): string {
   }
 }
 
+// -- where a request with somebody stands, and reminding them (0393) --------------------
+
+/** Four places a request passes through, for whoever deals with calls: one word each, so they fit a phone. */
+export interface CallStage {
+  key: 'asked' | 'calling' | 'report' | 'closed'
+  label: string
+  state: 'done' | 'current' | 'todo'
+}
+/**
+ * Where a request stands on its way from asked to closed: with nobody yet,
+ * with whoever is to call, called and the report in, closed. Null for one
+ * that never got that far (withdrawn, or closed without a call), where a
+ * row of steps would say something that did not happen.
+ */
+export function callStages(r: Pick<CallRequest, 'status' | 'called'>): CallStage[] | null {
+  if (r.status === 'withdrawn' || (r.status === 'done' && !r.called)) return null
+  const at = { waiting: 0, taken: 1, reported: 2, done: 4, withdrawn: 0 }[r.status]
+  const stages: [CallStage['key'], string][] = [
+    ['asked', 'Asked'],
+    ['calling', 'Calling'],
+    ['report', 'Report'],
+    ['closed', 'Closed'],
+  ]
+  return stages.map(([key, label], i) => ({ key, label, state: i < at ? 'done' : i === at ? 'current' : 'todo' }))
+}
+
+/** What has happened to a request since it came to whoever has it now. */
+export interface CallTracking {
+  /** When it came to them: handed over, taken, or sent back for a follow-up, whichever was last. */
+  since: string | null
+  /** Sent back after a report, with what still needs doing. */
+  followUp: string | null
+  tries: number
+  lastTried: string | null
+  reminders: number
+  lastReminded: string | null
+}
+/**
+ * How a request with somebody is going, read from its history: how often
+ * they tried, and when they were last reminded, counted from when it last
+ * came to them so an earlier caller's tries are not theirs. Null unless it
+ * is with somebody. Whoever asked reads no history, so for them it is
+ * empty, and they are not shown it.
+ */
+export function trackingOf(r: Pick<CallRequest, 'status' | 'taken_at' | 'events'>): CallTracking | null {
+  if (r.status !== 'taken') return null
+  const start = [...r.events].reverse().find((e) => e.kind === 'assigned' || e.kind === 'taken' || e.kind === 'follow_up')
+  const since = start?.at ?? r.taken_at
+  const after = r.events.filter((e) => !since || e.at >= since)
+  const tried = after.filter((e) => e.kind === 'tried')
+  const reminded = after.filter((e) => e.kind === 'reminded')
+  return {
+    since,
+    followUp: start?.kind === 'follow_up' ? (start.note ?? '') : null,
+    tries: tried.length,
+    lastTried: tried.at(-1)?.at ?? null,
+    reminders: reminded.length,
+    lastReminded: reminded.at(-1)?.at ?? null,
+  }
+}
+
+/** A reminder an hour at most for a request, as the database holds it (0393). */
+export const REMIND_EVERY_MS = 60 * 60_000
+
+/** Whether this person may remind whoever has a request: whoever oversees calls, while it is with somebody else. */
+export function mayRemind(r: Pick<CallRequest, 'status' | 'taken_by'>, viewer: CallViewer): boolean {
+  return !!viewer.oversees && !!viewer.me && r.status === 'taken' && !!r.taken_by && r.taken_by !== viewer.me
+}
+/** How long until another reminder may go, in minutes; 0 when one may go now. */
+export function remindWaitMinutes(t: CallTracking | null, now: number): number {
+  if (!t?.lastReminded) return 0
+  return Math.max(0, Math.ceil((new Date(t.lastReminded).getTime() + REMIND_EVERY_MS - now) / 60_000))
+}
+/** Remind whoever is to call: they are told on their bell and their phone, and it is a line in the history. */
+export async function remindCall(id: string): Promise<void> {
+  const { error } = await supabase.rpc('call_request_remind', { p_request: id })
+  if (error) throw error
+}
+
 // -- the church's categories (0383) -----------------------------------------------------
 
 export const CALL_CATEGORIES_KEY = [...CALL_REQUESTS_KEY, 'categories'] as const
