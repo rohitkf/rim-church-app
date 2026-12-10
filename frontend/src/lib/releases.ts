@@ -46,6 +46,21 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'guest-visit-as-arranged-and-open-link',
+    date: '2026-12-10',
+    title: 'Guest Pastors: show them their visit, and an open link to register',
+    lead: 'Write down what you have arranged for a visit, and the pastor sees it on their own link.',
+    points: [
+      'On a visit: “What they see of their visit”. Where they stay, who to call, travel and pickup, meals, anything else planned, and a note.',
+      'The services they speak at show with it, each with its start time where the service has a running order.',
+      '“Email them the details” sends it all written out, with the link.',
+      'An open registration link, at the foot of the directory, for a pastor you have not added. They wait in a list of their own until you approve them.',
+    ],
+    link: { to: '/guest-pastors', label: 'Open Guest Pastors' },
+    page: '/guest-pastors',
+    holds: ['guests.pastors'],
+  },
+  {
     key: 'calls-handed-over-and-reported',
     date: '2026-12-10',
     title: 'Call Requests: hand a call to somebody, and read their report',

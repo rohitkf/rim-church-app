@@ -333,26 +333,39 @@ T.guest_pastors = [
     place: 'Kochi, Kerala, India', photo_path: null, notes: 'Preaches for forty minutes. Prefers tea to coffee.', guest_id: 'g1', created_at: now },
   { id: 'gp2', number: 2, title: 'Evangelist', name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', email: null, phone: null, home_church: null, place: null,
     photo_path: null, notes: null, guest_id: null, created_at: now },
+  // Registered through the open link, and waiting to be approved (0384).
+  { id: 'gp3', number: 3, title: null, name: 'Pastor Mary Koshy', email: 'mary.koshy@hopechapel-leeds.example.org', phone: '+447700900222', home_church: 'Hope Chapel',
+    place: 'Leeds, United Kingdom', photo_path: null, notes: null, guest_id: null, pending: true, created_at: now },
 ]
+// The open link is on (0384).
+T.guest_open_link = [{ token: 'cd'.repeat(16) }]
+RPC.guest_open_view = { state: 'open' }
+// What the church has arranged for a visit (0384), as the pastor sees it on their link.
+const gPlan = { stay: 'The Grange Hotel, 4 Mill Lane, SE15 4QT\nCheck in from 3pm; the room is booked in your name.', contact_name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', contact_phone: '+44 7700 900111',
+  travel: 'Kofi meets you at Arrivals, Terminal 2, at 14:30 on Friday and drives you to the hotel.', meals: 'Dinner on Saturday with the Pastor’s family. Lunch after the service on Sunday.',
+  schedule: 'Leaders’ meeting on Saturday at 10am. Sunday afternoon is free.', note: 'We are so glad you are coming. Dress is smart casual.' }
 const gv = (id, pastor, from, to, over = {}) => ({ id, pastor_id: pastor, occasion: null, from_date: day(from), to_date: day(to), token: 'ab'.repeat(16), answers: null,
   submitted_at: null, answered_at: null, notes: null, maybe_same_as: null, created_at: now, ...over })
 T.guest_pastor_visits = [
   // The pastor has been asked for the days (0368): none yet.
   { ...gv('gvD', 'gp1', 0, 0, { occasion: 'New Year convention', days_theirs: true }), from_date: null, to_date: null },
-  gv('gvA', 'gp1', 20, 22, { occasion: 'Church anniversary weekend' }),
+  gv('gvA', 'gp1', 20, 22, { occasion: 'Church anniversary weekend', plan: gPlan }),
+  { ...gv('gvE', 'gp3', 30, 32, { days_theirs: true, answers: { full_name: 'Pastor Mary Koshy', email: 'mary.koshy@hopechapel-leeds.example.org', phone: '+447700900222', home_church: 'Hope Chapel' }, submitted_at: at(0, -2), answered_at: at(0, -2) }) },
   gv('gvB', 'gp1', -12, -9, { occasion: 'Missions conference', answers: gAnswers, submitted_at: at(-30, 0), answered_at: at(-29, 0),
     notes: 'Stayed with Pastor Paul. Took him to the airport on the Monday.', maybe_same_as: 'gp2' }),
   // Filled in by the church from a paper form (0367): not signed.
   gv('gvC', 'gp2', 40, 41, { answers: { full_name: 'Evangelist Bartholomew-Alexander Kunnumpurathu-Varghesekutty', phone: '+2348031234567', arrival_from: 'Lagos', diet: ['non_vegetarian'] },
     answers_by: 'u-admin', submitted_at: at(-2, 0), answered_at: at(-2, 0) }),
 ]
-T.guest_pastor_talks = [{ id: 'gt1', visit_id: 'gvB', service_id: null, on_date: day(-10), service_name: 'Sunday Service', topic: 'Faith that moves mountains (Mark 11)' }]
+T.guest_pastor_talks = [{ id: 'gt1', visit_id: 'gvB', service_id: null, on_date: day(-10), service_name: 'Sunday Service', topic: 'Faith that moves mountains (Mark 11)' },
+  { id: 'gt2', visit_id: 'gvA', service_id: null, on_date: day(21), service_name: 'English Service', topic: 'Faith that works' }]
 T.guest_pastor_money = [{ id: 'gm1', visit_id: 'gvB', kind: 'honorarium', amount_pence: 15000, note: 'In cash, by the treasurer', paid_on: day(-10) },
   { id: 'gm2', visit_id: 'gvB', kind: 'travel', amount_pence: 4250, note: null, paid_on: null }]
 T.guest_pastor_files = [{ id: 'gf1', pastor_id: 'gp1', visit_id: 'gvB', path: 'files/gp1/x.pdf', file_name: 'Signed guest form - Missions conference 2026.pdf', mime: 'application/pdf', bytes: 348211, created_at: now }]
 T.guest_pastor_mail = [{ id: 'gml1', visit_id: 'gvA', kind: 'invite', email: 'godlee.cherian@gracechurch-kochi.example.org', created_at: at(-1, 0), sent_at: at(-1, 0), failed: null }]
 // What the pastor's own link opens: a returning pastor, last time's answers in it.
 RPC.guest_form_view = { state: 'open', name: 'Pastor Godlee Cherian', occasion: 'Church anniversary weekend', from: day(20), to: day(22), sent: false, sent_at: null,
+  plan: gPlan, talks: [{ on: day(21), name: 'English Service', time: '10:30', topic: 'Faith that works' }, { on: day(21), name: 'Youth evening', time: '18:00' }],
   from_last_time: true, has_photo: false, answers: { full_name: 'Pastor Godlee Cherian', phone: '+91 98470 12345', email: 'godlee.cherian@gracechurch-kochi.example.org',
     home_church: 'Grace Community Church', place: 'Kochi, Kerala, India', accommodation: 'pastors_house', diet: ['vegetarian', 'allergies'], allergies: 'Peanuts and shellfish' } }
 
@@ -456,7 +469,7 @@ if (process.env.GRID) T.role_permissions = [...(T.role_permissions ?? []), ...pr
 
 const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists', '/debriefs', '/issues', '/set-lists',
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
-  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
+  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/guest-register/cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
   '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/logo',
   '/settings/data',

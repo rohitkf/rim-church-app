@@ -44,9 +44,71 @@ const pastorSchema = z.object({
   photo_path: z.string().nullable(),
   notes: z.string().nullable(),
   guest_id: z.string().nullable(),
+  /** Registered through the open link and not yet approved (0384): in the waiting list, not the directory. */
+  pending: z.boolean().default(false),
   created_at: z.string(),
 })
 export type GuestPastor = z.infer<typeof pastorSchema>
+
+/**
+ * What the church has arranged for a visit (0384), which the pastor sees on
+ * their link and in the email that carries it: each a few words of its own,
+ * any of them missing.
+ */
+const planSchema = z.object({
+  stay: z.string().optional(),
+  contact_name: z.string().optional(),
+  contact_phone: z.string().optional(),
+  travel: z.string().optional(),
+  meals: z.string().optional(),
+  schedule: z.string().optional(),
+  note: z.string().optional(),
+})
+export type GuestPlan = z.infer<typeof planSchema>
+export type PlanKey = keyof GuestPlan
+
+/** What the sheet asks for, in its order: the key, what it is called, an example, how much it holds, and whether it runs to lines. */
+export const PLAN_FIELDS: { key: PlanKey; label: string; hint: string; max: number; lines: boolean }[] = [
+  { key: 'stay', label: 'Where they are staying', hint: 'The Grange Hotel, 4 Mill Lane. Check in from 3pm, booked in your name.', max: 600, lines: true },
+  { key: 'contact_name', label: 'Who to call', hint: 'Ada Admin', max: 120, lines: false },
+  { key: 'contact_phone', label: 'Their number', hint: '07700 900111', max: 30, lines: false },
+  { key: 'travel', label: 'Travel and pickup', hint: 'Kofi meets you at Arrivals at 14:30 and drives you to the hotel.', max: 1000, lines: true },
+  { key: 'meals', label: 'Meals', hint: 'Dinner on Saturday with the Pastor’s family; lunch after the service on Sunday.', max: 600, lines: true },
+  { key: 'schedule', label: 'Also planned', hint: 'Leaders’ meeting, Saturday 10am. Sunday afternoon is free.', max: 2000, lines: true },
+  { key: 'note', label: 'A note from the church', hint: 'We are so glad you are coming. Dress is smart casual.', max: 2000, lines: true },
+]
+
+/** A service they speak at, as their link has it: when it starts is known where the service has a running order. */
+const talkViewSchema = z.object({ on: z.string(), name: z.string(), time: z.string().optional(), topic: z.string().optional() })
+export type GuestTalkView = z.infer<typeof talkViewSchema>
+
+/**
+ * What the church has arranged, as headed parts in the order somebody
+ * arriving needs them; only the parts that have something in them. The same
+ * rule as planParts() in the email (supabase/functions/push-notify/
+ * guestPastor.ts), which guestPastorEmail.test.ts holds this to: written
+ * twice because the function cannot import the app.
+ */
+export function planParts(plan: GuestPlan | null | undefined, talks: GuestTalkView[], day: (iso: string) => string): { heading: string; lines: string[] }[] {
+  const p = plan ?? {}
+  const contact = [p.contact_name, p.contact_phone].filter(Boolean).join(', ')
+  const split = (text: string | undefined) => (text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+  return [
+    { heading: 'When you are speaking', lines: talks.map((t) => `${day(t.on)}${t.time ? `, ${t.time}` : ''}: ${t.name}${t.topic ? ` (${t.topic})` : ''}`) },
+    { heading: 'Where you are staying', lines: split(p.stay) },
+    { heading: 'Who to call', lines: contact ? [contact] : [] },
+    { heading: 'Travel and pickup', lines: split(p.travel) },
+    { heading: 'Meals', lines: split(p.meals) },
+    { heading: 'Also planned', lines: split(p.schedule) },
+    { heading: 'From the church', lines: split(p.note) },
+  ].filter((part) => part.lines.length > 0)
+}
+
+/** "Sunday 6 June 2027": one day, as the visit's parts have it. */
+export function oneDay(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(',', '')
+}
 
 const visitSchema = z.object({
   id: z.string(),
@@ -65,6 +127,8 @@ const visitSchema = z.object({
   answered_at: z.string().nullable(),
   notes: z.string().nullable(),
   maybe_same_as: z.string().nullable(),
+  /** What the church has arranged, for the pastor to see (0384). */
+  plan: planSchema.nullish(),
   created_at: z.string(),
 })
 export type GuestVisit = z.infer<typeof visitSchema>
@@ -82,15 +146,15 @@ export type GuestMoney = z.infer<typeof moneySchema>
 const fileSchema = z.object({ id: z.string(), pastor_id: z.string(), visit_id: z.string().nullable(), path: z.string(), file_name: z.string(), mime: z.string(), bytes: z.number(), created_at: z.string() })
 export type GuestFile = z.infer<typeof fileSchema>
 
-const mailSchema = z.object({ id: z.string(), visit_id: z.string().nullable(), kind: z.enum(['invite', 'reminder', 'received']), email: z.string(), created_at: z.string(), sent_at: z.string().nullable(), failed: z.string().nullable() })
+const mailSchema = z.object({ id: z.string(), visit_id: z.string().nullable(), kind: z.enum(['invite', 'reminder', 'received', 'plan']), email: z.string(), created_at: z.string(), sent_at: z.string().nullable(), failed: z.string().nullable() })
 export type GuestMail = z.infer<typeof mailSchema>
 
 /** A claim raised for them on the guest list (0343), as far as this person may read claims at all. */
 const claimSchema = z.object({ id: z.string(), number: z.number(), amount_pence: z.number(), spent_on: z.string(), what_for: z.string(), status: z.string() })
 export type GuestClaim = z.infer<typeof claimSchema>
 
-const PASTOR_COLUMNS = 'id, number, title, name, email, phone, more_phones, home_church, place, photo_path, notes, guest_id, created_at'
-const VISIT_COLUMNS = 'id, pastor_id, occasion, from_date, to_date, days_theirs, token, answers, answers_by, submitted_at, answered_at, notes, maybe_same_as, created_at'
+const PASTOR_COLUMNS = 'id, number, title, name, email, phone, more_phones, home_church, place, photo_path, notes, guest_id, pending, created_at'
+const VISIT_COLUMNS = 'id, pastor_id, occasion, from_date, to_date, days_theirs, token, answers, answers_by, submitted_at, answered_at, notes, maybe_same_as, plan, created_at'
 
 // ---- reading ---------------------------------------------------------------------------
 
@@ -245,6 +309,31 @@ export const removeVisit = (id: string) => call('guest_visit_remove', { p_id: id
 /** Emails the pastor their link: "invite" the first time, "reminder" after. */
 export const sendVisitLink = (id: string) => call<'invite' | 'reminder'>('guest_visit_send', { p_id: id })
 
+/** What the church has arranged for a visit (0384): shown to the pastor on their link. An empty plan clears it. */
+export const savePlan = (visitId: string, plan: GuestPlan) => call('guest_visit_plan_save', { p_id: visitId, p_plan: plan })
+/** Emails the pastor the visit as arranged: the services, the plan, and the link. */
+export const sendVisitPlan = (visitId: string) => call('guest_visit_send_plan', { p_id: visitId })
+/** Somebody who registered through the open link, looked at and kept (0384). */
+export const approvePastor = (id: string) => call('guest_pastor_approve', { p_id: id })
+
+// ---- the open link (0384) ----------------------------------------------------------------
+
+/** Where the open link's page is served. */
+export const OPEN_PATH = '/guest-register'
+export function openUrl(token: string, origin: string = LABEL_ORIGIN): string {
+  return `${origin.replace(/\/+$/, '')}${OPEN_PATH}/${token}`
+}
+export const GUEST_OPEN_LINK_KEY = [...GUEST_PASTORS_KEY, 'open-link'] as const
+
+/** The open link's token while it is on; null while it is off. */
+export async function fetchOpenLink(): Promise<string | null> {
+  const { data, error } = await supabase.from('guest_open_link').select('token').maybeSingle()
+  if (error) throw error
+  return data ? z.object({ token: z.string() }).parse(data).token : null
+}
+/** On: a new link, and any old one stops working. Off: no link. */
+export const setOpenLink = (on: boolean) => call<string | null>('guest_open_link_set', { p_on: on })
+
 export const saveTalk = (t: { id: string | null; visit: string; service: string | null; on: string | null; name: string; topic: string }) =>
   call<string>('guest_talk_save', { p_id: t.id, p_visit: t.visit, p_service: t.service, p_on: t.on, p_service_name: t.name, p_topic: t.topic })
 export const removeTalk = (id: string) => call('guest_talk_remove', { p_id: id })
@@ -330,6 +419,9 @@ const formViewSchema = z.discriminatedUnion('state', [
     sent_at: z.string().nullable(),
     from_last_time: z.boolean(),
     has_photo: z.boolean(),
+    /** What the church has arranged, and the services they speak at (0384). */
+    plan: planSchema.nullish(),
+    talks: z.array(talkViewSchema).nullish(),
     answers: guestAnswersSchema,
   }),
 ])
@@ -366,6 +458,21 @@ export async function uploadFormPhoto(token: string, file: File): Promise<string
 export async function saveVisitAnswers(visitId: string, answers: GuestAnswers): Promise<void> {
   const { error } = await supabase.rpc('guest_visit_answers_save', { p_id: visitId, p_answers: answers })
   if (error) throw error
+}
+
+/** Whether a link is the church's open one (0384). */
+export async function fetchOpenForm(token: string): Promise<boolean> {
+  if (!/^[0-9a-f]{32}$/.test(token)) return false
+  const { data, error } = await supabase.rpc('guest_open_view', { p_token: token })
+  if (error) throw error
+  return !!data
+}
+
+/** Register through the open link: answers their own link's token, to come back to. */
+export async function submitOpenForm(token: string, answers: GuestAnswers): Promise<string> {
+  const { data, error } = await supabase.rpc('guest_open_submit', { p_token: token, p_answers: answers })
+  if (error) throw error
+  return z.string().parse(data)
 }
 
 export async function submitGuestForm(token: string, answers: GuestAnswers, photo: string | null): Promise<void> {
@@ -427,14 +534,22 @@ export type FormState = 'received' | 'entered' | 'waiting' | 'not_sent' | 'none'
 export function formState(v: GuestVisit, mail: GuestMail[], today: string): FormState {
   if (v.answers) return v.answers_by ? 'entered' : 'received'
   if (visitWhen(v, today) === 'past') return 'none'
-  return mail.some((m) => m.visit_id === v.id && m.kind !== 'received') ? 'waiting' : 'not_sent'
+  return mail.some((m) => m.visit_id === v.id && isLinkMail(m)) ? 'waiting' : 'not_sent'
 }
 
 export const FORM_STATE_LABEL: Record<FormState, string> = { received: 'Form received', entered: 'Filled in by the church', waiting: 'Waiting for their form', not_sent: 'Form not sent yet', none: 'No form' }
 
+/** An email that asked for the form: the link, or a reminder of it. Not the thank-you, and not the visit's details (0384). */
+const isLinkMail = (m: GuestMail) => m.kind === 'invite' || m.kind === 'reminder'
+
 /** The last time the link was emailed for a visit, and how that went. */
 export function lastSend(visitId: string, mail: GuestMail[]): GuestMail | null {
-  return mail.find((m) => m.visit_id === visitId && m.kind !== 'received') ?? null
+  return mail.find((m) => m.visit_id === visitId && isLinkMail(m)) ?? null
+}
+
+/** The last time the visit's details were emailed (0384), and how that went. */
+export function lastPlanSend(visitId: string, mail: GuestMail[]): GuestMail | null {
+  return mail.find((m) => m.visit_id === visitId && m.kind === 'plan') ?? null
 }
 
 /** What a visit cost that the church wrote down itself, in pence. */

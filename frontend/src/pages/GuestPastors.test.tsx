@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { GuestPastorsPage } from './GuestPastorsPage'
 import { GuestPastorPage } from './GuestPastorPage'
-import { GuestFormPage } from './GuestFormPage'
+import { GuestFormPage, GuestOpenFormPage } from './GuestFormPage'
 import { dismissToast, subscribeToasts, type Toast } from '../lib/toast'
 
 /*
@@ -101,6 +101,7 @@ function show(path: string) {
           <Route path="/guest-pastors" element={<GuestPastorsPage />} />
           <Route path="/guest-pastors/:id" element={<GuestPastorPage />} />
           <Route path="/guest-form/:token" element={<GuestFormPage />} />
+          <Route path="/guest-register/:token" element={<GuestOpenFormPage />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -659,3 +660,144 @@ describe('the church filling a form in for them', () => {
     expect(within(card).queryByRole('button', { name: /Email/ })).toBeNull()
   })
 })
+
+/*
+ * 0384. The Owner, 10 December 2026: "a link that be sent to him via email
+ * which shows information regarding the service time, their accommodation
+ * if set by church etc", and of a first-time pastor, the personal link and
+ * an open one: "Both option 1 or option 2 are supported".
+ */
+describe('the visit as the church has arranged it (0384)', () => {
+  const open = {
+    state: 'open', name: 'Pastor Godlee Cherian', occasion: 'Anniversary weekend', from: iso(10), to: iso(12), sent: true, sent_at: '2026-12-01T10:00:00Z', from_last_time: false, has_photo: false,
+    plan: { stay: 'The Grange Hotel, 4 Mill Lane', contact_name: 'Ada Admin', contact_phone: '07700 900111' },
+    talks: [{ on: '2027-06-06', name: 'English Service', time: '10:30', topic: 'Faith that works' }],
+    answers: { full_name: 'Pastor Godlee Cherian', phone: '+919847012345' },
+  }
+
+  it('shows the pastor, on their link, when they speak, where they stay and who to call', async () => {
+    rpcData.guest_form_view = open
+    show(`/guest-form/${TOKEN}`)
+    const visit = await screen.findByRole('region', { name: 'Your visit' })
+    expect(within(visit).getByText('Sunday 6 June 2027, 10:30: English Service (Faith that works)')).toBeInTheDocument()
+    expect(within(visit).getByText('The Grange Hotel, 4 Mill Lane')).toBeInTheDocument()
+    expect(within(visit).getByText('Ada Admin, 07700 900111')).toBeInTheDocument()
+    // A part the church left empty has no heading.
+    expect(within(visit).queryByText('Meals')).toBeNull()
+  })
+
+  it('shows nothing of it while the church has arranged nothing', async () => {
+    rpcData.guest_form_view = { ...open, plan: null, talks: [] }
+    show(`/guest-form/${TOKEN}`)
+    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    expect(screen.queryByRole('region', { name: 'Your visit' })).toBeNull()
+  })
+
+  it('lets whoever keeps the directory set it on the visit, and email it', async () => {
+    const user = show('/guest-pastors/p1')
+    const cards = await screen.findAllByRole('article')
+    await user.click(within(cards[0]).getByRole('button', { name: /Anniversary weekend/ }))
+    const part = within(cards[0]).getByRole('region', { name: 'What they see of their visit' })
+    // Nothing arranged, and no service on it yet: nothing to email.
+    expect(within(part).queryByRole('button', { name: /Email/ })).toBeNull()
+    await user.click(within(part).getByRole('button', { name: 'Add' }))
+    const sheet = screen.getByRole('dialog', { name: 'What you have arranged' })
+    await user.type(within(sheet).getByRole('textbox', { name: 'Where they are staying' }), 'The Grange Hotel')
+    await user.type(within(sheet).getByRole('textbox', { name: 'Who to call' }), 'Ada Admin')
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.find((c) => c.fn === 'guest_visit_plan_save')?.args).toEqual({ p_id: 'coming', p_plan: { stay: 'The Grange Hotel', contact_name: 'Ada Admin' } }))
+  })
+
+  it('shows on the card what they see, and emails them the details', async () => {
+    rows.guest_pastor_visits = rows.guest_pastor_visits.map((v) => (v.id === 'coming' ? { ...v, plan: { stay: 'The Grange Hotel' } } : v))
+    const user = show('/guest-pastors/p1')
+    const cards = await screen.findAllByRole('article')
+    await user.click(within(cards[0]).getByRole('button', { name: /Anniversary weekend/ }))
+    const part = within(cards[0]).getByRole('region', { name: 'What they see of their visit' })
+    expect(within(part).getByText('The Grange Hotel')).toBeInTheDocument()
+    await user.click(within(part).getByRole('button', { name: 'Email them the details' }))
+    await waitFor(() => expect(calls.find((c) => c.fn === 'guest_visit_send_plan')?.args).toEqual({ p_id: 'coming' }))
+  })
+
+  it('still calls the form “not sent yet” when only the details were emailed', async () => {
+    rows.guest_pastor_mail = [{ id: 'm9', visit_id: 'coming', kind: 'plan', email: 'godlee@example.org', created_at: '2026-12-01T10:00:00Z', sent_at: '2026-12-01T10:00:05Z', failed: null }]
+    const user = show('/guest-pastors/p1')
+    const cards = await screen.findAllByRole('article')
+    expect(within(cards[0]).getByText('Form not sent yet')).toBeInTheDocument()
+    await user.click(within(cards[0]).getByRole('button', { name: /Anniversary weekend/ }))
+    expect(within(cards[0]).getByRole('button', { name: 'Email them the link' })).toBeInTheDocument()
+  })
+})
+
+describe('the open registration link (0384)', () => {
+  const OPEN = 'cd'.repeat(16)
+  const THEIRS = 'ef'.repeat(16)
+
+  it('says so when the link has been closed or replaced', async () => {
+    rpcData.guest_open_view = null
+    show(`/guest-register/${OPEN}`)
+    expect(await screen.findByRole('heading', { name: 'This link is no longer open' })).toBeInTheDocument()
+  })
+
+  it('takes a pastor the church has not added, with no photo, and hands them their own link', async () => {
+    rpcData.guest_open_view = { state: 'open' }
+    rpcData.guest_open_submit = THEIRS
+    const user = show(`/guest-register/${OPEN}`)
+    expect(await screen.findByRole('heading', { name: 'Welcome,' })).toBeInTheDocument()
+    // Nothing is uploaded by somebody the church has not looked at.
+    expect(screen.queryByLabelText('A photo of you')).toBeNull()
+    await user.type(screen.getByRole('textbox', { name: 'Full Name' }), 'Pastor Mary Koshy')
+    await user.type(screen.getByRole('textbox', { name: 'Email Address' }), 'mary@example.org')
+    await user.type(screen.getByLabelText('Arrival Date'), iso(30))
+    await user.type(screen.getByLabelText('Departure Date'), iso(32))
+    await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Mary Koshy')
+    await user.click(screen.getByRole('button', { name: 'Send to the church' }))
+    await waitFor(() => expect(calls.some((c) => c.fn === 'guest_open_submit')).toBe(true))
+    const sent = calls.find((c) => c.fn === 'guest_open_submit')!.args
+    expect(sent.p_token).toBe(OPEN)
+    expect(sent.p_answers).toMatchObject({ full_name: 'Pastor Mary Koshy', email: 'mary@example.org', arrival: iso(30), departure: iso(32), confirmed: true, signed_name: 'Mary Koshy' })
+    expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(false)
+    expect(await screen.findByText('Thank you. The church has your details.')).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(`/guest-form/${THEIRS}$`))).toBeInTheDocument()
+  })
+
+  it('keeps whoever came through it out of the directory until approved, in a list of their own', async () => {
+    rows.guest_pastors = [...rows.guest_pastors, { ...pastor, id: 'p3', number: 3, title: null, name: 'Pastor Mary Koshy', email: 'mary@example.org', phone: null, home_church: 'Hope Chapel', place: 'Leeds', pending: true }]
+    const user = show('/guest-pastors')
+    const waiting = await screen.findByRole('region', { name: 'Waiting for approval' })
+    expect(within(waiting).getByRole('heading', { name: 'One registration is waiting for you' })).toBeInTheDocument()
+    expect(within(waiting).getByRole('link', { name: 'Pastor Mary Koshy' })).toHaveAttribute('href', '/guest-pastors/p3')
+    // Not in the directory's own list, which is the two the church added.
+    expect(screen.getAllByRole('link', { name: /Godlee Cherian|Anna George|Mary Koshy/ })).toHaveLength(3)
+    await user.click(within(waiting).getByRole('button', { name: 'Approve Pastor Mary Koshy' }))
+    await waitFor(() => expect(calls.find((c) => c.fn === 'guest_pastor_approve')?.args).toEqual({ p_id: 'p3' }))
+  })
+
+  it('is off until turned on, and then shows the link to copy', async () => {
+    const user = show('/guest-pastors')
+    const card = await screen.findByRole('region', { name: 'Open registration link' })
+    await user.click(within(card).getByRole('button', { name: 'Turn it on' }))
+    await waitFor(() => expect(calls.find((c) => c.fn === 'guest_open_link_set')?.args).toEqual({ p_on: true }))
+  })
+
+  it('shows the link while it is on, and asks before replacing it', async () => {
+    rows.guest_open_link = [{ token: OPEN }]
+    const user = show('/guest-pastors')
+    const card = await screen.findByRole('region', { name: 'Open registration link' })
+    expect(within(card).getByText(`https://rim-church-app.vercel.app/guest-register/${OPEN}`)).toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: 'Replace it' }))
+    expect(calls.some((c) => c.fn === 'guest_open_link_set')).toBe(false)
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Replace it' }))
+    await waitFor(() => expect(calls.find((c) => c.fn === 'guest_open_link_set')?.args).toEqual({ p_on: true }))
+  })
+
+  it('says on their page that somebody is waiting, and approves them there', async () => {
+    rows.guest_pastors = [{ ...pastor, pending: true }]
+    const user = show('/guest-pastors/p1')
+    expect(await screen.findByText(/registered through the open link/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(calls.find((c) => c.fn === 'guest_pastor_approve')?.args).toEqual({ p_id: 'p1' }))
+  })
+})
+
