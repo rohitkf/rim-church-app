@@ -138,10 +138,23 @@ describe('the menu’s headings', () => {
     expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'Issues', 'Debriefs'])
     expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
     expect(under('Pastoral Care')).toEqual(['Prayer Requests', 'Call Requests', 'Pastor’s Diary'])
-    // Every page about money in one place: it was in three.
-    expect(under('Giving & Finance')).toEqual(['Giving', 'Expense Claims', 'Giving Records'])
+    // Every page about money in one place: it was in three. Giving Records is a tab of Giving
+    // since 10 December 2026, so it is not an entry of its own.
+    expect(under('Giving & Finance')).toEqual(['Giving', 'Expense Claims'])
     expect(under('Attendance')).toEqual(['Arrivals', 'Clock In'])
     expect(under('People & Guests')).toEqual(['People', 'Families', 'Guest Pastors', 'Registrations'])
+  })
+
+  // The Owner, 10 December 2026: "Let's have giving records as a 2nd tab in giving page."
+  it('have Giving Records as the second tab of Giving, for whoever may open both', () => {
+    const all = () => true
+    expect(menuItems(NAV_ITEMS, all).find((i) => i.to === '/giving')).toMatchObject({ label: 'Giving', covers: ['/giving-records'] })
+    expect(menuItems(NAV_ITEMS, all).some((i) => i.to === '/giving-records')).toBe(false)
+    for (const at of ['/giving', '/giving-records']) expect(pageTabs(at, all)?.tabs.map((t) => t.label), at).toEqual(['Giving', 'Giving Records'])
+    // A member opens Giving and not the books: no strip, and nothing to say there is another page.
+    const member = (path: string) => path !== '/giving-records'
+    expect(pageTabs('/giving', member)).toBeNull()
+    expect(menuItems(NAV_ITEMS, member).find((i) => i.to === '/giving')).not.toHaveProperty('covers')
   })
 
   it('leave nothing under a heading the menu no longer has', () => {
