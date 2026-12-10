@@ -97,7 +97,7 @@ export function DiaryEntrySheet({
   if (d.kind === 'appointment' && !d.title.trim()) problems.push({ spot: 'title', text: 'Say what the appointment is.' })
   if (!d.date) problems.push({ spot: 'date', text: 'Choose the day.' })
   else if (!draftTimes(d)) problems.push({ spot: 'times', text: d.allDay ? 'The last day cannot be before the first.' : 'The end has to be after the start.' })
-  if (!single && d.repeat !== 'none' && (!d.repeatUntil || d.repeatUntil < d.date)) problems.push({ spot: 'repeat', text: 'Choose the last day it repeats, after the first.' })
+  if (!single && d.repeat !== 'none' && !d.repeatForever && (!d.repeatUntil || d.repeatUntil < d.date)) problems.push({ spot: 'repeat', text: 'Choose the last day it repeats, after the first.' })
 
   const of = (spot: Spot) => (tried ? (problems.find((p) => p.spot === spot) ?? null) : null)
   const errorId = (spot: Spot) => `${ids}-${spot}-error`
@@ -224,6 +224,19 @@ export function DiaryEntrySheet({
               />
             </Field>
             {d.repeat !== 'none' && (
+              <Field label="Stops repeating">
+                <Select
+                  value={d.repeatForever ? 'never' : 'date'}
+                  onChange={(v) => set('repeatForever', v === 'never')}
+                  options={[
+                    { value: 'date', label: 'On a date' },
+                    { value: 'never', label: 'Never: no end date' },
+                  ]}
+                  aria-label="Stops repeating"
+                />
+              </Field>
+            )}
+            {d.repeat !== 'none' && !d.repeatForever && (
               <Field label="Until">
                 <DateField value={d.repeatUntil} onChange={(v) => set('repeatUntil', v)} clearable={false} aria-label="Until" />
               </Field>

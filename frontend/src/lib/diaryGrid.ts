@@ -9,7 +9,8 @@ import { plusDays } from './pastorDiary'
 /** Half an hour, in pixels: a finger's height, so a tap lands on the half hour meant. */
 export const SLOT_PX = 24
 
-export type BlockTone = 'appointment' | 'unavailable' | 'available' | 'waiting' | 'booked' | 'free'
+/** 'asked' and 'taken' are somebody else's (0382): time they are waiting on, and time they were given. Never whose. */
+export type BlockTone = 'appointment' | 'unavailable' | 'available' | 'waiting' | 'booked' | 'free' | 'asked' | 'taken'
 
 export interface GridBlock {
   key: string

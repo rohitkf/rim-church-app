@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mayCancel, meetingFrom, queueLine, toStep } from './diaryBookings'
+import { clearOf, lengthsFor, mayCancel, meetingFrom, otherTimes, queueLine, startsIn, toStep, type TakenBlock } from './diaryBookings'
 
 /*
  * Asking for time in the Pastor's diary (0362): what a press or a drag on
@@ -56,3 +56,54 @@ describe('your place in the queue', () => {
     expect(queueLine({ place: 4, waiting: 4, sameTimeBefore: 2 }).sameTime).toBe('2 people ahead of you asked for the same time. If one of them is given it, you are told, and you can ask for another.')
   })
 })
+
+describe('time somebody else has asked for (0382)', () => {
+  const at = (hm: string, day = '2026-12-08') => new Date(`${day}T${hm}:00`)
+  const slots = [
+    { start: at('10:00'), end: at('11:00') },
+    { start: at('14:00'), end: at('16:00') },
+    { start: at('09:00', '2026-12-09'), end: at('09:20', '2026-12-09') },
+  ]
+  const waiting: TakenBlock[] = [{ start: at('10:00'), end: at('10:20'), state: 'waiting' }]
+
+  it('says whether a time runs into one somebody else is waiting on', () => {
+    expect(clearOf(waiting, at('10:00'), at('10:30'))).toBe(false)
+    expect(clearOf(waiting, at('10:20'), at('10:50'))).toBe(true)
+    // A booked time is not free time at all, so it is never in the way of a choice inside free time.
+    expect(clearOf([{ start: at('10:00'), end: at('10:20'), state: 'booked' }], at('10:00'), at('10:30'))).toBe(true)
+  })
+
+  it('offers up to three other times of the same length, nearest first, none of them asked for', () => {
+    const got = otherTimes(slots, waiting, at('10:00'), 30)
+    expect(got.map((t) => `${t.start.toISOString()}`)).toEqual([at('10:30').toISOString(), at('14:00').toISOString(), at('14:30').toISOString()])
+    expect(got.every((t) => t.end.getTime() - t.start.getTime() === 30 * 60_000)).toBe(true)
+  })
+
+  it('offers what is left of the same free time first, on the quarter hour where it can', () => {
+    // 10:20 to 11:00 is clear: a quarter hour's meeting starts at 10:30, not 10:20.
+    expect(otherTimes(slots, waiting, at('10:00'), 15)[0].start.toISOString()).toBe(at('10:30').toISOString())
+    // Forty minutes only fits from 10:20 itself.
+    expect(otherTimes(slots, waiting, at('10:00'), 40)[0].start.toISOString()).toBe(at('10:20').toISOString())
+  })
+
+  it('offers nothing when nothing else of that length is free', () => {
+    expect(otherTimes([{ start: at('10:00'), end: at('10:30') }], [{ start: at('10:00'), end: at('10:30'), state: 'waiting' }], at('10:00'), 30)).toEqual([])
+  })
+})
+
+describe('what the request sheet offers (0382)', () => {
+  const at = (hm: string) => new Date(`2026-12-08T${hm}:00`)
+  const hm = (d: Date) => d.toTimeString().slice(0, 5)
+
+  it('starts on the quarter hour, and where the free time itself starts', () => {
+    expect(startsIn({ start: at('10:05'), end: at('11:00') }).map(hm)).toEqual(['10:05', '10:15', '10:30', '10:45'])
+    expect(startsIn({ start: at('10:00'), end: at('10:20') }).map(hm)).toEqual(['10:00', '10:15'])
+  })
+
+  it('offers five and ten minutes as well as the longer ones, as far as the free time goes', () => {
+    expect(lengthsFor(60)).toEqual([5, 10, 15, 30, 45, 60])
+    expect(lengthsFor(240)).toEqual([5, 10, 15, 30, 45, 60, 90, 120])
+    expect(lengthsFor(5)).toEqual([5])
+  })
+})
+

@@ -42,6 +42,7 @@ import {
   fetchKeeperBookings,
   fetchMyBookings,
   fetchMyQueue,
+  fetchTaken,
   meetingFrom,
   type DiaryBooking,
   type FreeSlot,
@@ -358,7 +359,12 @@ function BookTime() {
   const keeper = chosen ?? bookable.data?.[0]?.id ?? ''
   const keeperName = bookable.data?.find((k) => k.id === keeper)?.name || 'the Pastor'
   const weekEnd = plusDays(week, 7)
-  const slots = useQuery({ queryKey: [...DIARY_BOOKINGS_KEY, 'free', keeper, localIso(week)], queryFn: () => fetchFreeSlots(keeper, week, weekEnd), enabled: !!keeper })
+  // All the free time there is to ask for (the database gives two hours to six weeks ahead whatever is asked), read
+  // once: a week's worth is drawn, and the rest is where another time is offered from.
+  const ahead = useQuery({ queryKey: [...DIARY_BOOKINGS_KEY, 'free', keeper], queryFn: () => fetchFreeSlots(keeper, new Date(), plusDays(new Date(), BOOKING_RULES.weeksAhead * 7 + 1)), enabled: !!keeper })
+  const slots = { ...ahead, data: ahead.data?.filter((s) => s.start < weekEnd && s.end > week) }
+  // What other people have asked for or been given (0382): when, never who.
+  const taken = useQuery({ queryKey: [...DIARY_BOOKINGS_KEY, 'taken', keeper], queryFn: () => fetchTaken(keeper, new Date(), plusDays(new Date(), BOOKING_RULES.weeksAhead * 7 + 1)), enabled: !!keeper })
   const mine = useQuery({ queryKey: [...DIARY_BOOKINGS_KEY, 'mine', me], queryFn: () => fetchMyBookings(me), enabled: !!me })
   // Places in the queue, only while something of yours waits; live with diary_bookings (lib/liveTables).
   const anyWaiting = (mine.data ?? []).some((b) => b.status === 'waiting')
@@ -377,6 +383,16 @@ function BookTime() {
         tone: b.status === 'waiting' ? ('waiting' as const) : ('booked' as const),
         title: b.status === 'waiting' ? 'You asked' : 'Your meeting',
         sub: HOW_LABEL[b.how],
+      })),
+    ...(taken.data ?? [])
+      .filter((t) => t.start < weekEnd && t.end > week)
+      .map((t, i) => ({
+        key: `other-${i}`,
+        start: t.start,
+        end: t.end,
+        tone: t.state === 'waiting' ? ('asked' as const) : ('taken' as const),
+        title: t.state === 'waiting' ? 'Asked' : 'Taken',
+        sub: 'by somebody else',
       })),
   ]
 
@@ -408,8 +424,11 @@ function BookTime() {
             <MyDiaryRequests bookings={mine.data ?? []} queue={queue.data} now={now} onChanged={async (said) => { await refresh(); showToast(said) }} />
             <WeekNav week={week} setWeek={setWeek} now={now} earliest={now} latest={plusDays(now, BOOKING_RULES.weeksAhead * 7)} />
             <p className="-mt-2 text-body-sm text-on-surface-variant">
-              Tap a time in the green to ask for it — or drag down it for longer; on a phone, press and hold first. Up to two hours, at least two hours ahead.
+              Tap a time in the green to ask for it — or drag down it for longer; on a phone, press and hold first. From five minutes to two hours, at least two hours ahead.
             </p>
+            {(taken.data?.length ?? 0) > 0 && (
+              <p className="-mt-3 text-body-sm text-on-surface-variant">Grey is somebody else’s: dashed is time they have asked for, solid is time they were given.</p>
+            )}
             <DiaryWeekGrid
               days={days}
               blocks={blocks}
@@ -433,6 +452,8 @@ function BookTime() {
           slot={asking.slot}
           start={asking.start}
           end={asking.end}
+          slots={ahead.data ?? []}
+          taken={taken.data ?? []}
           onClose={() => setAsking(null)}
           onDone={async () => {
             setAsking(null)

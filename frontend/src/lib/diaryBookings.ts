@@ -19,7 +19,10 @@ export const BOOKING_RULES = {
   /** Meetings booked ahead with one keeper. */
   ahead: 2,
   maxMinutes: 120,
+  /** What the grid snaps a press to. */
   stepMinutes: 15,
+  /** The shortest meeting, and the marks a time may be on (0382): chosen in the sheet. */
+  minMinutes: 5,
   noticeHours: 2,
   weeksAhead: 6,
 } as const
@@ -142,6 +145,78 @@ export async function decideBooking(id: string, approve: boolean, reply: string 
 export async function cancelBooking(id: string): Promise<void> {
   const { error } = await supabase.rpc('diary_book_cancel', { p_booking: id })
   if (error) throw error
+}
+
+/** Time in a keeper's diary that somebody else has asked for, or been given (0382): when, never who. */
+export interface TakenBlock {
+  start: Date
+  end: Date
+  state: 'waiting' | 'booked'
+}
+
+/** What other people have asked for or been given in a keeper's diary, between two moments. Your own are not in it. */
+export async function fetchTaken(keeper: string, from: Date, to: Date): Promise<TakenBlock[]> {
+  const { data, error } = await supabase.rpc('diary_taken', { p_keeper: keeper, p_from: from.toISOString(), p_to: to.toISOString() })
+  if (error) throw error
+  return z
+    .array(z.object({ starts_at: z.string(), ends_at: z.string(), state: z.enum(['waiting', 'booked']) }))
+    .parse(data ?? [])
+    .map((t) => ({ start: new Date(t.starts_at), end: new Date(t.ends_at), state: t.state }))
+}
+
+/** Whether a time runs into none that somebody else is waiting on. A booked time is no longer free time, so it is never chosen. */
+export function clearOf(taken: TakenBlock[], start: Date, end: Date): boolean {
+  return !taken.some((t) => t.state === 'waiting' && t.start < end && t.end > start)
+}
+
+/**
+ * Other times to offer somebody whose choice runs into a request already
+ * waiting: up to `n` of the same length, in free time nobody has asked
+ * for, nearest to what they chose. On the quarter hour where the free time
+ * allows; where only the odd minutes fit, from where it starts.
+ */
+export function otherTimes(slots: FreeSlot[], taken: TakenBlock[], wanted: Date, minutes: number, n = 3): { slot: FreeSlot; start: Date; end: Date }[] {
+  const length = minutes * 60_000
+  const quarter = BOOKING_RULES.stepMinutes * 60_000
+  const waiting = taken.filter((t) => t.state === 'waiting').sort((a, b) => a.start.getTime() - b.start.getTime())
+  const found: { slot: FreeSlot; start: Date; end: Date }[] = []
+  for (const slot of slots) {
+    // The slot, less what is waited on: the stretches still clear.
+    let from = slot.start.getTime()
+    const clear: [number, number][] = []
+    for (const t of waiting) {
+      if (t.end.getTime() <= from || t.start.getTime() >= slot.end.getTime()) continue
+      if (t.start.getTime() > from) clear.push([from, t.start.getTime()])
+      from = Math.max(from, t.end.getTime())
+    }
+    if (from < slot.end.getTime()) clear.push([from, slot.end.getTime()])
+    for (const [a, b] of clear) {
+      const onQuarter = Math.ceil(a / quarter) * quarter
+      const first = onQuarter + length <= b ? onQuarter : a
+      for (let t = first; t + length <= b; t += Math.max(length, quarter)) found.push({ slot, start: new Date(t), end: new Date(t + length) })
+    }
+  }
+  const near = (t: { start: Date }) => Math.abs(t.start.getTime() - wanted.getTime())
+  return found
+    .filter((t) => t.start.getTime() !== wanted.getTime())
+    .sort((x, y) => near(x) - near(y) || x.start.getTime() - y.start.getTime())
+    .slice(0, n)
+    .sort((x, y) => x.start.getTime() - y.start.getTime())
+}
+
+/** When a meeting in a free slot may start: where the slot starts, and each quarter hour in it with five minutes to spare. */
+export function startsIn(slot: FreeSlot): Date[] {
+  const quarter = BOOKING_RULES.stepMinutes * 60_000
+  const least = BOOKING_RULES.minMinutes * 60_000
+  const out: number[] = []
+  if (slot.start.getTime() + least <= slot.end.getTime()) out.push(slot.start.getTime())
+  for (let t = Math.ceil(slot.start.getTime() / quarter) * quarter; t + least <= slot.end.getTime(); t += quarter) if (t !== slot.start.getTime()) out.push(t)
+  return out.map((t) => new Date(t))
+}
+
+/** How long a meeting may be, with so many minutes of the free time left. */
+export function lengthsFor(longest: number): number[] {
+  return [5, 10, 15, 30, 45, 60, 90, 120].filter((m) => m <= Math.min(longest, BOOKING_RULES.maxMinutes))
 }
 
 /** Snap a moment down to the quarter hour. */

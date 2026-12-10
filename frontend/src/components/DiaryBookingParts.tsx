@@ -8,15 +8,20 @@ import {
   MEETING_HOWS,
   STATUS_LABEL,
   cancelBooking,
+  clearOf,
   decideBooking,
+  lengthsFor,
   mayCancel,
   meetingWhen,
+  otherTimes,
   queueLine,
   requestBooking,
+  startsIn,
   type DiaryBooking,
   type FreeSlot,
   type MeetingHow,
   type QueuePlace,
+  type TakenBlock,
 } from '../lib/diaryBookings'
 import { useErrorText } from '../lib/useErrorText'
 
@@ -32,15 +37,21 @@ const STATUS_CHIP: Record<DiaryBooking['status'], string> = {
 
 /**
  * Asking for a meeting in free time (0362): when — inside the free slot it
- * was chosen in, on the quarter hour, two hours at most — what it is about,
+ * was chosen in, from five minutes to two hours (0382) — what it is about,
  * and how. The keeper is told, and says yes or no.
+ *
+ * Where the time chosen runs into one somebody else is already waiting on,
+ * it says so and offers up to three other times nobody has asked for. The
+ * request can still be sent: it waits behind theirs.
  */
 export function DiaryRequestSheet({
   keeperName,
   keeper,
-  slot,
+  slot: initialSlot,
   start: initialStart,
   end: initialEnd,
+  slots = [],
+  taken = [],
   onDone,
   onClose,
 }: {
@@ -49,25 +60,29 @@ export function DiaryRequestSheet({
   slot: FreeSlot
   start: Date
   end: Date
+  /** All the keeper's free time ahead, and what others have asked for in it: for the other times offered. */
+  slots?: FreeSlot[]
+  taken?: TakenBlock[]
   onDone: () => Promise<void>
   onClose: () => void
 }) {
   const errorText = useErrorText()
-  const step = BOOKING_RULES.stepMinutes * 60_000
-  // Every quarter hour the meeting could start at, inside the slot.
-  const starts: Date[] = []
-  for (let t = slot.start.getTime(); t + step <= slot.end.getTime(); t += step) starts.push(new Date(t))
+  const [slot, setSlot] = useState(initialSlot)
   const [start, setStart] = useState(initialStart.getTime())
-  const longest = Math.min(BOOKING_RULES.maxMinutes, (slot.end.getTime() - start) / 60_000)
-  const lengths = [15, 30, 45, 60, 90, 120].filter((m) => m <= longest)
-  const [minutes, setMinutes] = useState(() => Math.max(15, Math.min((initialEnd.getTime() - initialStart.getTime()) / 60_000, longest)))
-  const length = lengths.includes(minutes) ? minutes : (lengths.filter((m) => m <= minutes).pop() ?? lengths[0] ?? 15)
+  // A time offered may start on the odd minutes (10:20, after somebody's 10:00 to 10:20): it is one of the choices then.
+  const starts = [...new Set([...startsIn(slot).map((d) => d.getTime()), start])].sort((a, b) => a - b).map((t) => new Date(t))
+  const longest = (slot.end.getTime() - start) / 60_000
+  const lengths = lengthsFor(longest)
+  const [minutes, setMinutes] = useState(() => Math.max(BOOKING_RULES.minMinutes, Math.min((initialEnd.getTime() - initialStart.getTime()) / 60_000, longest)))
+  const length = lengths.includes(minutes) ? minutes : (lengths.filter((m) => m <= minutes).pop() ?? lengths[0] ?? BOOKING_RULES.minMinutes)
   const [about, setAbout] = useState('')
   const [how, setHow] = useState<MeetingHow>('in_person')
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const end = new Date(start + length * 60_000)
+  const askedFor = !clearOf(taken, new Date(start), end)
+  const others = askedFor ? otherTimes(slots.length ? slots : [slot], taken, new Date(start), length) : []
   const aboutProblem = about.trim().length < 3 ? 'Say what it is about, in a few words.' : null
 
   const send = async () => {
@@ -122,6 +137,34 @@ export function DiaryRequestSheet({
           <p className="-mt-2 font-mono text-label-md text-on-surface-variant">
             {timeName(new Date(start))}–{timeName(end)}
           </p>
+          {askedFor && (
+            <div role="status" className="flex flex-col gap-2 rounded-[var(--radius-chip)] bg-accent-orange/10 px-3 py-2.5">
+              <p className="text-body-sm text-on-surface">
+                Somebody else has already asked for this time. You can still ask for it: yours waits behind theirs, and if they are given it you are told.
+              </p>
+              {others.length > 0 && (
+                <>
+                  <p className="text-body-sm font-medium text-on-surface">Or choose a time nobody has asked for:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {others.map((t) => (
+                      <ActionButton
+                        key={t.start.getTime()}
+                        tone="quiet"
+                        size="sm"
+                        onClick={() => {
+                          setSlot(t.slot)
+                          setStart(t.start.getTime())
+                          setMinutes(length)
+                        }}
+                      >
+                        {meetingWhen(t.start, t.end)}
+                      </ActionButton>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
           <SegmentedControl label="How" value={how} onChange={setHow} options={MEETING_HOWS.map((h) => ({ value: h, label: HOW_LABEL[h] }))} />
           <div className="flex flex-col gap-2">
             <Field label="What it is about">

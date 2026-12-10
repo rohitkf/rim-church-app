@@ -265,12 +265,18 @@ T.diary_bookings = [
     about: 'A blessing for the new flat', how: 'in_person', status: 'waiting', reply: null, entry_id: null, created_at: hour(-1, 11) },
 ]
 RPC.diary_queue = [{ booking: 'bk3', place: 2, waiting: 2, same_time_before: 1 }]
+// What other people have asked for or been given (0382): when, never who.
+RPC.diary_taken = [
+  { starts_at: hour(2, 14), ends_at: halfPast(2, 14), state: 'waiting' },
+  { starts_at: hour(4, 18), ends_at: halfPast(4, 18), state: 'booked' },
+]
 // Whose diary has free time, and when (0362): what somebody booking sees.
 RPC.diary_bookable = [{ id: 'u3', name: 'Paul Pastor' }]
 RPC.diary_free_slots = [
   { starts_at: halfPast(1, 10), ends_at: hour(1, 12) },
   { starts_at: hour(2, 14), ends_at: hour(2, 16) },
-  { starts_at: hour(4, 18), ends_at: halfPast(4, 19) },
+  // From 18:30: the half hour before it was given to somebody else (diary_taken).
+  { starts_at: halfPast(4, 18), ends_at: halfPast(4, 19) },
 ]
 
 // Giving records and Gift Aid (0364): the sweep is a giver with a declaration; another giver

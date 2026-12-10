@@ -176,7 +176,18 @@ export interface DiaryDraft {
   /** How it repeats (0362), and until when; "" for once. */
   repeat: DiaryRepeat
   repeatUntil: string
+  /** A repeat with no last day (0382): repeatUntil is then not read. */
+  repeatForever: boolean
 }
+
+/**
+ * The "until" of a repeat that has no last day (0382). A repeating entry is
+ * one whose repeat_weekly_until is set, in the database and here, so "never
+ * ends" is a day nothing reaches and not a null: everything that expands a
+ * repeat stops at the end of the span it was asked for, long before this.
+ */
+export const NO_END = '9999-12-31'
+export const neverEnds = (e: Pick<PastorDiaryEntry, 'repeat_weekly_until'>) => e.repeat_weekly_until === NO_END
 
 /** How an entry repeats, as the sheet offers it. */
 export const DIARY_REPEATS = ['none', 'daily', 'weekdays', 'weekly', 'fortnightly'] as const
@@ -231,6 +242,7 @@ export function newDraft(start: Date, end: Date, kind: DiaryKindOwn = 'available
     repeat: 'none',
     // Three months on, if it is made to repeat.
     repeatUntil: localIso(plusDays(start, 91)),
+    repeatForever: false,
   }
 }
 
@@ -277,7 +289,8 @@ export function draftOf(e: PastorDiaryEntry): DiaryDraft {
     place: e.place ?? '',
     notes: e.notes ?? '',
     repeat: repeatOf(e),
-    repeatUntil: e.repeat_weekly_until ?? localIso(plusDays(start, 91)),
+    repeatUntil: e.repeat_weekly_until && !neverEnds(e) ? e.repeat_weekly_until : localIso(plusDays(start, 91)),
+    repeatForever: neverEnds(e),
   }
 }
 
@@ -325,7 +338,7 @@ function rowOf(d: DiaryDraft) {
     all_day: d.allDay,
     place: d.place.trim() || null,
     notes: d.notes.trim() || null,
-    repeat_weekly_until: d.repeat === 'none' ? null : d.repeatUntil || null,
+    repeat_weekly_until: d.repeat === 'none' ? null : d.repeatForever ? NO_END : d.repeatUntil || null,
     ...repeatColumns(d.repeat),
   }
 }

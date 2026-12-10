@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DIARY_REPEATS, dayStart, draftOf, draftOn, draftTimes, firstDayOf, localIso, newDraft, nextHourOn, occurrencesBetween, nextUp, onDay, plusDays, repeatColumns, repeatLabel, repeatOf, standingNow, weekOf, type PastorDiaryEntry } from './pastorDiary'
+import { DIARY_REPEATS, NO_END, dayStart, draftOf, draftOn, draftTimes, firstDayOf, localIso, newDraft, nextHourOn, occurrencesBetween, nextUp, onDay, plusDays, repeatColumns, repeatLabel, repeatOf, standingNow, weekOf, type PastorDiaryEntry } from './pastorDiary'
 
 const at = (iso: string, hm: string) => {
   const [h, m] = hm.split(':').map(Number)
@@ -118,9 +118,19 @@ describe('how an entry repeats (0362)', () => {
     expect(repeatLabel('weekly', '2026-12-01')).toMatch(/^Every week on Tuesday$/)
   })
 
+  it('with no end date (0382), still falls years on, and reads back as never ending', () => {
+    const e = entry({ from: at('2026-11-30', '09:00'), to: at('2026-11-30', '10:00'), repeat_weekly_until: NO_END, ...repeatColumns('weekly') })
+    const far = dayStart('2029-06-04') // a Monday, two and a half years on
+    expect(days(occurrencesBetween([e], far, plusDays(far, 14)))).toEqual(['2029-06-04', '2029-06-11'])
+    expect(repeatOf(e)).toBe('weekly')
+    // The sheet shows "Never", and keeps a real day ready should that be changed.
+    expect(draftOf(e)).toMatchObject({ repeat: 'weekly', repeatForever: true, repeatUntil: '2027-03-01' })
+    expect(draftOf({ ...e, repeat_weekly_until: '2026-12-31' })).toMatchObject({ repeatForever: false, repeatUntil: '2026-12-31' })
+  })
+
   it('starts a new entry where the grid was dragged, as free time, ready to repeat three months', () => {
     const d = newDraft(at('2026-12-01', '10:00'), at('2026-12-01', '11:30'))
-    expect(d).toMatchObject({ kind: 'available', date: '2026-12-01', startTime: '10:00', endTime: '11:30', repeat: 'none', repeatUntil: '2027-03-02' })
+    expect(d).toMatchObject({ kind: 'available', date: '2026-12-01', startTime: '10:00', endTime: '11:30', repeat: 'none', repeatUntil: '2027-03-02', repeatForever: false })
   })
 
   it('starts Add on a day at the next whole hour today, or ten o’clock another day', () => {
