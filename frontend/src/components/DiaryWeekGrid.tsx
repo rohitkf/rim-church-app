@@ -31,6 +31,9 @@ const TONE: Record<BlockTone, string> = {
   waiting: 'border-2 border-dashed border-accent-orange bg-accent-orange/10',
   booked: 'border-l-4 border-accent-blue bg-accent-blue/20',
   free: 'bg-accent-green/20 ring-1 ring-inset ring-accent-green/40',
+  // Somebody else's: grey, so it reads as neither yours nor free. Dashed while it waits, as your own request is.
+  asked: 'border-2 border-dashed border-outline bg-surface-lowest/85',
+  taken: 'border-l-4 border-outline bg-raised',
 }
 
 const hourName = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })

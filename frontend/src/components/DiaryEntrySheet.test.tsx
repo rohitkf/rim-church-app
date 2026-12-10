@@ -252,3 +252,27 @@ describe('one of a repeat, taken out', () => {
     expect(db.calls.rpc).toEqual([])
   })
 })
+
+describe('a repeat with no end date (0382)', () => {
+  it('is saved as never ending, and asks for no last day', async () => {
+    const onDone = vi.fn<(said: string, undo?: () => Promise<void>) => Promise<void>>(() => Promise.resolve())
+    const draft = { ...newDraft(local('2027-02-01', 10), local('2027-02-01', 11)), repeat: 'weekly' as const, repeatForever: true, repeatUntil: '' }
+    render(<DiaryEntrySheet draft={draft} editing={null} keeper="pastor" onDone={onDone} onClose={() => {}} onDeleted={() => Promise.resolve()} />)
+    expect(screen.queryByText('Until')).not.toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Add to the diary' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(db.calls.inserts).toEqual([expect.objectContaining({ kind: 'available', repeat_weekly_until: '9999-12-31', repeat_every: 1, owner_id: 'pastor' })])
+  })
+
+  it('with a last day, is saved until that day', async () => {
+    const onDone = vi.fn<(said: string, undo?: () => Promise<void>) => Promise<void>>(() => Promise.resolve())
+    const draft = { ...newDraft(local('2027-02-01', 10), local('2027-02-01', 11)), repeat: 'weekly' as const, repeatUntil: '2027-04-05' }
+    render(<DiaryEntrySheet draft={draft} editing={null} keeper="pastor" onDone={onDone} onClose={() => {}} onDeleted={() => Promise.resolve()} />)
+    expect(screen.getByText('Until')).toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Add to the diary' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(db.calls.inserts).toEqual([expect.objectContaining({ repeat_weekly_until: '2027-04-05' })])
+  })
+})

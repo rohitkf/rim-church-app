@@ -46,6 +46,21 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'diary-no-end-and-taken-time',
+    date: '2026-12-10',
+    title: 'Pastor’s Diary: repeats with no end date, shorter meetings, and time already asked for',
+    lead: 'Free time can repeat with no end date, and a meeting can be as short as five minutes.',
+    points: [
+      'When something repeats, “Stops repeating” can be a date or Never.',
+      'Asking for time: the length can be 5 or 10 minutes as well as the longer ones. The rest of the free time stays open.',
+      'Time somebody else has asked for or been given shows in grey, with no name.',
+      'Choosing a time somebody is already waiting on says so, and offers up to three other times.',
+    ],
+    link: { to: '/diary', label: 'Open Pastor’s Diary' },
+    page: '/diary',
+    holds: ['diary.book', 'diary.keep'],
+  },
+  {
     key: 'diary-queue-place',
     date: '2026-12-09',
     title: 'Pastor’s Diary: your place in the queue',

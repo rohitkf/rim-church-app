@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DiaryAnswerSheet, DiaryRequestSheet, DiaryRequestsWaiting, MyDiaryRequests } from './DiaryBookingParts'
 import type { DiaryBooking } from '../lib/diaryBookings'
@@ -49,6 +49,59 @@ describe('asking for a meeting', () => {
       fn: 'diary_book_request',
       args: { p_keeper: 'p1', p_start: t('10:00').toISOString(), p_end: t('10:30').toISOString(), p_about: 'A word about the youth weekend', p_how: 'phone' },
     })
+  })
+})
+
+describe('asking for a shorter time, or one somebody else has asked for (0382)', () => {
+  it('offers five minutes, and sends it', async () => {
+    calls.length = 0
+    const onDone = vi.fn(async () => {})
+    render(<DiaryRequestSheet keeper="p1" keeperName="Paul Pastor" slot={{ start: t('10:00'), end: t('11:00') }} start={t('10:00')} end={t('10:30')} onDone={onDone} onClose={() => {}} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('combobox', { name: 'For' }))
+    await user.click(screen.getByRole('option', { name: '5 minutes' }))
+    await user.type(screen.getByRole('textbox', { name: 'What it is about' }), 'A quick word')
+    await user.click(screen.getByRole('button', { name: 'Ask for this time' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(calls[0].args).toMatchObject({ p_start: t('10:00').toISOString(), p_end: t('10:05').toISOString() })
+  })
+
+  it('says when the time is already asked for, offers others, and asks for the one chosen', async () => {
+    calls.length = 0
+    const onDone = vi.fn(async () => {})
+    const slots = [{ start: t('10:00'), end: t('11:00') }, { start: t('14:00'), end: t('15:00') }]
+    render(
+      <DiaryRequestSheet
+        keeper="p1"
+        keeperName="Paul Pastor"
+        slot={slots[0]}
+        start={t('10:00')}
+        end={t('10:30')}
+        slots={slots}
+        taken={[{ start: t('10:00'), end: t('10:20'), state: 'waiting' }]}
+        onDone={onDone}
+        onClose={() => {}}
+      />,
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('Somebody else has already asked for this time.')
+    const offered = within(screen.getByRole('status')).getAllByRole('button')
+    expect(offered).toHaveLength(3)
+    const user = userEvent.setup()
+    // The afternoon one: another free time altogether.
+    await user.click(offered[1])
+    expect(screen.queryByRole('status')).toBeNull()
+    await user.type(screen.getByRole('textbox', { name: 'What it is about' }), 'About the baptism')
+    await user.click(screen.getByRole('button', { name: 'Ask for this time' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(calls[0].args).toMatchObject({ p_start: t('14:00').toISOString(), p_end: t('14:30').toISOString() })
+  })
+
+  it('says nothing of a time nobody else has asked for', () => {
+    render(
+      <DiaryRequestSheet keeper="p1" keeperName="Paul Pastor" slot={{ start: t('10:00'), end: t('11:00') }} start={t('10:30')} end={t('11:00')}
+        taken={[{ start: t('10:00'), end: t('10:20'), state: 'waiting' }]} onDone={async () => {}} onClose={() => {}} />,
+    )
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })
 
