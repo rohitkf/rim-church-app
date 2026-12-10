@@ -133,7 +133,13 @@ jobs:
                 // This workflow's own run is in flight and would otherwise
                 // count as unfinished for ever.
                 const others = checks.check_runs.filter((c) => c.name !== context.job)
-                unfinished = others.filter((c) => c.status !== 'completed')
+                // A check that has a conclusion has finished, whatever its
+                // status says: on 10 December 2026 GitHub left one check of
+                // #580 reading "in progress" with the conclusion "success"
+                // for over a quarter of an hour (first `changes`, then on
+                // the next commit `database`), far past the patience below,
+                // so a green pull request stayed open twice over.
+                unfinished = others.filter((c) => c.status !== 'completed' && !c.conclusion)
                 failed = others.filter(
                   (c) => c.conclusion && !['success', 'neutral', 'skipped'].includes(c.conclusion),
                 )
