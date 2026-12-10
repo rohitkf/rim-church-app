@@ -298,9 +298,9 @@ RPC.diary_free_slots = [
 const g = (id, giver, pence, n, method, fund, over = {}) => ({ id, giver_id: giver, amount_pence: pence, given_on: day(n), method, fund,
   aidable: true, note: null, bank_text: null, claim_id: null, created_at: now, ...over })
 T.givers = [
-  { id: 'gv1', number: 42, reference: 'RIM-ROHIT-0042', reference_was: ['RIM-TEST-0042'], reference_from_name: 'RIM-ROHIT-0042', user_id: 'u1', title: 'Mr', first_name: 'Rohit', last_name: 'Test', house: '14', postcode: 'SE15 4QT',
+  { id: 'gv1', number: 42, reference: 'RIM-ROHITT-0042', reference_was: ['RIM-TEST-0042', 'RIM-ROHIT-0042'], reference_from_name: 'RIM-ROHITT-0042', user_id: 'u1', title: 'Mr', first_name: 'Rohit', last_name: 'Test', house: '14', postcode: 'SE15 4QT',
     address: null, email: null, phone: null, notes: null, created_at: now },
-  { id: 'gv2', number: 43, reference: 'RIM-BARTOLOM-0043', reference_was: ['RIM-KUNNUMPU-0043', 'RIM-0043'], reference_from_name: 'RIM-BARTHOLO-0043', user_id: null, title: null, first_name: 'Bartholomew-Alexander', last_name: 'Kunnumpurathu-Varghesekutty',
+  { id: 'gv2', number: 43, reference: 'RIM-BARTOLOK-0043', reference_was: ['RIM-KUNNUMPU-0043', 'RIM-BARTOLOM-0043', 'RIM-0043'], reference_from_name: 'RIM-BARTHOLK-0043', user_id: null, title: null, first_name: 'Bartholomew-Alexander', last_name: 'Kunnumpurathu-Varghesekutty',
     house: null, postcode: null, address: null, email: null, phone: null, notes: null, created_at: now },
 ]
 T.gift_aid_declarations = [{ id: 'gd1', giver_id: 'gv1', made_on: day(-200), covers_from: day(-1600), how: 'app',
