@@ -438,9 +438,9 @@ export function statementLines(rows: string[][], cols: StatementColumns): { line
 }
 
 /**
- * The giving reference in a statement line's words: "RIM-FRANCIS-0042", "RIM FRANCIS 0042" or
- * "RIMFRANCIS0042", banks keeping or dropping the hyphens as they like. The number is the giver's;
- * the name is theirs to read (0386). "RIM-0042" as references read before that, and "GIVE0042"
+ * The giving reference in a statement line's words: "RIM-GRACE-0042", "RIM GRACE 0042" or
+ * "RIMGRACE0042", banks keeping or dropping the hyphens as they like. The number is the giver's;
+ * the name is theirs to read: their first name since 0388, their surname in 0386. "RIM-0042" as references read before that, and "GIVE0042"
  * before 0365, carry no name. Only where it stands on its own: not the tail of another word, nor
  * the head of a longer number.
  */
@@ -449,7 +449,7 @@ export function referenceIn(text: string): { number: number; name: string | null
   return hit ? { number: Number(hit[2]), name: hit[1] ?? null } : null
 }
 
-/** The name in a giver's own reference: "RIM-FRANCIS-0042" → "FRANCIS"; null where it has none. */
+/** The name in a giver's own reference: "RIM-GRACE-0042" → "GRACE"; null where it has none. */
 const referenceName = (reference: string): string | null => /^RIM-([A-Z]+)-/.exec(reference)?.[1] ?? null
 
 /**
