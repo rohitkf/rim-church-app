@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'small-donations-scheme',
+    date: '2026-12-10',
+    title: 'Giving Records: claim on the plate, without declarations',
+    lead: 'HMRC lets the church claim 25% on cash and contactless gifts of £30 or less. Record collections under Gift Aid, in Small donations.',
+    points: [
+      'A collection keeps what HMRC asks for: the total, the notes and coins, the day it was collected and the day it was paid in.',
+      'The page works out how much of the tax year can be claimed on: up to £8,000, and no more than ten times the Gift Aid donations claimed on that year.',
+      'Make the claim gives the total to tell HMRC. Claims are taken for two years after the tax year ends.',
+    ],
+    link: { to: '/giving-records', label: 'Open Giving Records' },
+    page: '/giving-records',
+    holds: ['giving.records'],
+  },
+  {
     key: 'gift-aid-yearly-check-and-abroad',
     date: '2026-12-10',
     title: 'Gift Aid: a yearly check, and declaring from outside the UK',

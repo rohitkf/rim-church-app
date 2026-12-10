@@ -324,6 +324,17 @@ T.gifts = [
 ]
 T.gift_aid_claims = [{ id: 'gc1', number: 1, period_from: day(-40), period_to: day(-8), gifts: 1, total_pence: 2500, aid_pence: 625,
   made_by_name: 'Rohit Test', made_at: now, sent_on: day(-7), hmrc_reference: 'X1234567' }]
+// The small donations scheme (0391): a cash collection still to be paid in, one banked, a contactless one
+// in a claim, and a year held back by the matching rule.
+T.giving_collections = [
+  { id: 'gcol1', number: 3, collected_on: day(-3), kind: 'cash', amount_pence: 18650, banked_on: null, place: 'At the church', event: 'Sunday service', attendance: 120, counted_by: 'Grace Mensah and Bartholomew-Alexander Kunnumpurathu-Varghesekutty', denominations: { 2000: 4, 1000: 6, 500: 7, 100: 9, 50: 3 }, note: null, claim_id: null, created_at: now },
+  { id: 'gcol2', number: 2, collected_on: day(-10), kind: 'cash', amount_pence: 22140, banked_on: day(-8), place: 'At the church', event: 'Sunday service, with the thanksgiving offering for the building fund', attendance: 140, counted_by: 'Paul Pastor', denominations: null, note: null, claim_id: null, created_at: now },
+  { id: 'gcol3', number: 1, collected_on: day(-17), kind: 'contactless', amount_pence: 9000, banked_on: null, place: 'At the church', event: 'Sunday service', attendance: 110, counted_by: null, denominations: null, note: null, claim_id: 'gsc1', created_at: now },
+]
+T.giving_small_claims = [{ id: 'gsc1', number: 1, tax_year: Number(day(0).slice(0, 4)) - (day(0).slice(5) < '04-06' ? 1 : 0), collections: 1, collected_pence: 9000, total_pence: 9000, top_up_pence: 2250,
+  limited_by: 'none', made_by_name: 'Rohit Test', made_at: now, sent_on: null, hmrc_reference: null }]
+RPC.small_donations_year = { tax_year: Number(day(0).slice(0, 4)) - (day(0).slice(5) < '04-06' ? 1 : 0), collected: 49790, waiting: 18650, ready: 22140, ready_collections: 1, claimed: 9000,
+  gift_aided: 2500, yearly_limit: 800000, claimable: 16000, limited_by: 'matching', claim_by: `${Number(day(0).slice(0, 4)) - (day(0).slice(5) < '04-06' ? 1 : 0) + 3}-04-05` }
 RPC.gift_aid_standings = [
   { gift_id: 'gf1', standing: 'claimable' }, { gift_id: 'gf2', standing: 'no_written_record' }, { gift_id: 'gf3', standing: 'no_giver' },
   { gift_id: 'gf4', standing: 'claimed' }, { gift_id: 'gf5', standing: 'no_giver' },

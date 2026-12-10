@@ -138,6 +138,9 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'gift_aid_declarations', keys: ['giving-records'] },
   { table: 'gift_aid_claims', keys: ['giving-records'] },
   { table: 'gifts', keys: ['giving-records'] },
+  // The small donations scheme (0391): collections and the claims on them, under Gift Aid on Giving Records.
+  { table: 'giving_collections', keys: ['giving-records'] },
+  { table: 'giving_small_claims', keys: ['giving-records'] },
   // The church's claim categories (0352): its name and whether a receipt is expected show on every claim.
   { table: 'expense_claim_categories', keys: ['expense-claims'] },
   { table: 'expense_claim_email_to', keys: ['expense-claim-emails'] },
