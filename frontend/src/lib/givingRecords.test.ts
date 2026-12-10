@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DECLARATION_SHEET_HEADINGS,
+  declarationRows,
+  declarationSheetRows,
+  declarationState,
+  undeclaredGivers,
   addressProblem,
   checkDue,
   inForce,
@@ -305,5 +310,67 @@ describe('a member’s statement', () => {
     expect(csv).toContain('3 May 2026,£25.00,Bank transfer,Tithe')
     expect(csv).toContain('Total,£25.00')
     expect(csv).not.toContain('2025')
+  })
+})
+
+/*
+ * The Owner, 10 December 2026: "can we see who all gave declaration for
+ * gift aid ? Maybe in the giving records ?"
+ */
+describe('who has made a Gift Aid declaration', () => {
+  const TODAY = '2026-12-10'
+  const d = (id: string, giverId: string, over: Partial<Declaration> = {}): Declaration => ({
+    id, giver_id: giverId, made_on: '2026-03-01', covers_from: '2022-04-06', how: 'app', wording: 'I want to Gift Aid…', cancelled_on: null, written_sent_on: null, confirmed_on: null, ...over,
+  })
+  const book = {
+    givers: [
+      giver({ id: 'v1', first_name: 'Grace', last_name: 'Oyelaran', reference: 'RIM-GRACEO-0042' }),
+      giver({ id: 'v2', first_name: 'Ben', last_name: 'Adeyemi', reference: 'RIM-BENA-0007', house: null, postcode: null, residence: 'abroad' }),
+      giver({ id: 'v3', first_name: 'Ama', last_name: 'Mensah', reference: 'RIM-AMAM-0011' }),
+      giver({ id: 'v4', first_name: 'Kofi', last_name: 'Boateng', reference: 'RIM-KOFIB-0019' }),
+      giver({ id: 'v5', first_name: 'Zed', last_name: 'Nobody', reference: 'RIM-ZEDN-0020' }),
+    ],
+    declarations: [
+      d('d1', 'v1'),
+      d('d2', 'v2', { how: 'spoken' }),
+      d('d3', 'v3', { made_on: '2024-11-01' }),
+      d('d4', 'v4', { made_on: '2023-01-10', cancelled_on: '2025-02-02' }),
+      d('d5', 'v4', { made_on: '2026-06-06', how: 'paper' }),
+      d('d6', 'gone'),
+    ],
+  }
+
+  it('says where each one stands: in force, waiting on its written record, due a check, or cancelled', () => {
+    expect(declarationState(d('x', 'v1'), TODAY)).toBe('in_force')
+    expect(declarationState(d('x', 'v1', { how: 'spoken' }), TODAY)).toBe('record_to_send')
+    expect(declarationState(d('x', 'v1', { how: 'spoken', written_sent_on: '2026-03-02' }), TODAY)).toBe('in_force')
+    expect(declarationState(d('x', 'v1', { made_on: '2024-11-01' }), TODAY)).toBe('check_due')
+    expect(declarationState(d('x', 'v1', { made_on: '2024-11-01', confirmed_on: '2026-01-05' }), TODAY)).toBe('in_force')
+    expect(declarationState(d('x', 'v1', { made_on: '2020-01-01', cancelled_on: '2021-01-01' }), TODAY)).toBe('cancelled')
+    // One that does not count yet has nothing to check, however old it is.
+    expect(declarationState(d('x', 'v1', { how: 'spoken', made_on: '2020-01-01' }), TODAY)).toBe('record_to_send')
+  })
+
+  it('lists every declaration with whose it is, by surname, the newest of one giver’s first', () => {
+    const rows = declarationRows(book, TODAY)
+    expect(rows.map((r) => `${r.giver.last_name}:${r.declaration.id}:${r.state}`)).toEqual([
+      'Adeyemi:d2:record_to_send',
+      'Boateng:d5:in_force',
+      'Boateng:d4:cancelled',
+      'Mensah:d3:check_due',
+      'Oyelaran:d1:in_force',
+    ])
+  })
+
+  it('lists the givers with no open declaration, a cancelled one counting as none', () => {
+    expect(undeclaredGivers(book).map((g) => g.last_name)).toEqual(['Nobody'])
+    expect(undeclaredGivers({ ...book, declarations: book.declarations.filter((x) => x.id !== 'd5') }).map((g) => g.last_name)).toEqual(['Boateng', 'Nobody'])
+  })
+
+  it('writes the list as a spreadsheet, a line a declaration', () => {
+    const sheet = declarationSheetRows(declarationRows(book, TODAY))
+    expect(sheet.every((line) => line.length === DECLARATION_SHEET_HEADINGS.length)).toBe(true)
+    expect(sheet[0]).toEqual(['Mrs Ben Adeyemi', 'RIM-BENA-0007', 'Record to send', '2026-03-01', 'Said out loud', '2022-04-06', 'Not yet', '2026-03-01', '', '', '', 'Outside the UK'])
+    expect(sheet[2]).toEqual(['Mrs Kofi Boateng', 'RIM-KOFIB-0019', 'Cancelled', '2023-01-10', 'In the app', '2022-04-06', '', '2023-01-10', '2025-02-02', '14', 'SE15 4QT', 'In the UK'])
   })
 })

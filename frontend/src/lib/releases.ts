@@ -46,6 +46,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'gift-aid-declarations-list',
+    date: '2026-12-10',
+    title: 'Giving Records: everybody who has made a Gift Aid declaration',
+    lead: 'A new tab, Declarations, lists who has declared and where each declaration stands.',
+    points: [
+      'Each line says when and how it was made, what it covers, and whether it is in force, waiting on its written record, due a check, or cancelled.',
+      'To do shows only the ones that need something. None lists the givers with no declaration.',
+      'Download as a spreadsheet has every declaration, for the church’s own records.',
+    ],
+    link: { to: '/giving-records', label: 'Open Giving Records' },
+    page: '/giving-records',
+    holds: ['giving.records'],
+  },
+  {
     key: 'call-requests-tracked-and-reminded',
     date: '2026-12-10',
     title: 'Call Requests: see where a handed-over call stands, and remind them',

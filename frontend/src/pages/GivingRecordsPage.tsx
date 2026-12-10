@@ -8,6 +8,7 @@ import { DateField } from '../components/DateTimeFields'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { ClaimSentSheet, GiftSheet, GiverSheet, StatementSheet } from '../components/GivingSheets'
 import { SmallDonations } from '../components/SmallDonations'
+import { GiftAidDeclarations } from '../components/GiftAidDeclarations'
 import { pounds } from '../lib/money'
 import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
@@ -45,12 +46,14 @@ import {
   type TaxYear,
 } from '../lib/givingRecords'
 
-type Tab = 'overview' | 'gifts' | 'givers' | 'gift-aid'
+type Tab = 'overview' | 'gifts' | 'givers' | 'gift-aid' | 'declarations'
 const TABS: { value: Tab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'gifts', label: 'Gifts' },
   { value: 'givers', label: 'Givers' },
   { value: 'gift-aid', label: 'Gift Aid' },
+  // Who has made one (December 2026): all of them, whatever the tax year.
+  { value: 'declarations', label: 'Declarations' },
 ]
 
 const STANDING_TONE: Record<Standing, string> = {
@@ -96,7 +99,8 @@ export function GivingRecordsPage() {
         <Field label="Tax year" className="w-40">
           <Select aria-label="Tax year" value={String(year.start)} onChange={(v) => setYearStart(Number(v))} options={years.map((y) => ({ value: String(y.start), label: y.label }))} />
         </Field>
-        <SegmentedControl label="Show" kind="tab" value={tab} onChange={setTab} options={TABS} className="min-w-0 flex-1" />
+        {/* Five tabs: three to a row on a phone, on a line of their own there. */}
+        <SegmentedControl label="Show" kind="tab" value={tab} onChange={setTab} options={TABS} threeAcross className="min-w-0 flex-1 basis-full sm:basis-0" />
       </div>
       <QueryState isLoading={book.isLoading} error={book.error}>
         {book.data && (
@@ -114,6 +118,7 @@ export function GivingRecordsPage() {
             {tab === 'gifts' && <Gifts book={book.data} filter={standingFilter} setFilter={setStandingFilter} onChanged={refresh} />}
             {tab === 'givers' && <Givers book={book.data} year={year} onChanged={refresh} />}
             {tab === 'gift-aid' && <GiftAid book={book.data} year={year} onChanged={refresh} />}
+            {tab === 'declarations' && <GiftAidDeclarations book={book.data} onChanged={refresh} />}
           </>
         )}
       </QueryState>
