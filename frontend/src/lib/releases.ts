@@ -75,7 +75,7 @@ export const RELEASES: Release[] = [
     key: 'giving-reference-with-a-name',
     date: '2026-12-10',
     title: 'A giving reference with your name in it',
-    lead: 'Your giving reference now carries your surname as well as your number, like RIM-FRANCIS-0042.',
+    lead: 'Your giving reference now carries your first name as well as your number, like RIM-GRACE-0042.',
     points: [
       'Use it on bank transfers from now on. A standing order already set up with the old one, like RIM-0042, is still matched to you.',
       'It is made once and stays the same, so it never needs changing on a standing order.',
