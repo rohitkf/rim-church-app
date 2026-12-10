@@ -82,3 +82,11 @@ describe('withoutAnswered', () => {
     expect(withoutAnswered(rows, 's1', 'Media')).toEqual(rows)
   })
 })
+
+describe('a call report waiting to be read (0385)', () => {
+  it('is a reminder for whoever oversees calls, naming who was called and who called', () => {
+    const [r] = toReminders([row({ kind: 'call_report', ref_id: 'r1', title: 'Mia Member', detail: 'Kofi Helper called them and wrote a report' })], now)
+    expect(r).toMatchObject({ eyebrow: 'A call report to read', title: 'Mia Member', detail: 'Kofi Helper called them and wrote a report', href: '/calls', actionLabel: 'Read it' })
+  })
+})
+

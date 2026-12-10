@@ -887,7 +887,7 @@ export const PERMISSIONS: PermissionArea[] = [
         key: 'calls.oversee',
         short: 'Oversee calls',
         can: granted('calls.oversee'),
-        note: 'A Pastor and an Admin out of the box (0383). They choose who rings each person, are told when a report comes in, read every report, and then close the request or send it back with what still needs doing. They also keep the list of categories, in Settings › Call Requests. A report is personal: it is read only by whoever wrote it and whoever holds this. Turn an Admin’s off to keep reports to the Pastor.',
+        note: 'A Pastor and an Admin out of the box (0383). They choose who rings each person, are told when a report comes in and have it on their Dashboard until it is dealt with (0385), read every report, and then close the request or send it back with what still needs doing. They also keep the list of categories, in Settings › Call Requests. A report is personal: it is read only by whoever wrote it and whoever holds this. Turn an Admin’s off to keep reports to the Pastor.',
       },
       {
         action: 'Be handed a call request: ring the person, and report back',

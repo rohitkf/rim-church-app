@@ -46,6 +46,16 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'call-report-on-the-dashboard',
+    date: '2026-12-10',
+    title: 'Call Requests: a report to read stays on your Dashboard',
+    lead: 'When somebody you handed a call to sends their report, it waits on your Dashboard until you close the request or ask for a follow-up.',
+    points: ['It names who was called and who called. “Read it” opens Call Requests.', 'It goes by itself once the request is closed or sent back.'],
+    link: { to: '/calls', label: 'Open Call Requests' },
+    page: '/calls',
+    holds: ['calls.oversee'],
+  },
+  {
     key: 'guest-visit-as-arranged-and-open-link',
     date: '2026-12-10',
     title: 'Guest Pastors: show them their visit, and an open link to register',
