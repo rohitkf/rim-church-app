@@ -727,6 +727,69 @@ export function openDeclaration(declarations: Declaration[], giver: string): Dec
   return declarations.find((d) => d.giver_id === giver && !d.cancelled_on) ?? null
 }
 
+// ---- who has made a declaration (December 2026) -------------------------------------------------
+
+/**
+ * Where a declaration stands, for the list of them: cancelled; made out
+ * loud and waiting on its written record; due the two-yearly check; or in
+ * force with nothing to do. The first that is true, in that order: a
+ * declaration that does not count yet has nothing to check.
+ */
+export const DECLARATION_STATES = ['in_force', 'record_to_send', 'check_due', 'cancelled'] as const
+export type DeclarationState = (typeof DECLARATION_STATES)[number]
+export const DECLARATION_STATE_LABEL: Record<DeclarationState, string> = { in_force: 'In force', record_to_send: 'Record to send', check_due: 'Check due', cancelled: 'Cancelled' }
+
+export function declarationState(d: Declaration, today: string): DeclarationState {
+  if (d.cancelled_on) return 'cancelled'
+  if (!inForce(d)) return 'record_to_send'
+  return checkDue(d, today, CHECK_MONTHS_KEEPER) ? 'check_due' : 'in_force'
+}
+
+export interface DeclarationRow {
+  declaration: Declaration
+  giver: Giver
+  state: DeclarationState
+}
+/**
+ * Every declaration with whose it is and where it stands, by surname and
+ * then the newest first; one whose giver is no longer on the records is
+ * left out, since there is nobody to show it against.
+ */
+export function declarationRows(book: Pick<GivingBook, 'givers' | 'declarations'>, today: string): DeclarationRow[] {
+  const givers = new Map(book.givers.map((g) => [g.id, g]))
+  return book.declarations
+    .flatMap((declaration) => {
+      const giver = givers.get(declaration.giver_id)
+      return giver ? [{ declaration, giver, state: declarationState(declaration, today) }] : []
+    })
+    .sort((a, b) => a.giver.last_name.localeCompare(b.giver.last_name) || a.giver.first_name.localeCompare(b.giver.first_name) || b.declaration.made_on.localeCompare(a.declaration.made_on))
+}
+
+/** Givers with no declaration that is still open: who Gift Aid cannot be claimed for yet. */
+export function undeclaredGivers(book: Pick<GivingBook, 'givers' | 'declarations'>): Giver[] {
+  const open = new Set(book.declarations.filter((d) => !d.cancelled_on).map((d) => d.giver_id))
+  return book.givers.filter((g) => !open.has(g.id)).sort((a, b) => a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name))
+}
+
+/** The list as a spreadsheet: one line a declaration, with what HMRC asks a charity to be able to show. */
+export const DECLARATION_SHEET_HEADINGS = ['Giver', 'Reference', 'Status', 'Made on', 'How', 'Covers gifts from', 'Written record sent', 'Last said to be right', 'Cancelled on', 'House', 'Postcode', 'Lives']
+export function declarationSheetRows(rows: DeclarationRow[]): string[][] {
+  return rows.map(({ declaration: d, giver: g, state }) => [
+    giverName(g),
+    g.reference,
+    DECLARATION_STATE_LABEL[state],
+    d.made_on,
+    HOW_LABEL[d.how],
+    d.covers_from,
+    d.how === 'spoken' ? (d.written_sent_on ?? 'Not yet') : '',
+    lastChecked(d),
+    d.cancelled_on ?? '',
+    g.house ?? '',
+    g.postcode ?? '',
+    RESIDENCE_LABEL[g.residence ?? 'uk'],
+  ])
+}
+
 export const giverName = (v: Pick<Giver, 'title' | 'first_name' | 'last_name'>) => [v.title, v.first_name, v.last_name].filter(Boolean).join(' ')
 
 /** "March 2027" for "2027-03". */
