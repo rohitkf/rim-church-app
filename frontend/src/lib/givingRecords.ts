@@ -419,13 +419,32 @@ export function statementLines(rows: string[][], cols: StatementColumns): { line
 }
 
 /**
- * The giver number in a statement line's words: "RIM-0042", "RIM 0042" or "RIM0042" → 42, banks keeping
- * or dropping the hyphen as they like, and "GIVE0042" as references read before 0365. Only where it
- * stands on its own: not the tail of another word, nor the head of a longer number.
+ * The giving reference in a statement line's words: "RIM-FRANCIS-0042", "RIM FRANCIS 0042" or
+ * "RIMFRANCIS0042", banks keeping or dropping the hyphens as they like. The number is the giver's;
+ * the name is theirs to read (0386). "RIM-0042" as references read before that, and "GIVE0042"
+ * before 0365, carry no name. Only where it stands on its own: not the tail of another word, nor
+ * the head of a longer number.
  */
-export function referenceIn(text: string): number | null {
-  const hit = text.toUpperCase().match(/(?:^|[^A-Z0-9])(?:RIM|GIVE)[^A-Z0-9]{0,3}(\d{4})(?:$|[^0-9])/)
-  return hit ? Number(hit[1]) : null
+export function referenceIn(text: string): { number: number; name: string | null } | null {
+  const hit = text.toUpperCase().match(/(?:^|[^A-Z0-9])(?:RIM|GIVE)[^A-Z0-9]{0,3}(?:([A-Z]{1,8})[^A-Z0-9]{0,3})?(\d{4})(?:$|[^0-9])/)
+  return hit ? { number: Number(hit[2]), name: hit[1] ?? null } : null
+}
+
+/** The name in a giver's own reference: "RIM-FRANCIS-0042" → "FRANCIS"; null where it has none. */
+const referenceName = (reference: string): string | null => /^RIM-([A-Z]+)-/.exec(reference)?.[1] ?? null
+
+/**
+ * The giver a statement line is from, by its reference: found by the number, and where the line
+ * also carries a name, only if the name is that giver's. A mistyped number under somebody else's
+ * name is left to be matched by hand, not put with the wrong person.
+ * `gifts_import()` in the database decides the same way: one rule written twice, change both.
+ */
+export function giverIn<G extends { number: number; reference: string }>(text: string, givers: G[]): G | null {
+  const ref = referenceIn(text)
+  if (!ref) return null
+  const giver = givers.find((v) => v.number === ref.number)
+  if (!giver) return null
+  return ref.name === null || ref.name === referenceName(giver.reference) ? giver : null
 }
 
 // ---- HMRC ------------------------------------------------------------------------------

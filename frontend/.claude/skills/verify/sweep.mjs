@@ -230,7 +230,7 @@ RPC.call_assignable = [{ id: 'u3', name: 'Paul Pastor' }, { id: 'u9', name: 'Gra
 T.call_requests = [
   call({ id: 'cr1', number: 7, asked_by: 'p-long', asked_by_name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', phone: '+44 7700 900123',
     about: 'My father was taken into hospital this morning and the family would like the Pastor to pray with us on the phone before the operation this evening.',
-    urgency: 'now', best_times: 'Any time before 6pm', status: 'waiting', category: { id: 'cc4', name: 'Illness or hospital' }, created_at: at(0, -1), events: [callEvent('c1', 'asked', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', null, -1)] }),
+    urgency: 'now', best_times: 'Any time before 6pm, but not while the ward round is on, and never on a Thursday morning', best_slots: [{ day: 'weekdays' }, { day: 'weekend', from: '08:00', to: '12:00' }, { day: 'mon', from: '18:00', to: '20:00' }, { day: 'date', date: day(2), from: '09:30' }, { day: 'date', date: day(4), until: day(9), from: '12:00', to: '14:00' }, { day: 'date', date: day(-3) }], status: 'waiting', category: { id: 'cc4', name: 'Illness or hospital' }, created_at: at(0, -1), events: [callEvent('c1', 'asked', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', null, -1)] }),
   call({ id: 'cr2', number: 6, asked_by: 'u9', asked_by_name: 'Grace Mensah', phone: '07700 900456', about: 'Advice about baptism for my son', urgency: 'week',
     status: 'taken', taken_by: 'u1', taken_by_name: 'Rohit Test', taken_at: at(0, -3), created_at: at(-1, 0), category: { id: 'cc2', name: 'Counselling or advice' }, assigned_by_name: 'Paul Pastor',
     events: [callEvent('c2', 'asked', 'Grace Mensah', null, -24), callEvent('c3', 'assigned', 'Paul Pastor', 'Rohit Test', -3), callEvent('c4', 'tried', 'Rohit Test', 'No answer, left a voicemail', -2)] }),
@@ -244,7 +244,7 @@ T.call_requests = [
     status: 'done', called: true, taken_by: 'u1', taken_by_name: 'Rohit Test', taken_at: at(-3, 0), finished_at: at(-3, 2), created_at: at(-3, -1),
     events: [callEvent('c5', 'called', 'Rohit Test', null, -70)] }),
   call({ id: 'cr4', number: 8, asked_by: 'u1', asked_by_name: 'Rohit Test', phone: '07700 900789', about: 'A question about the youth weekend', urgency: 'today',
-    best_times: 'After 5pm', status: 'waiting', created_at: at(0, -0.5) }),
+    best_times: 'After 5pm', best_slots: [{ day: 'sat' }, { day: 'any', from: '17:00', to: '21:00' }], status: 'waiting', created_at: at(0, -0.5) }),
 ]
 
 // Waiting on the viewer, on the Dashboard: a call report to read (0385), who was called and who called.
@@ -298,9 +298,9 @@ RPC.diary_free_slots = [
 const g = (id, giver, pence, n, method, fund, over = {}) => ({ id, giver_id: giver, amount_pence: pence, given_on: day(n), method, fund,
   aidable: true, note: null, bank_text: null, claim_id: null, created_at: now, ...over })
 T.givers = [
-  { id: 'gv1', number: 42, reference: 'RIM-0042', user_id: 'u1', title: 'Mr', first_name: 'Rohit', last_name: 'Test', house: '14', postcode: 'SE15 4QT',
+  { id: 'gv1', number: 42, reference: 'RIM-TEST-0042', user_id: 'u1', title: 'Mr', first_name: 'Rohit', last_name: 'Test', house: '14', postcode: 'SE15 4QT',
     address: null, email: null, phone: null, notes: null, created_at: now },
-  { id: 'gv2', number: 43, reference: 'RIM-0043', user_id: null, title: null, first_name: 'Bartholomew-Alexander', last_name: 'Kunnumpurathu-Varghesekutty',
+  { id: 'gv2', number: 43, reference: 'RIM-KUNNUMPU-0043', user_id: null, title: null, first_name: 'Bartholomew-Alexander', last_name: 'Kunnumpurathu-Varghesekutty',
     house: null, postcode: null, address: null, email: null, phone: null, notes: null, created_at: now },
 ]
 T.gift_aid_declarations = [{ id: 'gd1', giver_id: 'gv1', made_on: day(-200), covers_from: day(-1600), how: 'app',
