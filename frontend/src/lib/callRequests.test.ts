@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { callNeedsMe, dialable, inCallOrder, isOpen, reportOf, standingWords, stepsForCall, tidyPhone, type CallRequest, type CallViewer } from './callRequests'
+import { REMIND_EVERY_MS, callNeedsMe, callStages, dialable, inCallOrder, isOpen, mayRemind, remindWaitMinutes, reportOf, standingWords, stepsForCall, tidyPhone, trackingOf, type CallRequest, type CallViewer } from './callRequests'
 
 const MIA = '00000000-0000-4000-8000-0000000000c1'
 const PAUL = '00000000-0000-4000-8000-0000000000a3'
@@ -124,5 +124,88 @@ describe('a request handed to somebody, and its report (0383)', () => {
   it('reads the report as the last thing whoever called wrote', () => {
     expect(reportOf(reported)?.note).toBe('We prayed together.')
     expect(reportOf(handed)).toBeNull()
+  })
+})
+
+/*
+ * The Owner, 10 December 2026: "For requests assigned to someone else, can
+ * we keep tract of the status until they send back the report ? Can we
+ * click a button to remind them to complete it ?"
+ */
+describe('where a request with somebody stands', () => {
+  const ev = (kind: string, at: string, note: string | null = null) => ({ id: `${kind}-${at}`, kind, by_name: 'Paul Pastor', note, at })
+  const states = (r: CallRequest) => callStages(r)?.map((s) => `${s.label}:${s.state}`)
+
+  it('walks from asked to closed, one place at a time', () => {
+    expect(states(request())).toEqual(['Asked:current', 'Calling:todo', 'Report:todo', 'Closed:todo'])
+    expect(states(request({ status: 'taken', taken_by: KOFI }))).toEqual(['Asked:done', 'Calling:current', 'Report:todo', 'Closed:todo'])
+    expect(states(request({ status: 'reported', taken_by: KOFI }))).toEqual(['Asked:done', 'Calling:done', 'Report:current', 'Closed:todo'])
+    expect(states(request({ status: 'done', called: true }))).toEqual(['Asked:done', 'Calling:done', 'Report:done', 'Closed:done'])
+  })
+
+  it('has no steps for one that never got that far', () => {
+    expect(callStages(request({ status: 'withdrawn' }))).toBeNull()
+    expect(callStages(request({ status: 'done', called: false, close_reason: 'Wrong number' }))).toBeNull()
+  })
+
+  it('is nothing to track until somebody has it, or once the report is in', () => {
+    expect(trackingOf(request())).toBeNull()
+    expect(trackingOf(request({ status: 'reported', taken_by: KOFI }))).toBeNull()
+  })
+
+  it('counts the tries and the reminders since it came to them', () => {
+    const r = request({
+      status: 'taken', taken_by: KOFI, taken_at: '2026-12-02T10:00:00Z',
+      events: [ev('asked', '2026-12-02T09:00:00Z'), ev('assigned', '2026-12-02T10:00:00Z', 'Kofi Helper'), ev('tried', '2026-12-02T11:00:00Z'), ev('reminded', '2026-12-02T12:00:00Z', 'Kofi Helper'), ev('tried', '2026-12-02T13:00:00Z', 'Voicemail')],
+    })
+    expect(trackingOf(r)).toEqual({ since: '2026-12-02T10:00:00Z', followUp: null, tries: 2, lastTried: '2026-12-02T13:00:00Z', reminders: 1, lastReminded: '2026-12-02T12:00:00Z' })
+  })
+
+  it('does not count an earlier caller’s tries, or a reminder to them, against whoever has it now', () => {
+    const r = request({
+      status: 'taken', taken_by: KOFI, taken_at: '2026-12-03T10:00:00Z',
+      events: [ev('assigned', '2026-12-02T10:00:00Z', 'Quinn'), ev('tried', '2026-12-02T11:00:00Z'), ev('reminded', '2026-12-02T12:00:00Z', 'Quinn'), ev('assigned', '2026-12-03T10:00:00Z', 'Kofi Helper')],
+    })
+    expect(trackingOf(r)).toMatchObject({ since: '2026-12-03T10:00:00Z', tries: 0, lastTried: null, reminders: 0, lastReminded: null })
+  })
+
+  it('starts again when a report is sent back for a follow-up, and says what was asked', () => {
+    const r = request({
+      status: 'taken', taken_by: KOFI, taken_at: '2026-12-02T10:00:00Z',
+      events: [ev('assigned', '2026-12-02T10:00:00Z', 'Kofi Helper'), ev('tried', '2026-12-02T11:00:00Z'), ev('called', '2026-12-02T12:00:00Z', 'We spoke'), ev('follow_up', '2026-12-03T09:00:00Z', 'Ring her again on Friday')],
+    })
+    expect(trackingOf(r)).toMatchObject({ since: '2026-12-03T09:00:00Z', followUp: 'Ring her again on Friday', tries: 0 })
+  })
+
+  it('falls back to when it was taken where the history is not this reader’s', () => {
+    expect(trackingOf(request({ status: 'taken', taken_by: KOFI, taken_at: '2026-12-02T10:00:00Z' }))).toMatchObject({ since: '2026-12-02T10:00:00Z', tries: 0, reminders: 0 })
+  })
+})
+
+describe('reminding whoever is to call', () => {
+  const with_ = (who: string) => request({ status: 'taken', taken_by: who })
+
+  it('is for whoever oversees calls, while it is with somebody else', () => {
+    expect(mayRemind(with_(KOFI), pastor)).toBe(true)
+    // Their own call: there is nobody to remind.
+    expect(mayRemind(with_(PAUL), pastor)).toBe(false)
+    // Takes calls, does not oversee them; is handed calls; asked for one.
+    for (const v of [taker, helper, member]) expect(mayRemind(with_(KOFI), v)).toBe(false)
+  })
+
+  it('is not offered before somebody has it, or after the report is in', () => {
+    expect(mayRemind(request(), pastor)).toBe(false)
+    for (const status of ['reported', 'done', 'withdrawn'] as const) expect(mayRemind(request({ status, taken_by: KOFI }), pastor)).toBe(false)
+  })
+
+  it('waits an hour between reminders, and says how long is left', () => {
+    const at = new Date('2026-12-02T12:00:00Z').getTime()
+    const t = { since: null, followUp: null, tries: 0, lastTried: null, reminders: 1, lastReminded: '2026-12-02T12:00:00Z' }
+    expect(REMIND_EVERY_MS).toBe(3_600_000)
+    expect(remindWaitMinutes(t, at + 60_000)).toBe(59)
+    expect(remindWaitMinutes(t, at + 59 * 60_000 + 1)).toBe(1)
+    expect(remindWaitMinutes(t, at + 60 * 60_000)).toBe(0)
+    expect(remindWaitMinutes({ ...t, reminders: 0, lastReminded: null }, at)).toBe(0)
+    expect(remindWaitMinutes(null, at)).toBe(0)
   })
 })

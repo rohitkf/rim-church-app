@@ -2,7 +2,7 @@ import { useId, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { QueryState } from '../components/QueryState'
-import { ActionButton, ActionLink, Field, PageHeader, SectionTile, SegmentedControl, Tile, inputClasses } from '../components/Surface'
+import { ActionButton, ActionLink, Field, PageHeader, SectionTile, SegmentedControl, Steps, Tile, inputClasses } from '../components/Surface'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { Select } from '../components/Select'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
@@ -20,17 +20,22 @@ import {
   askForCall,
   assignCall,
   callNeedsMe,
+  callStages,
   dialable,
   fetchAssignable,
   fetchCallCategories,
   fetchCallRequests,
   inCallOrder,
   isOpen,
+  mayRemind,
+  remindCall,
+  remindWaitMinutes,
   reportOf,
   standingWords,
   stepsForCall,
   takeCallStep,
   tidyPhone,
+  trackingOf,
   withdrawCall,
   deleteCallRequest,
   type CallButton,
@@ -44,7 +49,7 @@ import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
 import { usePermissions } from '../lib/usePermissions'
 
-type Show = 'open' | 'yours' | 'reports' | 'done'
+type Show = 'open' | 'yours' | 'others' | 'reports' | 'done'
 
 const URGENCY_CHIP: Record<Urgency, string> = {
   now: 'bg-accent-red/15 text-accent-red-soft',
@@ -69,6 +74,7 @@ const EVENT_WORD: Record<string, string> = {
   assigned: 'Handed over',
   unassigned: 'Taken back',
   follow_up: 'Asked for a follow-up',
+  reminded: 'Reminded',
   finished: 'Closed after the report',
 }
 const NOTE_PROMPT: Record<CallButton['step'], string> = {
@@ -121,11 +127,13 @@ export function CallRequestsPage() {
 
   const open = inCallOrder(others.filter(isOpen))
   const yours = open.filter((r) => r.taken_by === me)
+  // With somebody else, and not called yet (0393): what whoever oversees calls keeps an eye on, and may remind them of.
+  const withOthers = open.filter((r) => r.status === 'taken' && r.taken_by !== me)
   // Called, with the report in: for whoever oversees calls to close, and for whoever wrote one to see where it stands.
   const reports = others.filter((r) => r.status === 'reported')
   const done = others.filter((r) => !isOpen(r) && r.status !== 'reported')
   const show: Show = chosen ?? (everyRequest ? 'open' : 'yours')
-  const listed = show === 'open' ? open : show === 'yours' ? yours : show === 'reports' ? reports : done
+  const listed = show === 'open' ? open : show === 'yours' ? yours : show === 'others' ? withOthers : show === 'reports' ? reports : done
   const refresh = () => queryClient.invalidateQueries({ queryKey: CALL_REQUESTS_KEY })
 
   return (
@@ -150,9 +158,12 @@ export function CallRequestsPage() {
                 label="Show"
                 value={show}
                 onChange={setShow}
+                // Five for whoever oversees calls: three to a row on a phone, where five do not fit in one.
+                threeAcross={oversees}
                 options={[
                   ...(everyRequest ? [{ value: 'open' as const, label: `Open · ${open.length}` }] : []),
                   { value: 'yours' as const, label: `You’ll call · ${yours.length}` },
+                  ...(oversees ? [{ value: 'others' as const, label: `Others · ${withOthers.length}`, title: 'Requests that are with somebody else to call' }] : []),
                   ...(oversees || reports.length > 0 ? [{ value: 'reports' as const, label: `Reports · ${reports.length}` }] : []),
                   { value: 'done' as const, label: 'Finished' },
                 ]}
@@ -170,6 +181,11 @@ export function CallRequestsPage() {
                           await assignCall(r.id, person)
                           await refresh()
                           showToast(person ? 'Handed over, and they have been told' : 'Back to waiting')
+                        }}
+                        onRemind={async () => {
+                          await remindCall(r.id)
+                          await refresh()
+                          showToast(`${r.taken_by_name ?? 'They'} ${r.taken_by_name ? 'has' : 'have'} been reminded`)
                         }}
                         onStep={async (step, note, prayer) => {
                           await takeCallStep(r.id, step, note, prayer)
@@ -196,6 +212,8 @@ export function CallRequestsPage() {
                       ? 'Nothing finished in the last 90 days.'
                       : show === 'yours'
                         ? 'Nobody is waiting on a call from you.'
+                        : show === 'others'
+                          ? 'Nobody else has a call to make.'
                         : show === 'reports'
                           ? oversees
                             ? 'No reports waiting to be read.'
@@ -266,6 +284,9 @@ export function CallRequestsPage() {
   )
 }
 
+/** "Kofi", from "Kofi Helper": who a button is about, short enough for a button. */
+const firstName = (name: string | null) => name?.trim().split(/\s+/)[0] || 'them'
+
 /** One request, for whoever deals with it: who, the number to ring, what about, who is to call, the report, and the steps. */
 function TakerCard({
   request: r,
@@ -273,6 +294,7 @@ function TakerCard({
   now,
   assignable,
   onAssign,
+  onRemind,
   onStep,
 }: {
   request: CallRequest
@@ -281,6 +303,8 @@ function TakerCard({
   /** Who it can be handed to; empty for anybody who does not oversee calls. */
   assignable: { id: string; name: string }[]
   onAssign: (person: string | null) => Promise<void>
+  /** Remind whoever has it (0393). */
+  onRemind: () => Promise<void>
   onStep: (step: CallButton['step'], note: string | null, prayer: string | null) => Promise<void>
 }) {
   const errorText = useErrorText()
@@ -318,6 +342,18 @@ function TakerCard({
   // Handing it to somebody: whoever oversees calls, while it is still to be called, and never their own request.
   const mayAssign = !!viewer.oversees && isOpen(r) && (r.asked_by !== viewer.me || viewer.isOwner)
   const people = assignable.filter((p) => p.id !== r.asked_by)
+  // Where it stands on its way to a report read and the request closed, and how it is going with whoever has it (0393).
+  const stages = r.status === 'taken' || r.status === 'reported' ? callStages(r) : null
+  const tracking = trackingOf(r)
+  const reminds = mayRemind(r, viewer)
+  const remindWait = reminds ? remindWaitMinutes(tracking, now) : 0
+  const going = tracking
+    ? [
+        tracking.followUp !== null ? `sent back for a follow-up${tracking.since ? ` ${agoWords(tracking.since, now)}` : ''}` : null,
+        tracking.tries > 0 ? `tried ${tracking.tries === 1 ? 'once' : `${tracking.tries} times`}${tracking.lastTried ? `, last ${agoWords(tracking.lastTried, now)}` : ''}` : mine ? null : 'no word from them yet',
+        tracking.reminders > 0 ? `reminded ${tracking.reminders === 1 ? '' : `${tracking.reminders} times, last `}${tracking.lastReminded ? agoWords(tracking.lastReminded, now) : ''}`.trim() : null,
+      ].filter(Boolean)
+    : []
   return (
     <Tile as="article" tone={r.status === 'waiting' && r.urgency === 'now' ? 'warning' : 'plain'} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -348,6 +384,7 @@ function TakerCard({
         {!isOpen(r) && <span className="font-mono">{r.phone}</span>}
       </div>
       <CallSlotsShown slots={r.best_slots} words={r.best_times} now={now} timeZone={timeZone} live={isOpen(r)} />
+      {stages && <Steps steps={stages} label={`Where ${r.asked_by_name}’s request stands`} className="py-1" />}
       {r.status === 'taken' && (
         <p className="text-body-sm text-on-surface-variant">
           {mine ? 'You are to call' : `${r.taken_by_name ?? 'Somebody'} is to call`}
@@ -355,6 +392,12 @@ function TakerCard({
           {r.taken_at && <> · {agoWords(r.taken_at, now)}</>}
         </p>
       )}
+      {going.length > 0 && (
+        <p aria-label="How it is going" className="-mt-2 text-body-sm text-on-surface-variant first-letter:uppercase">
+          {going.join(' · ')}
+        </p>
+      )}
+      {tracking?.followUp && <p className="-mt-2 whitespace-pre-line break-words text-body-sm text-on-surface">Still to do: {tracking.followUp}</p>}
       {r.status === 'reported' && (
         <p className="text-body-sm text-on-surface-variant">
           Called by {r.taken_by_name ?? 'somebody'}
@@ -431,8 +474,8 @@ function TakerCard({
           </div>
         </div>
       ) : (
-        steps.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+        (steps.length > 0 || reminds) && (
+          <div className="flex flex-wrap items-center gap-2">
             {steps.map((s) => (
               <ActionButton
                 key={s.step}
@@ -449,6 +492,18 @@ function TakerCard({
                 {s.label}
               </ActionButton>
             ))}
+            {reminds && (
+              <>
+                <ActionButton tone="quiet" disabled={busy || remindWait > 0} onClick={() => void guard(onRemind)}>
+                  Remind {firstName(r.taken_by_name)}
+                </ActionButton>
+                {remindWait > 0 && (
+                  <span className="text-label-md text-on-surface-variant">
+                    Another reminder can go in {remindWait} min.
+                  </span>
+                )}
+              </>
+            )}
           </div>
         )
       )}
@@ -466,8 +521,10 @@ function TakerCard({
                 <span className="text-on-surface">{EVENT_WORD[e.kind] ?? e.kind}</span>
                 {/* A handing over is "to" somebody, and that name is its note. */}
                 {(e.kind === 'assigned' || e.kind === 'unassigned') && e.note && <> {e.kind === 'assigned' ? 'to' : 'from'} {e.note}</>}
+                {/* A reminder is of somebody, and that name is its note. */}
+                {e.kind === 'reminded' && e.note && <> {e.note}</>}
                 {e.by_name && <> by {e.by_name}</>} · <span className="font-mono text-label-sm">{agoWords(e.at, now)}</span>
-                {e.note && e.kind !== 'assigned' && e.kind !== 'unassigned' && <p className="whitespace-pre-line break-words text-on-surface">{e.note}</p>}
+                {e.note && e.kind !== 'assigned' && e.kind !== 'unassigned' && e.kind !== 'reminded' && <p className="whitespace-pre-line break-words text-on-surface">{e.note}</p>}
               </li>
             ))}
           </ol>

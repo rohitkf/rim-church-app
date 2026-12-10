@@ -474,6 +474,13 @@ const segmentWrapTrackClasses = 'flex w-fit max-w-full flex-wrap gap-0.5 rounded
  * cut it ("Hours before the se") and spilled out of the card.
  */
 const segmentFlexTrackClasses = 'flex flex-wrap gap-0.5 rounded-[9px] bg-track p-0.5'
+/**
+ * Five segments on a phone: three to a row in equal columns, so the second
+ * row sits squarely under the first; from `sm` the usual single row. Left
+ * to wrap by themselves, two rows of different widths came out ragged, one
+ * row's words starting a few pixels off the edge of the box above.
+ */
+const segmentThreeAcrossTrackClasses = 'grid grid-cols-3 gap-0.5 rounded-[9px] bg-track p-0.5 sm:flex sm:flex-wrap'
 
 /**
  * One segment. The chosen one is a raised plate — white on light, the
@@ -533,6 +540,7 @@ export function SegmentedControl<T extends string>({
   kind = 'radio',
   disabled,
   wraps = false,
+  threeAcross = false,
   className = '',
 }: {
   label: string
@@ -547,6 +555,12 @@ export function SegmentedControl<T extends string>({
    * it, five or more segments on a phone share the width and truncate.
    */
   wraps?: boolean
+  /**
+   * Five segments that cannot share a phone's width: three to a row in
+   * equal columns there, and one row from `sm`. Keep the labels short: a
+   * third of a 320px phone is about ten characters.
+   */
+  threeAcross?: boolean
   className?: string
 }) {
   const groupRole = kind === 'radio' ? 'radiogroup' : kind === 'tab' ? 'tablist' : 'group'
@@ -554,9 +568,13 @@ export function SegmentedControl<T extends string>({
   // and give up some of their room instead.
   // Each takes an equal share, and a label wider than its share takes what
   // it needs and the short ones give up the room; past that, a second line.
-  const padding = wraps ? 'flex-none px-3' : `flex-[1_1_0%] min-w-max max-w-full ${options.length >= 4 ? 'px-1.5' : 'px-3'}`
+  const padding = threeAcross
+    ? 'min-w-0 px-1.5 sm:min-w-max sm:max-w-full sm:flex-[1_1_0%]'
+    : wraps
+      ? 'flex-none px-3'
+      : `flex-[1_1_0%] min-w-max max-w-full ${options.length >= 4 ? 'px-1.5' : 'px-3'}`
   return (
-    <div role={groupRole} aria-label={label} className={`${wraps ? segmentWrapTrackClasses : segmentFlexTrackClasses} ${className}`}>
+    <div role={groupRole} aria-label={label} className={`${threeAcross ? segmentThreeAcrossTrackClasses : wraps ? segmentWrapTrackClasses : segmentFlexTrackClasses} ${className}`}>
       {options.map((o) => {
         const on = o.value === value
         const state =
