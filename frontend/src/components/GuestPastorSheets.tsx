@@ -13,16 +13,19 @@ import {
   GUEST_PASTORS_KEY,
   MONEY_KINDS,
   MONEY_LABEL,
+  PLAN_FIELDS,
   fetchServicesAround,
   pastorName,
   saveMoney,
   savePastor,
+  savePlan,
   saveTalk,
   saveVisit,
   todayIso,
   visitDays,
   type GuestMoney,
   type GuestPastor,
+  type GuestPlan,
   type GuestTalk,
   type GuestVisit,
   type MoneyKind,
@@ -339,3 +342,46 @@ export function MoneySheet({ visit, money, onRemove, onClose, onSaved }: { visit
     </FormSheet>
   )
 }
+
+/**
+ * What the church has arranged for a visit (0384): where they stay, who to
+ * call, travel and pickup, meals, anything else planned, and a note. The
+ * pastor sees it on their link, under the services they speak at. Every
+ * part is optional; a part left empty is not shown to them.
+ */
+export function PlanSheet({ pastor, visit, onClose, onSaved }: { pastor: GuestPastor; visit: GuestVisit; onClose: () => void; onSaved: () => void }) {
+  const [plan, setPlan] = useState<GuestPlan>(visit.plan ?? {})
+  const { busy, error, run } = useSaving('That could not be saved.')
+  return (
+    <FormSheet title="What you have arranged" onClose={onClose} onSubmit={() => void run(() => savePlan(visit.id, plan), onSaved)} busy={busy} submitLabel="Save" error={error}>
+      <p className="text-body-sm text-on-surface-variant">
+        {pastorName(pastor)} sees this on their link, with the services they speak at. Fill in what you have; leave the rest empty. Your own notes on the visit stay yours.
+      </p>
+      {PLAN_FIELDS.map((f) => (
+        <Field key={f.key} label={f.label}>
+          {f.lines ? (
+            <textarea
+              className={`${inputClasses} min-h-20 py-2.5`}
+              value={plan[f.key] ?? ''}
+              maxLength={f.max}
+              placeholder={f.hint}
+              aria-label={f.label}
+              onChange={(e) => setPlan((was) => ({ ...was, [f.key]: e.target.value }))}
+            />
+          ) : (
+            <input
+              className={inputClasses}
+              value={plan[f.key] ?? ''}
+              maxLength={f.max}
+              placeholder={f.hint}
+              aria-label={f.label}
+              inputMode={f.key === 'contact_phone' ? 'tel' : undefined}
+              onChange={(e) => setPlan((was) => ({ ...was, [f.key]: e.target.value }))}
+            />
+          )}
+        </Field>
+      ))}
+    </FormSheet>
+  )
+}
+

@@ -32,6 +32,7 @@ const pastor = (id: string, name: string, over: Partial<GuestPastor> = {}): Gues
   notes: null,
   guest_id: null,
   created_at: '2026-01-01T00:00:00Z',
+  pending: false,
   ...over,
 })
 const visit = (id: string, pastorId: string, from: string, to: string, over: Partial<GuestVisit> = {}): GuestVisit => ({

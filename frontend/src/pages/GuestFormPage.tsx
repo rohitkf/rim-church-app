@@ -1,16 +1,17 @@
 import { useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PublicNothing, PublicShell } from '../components/PublicShell'
 import { ActionButton, inputClasses } from '../components/Surface'
 import { Ask, Block, GuestFormFields } from '../components/GuestFormFields'
 import { SignaturePad } from '../components/SignaturePad'
+import { GuestVisitDetails } from '../components/GuestVisitDetails'
 import { CheckIcon } from '../components/icons'
 import { CHURCH_NAME } from '../lib/churchName'
 import { humanError } from '../lib/humanError'
 import type { PhoneStatus } from '../lib/phone'
 import { ANSWER_MAX, CONFIRMATION, formProblems, tidyAnswers, type FormProblem, type GuestAnswers } from '../lib/guestForm'
-import { GUEST_PASTORS_KEY, PHOTO_TYPES, fetchGuestForm, submitGuestForm, uploadFormPhoto, visitDays, type GuestFormView } from '../lib/guestPastors'
+import { FORM_PATH, GUEST_PASTORS_KEY, PHOTO_TYPES, fetchGuestForm, fetchOpenForm, formUrl, submitGuestForm, submitOpenForm, uploadFormPhoto, visitDays, type GuestFormView } from '../lib/guestPastors'
 
 type OpenForm = Extract<GuestFormView, { state: 'open' }>
 
@@ -42,7 +43,50 @@ export function GuestFormPage() {
   )
 }
 
-function TheForm({ token, view }: { token: string; view: OpenForm }) {
+/** A form nobody has filled in, for somebody the church does not know yet: every answer theirs to give, the days included. */
+const BLANK: OpenForm = {
+  state: 'open',
+  name: '',
+  occasion: null,
+  from: null,
+  to: null,
+  asks_days: true,
+  sent: false,
+  by_church: false,
+  sent_at: null,
+  from_last_time: false,
+  has_photo: false,
+  plan: null,
+  talks: [],
+  answers: {},
+}
+
+/**
+ * The church's open link (0384): a guest pastor the church has not added
+ * registers themselves, with the same form. What they send waits for
+ * whoever keeps the directory to approve it; they are handed their own
+ * link, to come back to and change it.
+ */
+export function GuestOpenFormPage() {
+  const { token = '' } = useParams<{ token: string }>()
+  const open = useQuery({ queryKey: [...GUEST_PASTORS_KEY, 'open-form', token], queryFn: () => fetchOpenForm(token), retry: 1 })
+  if (open.isLoading) {
+    return (
+      <PublicShell title="Guest pastor registration" logoPath={null}>
+        <p className="mt-10 text-center text-body-md text-on-surface-variant">Opening the form…</p>
+      </PublicShell>
+    )
+  }
+  if (open.error) return <PublicNothing title="The form could not be opened" body="Check your connection and open the link again." />
+  if (!open.data) return <PublicNothing title="This link is no longer open" body="The church has closed or replaced it. Please ask the church for a new link." />
+  return (
+    <PublicShell title="Guest pastor registration" logoPath={null}>
+      <TheForm token={token} view={BLANK} open />
+    </PublicShell>
+  )
+}
+
+function TheForm({ token, view, open = false }: { token: string; view: OpenForm; open?: boolean }) {
   const queryClient = useQueryClient()
   // Signed afresh each time it is sent: last time's tick is not this time's.
   const [a, setA] = useState<GuestAnswers>({
@@ -59,7 +103,7 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
   const [busy, setBusy] = useState(false)
   const [tried, setTried] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<{ photoMissed: boolean } | null>(null)
+  const [done, setDone] = useState<{ photoMissed: boolean; theirs?: string } | null>(null)
   const top = useRef<HTMLDivElement>(null)
   const [today] = useState(() => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))
 
@@ -76,15 +120,49 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
     }
     setBusy(true)
     try {
-      const path = photo ? await uploadFormPhoto(token, photo) : null
-      await submitGuestForm(token, tidyAnswers(a), path)
-      setDone({ photoMissed: !!photo && !path })
+      if (open) {
+        // Through the open link: no photo, and their own link comes back.
+        setDone({ photoMissed: false, theirs: await submitOpenForm(token, tidyAnswers(a)) })
+      } else {
+        const path = photo ? await uploadFormPhoto(token, photo) : null
+        await submitGuestForm(token, tidyAnswers(a), path)
+        setDone({ photoMissed: !!photo && !path })
+      }
       top.current?.scrollIntoView({ block: 'start' })
     } catch (err) {
       setError(humanError(err, 'The form could not be sent. Please try again.', false))
     } finally {
       setBusy(false)
     }
+  }
+
+  if (done?.theirs) {
+    const link = formUrl(done.theirs, window.location.origin)
+    return (
+      <div ref={top} className="mt-6 flex flex-col gap-4 rounded-[var(--radius-card)] bg-surface-lowest p-6 hairline">
+        <p className="flex items-start gap-3 text-headline-sm text-on-surface">
+          <CheckIcon width={22} height={22} className="mt-1 shrink-0 text-accent-green-soft" aria-hidden="true" />
+          Thank you. The church has your details.
+        </p>
+        <p className="text-body-md text-on-surface-variant">
+          The people who arrange guests’ visits at {CHURCH_NAME} have been told, and will be in touch. Keep the link below: it is yours alone, and it is where you change anything and, once the church has
+          arranged your visit, see the details.
+        </p>
+        <p className="break-all rounded-[var(--radius-chip)] bg-raised px-3 py-2 font-mono text-label-md text-on-surface">{link}</p>
+        <div className="flex flex-wrap gap-2">
+          <ActionButton
+            onClick={() => {
+              void navigator.clipboard?.writeText(link)
+            }}
+          >
+            Copy my link
+          </ActionButton>
+          <Link to={`${FORM_PATH}/${done.theirs}`} className="self-center text-body-md font-medium text-primary underline-offset-2 hover:underline">
+            Open it now
+          </Link>
+        </div>
+      </div>
+    )
   }
 
   if (done) {
@@ -103,6 +181,7 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
             Change my answers
           </ActionButton>
         </div>
+        <GuestVisitDetails plan={view.plan} talks={view.talks ?? []} />
       </div>
     )
   }
@@ -126,8 +205,10 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
         void send()
       }}
     >
+      {/* What the church has arranged (0384), first: it is what they opened the link for once the form is sent. */}
+      <GuestVisitDetails plan={view.plan} talks={view.talks ?? []} />
       <div ref={top}>
-        <h1 className="text-headline-lg text-on-surface">Dear {view.name},</h1>
+        <h1 className="text-headline-lg text-on-surface">{open ? 'Welcome,' : `Dear ${view.name},`}</h1>
         <p className="mt-2 text-body-md text-on-surface-variant">
           We are looking forward to having you with us at {CHURCH_NAME}
           {view.occasion ? ` for ${view.occasion}` : ''}
@@ -159,7 +240,8 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
         voice="pastor"
         asksDays={view.asks_days}
         afterPersonal={
-          <Ask id="gf-photo" label="A photo of you" hint={view.has_photo ? 'The church has one already. Choose another only if you would like it changed.' : 'If you would like, for the church to know you by. A JPEG or PNG picture.'}>
+          // Not through the open link: nothing is uploaded by somebody the church has not looked at yet.
+          open ? undefined : <Ask id="gf-photo" label="A photo of you" hint={view.has_photo ? 'The church has one already. Choose another only if you would like it changed.' : 'If you would like, for the church to know you by. A JPEG or PNG picture.'}>
             <input
               id="gf-photo"
               type="file"
@@ -223,7 +305,7 @@ function TheForm({ token, view }: { token: string; view: OpenForm }) {
       </div>
       <p className="text-label-sm text-on-surface-faint">
         What you send is kept by {CHURCH_NAME} and seen only by its pastor and the people who arrange guests’ visits, to host you and to keep a record of your visit. To have it changed or removed,
-        ask the church. This link is yours alone: please do not pass it on.
+        ask the church.{open ? '' : ' This link is yours alone: please do not pass it on.'}
       </p>
     </form>
   )

@@ -16,8 +16,10 @@ interface Facts {
   token: string
   by: string | null
   returning: boolean
+  plan?: Record<string, string> | null
+  talks?: { on: string; name: string; time?: string; topic?: string }[] | null
 }
-type Kind = 'invite' | 'reminder' | 'received'
+type Kind = 'invite' | 'reminder' | 'received' | 'plan'
 interface Guest {
   guestIdsFrom: (body: unknown) => string[]
   guestFormLink: (site: string, token: string) => string
@@ -89,5 +91,30 @@ describe('a guest pastor’s emails', () => {
     const { html } = guest.guestEmail('invite', facts, SITE, 'Grace Church')
     expect(html).toContain('Pastor Godlee &lt;Cherian&gt;')
     expect(html).not.toContain('<Cherian>')
+  })
+
+  // What the church has arranged (0384): every part in the email itself, in the order somebody arriving needs them.
+  it('writes out the visit as arranged: when they speak, where they stay, who to call, and the rest', () => {
+    const mail = guest.guestEmail(
+      'plan',
+      {
+        ...facts,
+        talks: [{ on: '2027-06-06', name: 'English Service', time: '10:30', topic: 'Faith that works' }, { on: '2027-06-06', name: 'Youth evening' }],
+        plan: { stay: 'The Grange Hotel\n4 Mill Lane', contact_name: 'Ada Admin', contact_phone: '07700 900111', travel: 'Kofi meets you at Arrivals <gate 4>', note: 'Welcome' },
+      },
+      SITE,
+      'Grace Church',
+    )
+    expect(mail.subject).toBe('Grace Church: the details of your visit, 5 to 7 June 2027')
+    expect(mail.text).toContain('When you are speaking\nSunday 6 June 2027, 10:30: English Service (Faith that works)\nSunday 6 June 2027: Youth evening')
+    expect(mail.text).toContain('Where you are staying\nThe Grange Hotel\n4 Mill Lane')
+    expect(mail.text).toContain('Who to call\nAda Admin, 07700 900111')
+    expect(mail.text).toContain('From the church\nWelcome')
+    // Nothing headed that has nothing in it.
+    expect(mail.text).not.toContain('Meals')
+    expect(mail.text).toContain(`See your visit: https://church.example/guest-form/${facts.token}`)
+    // What somebody typed is text, never markup.
+    expect(mail.html).toContain('Kofi meets you at Arrivals &lt;gate 4&gt;')
+    expect(mail.html).not.toContain('<gate 4>')
   })
 })

@@ -31,6 +31,7 @@ import {
   signedGuestFile,
   todayIso,
   type GuestRecord,
+  approvePastor,
 } from '../lib/guestPastors'
 
 /**
@@ -94,6 +95,22 @@ function Record({ record, today, openVisit, onChanged }: { record: GuestRecord; 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={name} description={[pastor.home_church, pastor.place].filter(Boolean).join(', ') || undefined} />
+
+      {/* Registered through the open link (0384): looked at here, then kept or removed. */}
+      {pastor.pending && (
+        <div role="status" className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-accent-orange/10 p-4">
+          <p className="text-body-md text-on-surface">
+            <span className="font-semibold">{name} registered through the open link</span> and is waiting for you. Look at what they sent on the visit below, then approve them into the directory or
+            remove the entry.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <ActionButton size="sm" disabled={busy} onClick={() => void act(() => approvePastor(pastor.id), `${name} is in the directory.`)}>
+              Approve
+            </ActionButton>
+          </div>
+          <p className="text-label-sm text-on-surface-faint">No email has gone to the address they typed. Remove the entry with “Remove from the directory” below.</p>
+        </div>
+      )}
 
       <Tile className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start gap-4">

@@ -11,7 +11,24 @@ import { matchScore } from '../lib/searchMatch'
 import { showToast } from '../lib/toast'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
 import { useAuth } from '../auth/AuthContext'
-import { GUEST_BUCKET, GUEST_PASTORS_KEY, clearGuestOrphans, fetchDirectory, pastorName, summarise, todayIso, visitDays, type PastorSummary } from '../lib/guestPastors'
+import {
+  GUEST_BUCKET,
+  GUEST_OPEN_LINK_KEY,
+  GUEST_PASTORS_KEY,
+  approvePastor,
+  clearGuestOrphans,
+  fetchDirectory,
+  fetchOpenLink,
+  openUrl,
+  pastorName,
+  setOpenLink,
+  summarise,
+  todayIso,
+  visitDays,
+  type PastorSummary,
+} from '../lib/guestPastors'
+import { useConfirmAction } from '../components/ConfirmAction'
+import { useErrorText } from '../lib/useErrorText'
 
 /** What the list says about somebody's nearest visit. */
 function visitLine(s: PastorSummary): string {
@@ -45,7 +62,10 @@ export function GuestPastorsPage() {
     if (!viewAs) void clearGuestOrphans().catch(() => 0)
   }, [viewAs])
   const putBack = async () => void (await qc.invalidateQueries({ queryKey: GUEST_PASTORS_KEY }))
-  const rows = useMemo(() => (directory.data ? summarise(directory.data, today) : []), [directory.data, today])
+  const all = useMemo(() => (directory.data ? summarise(directory.data, today) : []), [directory.data, today])
+  // Registered through the open link and not yet approved (0384): their own list, above the directory.
+  const waiting = all.filter((s) => s.pastor.pending)
+  const rows = all.filter((s) => !s.pastor.pending)
   const shown = rows.filter((s) => !query.trim() || matchScore(query, [{ text: pastorName(s.pastor), weight: 3 }, { text: `${s.pastor.home_church ?? ''} ${s.pastor.place ?? ''}` }, { text: `${s.pastor.email ?? ''} ${s.pastor.phone ?? ''}` }]) !== null)
 
   // Every photo's address in one question, good for an hour.
@@ -71,6 +91,7 @@ export function GuestPastorsPage() {
       <QueryState isLoading={directory.isLoading} error={directory.error}>
         {directory.data && (
           <div className="flex flex-col gap-4">
+            {waiting.length > 0 && <WaitingList waiting={waiting} onChanged={putBack} />}
             {rows.length > 0 && <SearchField value={query} onChange={setQuery} label="Search the guest pastors" placeholder="Search by name, church, place…" status={query.trim() ? `${shown.length} found` : null} />}
             {rows.length === 0 ? (
               <Tile>
@@ -111,6 +132,7 @@ export function GuestPastorsPage() {
                 ))}
               </ul>
             )}
+            <OpenLinkCard />
             {/* Removed, and still to be had back (0373): a pastor whole, or one visit. */}
             <RecentlyDeleted kind="guest_pastor" noun="pastor" title="Recently removed pastors" onPutBack={putBack} />
             <RecentlyDeleted kind="guest_visit" noun="visit" title="Recently removed visits" onPutBack={putBack} />
@@ -133,3 +155,139 @@ export function GuestPastorsPage() {
     </div>
   )
 }
+
+/** Who registered through the open link and waits to be looked at (0384): open each, approve it, or remove it from its own page. */
+function WaitingList({ waiting, onChanged }: { waiting: PastorSummary[]; onChanged: () => Promise<void> }) {
+  const errorText = useErrorText()
+  const [busy, setBusy] = useState<string | null>(null)
+  return (
+    <Tile as="section" aria-label="Waiting for approval" tone="warning" className="flex flex-col gap-3">
+      <h2 className="text-headline-sm text-on-surface">
+        {waiting.length === 1 ? 'One registration is waiting for you' : `${waiting.length} registrations are waiting for you`}
+      </h2>
+      <p className="-mt-2 text-body-sm text-on-surface-variant">They came through the open link. Open one to see what they sent; approve it into the directory, or remove it from its page.</p>
+      <ul className="flex flex-col divide-y divide-outline-variant">
+        {waiting.map((s) => (
+          <li key={s.pastor.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+            <div className="min-w-0 flex-1 basis-56">
+              <Link to={`/guest-pastors/${s.pastor.id}`} className="break-words text-body-md font-semibold text-on-surface underline-offset-2 hover:underline">
+                {pastorName(s.pastor)}
+              </Link>
+              <p className="break-words text-body-sm text-on-surface-variant">
+                {[s.pastor.home_church, s.pastor.place, s.pastor.email, s.pastor.phone].filter(Boolean).join(' · ') || 'No details given'}
+              </p>
+              <p className="break-words text-body-sm text-on-surface">{visitLine(s)}</p>
+            </div>
+            <ActionButton
+              size="sm"
+              disabled={busy !== null}
+              aria-label={`Approve ${pastorName(s.pastor)}`}
+              onClick={() => {
+                setBusy(s.pastor.id)
+                approvePastor(s.pastor.id)
+                  .then(() => onChanged())
+                  .then(() => showToast(`${pastorName(s.pastor)} is in the directory.`))
+                  .catch((err: unknown) => showToast(errorText(err, 'That did not go through.'), 'error'))
+                  .finally(() => setBusy(null))
+              }}
+            >
+              Approve
+            </ActionButton>
+          </li>
+        ))}
+      </ul>
+    </Tile>
+  )
+}
+
+/**
+ * The church's open link (0384): one link a guest pastor the church has not
+ * added can register through. On, it is shown to copy; replacing it stops
+ * the old one at once; off, there is none. What comes through it waits in
+ * the list above until somebody approves it.
+ */
+function OpenLinkCard() {
+  const qc = useQueryClient()
+  const errorText = useErrorText()
+  const { ask, dialog } = useConfirmAction()
+  const link = useQuery({ queryKey: GUEST_OPEN_LINK_KEY, queryFn: fetchOpenLink })
+  const [busy, setBusy] = useState(false)
+  const set = (on: boolean, said: string) => {
+    setBusy(true)
+    setOpenLink(on)
+      .then(() => qc.invalidateQueries({ queryKey: GUEST_OPEN_LINK_KEY }))
+      .then(() => showToast(said))
+      .catch((err: unknown) => showToast(errorText(err, 'That did not go through.'), 'error'))
+      .finally(() => setBusy(false))
+  }
+  if (link.isLoading || link.error) return null
+  const url = link.data ? openUrl(link.data) : null
+  return (
+    <Tile as="section" aria-label="Open registration link" className="flex flex-col gap-3">
+      <h2 className="text-headline-sm text-on-surface">Open registration link</h2>
+      {url ? (
+        <>
+          <p className="text-body-sm text-on-surface-variant">
+            One link for a pastor you have not added: they fill in the guest form themselves, and wait here until you approve them. For somebody already in the directory, send the link on their visit
+            instead.
+          </p>
+          <p className="break-all rounded-[var(--radius-chip)] bg-raised px-3 py-2 font-mono text-label-sm text-on-surface-variant">{url}</p>
+          <div className="flex flex-wrap gap-2">
+            <ActionButton
+              size="sm"
+              onClick={() => {
+                void navigator.clipboard?.writeText(url)
+                showToast('The open link is copied.')
+              }}
+            >
+              Copy the link
+            </ActionButton>
+            <ActionButton
+              tone="quiet"
+              size="sm"
+              disabled={busy}
+              onClick={() =>
+                ask({
+                  title: 'Replace the open link?',
+                  body: 'The link you have shared stops working at once, and a new one takes its place. Anybody already waiting stays in the list.',
+                  confirmLabel: 'Replace it',
+                  onConfirm: () => set(true, 'A new open link is ready. The old one no longer works.'),
+                })
+              }
+            >
+              Replace it
+            </ActionButton>
+            <ActionButton
+              tone="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() =>
+                ask({
+                  title: 'Turn the open link off?',
+                  body: 'Nobody can register through it until you turn it on again, which makes a new link. Anybody already waiting stays in the list.',
+                  confirmLabel: 'Turn it off',
+                  onConfirm: () => set(false, 'The open link is off.'),
+                })
+              }
+            >
+              Turn it off
+            </ActionButton>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-body-sm text-on-surface-variant">
+            Off. Turn it on for one link a pastor you have not added can register through: they fill in the guest form themselves, and nothing joins the directory until you approve it.
+          </p>
+          <div>
+            <ActionButton tone="quiet" size="sm" disabled={busy} onClick={() => set(true, 'The open link is on.')}>
+              Turn it on
+            </ActionButton>
+          </div>
+        </>
+      )}
+      {dialog}
+    </Tile>
+  )
+}
+

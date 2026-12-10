@@ -253,7 +253,14 @@ export function describeError(error: unknown, componentStack?: string | null): {
  * does not leave the device at all.
  */
 export function scrubPage(path: string): string {
-  return path.split(/[?#]/)[0].replace(/^\/ticket\/[^/]+/, '/ticket/…').replace(/^\/claim\/[^/]+/, '/claim/…').slice(0, 200)
+  return path
+    .split(/[?#]/)[0]
+    .replace(/^\/ticket\/[^/]+/, '/ticket/…')
+    .replace(/^\/claim\/[^/]+/, '/claim/…')
+    // A guest pastor's own link, and the church's open one (0366, 0384): each is the key to what is behind it.
+    .replace(/^\/guest-form\/[^/]+/, '/guest-form/…')
+    .replace(/^\/guest-register\/[^/]+/, '/guest-register/…')
+    .slice(0, 200)
 }
 
 /** The device, as far as a browser will say: what it calls itself and the size of its window. */

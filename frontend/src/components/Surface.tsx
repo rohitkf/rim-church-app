@@ -50,9 +50,17 @@ export function Tile({
   padded = true,
   as: Tag = 'div',
   id,
+  'aria-label': ariaLabel,
 }: {
   children: ReactNode
   className?: string
+  /**
+   * What a section or an article is, said to a screen reader and found by
+   * a test. It was accepted and dropped: a hyphenated prop is not checked,
+   * so every tile that named itself named nothing. A plain div takes no
+   * name, so it is given only where the tile is one of the others.
+   */
+  'aria-label'?: string
   /** An anchor, for a page that can be asked to open on this tile (lib/serviceLinks). */
   id?: string
   tone?: TileTone
@@ -64,6 +72,7 @@ export function Tile({
   return (
     <Tag
       id={id}
+      aria-label={Tag === 'div' ? undefined : ariaLabel}
       className={`group/tile rounded-[var(--radius-tile)] ${TILE_TONES[tone]} ${
         padded ? 'p-6 sm:p-7' : ''
       } transition-[transform,box-shadow] duration-300 ease-[var(--ease-glide)] ${

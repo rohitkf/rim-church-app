@@ -2,7 +2,8 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ActionButton, Eyebrow, Tile } from './Surface'
 import { useConfirmAction } from './ConfirmAction'
-import { MoneySheet, TalkSheet, VisitSheet } from './GuestPastorSheets'
+import { MoneySheet, PlanSheet, TalkSheet, VisitSheet } from './GuestPastorSheets'
+import { GuestVisitDetails } from './GuestVisitDetails'
 import { GuestAnswersSheet } from './GuestAnswersSheet'
 import { SignatureMark } from './SignaturePad'
 import { ChevronRightIcon } from './icons'
@@ -20,6 +21,7 @@ import {
   fileSize,
   formState,
   formUrl,
+  lastPlanSend,
   lastSend,
   mergePastors,
   moneyTotal,
@@ -29,6 +31,7 @@ import {
   removeTalk,
   removeVisit,
   sendVisitLink,
+  sendVisitPlan,
   signedGuestFile,
   visitDays,
   visitIsDifferent,
@@ -107,6 +110,7 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
   const [entering, setEntering] = useState(false)
   const [talk, setTalk] = useState<GuestTalk | 'new' | null>(null)
   const [money, setMoney] = useState<GuestMoney | 'new' | null>(null)
+  const [planning, setPlanning] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const { pastor } = record
   const talks = record.talks.filter((t) => t.visit_id === visit.id)
@@ -114,6 +118,10 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
   const claims = claimsFor(visit, record.claims)
   const files = record.files.filter((f) => f.visit_id === visit.id)
   const sent = lastSend(visit.id, record.mail)
+  const planSent = lastPlanSend(visit.id, record.mail)
+  // What their link shows them (0384): the services, as it has them, and what is arranged.
+  const talksSeen = talks.map((t) => ({ on: t.on_date, name: t.service_name, topic: t.topic ?? undefined }))
+  const somethingArranged = talks.length > 0 || Object.keys(visit.plan ?? {}).length > 0
   const openForChanges = visitWhen(visit, today) !== 'past'
   const link = formUrl(visit.token)
 
@@ -244,6 +252,48 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
                     : `An email to ${sent.email} is on its way.`
                 : ''}{' '}
               They can change the form until the visit is over; after that the link stops working.
+            </p>
+          </div>
+        )}
+      </Part>
+
+      <Part
+        title="What they see of their visit"
+        aside={
+          <ActionButton tone="ghost" size="sm" onClick={() => setPlanning(true)}>
+            {visit.plan ? 'Change' : 'Add'}
+          </ActionButton>
+        }
+      >
+        {somethingArranged ? (
+          <GuestVisitDetails plan={visit.plan} talks={talksSeen} title="On their link" />
+        ) : (
+          <p className="text-body-sm text-on-surface-variant">
+            Nothing yet. Add where they stay, who to call, travel, meals and anything else planned; the services below show too. They see it on their link.
+          </p>
+        )}
+        {openForChanges && somethingArranged && (
+          <div className="flex flex-col gap-2">
+            <div>
+              <ActionButton
+                size="sm"
+                tone="quiet"
+                disabled={busy || !pastor.email}
+                title={pastor.email ? undefined : 'Add their email first'}
+                onClick={() => void act(() => sendVisitPlan(visit.id), `The visit’s details are on their way to ${pastor.email}.`, 'The email could not be sent.')}
+              >
+                {planSent ? 'Email the details again' : 'Email them the details'}
+              </ActionButton>
+            </div>
+            <p className="text-label-sm text-on-surface-faint">
+              {!pastor.email && 'No email is written down for them: copy the link above and send it yourself. '}
+              {planSent
+                ? planSent.failed
+                  ? `The last email of the details, on ${shortDay(planSent.created_at)}, could not be sent to ${planSent.email}.`
+                  : planSent.sent_at
+                    ? `Details last emailed to ${planSent.email} on ${shortDay(planSent.sent_at)}.`
+                    : `An email of the details to ${planSent.email} is on its way.`
+                : 'The email writes the details out and links to the same page.'}
             </p>
           </div>
         )}
@@ -448,6 +498,18 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
           onClose={() => setTalk(null)}
           onSaved={() => {
             setTalk(null)
+            onChanged()
+          }}
+        />
+      )}
+      {planning && (
+        <PlanSheet
+          pastor={pastor}
+          visit={visit}
+          onClose={() => setPlanning(false)}
+          onSaved={() => {
+            setPlanning(false)
+            showToast('Saved. They see it on their link.')
             onChanged()
           }}
         />
