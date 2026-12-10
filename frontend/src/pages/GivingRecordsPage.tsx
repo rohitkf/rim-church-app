@@ -9,6 +9,7 @@ import { useConfirmAction } from '../components/ConfirmAction'
 import { ClaimSentSheet, GiftSheet, GiverSheet, StatementSheet } from '../components/GivingSheets'
 import { SmallDonations } from '../components/SmallDonations'
 import { GiftAidDeclarations } from '../components/GiftAidDeclarations'
+import { ReportsToConfirm } from '../components/GiftReports'
 import { pounds } from '../lib/money'
 import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
@@ -105,6 +106,8 @@ export function GivingRecordsPage() {
       <QueryState isLoading={book.isLoading} error={book.error}>
         {book.data && (
           <>
+            {/* 0395. What givers have told the church and nobody has confirmed: above the gifts, where it is dealt with. */}
+            {(tab === 'overview' || tab === 'gifts') && <ReportsToConfirm givers={book.data.givers} onChanged={refresh} />}
             {tab === 'overview' && (
               <Overview
                 book={book.data}

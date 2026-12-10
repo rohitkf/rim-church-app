@@ -5,6 +5,11 @@ import { QrCode } from '../components/QrCode'
 import { PageHeader, Panel, Tile } from '../components/Surface'
 import { Zoomable } from '../components/Zoomable'
 import { MyGiving } from '../components/MyGiving'
+import { TellTheChurchSheet } from '../components/GiftReports'
+import { useGaveThroughLink } from '../lib/useGaveThroughLink'
+import { useQueryClient } from '@tanstack/react-query'
+import { GIVING_RECORDS_KEY } from '../lib/givingRecords'
+import { showToast } from '../lib/toast'
 import { CopyButton } from '../components/CopyButton'
 import {
   formatIban,
@@ -35,6 +40,9 @@ export function GivingPage() {
   // Changing the Giving page is the church's to grant (give.edit).
   const isAdmin = usePermissions().can('give.edit')
   const giving = useGiving()
+  // A giving link tells the app nothing, so whoever pressed one is asked what they gave when they come back (0395).
+  const gave = useGaveThroughLink()
+  const qc = useQueryClient()
 
   return (
     <div>
@@ -71,7 +79,7 @@ export function GivingPage() {
                 <Panel title="Give online">
                   <div className="grid gap-4 sm:grid-cols-2">
                     {giving.data.links.map((link) => (
-                      <LinkCard key={link.id} link={link} />
+                      <LinkCard key={link.id} link={link} onPress={gave.press} />
                     ))}
                     {giving.data.page.qr_image_path && (
                       <UploadedQr
@@ -98,11 +106,22 @@ export function GivingPage() {
       </QueryState>
       {/* Your own: your giving reference, Gift Aid and what you have given (0364). */}
       <MyGiving />
+      {gave.asking && (
+        <TellTheChurchSheet
+          via={gave.asking.label}
+          onClose={gave.done}
+          onSaved={() => {
+            gave.done()
+            void qc.invalidateQueries({ queryKey: GIVING_RECORDS_KEY })
+            showToast('Thank you. The church has been told.', 'success', 3200)
+          }}
+        />
+      )}
     </div>
   )
 }
 
-export function LinkCard({ link }: { link: GivingLink }) {
+export function LinkCard({ link, onPress }: { link: GivingLink; onPress?: (label: string) => void }) {
   // The database only stores https links (0108); this is the belt to its
   // braces, so a row that somehow is not one is never a button.
   if (!isSafeLink(link.url)) return null
@@ -132,6 +151,8 @@ export function LinkCard({ link }: { link: GivingLink }) {
         href={link.url}
         target="_blank"
         rel="noopener noreferrer"
+        // Remembered, so that on coming back they are asked what they gave (0395): the provider tells the app nothing.
+        onClick={() => onPress?.(link.label)}
         className="tap inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-3 text-body-sm font-semibold text-on-primary hover:opacity-90"
       >
         {link.label} <span aria-hidden="true">↗</span>

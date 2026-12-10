@@ -395,6 +395,14 @@ T.guest_pastor_visits = [
 ]
 // A claim paid for somebody on the guest list: the overview says it beside what was written on visits.
 T.expense_claims.push({ ...T.expense_claims.find((c) => c.id === 'ec6'), id: 'ec7', number: 18, status: 'paid', amount_pence: 8800, spent_on: day(-11), what_for: 'Train from the airport' })
+// What givers have told the church they gave (0395): two waiting, one with a gift already on the records that it may be; and one of the viewer's own turned down.
+T.gift_reports = [
+  { id: 'gr1', giver_id: 'gv2', amount_pence: 5000, given_on: day(-1), method: 'card', fund: 'Tithe', via: 'PayPal', note: 'For December, from the two of us', status: 'waiting', gift_id: null, decided_by_name: null, decided_at: null, reason: null, created_at: at(0, -3) },
+  { id: 'gr2', giver_id: 'gv3', amount_pence: 125575, given_on: day(-4), method: 'bank', fund: 'Building fund', via: null, note: null, status: 'waiting', gift_id: null, decided_by_name: null, decided_at: null, reason: null, created_at: at(-1, 0) },
+  { id: 'gr3', giver_id: 'gv1', amount_pence: 2000, given_on: day(-9), method: 'card', fund: 'Offering', via: 'PayPal', note: null, status: 'declined', gift_id: null, decided_by_name: 'Paul Pastor', decided_at: at(-2, 0),
+    reason: 'Nothing came in from PayPal on that day. Could it have been a different day, or a different amount?', created_at: at(-8, 0) },
+  { id: 'gr4', giver_id: 'gv1', amount_pence: 3000, given_on: day(0), method: 'card', fund: 'Tithe', via: 'PayPal', note: null, status: 'waiting', gift_id: null, decided_by_name: null, decided_at: null, reason: null, created_at: at(0, -1) },
+]
 // Years of visits for the timeline and the overview: one on now, two long over, and a sum long enough to test a tile.
 T.guest_pastor_visits.push(
   gv('gvG', 'gp3', -1, 1, { occasion: 'Women’s conference', answers: { full_name: 'Pastor Mary Koshy' }, submitted_at: at(-9, 0), answered_at: at(-9, 0) }),

@@ -124,6 +124,15 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
     href: () => '/giving',
     detail: (r) => r.detail ?? undefined,
   },
+  // Gifts that givers have told the church about and nobody has confirmed (0395): one line for whoever
+  // keeps the giving records, however many wait. The detail says how many; they are dealt with on
+  // Giving Records, above the gifts.
+  gift_report: {
+    eyebrow: 'Gifts to confirm',
+    action: 'Open',
+    href: () => '/giving-records',
+    detail: (r) => r.detail ?? undefined,
+  },
   mention: {
     eyebrow: 'You were mentioned',
     action: 'Open',

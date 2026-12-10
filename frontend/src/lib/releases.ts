@@ -46,6 +46,33 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'tell-the-church-about-a-gift',
+    date: '2026-12-10',
+    title: 'Giving: tell the church what you gave',
+    lead: 'A giving link or a bank transfer does not tell the app. Now you can.',
+    points: [
+      'After you come back from a giving link, the app asks whether you gave, and how much.',
+      '“Tell the church about a gift” on the Giving page does the same at any time.',
+      'It shows as yours once whoever keeps the giving records has confirmed it.',
+    ],
+    link: { to: '/giving', label: 'Open Giving' },
+    page: '/giving',
+  },
+  {
+    key: 'gifts-to-confirm',
+    date: '2026-12-10',
+    title: 'Giving Records: gifts that givers have told the church about',
+    lead: 'They wait above the gifts until you confirm each one against PayPal or the bank.',
+    points: [
+      'Confirm adds the gift, at what the money really was.',
+      '“It is this one” ties it to a gift the bank statement already brought in, so nothing is counted twice.',
+      'Not found turns it down, with a reason the giver reads. A reminder sits on your Dashboard while any wait.',
+    ],
+    link: { to: '/giving-records', label: 'Open Giving Records' },
+    page: '/giving-records',
+    holds: ['giving.records'],
+  },
+  {
     key: 'expense-claims-for-heads',
     date: '2026-12-10',
     title: 'Expense Claims: Team Heads and Assisting Heads can raise a claim',

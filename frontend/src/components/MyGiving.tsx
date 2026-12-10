@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
+import { MyGiftReports } from './GiftReports'
 import { ActionButton, Field, Panel, inputClasses } from './Surface'
 import { Select } from './Select'
 import { Switch } from './SettingRows'
@@ -56,6 +57,8 @@ export function MyGiving() {
         <div className="mt-6 flex flex-col gap-6">
           <Reference mine={mine.data} onChanged={refresh} />
           <GiftAid mine={mine.data} onChanged={refresh} />
+          {/* 0395. Always there, for somebody on the records or not: telling the church about a gift puts them on. */}
+          <MyGiftReports giverId={mine.data.giver?.id ?? null} />
           {mine.data.giver && mine.data.gifts.length > 0 && <YourGifts mine={mine.data} />}
         </div>
       )}
@@ -396,10 +399,8 @@ function YourGifts({ mine }: { mine: Mine }) {
           ))}
         </ul>
       )}
-      {/* The Owner, 10 December 2026, gave through the PayPal link and found nothing here: a link or a transfer does not tell the app, and the page did not say so. */}
       <p className="mt-3 text-body-sm text-on-surface-variant">
-        This is what the church has recorded so far. Giving through a link or by bank transfer does not show here by itself: whoever keeps the giving records adds it, usually from the church’s bank
-        statement, so it can be some days. Put your giving reference on a bank transfer and it is matched to you. Something missing? Ask whoever keeps the giving records.
+        This is what the church has recorded so far. Put your giving reference on a bank transfer and it is matched to you. Something missing? Tell the church about it above.
       </p>
     </Panel>
   )
