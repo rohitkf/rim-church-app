@@ -76,7 +76,7 @@ export const NOT_INSERTED_BY_THE_APP: ReadonlySet<string> = new Set([
   // Giving records (0364): kept only through their functions.
   'givers', 'gift_aid_declarations', 'gift_aid_claims', 'gifts',
   // The small donations scheme (0391): collection_save() and small_claim_make().
-  'giving_collections', 'giving_small_claims',
+  'giving_collections', 'giving_small_claims', 'gift_reports',
   'client_errors', 'clock_in_history', 'clock_in_requests', 'clock_ins', 'department_role_permanents',
   'family_link_requests', 'guest_availability_history', 'household_members', 'households', 'inventory_events',
   'invitations', 'notifications', 'ownership_transfers', 'permission_changes', 'permission_grants',
