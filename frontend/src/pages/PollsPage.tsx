@@ -811,19 +811,24 @@ function PollEditor({
             </div>
           </>
         )}
-        <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
-          Deadline (optional)
-          <DateTimeField value={closesAt} onChange={setClosesAt} label="Poll deadline" min={todayIso()} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
-          Clears
-          <DateTimeField
-            value={clearsAt}
-            onChange={(next) => next && setClearsAt(next)}
-            label="Poll clears"
-            clearable={false}
-            min={closesAt ? closesAt.slice(0, 10) : todayIso()}
-          />
+        {/* The two dates are a pair on a row of their own, half each (10 December 2026). A date-and-time field
+            measures itself against the room it is given, so it has no width of its own: beside the two choices,
+            in a wrapper that only shrank to its label, "Clears" was 80px wide and showed two icons and no date. */}
+        <div className="grid w-full gap-4 sm:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
+            Deadline (optional)
+            <DateTimeField value={closesAt} onChange={setClosesAt} label="Poll deadline" min={todayIso()} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
+            Clears
+            <DateTimeField
+              value={clearsAt}
+              onChange={(next) => next && setClearsAt(next)}
+              label="Poll clears"
+              clearable={false}
+              min={closesAt ? closesAt.slice(0, 10) : todayIso()}
+            />
+          </div>
         </div>
       </div>
 
@@ -1213,25 +1218,27 @@ function PollComposer({
             />
           </div>
 
-          <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
-            Deadline (optional)
-            <DateTimeField
-              value={closesAt}
-              onChange={setClosesAt}
-              label="Poll deadline"
-              min={todayIso()}
-            />
-          </div>
+          <div className="grid w-full gap-4 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
+              Deadline (optional)
+              <DateTimeField
+                value={closesAt}
+                onChange={setClosesAt}
+                label="Poll deadline"
+                min={todayIso()}
+              />
+            </div>
 
-          <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
-            Clears
-            <DateTimeField
-              value={clearsAt}
-              onChange={(next) => setChosenClear(next || null)}
-              label="Poll clears"
-              clearable={false}
-              min={closesAt ? closesAt.slice(0, 10) : todayIso()}
-            />
+            <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
+              Clears
+              <DateTimeField
+                value={clearsAt}
+                onChange={(next) => setChosenClear(next || null)}
+                label="Poll clears"
+                clearable={false}
+                min={closesAt ? closesAt.slice(0, 10) : todayIso()}
+              />
+            </div>
           </div>
         </div>
 

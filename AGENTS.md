@@ -485,7 +485,14 @@ frontend/src/
                              the box only raises the keyboard
   components/DateTimeFields  DateField / TimeField / DateTimeField — never
                              <input type="date|time|datetime-local">; tests
-                             pick through them with test/pickers.ts
+                             pick through them with test/pickers.ts.
+                             DateTimeField measures itself against its
+                             parent (a container query), so it has no
+                             width of its own: give it a grid cell or a
+                             full row, never a flex item that shrinks to
+                             its label (the poll form showed two icons
+                             and no date, 10 December 2026). It keeps a
+                             15rem floor for where that is missed
   components/FileButton.tsx  choosing a file (the input itself stays hidden)
                              Checkboxes, radios and number boxes are drawn
                              by index.css — keep them real <input>s, no

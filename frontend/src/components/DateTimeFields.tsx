@@ -578,7 +578,11 @@ export function DateTimeField({
     // whole job is to show the value it holds. Measured against the room the
     // field is given, not the screen: inside a card on a 412px phone the
     // pair had 320px and the date still lost its last letter.
-    <div className="@container">
+    // A floor of its own, too: a container has no width from what is in it,
+    // so in a row that only gives it what its label needs it shrank to 80px
+    // and showed two icons and no date (the poll form, 10 December 2026).
+    // 15rem holds "Fri, 11 Dec 2026" whole; never wider than the room there is.
+    <div className="@container w-full min-w-[min(15rem,100%)]">
     <div className="grid grid-cols-1 gap-2 @[380px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <DateField
         value={date}
