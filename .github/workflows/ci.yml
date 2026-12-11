@@ -227,6 +227,12 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d church_ci -v ON_ERROR_STOP=1 -f supabase/checks/sql_functions_still_match_the_schema.sql
+      # Production refuses a DELETE or an UPDATE with no WHERE from any session that comes through the
+      # API (safeupdate), inside a function too. Nothing here has safeupdate, so this reads for it.
+      - name: No function deletes or updates without a WHERE
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d church_ci -v ON_ERROR_STOP=1 -f supabase/checks/functions_change_rows_only_with_a_where.sql
 
   docker:
     needs: changes

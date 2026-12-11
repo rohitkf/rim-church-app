@@ -270,6 +270,46 @@ function TourRunView({ run, ctx }: { run: TourRun; ctx: TourContext }) {
           counter={finished ? null : `${before + 1}/${total}`}
           wide={welcoming || finished}
           confetti={(welcoming && run.mode === 'auto') || finished}
+          foot={
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {asking ? (
+                <div role="group" aria-label="Skip" className="flex w-full flex-wrap items-center gap-2">
+                  <span className="mr-auto text-body-sm text-on-surface-variant">Skip what?</span>
+                  <button type="button" onClick={skipChapter} className={QUIET}>
+                    This part
+                  </button>
+                  <button type="button" onClick={skipAll} className={QUIET}>
+                    The whole tour
+                  </button>
+                  <button type="button" autoFocus onClick={() => setAsking(false)} className={PRIMARY}>
+                    Keep going
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={back}
+                    disabled={firstStep}
+                    className={`${QUIET} disabled:invisible`}
+                  >
+                    Back
+                  </button>
+                  <span className="flex items-center gap-2">
+                    {!finished && (
+                      <button type="button" onClick={() => setAsking(true)} className={QUIET}>
+                        Skip
+                      </button>
+                    )}
+                    <button type="button" autoFocus onClick={finished ? close : next} className={PRIMARY}>
+                      {finished ? 'Done' : 'Next'}
+                      {!finished && <span aria-hidden="true">&rarr;</span>}
+                    </button>
+                  </span>
+                </>
+              )}
+            </div>
+          }
         >
           {finished ? (
             <>
@@ -290,45 +330,6 @@ function TourRunView({ run, ctx }: { run: TourRun; ctx: TourContext }) {
               {step!.list === 'sunday' && <SundayList />}
             </>
           )}
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            {asking ? (
-              <div role="group" aria-label="Skip" className="flex w-full flex-wrap items-center gap-2">
-                <span className="mr-auto text-body-sm text-on-surface-variant">Skip what?</span>
-                <button type="button" onClick={skipChapter} className={QUIET}>
-                  This part
-                </button>
-                <button type="button" onClick={skipAll} className={QUIET}>
-                  The whole tour
-                </button>
-                <button type="button" autoFocus onClick={() => setAsking(false)} className={PRIMARY}>
-                  Keep going
-                </button>
-              </div>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={back}
-                  disabled={firstStep}
-                  className={`${QUIET} disabled:invisible`}
-                >
-                  Back
-                </button>
-                <span className="flex items-center gap-2">
-                  {!finished && (
-                    <button type="button" onClick={() => setAsking(true)} className={QUIET}>
-                      Skip
-                    </button>
-                  )}
-                  <button type="button" autoFocus onClick={finished ? close : next} className={PRIMARY}>
-                    {finished ? 'Done' : 'Next'}
-                    {!finished && <span aria-hidden="true">&rarr;</span>}
-                  </button>
-                </span>
-              </>
-            )}
-          </div>
         </TourCard>
       )}
     </div>
@@ -470,6 +471,7 @@ const GUTTER = 16
 function TourCard({
   rect,
   children,
+  foot,
   eyebrow,
   counter,
   titleId,
@@ -478,6 +480,8 @@ function TourCard({
 }: {
   rect: Rect | null
   children: React.ReactNode
+  /** Back, Skip and Next: kept in sight whatever the length of what is said above them. */
+  foot: React.ReactNode
   eyebrow: string
   counter: string | null
   titleId: string
@@ -485,8 +489,10 @@ function TourCard({
   confetti: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const words = useRef<HTMLDivElement>(null)
   const [style, setStyle] = useState<CSSProperties>({ visibility: 'hidden' })
   const [landed, setLanded] = useState(false)
+  const [scrolls, setScrolls] = useState(false)
 
   useEffect(() => {
     const id = window.setTimeout(() => setLanded(true), 20)
@@ -495,6 +501,12 @@ function TourCard({
 
   // Measured, then placed: below the thing if it fits, else above; on a
   // phone, docked to whichever end of the screen the thing is not at.
+  //
+  // Never taller than the room there is (11 December 2026): a step with a
+  // lot to say ran off the bottom of a phone and took Next and Skip with
+  // it, and with nothing underneath for pressing there was no way out.
+  // The card's own class holds it to the screen less a gutter each end;
+  // docked on a phone it has less room than that, and says how much here.
   useLayoutEffect(() => {
     const card = ref.current
     if (!card) return
@@ -510,8 +522,13 @@ function TourCard({
       const low = rect.top + rect.height / 2 > vh * 0.55
       setStyle(
         low
-          ? { top: GUTTER + 8, left: GUTTER, right: GUTTER }
-          : { bottom: DOCK_CLEARANCE, left: GUTTER, right: GUTTER },
+          ? { top: GUTTER + 8, left: GUTTER, right: GUTTER, maxHeight: `calc(100dvh - ${GUTTER + 8 + GUTTER}px)` }
+          : {
+              bottom: DOCK_CLEARANCE,
+              left: GUTTER,
+              right: GUTTER,
+              maxHeight: `calc(100dvh - ${DOCK_CLEARANCE + GUTTER}px)`,
+            },
       )
       return
     }
@@ -522,6 +539,14 @@ function TourCard({
     setStyle({ top, left })
   }, [rect])
 
+  // Once it has its place: is there more to say than fits? Then the words
+  // scroll, can be reached and scrolled from the keyboard, and a line
+  // above the buttons says there is more under it.
+  useLayoutEffect(() => {
+    const el = words.current
+    if (el) setScrolls(el.scrollHeight > el.clientHeight + 1)
+  }, [style])
+
   return (
     <div
       ref={ref}
@@ -529,13 +554,13 @@ function TourCard({
       aria-modal="true"
       aria-labelledby={titleId}
       style={style}
-      className={`absolute overflow-hidden rounded-[var(--radius-shell)] bg-surface-lowest p-6 shadow-[var(--shadow-lifted)] ring-1 ring-black/10 transition-[opacity,transform] duration-300 ease-[var(--ease-glide)] sm:p-7 dark:ring-white/12 ${
+      className={`absolute flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[var(--radius-shell)] bg-surface-lowest p-6 shadow-[var(--shadow-lifted)] ring-1 ring-black/10 transition-[opacity,transform] duration-300 ease-[var(--ease-glide)] sm:p-7 dark:ring-white/12 ${
         wide ? 'w-[calc(100%-2rem)] max-w-lg' : 'w-[calc(100%-2rem)] max-w-sm'
       } ${landed ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
     >
       {confetti && <Confetti count={36} />}
-      <div className="relative">
-        <div className="flex items-center justify-between gap-3">
+      <div className="relative flex min-h-0 flex-col">
+        <div className="flex shrink-0 items-center justify-between gap-3">
           <span className="font-mono text-label-sm text-on-surface-faint">
             {eyebrow}
           </span>
@@ -543,7 +568,20 @@ function TourCard({
             <span className="shrink-0 font-mono text-label-sm text-on-surface-faint">{counter}</span>
           )}
         </div>
-        <div className="welcome-beat mt-4">{children}</div>
+        <div
+          ref={words}
+          data-tour-words="true"
+          // Only a stop for Tab when there is something to scroll.
+          tabIndex={scrolls ? 0 : undefined}
+          className={`welcome-beat mt-4 min-h-0 overflow-y-auto overscroll-contain ${scrolls ? '-mr-3 pr-3' : ''}`}
+        >
+          {children}
+        </div>
+        <div
+          className={`shrink-0 ${scrolls ? 'mt-4 border-t border-black/10 pt-4 dark:border-white/12' : 'mt-6'}`}
+        >
+          {foot}
+        </div>
       </div>
     </div>
   )

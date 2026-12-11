@@ -154,6 +154,27 @@ describe('starting itself', () => {
     expect(dialog().textContent).toContain('Events, families, DBS, claims and the diary · Part 1 of 1')
   })
 
+  // The Owner's screenshot, 11 December 2026: the Pastor's Diary step had so much to say that the card
+  // ran off the bottom of a phone, Next and Skip went with it, and nobody could get out. Nothing here
+  // has a size, so this holds the shape that keeps them in sight and the sweep's TOUR=1 walk measures it.
+  it('keeps the buttons out of the part that scrolls, and holds the card to the screen', async () => {
+    access.door = true
+    db.row = { user_id: 'me', seen: { welcome: 'x', around: 'x', church: 'x' }, pushed_at: null }
+    show()
+    await screen.findByText('Reception')
+    const words = dialog().querySelector('[data-tour-words]') as HTMLElement
+    expect(words).not.toBeNull()
+    expect(words.className).toContain('overflow-y-auto')
+    expect(words.className).toContain('min-h-0')
+    expect(words).toHaveTextContent('Reception')
+    for (const name of ['Next', 'Skip', 'Back']) {
+      const button = within(dialog()).getByRole('button', { name: new RegExp(`^${name}`), hidden: true })
+      expect(words.contains(button)).toBe(false)
+    }
+    expect(dialog().className).toContain('max-h-[calc(100dvh-2rem)]')
+    expect(dialog().className).toContain('flex-col')
+  })
+
   it('starts over from the welcome when the tour was sent after it was seen', async () => {
     const seen = Object.fromEntries(['welcome', 'around', 'church'].map((k) => [k, '2026-10-01T10:00:00Z']))
     db.row = { user_id: 'me', seen, pushed_at: '2026-10-05T10:00:00Z' }

@@ -519,7 +519,14 @@ frontend/src/
   lib/gettingSetUp.ts        who has set up what (0276): the table's ticks, asking
                              somebody to finish, whether their card is due
   components/Tour.tsx        the engine: walks the pages, points at `data-tour`
-                             anchors, Next / Back / Skip; starts itself when due
+                             anchors, Next / Back / Skip; starts itself when due.
+                             The card is never taller than the screen: its
+                             words scroll and its buttons stay under them
+                             (11 December 2026: a long step ran off a phone,
+                             took Next and Skip with it, and with nothing
+                             underneath for pressing nobody could get out).
+                             The sweep's `TOUR=1` walks every step and
+                             measures it; run it when a step grows
   lib/display.ts             the screens' preferences, each falling back on its own
   lib/myCallTimes.ts         a person's own call time for the Dashboard's card
                              (components/MyCallTimes): one day only — today's,
@@ -866,7 +873,12 @@ are separate and neither is automatic — is [SETUP.md](./SETUP.md).
   because `lib/tour.test.ts` fails on them: a page in `PAGE_RULES` with
   no step, a room of Settings with neither a step nor a line in the
   test's `ROOMS_LEFT_OUT` (with the reason there), and a preview in View
-  as that its step does not name. The rest is reading: before the pull
+  as that its step does not name. Kept up to date has also made some steps very
+  long: six ran to 350 words or more on 11 December 2026 (Expense Claims
+  700). The card scrolls now, so they can be read and left; whether to
+  cut them to a few sentences each was put to the Owner that day and is
+  theirs to decide, so do not shorten them wholesale without their word.
+  The rest is reading: before the pull
   request, read the steps on every page the change touched and ask
   whether each is still true. Two things about who is shown a change. A
   step added to a chapter is met by new accounts and by everybody the
@@ -1062,6 +1074,7 @@ skipped. How each is done safely:
      psql -c 'create database church_ci'
      for f in supabase/_local_test/*.sql supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -d church_ci -q -f "$f" || break; done
      psql -v ON_ERROR_STOP=1 -d church_ci -f supabase/checks/sql_functions_still_match_the_schema.sql
+     psql -v ON_ERROR_STOP=1 -d church_ci -f supabase/checks/functions_change_rows_only_with_a_where.sql
      ```
      For a migration that decides who may do what, also run a behaviour
      script against it: redefine `auth.uid()` to read a setting
@@ -1149,6 +1162,21 @@ The traps:
   (`supabase/checks/sql_functions_still_match_the_schema.sql`); before
   applying such a migration to production, grep the migrations and
   `pg_get_functiondef` for every caller.
+- **A `delete` or an `update` with no `where` works everywhere but from
+  the app.** Supabase loads `safeupdate` into every session that comes
+  through the API (`authenticator` has `session_preload_libraries =
+  supautils, safeupdate`), and it refuses the statement, inside a security
+  definer function too: "DELETE requires a WHERE clause". The local
+  database has no safeupdate, and the dry run on production goes in as
+  `postgres`, which has none either and may not load it. So
+  `guest_open_link_set()` (0384) passed everything and had never once
+  worked when the Owner pressed "Turn it on" (11 December 2026; 0396).
+  Where every row is meant, say so: `where true`, or the column that makes
+  it so. `supabase/checks/functions_change_rows_only_with_a_where.sql`
+  reads every function for it, in CI and before a migration is applied; it
+  reads text, so a statement built for `execute` is yours to check.
+  `send_weekly_call_times()` is let through there by name: pg_cron runs
+  it and nobody else may.
 
 Each of these has already cost real time. None of them show up in review.
 
