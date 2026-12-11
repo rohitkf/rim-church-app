@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QueryState } from '../components/QueryState'
-import { ActionButton, PageHeader, SegmentedControl, Tile } from '../components/Surface'
+import { ActionButton, Overlay, PageHeader, SegmentedControl, Tile } from '../components/Surface'
 import { SearchField } from '../components/SearchField'
 import { GuestAvatar } from '../components/GuestAvatar'
 import { PastorSheet } from '../components/GuestPastorSheets'
@@ -12,6 +12,8 @@ import { supabase } from '../lib/supabaseClient'
 import { matchScore } from '../lib/searchMatch'
 import { showToast } from '../lib/toast'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
+import { ActionMenu } from '../components/ActionMenu'
+import { daysWords, useBinDays, useRecentlyDeleted } from '../lib/recycleBin'
 import { useAuth } from '../auth/AuthContext'
 import {
   GUEST_BUCKET,
@@ -65,6 +67,10 @@ export function GuestPastorsPage() {
   const [today] = useState(() => todayIso())
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
+  // Removed pastors and visits, behind the page's menu and not at its foot (the Owner, 11 December 2026:
+  // "let's hide these 2 cards somewhere. Maybe in a 3 dot menu or something").
+  const [binOpen, setBinOpen] = useState(false)
+  const removed = useRecentlyDeleted('guest_pastor').length + useRecentlyDeleted('guest_visit').length
   const navigate = useNavigate()
   const qc = useQueryClient()
   const directory = useQuery({ queryKey: [...GUEST_PASTORS_KEY, 'directory'], queryFn: fetchDirectory })
@@ -104,10 +110,22 @@ export function GuestPastorsPage() {
   return (
     <div>
       <PageHeader title="Guest Pastors" description="Everybody who has come to minister, or is coming: who they are, and a record of each visit. Only the people who keep this directory see it." />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <ActionButton glyph="+" onClick={() => setAdding(true)}>
           Add a guest pastor
         </ActionButton>
+        <ActionMenu
+          label="Guest Pastors"
+          className="ml-auto"
+          actions={[
+            {
+              label: 'Recently removed',
+              hint: removed === 0 ? 'Nothing waiting' : 'Put back, or delete for good',
+              badge: removed > 0 ? <span className="tabular rounded-full bg-raised-strong px-2 py-0.5 font-mono text-label-sm text-on-surface-variant">{removed}</span> : undefined,
+              onSelect: () => setBinOpen(true),
+            },
+          ]}
+        />
       </div>
       <SegmentedControl
         kind="tab"
@@ -178,13 +196,11 @@ export function GuestPastorsPage() {
               </ul>
             )}
             <OpenLinkCard />
-            {/* Removed, and still to be had back (0373): a pastor whole, or one visit. */}
-            <RecentlyDeleted kind="guest_pastor" noun="pastor" title="Recently removed pastors" onPutBack={putBack} />
-            <RecentlyDeleted kind="guest_visit" noun="visit" title="Recently removed visits" onPutBack={putBack} />
           </div>
         )}
       </QueryState>
       )}
+      {binOpen && <RecentlyRemovedSheet empty={removed === 0} onClose={() => setBinOpen(false)} onChanged={putBack} />}
       {adding && (
         <PastorSheet
           pastor={null}
@@ -243,6 +259,35 @@ function WaitingList({ waiting, onChanged }: { waiting: PastorSummary[]; onChang
         ))}
       </ul>
     </Tile>
+  )
+}
+
+/**
+ * Recently removed, in a sheet (0373, 0397): a pastor whole, or one visit, each to put back or to
+ * delete for good. It was two cards at the foot of the directory; the Owner asked for them out of the
+ * way, so they are behind the page's menu, which says how many are waiting.
+ */
+function RecentlyRemovedSheet({ empty, onClose, onChanged }: { empty: boolean; onClose: () => void; onChanged: () => Promise<unknown> }) {
+  const days = useBinDays()
+  return (
+    <Overlay label="Recently removed" align="sheet" onDismiss={onClose}>
+      <div className="flex max-h-[92dvh] w-full flex-col rounded-t-[var(--radius-card)] bg-surface-lowest shadow-[inset_0_0_0_1px_var(--color-outline-variant),var(--shadow-lifted)] sm:max-w-lg sm:rounded-[var(--radius-card)]">
+        <h2 className="px-6 pt-6 text-headline-md">Recently removed</h2>
+        <p className="mt-1 px-6 text-body-sm text-on-surface-variant">
+          A removed pastor or visit is kept for {daysWords(days)}, then gone for good. Put back anything removed by mistake, or delete it for good now.
+        </p>
+        <div className="mt-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-2">
+          {empty && <p className="text-body-md text-on-surface">Nothing has been removed in the last {daysWords(days)}.</p>}
+          <RecentlyDeleted plain kind="guest_pastor" noun="pastor" title="Pastors" onPutBack={onChanged} />
+          <RecentlyDeleted plain kind="guest_visit" noun="visit" title="Visits" onPutBack={onChanged} />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 px-6 py-5">
+          <ActionButton tone="quiet" onClick={onClose}>
+            Done
+          </ActionButton>
+        </div>
+      </div>
+    </Overlay>
   )
 }
 

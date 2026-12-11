@@ -277,7 +277,7 @@ function Record({ record, today, openVisit, onChanged }: { record: GuestRecord; 
                 record.visits.length
                   ? `Their ${record.visits.length === 1 ? 'visit goes' : `${record.visits.length} visits go`} with them: the forms, your notes, the money and the files. `
                   : ''
-              }They can be put back from Recently removed pastors, on Guest Pastors, for ${daysWords(binDays)}. Then they are gone for good.`,
+              }They can be put back from Recently removed, under the three dots on Guest Pastors, for ${daysWords(binDays)}. Then they are gone for good.`,
               confirmLabel: 'Remove them',
               onConfirm: () =>
                 void act(async () => {

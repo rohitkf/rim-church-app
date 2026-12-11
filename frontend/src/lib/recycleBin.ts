@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import { showToast } from './toast'
@@ -51,10 +52,40 @@ export async function fetchRecentlyDeleted(kind: BinKind): Promise<BinRow[]> {
   return z.array(binRowSchema).parse(data ?? [])
 }
 
+/**
+ * The rows of one kind this person may put back, for a list or for a count
+ * of them (the Guest Pastors menu says how many are waiting). Here and not
+ * beside the component that draws them: a file of components exports
+ * components only.
+ */
+export function useRecentlyDeleted(kind: BinKind, only?: (row: BinRow) => boolean): BinRow[] {
+  const list = useQuery({ queryKey: [...RECYCLE_BIN_KEY, kind], queryFn: () => fetchRecentlyDeleted(kind) })
+  return (list.data ?? []).filter((r) => !only || only(r))
+}
+
 /** Put one back from Recently deleted. */
 export async function putBack(binId: string): Promise<void> {
   const { error } = await supabase.rpc('recycle_bin_restore', { p_id: binId })
   if (error) throw error
+}
+
+/**
+ * What can be deleted for good before its days are up (0397): a removed guest
+ * pastor and a removed visit, at the Owner's word ("Add ability to permanently
+ * delete it as well", 11 December 2026). A claim, a call request and a diary
+ * entry keep their days; the database refuses them, and this is why no button
+ * is drawn for them.
+ */
+export const FOR_GOOD_KINDS: readonly BinKind[] = ['guest_pastor', 'guest_visit']
+
+/**
+ * Delete one for good, now. Answers how many went: a pastor takes their
+ * separately removed visits along, which could never come back without them.
+ */
+export async function deleteForGood(binId: string): Promise<number> {
+  const { data, error } = await supabase.rpc('recycle_bin_delete', { p_id: binId })
+  if (error) throw error
+  return z.number().int().catch(1).parse(data)
 }
 
 /** Undo, just after deleting: put back the newest copy of what was deleted. */
