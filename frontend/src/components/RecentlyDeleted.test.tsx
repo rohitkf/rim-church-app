@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RecentlyDeleted } from './RecentlyDeleted'
@@ -12,12 +12,13 @@ import { dismissToast, subscribeToasts, type Toast } from '../lib/toast'
  * the bin is empty; and Undo on the toast just after deleting.
  */
 
-const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], calls: [] as { fn: string; args: Record<string, unknown> }[], fail: false }))
+const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], calls: [] as { fn: string; args: Record<string, unknown> }[], fail: false, went: 1 }))
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     rpc: (fn: string, args: Record<string, unknown>) => {
       db.calls.push({ fn, args })
       if (fn === 'recycle_bin_list') return Promise.resolve({ data: db.rows, error: null })
+      if (fn === 'recycle_bin_delete' && !db.fail) return Promise.resolve({ data: db.went, error: null })
       return Promise.resolve({ data: null, error: db.fail ? { message: 'That is no longer in Recently deleted.', code: '22023' } : null })
     },
   },
@@ -78,6 +79,89 @@ describe('Recently deleted', () => {
     await user.click(await screen.findByRole('button', { name: /Recently deleted/ }))
     await user.click(screen.getByRole('button', { name: /Put back Request 8/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('It could not be put back.')
+  })
+})
+
+/*
+ * Deleting for good (0397): a removed guest pastor or visit, and nothing else. Asked first, every time.
+ */
+describe('deleting for good', () => {
+  const list = (kind: 'guest_pastor' | 'guest_visit' | 'expense_claim' | 'call_request' | 'diary_entry', plain = false) => {
+    const changed = vi.fn(async () => {})
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <RecentlyDeleted kind={kind} noun="pastor" title="Recently removed pastors" plain={plain} onPutBack={changed} />
+      </QueryClientProvider>,
+    )
+    return { user: userEvent.setup(), changed }
+  }
+  const said = () => {
+    let now: Toast[] = []
+    const stop = subscribeToasts((t) => (now = t))
+    return { texts: () => now.map((t) => t.text), stop: () => { now.forEach((t) => dismissToast(t.id)); stop() } }
+  }
+
+  it.each(['expense_claim', 'call_request', 'diary_entry'] as const)('offers no such thing for a %s', async (kind) => {
+    db.rows = [{ ...row('b1', 'Something'), kind }]
+    const { user } = list(kind)
+    await user.click(await screen.findByRole('button', { name: /Recently removed pastors/ }))
+    expect(screen.getByRole('button', { name: 'Put back Something' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Delete .* for good$/ })).toBeNull()
+    expect(screen.getByText(/put back anything deleted by mistake\.$/)).toBeInTheDocument()
+  })
+
+  it('asks first, then deletes a removed pastor and refreshes the page', async () => {
+    db.rows = [{ ...row('b7', 'Pastor Samuel Raj'), kind: 'guest_pastor' }]
+    db.calls = []
+    db.fail = false
+    db.went = 1
+    const toasts = said()
+    const { user, changed } = list('guest_pastor')
+    await user.click(await screen.findByRole('button', { name: /Recently removed pastors/ }))
+    expect(screen.getByText(/put back anything deleted by mistake, or delete it for good now\.$/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Delete Pastor Samuel Raj for good' }))
+    const asked = await screen.findByRole('alertdialog')
+    expect(asked).toHaveTextContent('Their record, every visit, what they spoke at, what they were given and their files go with them')
+    expect(db.calls.some((c) => c.fn === 'recycle_bin_delete')).toBe(false)
+    await user.click(within(asked).getByRole('button', { name: 'Delete for good' }))
+    await vi.waitFor(() => expect(changed).toHaveBeenCalled())
+    expect(db.calls).toContainEqual({ fn: 'recycle_bin_delete', args: { p_id: 'b7' } })
+    await vi.waitFor(() => expect(toasts.texts()).toContain('Deleted for good'))
+    toasts.stop()
+  })
+
+  it('says how many of their removed visits went with a pastor', async () => {
+    db.rows = [{ ...row('b7', 'Pastor Samuel Raj'), kind: 'guest_pastor' }]
+    db.fail = false
+    db.went = 3
+    const toasts = said()
+    const { user } = list('guest_pastor')
+    await user.click(await screen.findByRole('button', { name: /Recently removed pastors/ }))
+    await user.click(screen.getByRole('button', { name: 'Delete Pastor Samuel Raj for good' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete for good' }))
+    await vi.waitFor(() => expect(toasts.texts()).toContain('Deleted for good, with 2 removed visits of theirs'))
+    toasts.stop()
+    db.went = 1
+  })
+
+  it('says so when it cannot be deleted, and leaves the row', async () => {
+    db.rows = [{ ...row('b8', 'Pastor Godlee Cherian · A visit'), kind: 'guest_visit' }]
+    db.fail = true
+    const { user } = list('guest_visit')
+    await user.click(await screen.findByRole('button', { name: /Recently removed pastors/ }))
+    await user.click(screen.getByRole('button', { name: /Delete Pastor Godlee Cherian · A visit for good/ }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete for good' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('It could not be deleted.')
+    expect(screen.getByText('Pastor Godlee Cherian · A visit')).toBeInTheDocument()
+    db.fail = false
+  })
+
+  it('as a plain list has a heading and its rows open, with no card to unfold', async () => {
+    db.rows = [{ ...row('b9', 'Pastor Samuel Raj'), kind: 'guest_pastor' }]
+    list('guest_pastor', true)
+    expect(await screen.findByRole('heading', { name: 'Recently removed pastors' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Put back Pastor Samuel Raj' })).toBeInTheDocument()
+    expect(screen.getByText('One pastor.')).toBeInTheDocument()
   })
 })
 

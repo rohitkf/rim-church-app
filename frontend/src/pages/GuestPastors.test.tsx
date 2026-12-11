@@ -287,13 +287,70 @@ describe('a pastor or a visit removed', () => {
     rpcData.recycle_bin_list = list
   }
 
-  it('lists the removed pastors on the directory, and puts one back', async () => {
+  /** Recently removed is behind the page's three dots (the Owner, 11 December 2026), not at its foot. */
+  const openBin = async (user: ReturnType<typeof show>) => {
+    await user.click(await screen.findByRole('button', { name: 'Actions for Guest Pastors' }))
+    await user.click(await screen.findByRole('menuitem', { name: /Recently removed/ }))
+    return screen.findByRole('dialog', { name: 'Recently removed' })
+  }
+
+  it('keeps the removed pastors behind the three dots, and puts one back', async () => {
     fill([binned('b1', 'guest_pastor', 'Pastor Samuel Raj')])
     const user = show('/guest-pastors')
-    await user.click(await screen.findByRole('button', { name: /Recently removed pastors/ }))
-    expect(screen.getAllByText(/Kept for 30 days, then gone for good/).length).toBeGreaterThan(0)
-    await user.click(screen.getAllByRole('button', { name: 'Put back Pastor Samuel Raj' })[0])
+    await screen.findByRole('button', { name: 'Actions for Guest Pastors' })
+    // Nothing of it on the page itself any more.
+    expect(screen.queryByRole('button', { name: /Recently removed pastors/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Put back/ })).toBeNull()
+    const sheet = await openBin(user)
+    expect(within(sheet).getByText(/kept for 30 days, then gone for good/)).toBeInTheDocument()
+    await user.click(within(sheet).getAllByRole('button', { name: 'Put back Pastor Samuel Raj' })[0])
     await waitFor(() => expect(calls).toContainEqual({ fn: 'recycle_bin_restore', args: { p_id: 'b1' } }))
+  })
+
+  it('says on the menu how many are waiting', async () => {
+    fill([binned('b1', 'guest_pastor', 'Pastor Samuel Raj')])
+    const user = show('/guest-pastors')
+    await user.click(await screen.findByRole('button', { name: 'Actions for Guest Pastors' }))
+    // The stub answers both kinds with the same list: one pastor's worth and one visit's worth.
+    const item = await screen.findByRole('menuitem', { name: /Recently removed/ })
+    await waitFor(() => expect(item).toHaveTextContent('Put back, or delete for good'))
+    expect(item).toHaveTextContent('2')
+  })
+
+  it('says so when nothing has been removed', async () => {
+    fill([])
+    const user = show('/guest-pastors')
+    await user.click(await screen.findByRole('button', { name: 'Actions for Guest Pastors' }))
+    expect(await screen.findByRole('menuitem', { name: /Recently removed/ })).toHaveTextContent('Nothing waiting')
+    await user.click(screen.getByRole('menuitem', { name: /Recently removed/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Recently removed' })
+    expect(within(sheet).getByText('Nothing has been removed in the last 30 days.')).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Recently removed' })).toBeNull())
+  })
+
+  it('deletes a removed pastor for good only after being asked, and says what goes', async () => {
+    fill([binned('b1', 'guest_pastor', 'Pastor Samuel Raj')])
+    const user = show('/guest-pastors')
+    const sheet = await openBin(user)
+    await user.click(within(sheet).getAllByRole('button', { name: 'Delete Pastor Samuel Raj for good' })[0])
+    const asked = await screen.findByRole('alertdialog')
+    expect(asked).toHaveTextContent('Delete Pastor Samuel Raj for good?')
+    expect(asked).toHaveTextContent('It cannot be put back after this.')
+    expect(calls.some((c) => c.fn === 'recycle_bin_delete')).toBe(false)
+    await user.click(within(asked).getByRole('button', { name: 'Delete for good' }))
+    await waitFor(() => expect(calls).toContainEqual({ fn: 'recycle_bin_delete', args: { p_id: 'b1' } }))
+  })
+
+  it('backs out of deleting for good with nothing done', async () => {
+    fill([binned('b1', 'guest_pastor', 'Pastor Samuel Raj')])
+    const user = show('/guest-pastors')
+    const sheet = await openBin(user)
+    await user.click(within(sheet).getAllByRole('button', { name: 'Delete Pastor Samuel Raj for good' })[0])
+    const asked = await screen.findByRole('alertdialog')
+    await user.click(within(asked).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(calls.some((c) => c.fn === 'recycle_bin_delete')).toBe(false)
   })
 
   it('asks the bin for pastors and for visits, each by its own kind', async () => {
@@ -310,6 +367,17 @@ describe('a pastor or a visit removed', () => {
     expect(screen.getByText(/^One visit\./)).toBeInTheDocument()
   })
 
+  it('on a pastor’s page, a removed visit can be deleted for good too', async () => {
+    fill([binned('b2', 'guest_visit', 'Pastor Godlee Cherian · Easter · 3 Apr 2026', 'p1')])
+    const user = show('/guest-pastors/p1')
+    await user.click(await screen.findByRole('button', { name: /Recently removed visits/ }))
+    await user.click(screen.getByRole('button', { name: 'Delete Pastor Godlee Cherian · Easter · 3 Apr 2026 for good' }))
+    const asked = await screen.findByRole('alertdialog')
+    expect(asked).toHaveTextContent('The visit, the form they sent for it and its files go.')
+    await user.click(within(asked).getByRole('button', { name: 'Delete for good' }))
+    await waitFor(() => expect(calls).toContainEqual({ fn: 'recycle_bin_delete', args: { p_id: 'b2' } }))
+  })
+
   it('says a pastor can be put back, removes them, and offers Undo', async () => {
     let toasts: Toast[] = []
     const stop = subscribeToasts((t) => (toasts = t))
@@ -318,7 +386,7 @@ describe('a pastor or a visit removed', () => {
     const asked = await screen.findByRole('alertdialog')
     // It used to say "It cannot be undone".
     expect(asked).toHaveTextContent('Their 2 visits go with them')
-    expect(asked).toHaveTextContent('They can be put back from Recently removed pastors, on Guest Pastors, for 30 days. Then they are gone for good.')
+    expect(asked).toHaveTextContent('They can be put back from Recently removed, under the three dots on Guest Pastors, for 30 days. Then they are gone for good.')
     expect(asked).not.toHaveTextContent('cannot be undone')
     await user.click(within(asked).getByRole('button', { name: 'Remove them' }))
     await waitFor(() => expect(calls).toContainEqual({ fn: 'guest_pastor_remove', args: { p_id: 'p1' } }))

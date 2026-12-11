@@ -46,6 +46,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'guest-pastors-removed-behind-the-menu',
+    date: '2026-12-11',
+    title: 'Guest Pastors: Recently removed has moved, and can delete for good',
+    lead: 'The two lists at the foot of the directory are now behind the three dots at the top.',
+    points: [
+      'Press the three dots beside “Add a guest pastor”, then Recently removed. The menu says how many are waiting.',
+      'Put back returns a pastor or a visit as it was. Delete for good takes it now, after asking once.',
+      'A pastor deleted for good takes their removed visits and their files with them.',
+    ],
+    link: { to: '/guest-pastors', label: 'Open Guest Pastors' },
+    page: '/guest-pastors',
+  },
+  {
     key: 'tell-the-church-about-a-gift',
     date: '2026-12-10',
     title: 'Giving: tell the church what you gave',
@@ -425,7 +438,7 @@ export const RELEASES: Release[] = [
     title: 'A removed guest pastor or visit can be put back',
     lead: 'Removing one is no longer for good. It waits under Recently removed, and comes back as it was.',
     points: [
-      'Just after removing, press Undo. Later, open Recently removed at the foot of Guest Pastors, or of the pastor’s own page for a visit, and press Put back.',
+      'Just after removing, press Undo. Later, open Recently removed, under the three dots on Guest Pastors or at the foot of the pastor’s own page for a visit, and press Put back.',
       'A pastor comes back with every visit: the forms, your notes, the services, the money and the files. A visit’s link works again.',
       'They are kept for 30 days, then removed for good with their files.',
       'The 30 is now a setting, in Settings › General, for everything that can be put back: claims, call requests, diary entries, guest pastors and visits.',
