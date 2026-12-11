@@ -475,7 +475,8 @@ describe('the form, from a pastor’s link', () => {
   it('says nothing for a link that is not one of ours, without asking the database', async () => {
     show('/guest-form/not-a-link')
     expect(await screen.findByRole('heading', { name: 'This link is not one of ours' })).toBeInTheDocument()
-    expect(calls).toHaveLength(0)
+    // The frame asks for the church's logo (0398), which carries nothing of the link. The link itself is never sent.
+    expect(calls.filter((c) => c.fn !== 'church_logo_path')).toHaveLength(0)
   })
 
   it('says the form is closed once the visit is over', async () => {

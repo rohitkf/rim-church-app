@@ -25,6 +25,7 @@
  *   ONLY=/,/rota     these pages only
  *   SHOTS=0          no screenshots (faster)
  *   NEAR=<words>     also a screen-sized shot centred on those words
+ *   LOGO=1           the church has a logo, drawn on the pages opened from a link
  *   TOUR=1           walk the tour instead: every step's card has to be whole on
  *                    the screen with its buttons in reach (set HEIGHT to a
  *                    phone's, 640 or 915). TOUR=events,owner walks those parts
@@ -604,6 +605,12 @@ await ctx.route('http://supabase.test/**', async (route) => {
     return route.fulfill({ status: 200, contentType: 'application/pdf', body: readFileSync(process.env.FN_PDF) })
   }
   if (url.includes('/realtime/')) return route.abort()
+  // LOGO=1: the church has a logo, a wide wordmark, so the pages that draw it can be looked at with one
+  // (the top bar's mark needs app_settings.logo_url too; the pages opened from a link ask church_logo_path()).
+  if (process.env.LOGO === '1' && url.includes('/storage/v1/object/sign/branding/')) {
+    if (req.method() === 'POST') return route.fulfill({ json: { signedURL: '/object/sign/branding/logo/church.svg?token=sweep' } })
+    return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 72"><rect width="300" height="72" rx="14" fill="#0b57d0"/><text x="150" y="47" font-family="sans-serif" font-size="30" font-weight="700" fill="#fff" text-anchor="middle">Rehoboth Intl</text></svg>' })
+  }
   if (url.includes('/rest/v1/rpc/')) {
     // Your own profile comes through my_profile() (0126), the Owner's view
     // of everybody's contacts through people_contacts(); profiles itself
@@ -620,6 +627,7 @@ await ctx.route('http://supabase.test/**', async (route) => {
     if (fn === 'dbs_of' && req.postDataJSON()?.p_person === 'u7') return route.fulfill({ json: DBS_OF_WHOLE })
     // Recently deleted answers by kind (0373): a claim under Expense Claims, a pastor and a visit under Guest Pastors.
     if (fn === 'recycle_bin_list' && String(req.postDataJSON()?.p_kind).startsWith('guest_')) return route.fulfill({ json: BIN_GUESTS.filter((b) => b.kind === req.postDataJSON().p_kind) })
+    if (fn === 'church_logo_path') return route.fulfill({ json: process.env.LOGO === '1' ? 'logo/church.svg' : null })
     if (rows === null && fn in RPC) return route.fulfill({ json: RPC[fn] })
     if (rows === null) return route.fulfill({ json: url.includes('can_edit_set_list') ? true : null })
     if ((req.headers()['accept'] || '').includes('pgrst.object'))
