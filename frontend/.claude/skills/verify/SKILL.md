@@ -62,6 +62,13 @@ backend is fixtures.
    `DRAG="Reorder Conclusion:-330"` holds the grip of that name and drags
    it that many pixels (negative is up), so a list's reordering is tried
    with a pointer and the shot shows where the row landed.
+   `TOUR=1` walks the tour instead of the pages, as somebody who has seen
+   none of it, pressing Next as a finger would: every step's card has to be
+   whole on the screen with its buttons in reach, and a step with more to
+   say than fits has to scroll to its end. Set `HEIGHT` to a phone's
+   (`WIDTH=360 HEIGHT=640`, `WIDTH=412 HEIGHT=915`). `TOUR=events,owner`
+   walks those parts only. A shot of each step that scrolls or fails
+   lands in `$S` as `tour_<step>_<size>.png`.
    `PROBE="<expression>"` evaluates it in the page and prints the answer,
    to measure what a check flagged (where a row's words start, say).
    `TYPE="Find somebody=godlee"` types into the box with that label first,

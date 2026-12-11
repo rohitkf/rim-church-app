@@ -437,7 +437,9 @@ function Adder({
 
   if (mode === 'idle') {
     return (
-      <ActionButton size="sm" tone="ghost" glyph="+" onClick={() => setMode('search')} className="self-start">
+      // Filled, not bare: a bare button's words start 14px in from the heading above it, which starts
+      // where its own box does (the sweep, once it had a profile to draw this with: 11 December 2026).
+      <ActionButton size="sm" tone="quiet" glyph="+" onClick={() => setMode('search')} className="self-start">
         {addLabel}
       </ActionButton>
     )

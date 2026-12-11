@@ -25,6 +25,9 @@
  *   ONLY=/,/rota     these pages only
  *   SHOTS=0          no screenshots (faster)
  *   NEAR=<words>     also a screen-sized shot centred on those words
+ *   TOUR=1           walk the tour instead: every step's card has to be whole on
+ *                    the screen with its buttons in reach (set HEIGHT to a
+ *                    phone's, 640 or 915). TOUR=events,owner walks those parts
  *   FONT=android     draw it in Roboto and Roboto Mono, as an Android phone
  *                    does (this machine has Inter, which is wider): needs
  *                    FONT_DIR, a folder holding @fontsource's roboto-latin-*
@@ -46,6 +49,8 @@ const SHOTS = process.env.SHOTS !== '0'
 const ANDROID = process.env.FONT === 'android'
 // VIEW=head|assistant|member|coordinator|church|pastor|overwatch|admin: the app as that preview (View as), on Media.
 const VIEW = process.env.VIEW || ''
+// TOUR=1: walk the whole tour instead of the pages (TOUR=events,owner: those parts only). See the end of the file.
+const TOUR = process.env.TOUR || ''
 const TAG = `${WIDTH}${SCHEME === 'dark' ? '_dark' : ''}${TOUCH ? '' : '_mouse'}${ANDROID ? '_android' : ''}${VIEW ? `_as-${VIEW}` : ''}`
 const now = new Date().toISOString()
 const day = (n) => {
@@ -142,7 +147,8 @@ const T = {
   departments: [media, worship],
   // Toured already: a sweep of every page is not the place for the tour
   // to start itself over each one.
-  onboarding: [{ user_id: 'u1', seen: Object.fromEntries(['welcome', 'around', 'church', 'serving', 'team', 'talk', 'events', 'leading', 'running', 'owner'].map((k) => [k, now])), pushed_at: null, pushed_by: null }],
+  // TOUR=1 (or TOUR=events,owner) leaves those parts unseen, so the tour starts itself and is walked below.
+  onboarding: [{ user_id: 'u1', seen: Object.fromEntries(['welcome', 'around', 'church', 'serving', 'team', 'talk', 'events', 'leading', 'running', 'owner'].filter((k) => !TOUR || (TOUR !== '1' && !TOUR.split(',').includes(k))).map((k) => [k, now])), pushed_at: null, pushed_by: null }],
   department_members: [{ id: 'm1', department_id: 'd1', user_id: 'u1', member_type: 'core', created_at: now, profiles: me }],
   // Two services every Sunday; today's both already over, English first.
   services: [svc('p1', -7, 'English Service'), svc('p2', -7, 'Malayalam Service'),
@@ -603,7 +609,11 @@ await ctx.route('http://supabase.test/**', async (route) => {
     // of everybody's contacts through people_contacts(); profiles itself
     // no longer hands out email or phone (0127).
     const fn = new URL(url).pathname.split('/rpc/')[1]
-    const rows = fn === 'my_profile' ? T.profiles ?? []
+    // my_profile() is your own row and no other. The client asks for a list and takes the one row
+    // itself now (postgrest-js no longer sends the "one object" header for maybeSingle), so every
+    // profile in the fixtures came back, the client called that "more than one row", and the app
+    // ran with nobody's profile: no name in the greeting, and a tour that never started.
+    const rows = fn === 'my_profile' ? (T.profiles ?? []).filter((p) => p.id === user.id)
       : fn === 'people_contacts' ? (T.profiles ?? []).filter((p) => !req.postDataJSON()?.p_ids || req.postDataJSON().p_ids.includes(p.id)).map((p) => ({ id: p.id, email: p.email ?? null, phone: p.phone ?? null,
         emergency_contact_name: p.emergency_contact_name ?? null, emergency_contact_phone: p.emergency_contact_phone ?? null, emergency_contact_relation: p.emergency_contact_relation ?? null }))
       : null
@@ -643,6 +653,92 @@ p.on('pageerror', (e) => errors.push(`crash: ${e.message}`))
 p.on('console', (m) => {
   if (m.type() === 'error' && !/Failed to load resource|WebSocket|realtime/i.test(m.text())) errors.push(m.text().slice(0, 200))
 })
+
+/*
+ * TOUR=1: the tour, step by step, as somebody who has seen none of it.
+ *
+ * A step's card has to be whole on the screen and its buttons have to be
+ * there to press. The Owner's screenshot of 11 December 2026 was a step
+ * with so much to say that the card ran off the bottom of a phone and took
+ * Next and Skip with it; and the tour lets nothing underneath be pressed,
+ * so nobody could get out. No test in jsdom can see that: nothing there
+ * has a size.
+ */
+if (TOUR) {
+  const tall = Number(process.env.HEIGHT ?? 1000)
+  await p.goto(BASE + '/')
+  let bad = 0
+  let walked = 0
+  let scrolled = 0
+  let was = null
+  for (let n = 0; n < 250; n += 1) {
+    // The next step: its own key on the overlay, and its card landed.
+    let key = null
+    for (let waited = 0; waited < 9000; waited += 150) {
+      key = await p.evaluate(() => {
+        const o = document.querySelector('[data-tour-overlay]')
+        return o && o.querySelector('[role="dialog"]') ? o.getAttribute('data-tour-step') : null
+      })
+      if (key && key !== was) break
+      if (!key && was && waited > 1500) break
+      await p.waitForTimeout(150)
+    }
+    if (!key || key === was) break
+    was = key
+    await p.waitForTimeout(450)
+    const seen = await p.evaluate(() => {
+      const card = document.querySelector('[data-tour-overlay] [role="dialog"]')
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      const r = card.getBoundingClientRect()
+      const out = []
+      const inside = (b) => b.top >= -0.5 && b.left >= -0.5 && b.bottom <= vh + 0.5 && b.right <= vw + 0.5
+      if (!inside(r)) out.push(`the card is off the screen (top ${Math.round(r.top)}, bottom ${Math.round(r.bottom)} of ${vh}; left ${Math.round(r.left)}, right ${Math.round(r.right)} of ${vw})`)
+      for (const b of card.querySelectorAll('button')) {
+        if (b.disabled) continue
+        const br = b.getBoundingClientRect()
+        const name = b.textContent.trim()
+        if (!inside(br)) { out.push(`"${name}" is off the screen`); continue }
+        const top = document.elementFromPoint(br.left + br.width / 2, br.top + br.height / 2)
+        if (!top || !(b === top || b.contains(top))) out.push(`"${name}" has something over it`)
+      }
+      const words = card.querySelector('[data-tour-words]')
+      const scrolls = !!words && words.scrollHeight > words.clientHeight + 1
+      if (scrolls) {
+        // More than fits: then it has to scroll to its last word, and Tab has to reach it.
+        words.scrollTop = words.scrollHeight
+        const last = words.lastElementChild.getBoundingClientRect()
+        const wr = words.getBoundingClientRect()
+        if (last.bottom > wr.bottom + 1) out.push('the words do not scroll to their end')
+        if (words.tabIndex !== 0) out.push('the words scroll and the keyboard cannot reach them')
+        words.scrollTop = 0
+      }
+      return { title: card.querySelector('h2')?.textContent ?? '', where: location.pathname, height: Math.round(r.height), scrolls, out }
+    })
+    walked += 1
+    if (seen.scrolls) scrolled += 1
+    const problems = [...seen.out, ...errors]
+    errors = []
+    if (problems.length) bad += 1
+    console.log(`${problems.length ? 'FAIL' : 'ok  '} ${key.padEnd(10)} ${seen.where}  ${seen.title}  (${seen.height}px${seen.scrolls ? ', scrolls' : ''})${problems.length ? '\n       ' + problems.join('\n       ') : ''}`)
+    if (SHOTS && (seen.scrolls || problems.length)) await p.screenshot({ path: `${S}/tour_${key.replace(/[^0-9a-z]+/g, '-')}_${TAG}.png` })
+    const go = p.locator('[data-tour-overlay] [role="dialog"]').getByRole('button', { name: /^(Next|Done)/ })
+    // Pressed as a finger or a mouse would: a button nothing can reach fails here too.
+    await go.click({ timeout: 4000 }).catch(() => {})
+  }
+  const left = await p.locator('[data-tour-overlay]').count()
+  if (left) { bad += 1; console.log('FAIL the tour did not end: Next could not be pressed on the step above') }
+  if (!walked) {
+    bad += 1
+    console.log('FAIL the tour did not start')
+    if (errors.length) console.log('       ' + errors.join('\n       '))
+    if (SHOTS) await p.screenshot({ path: `${S}/tour_did-not-start_${TAG}.png` })
+  }
+  await b.close()
+  const size = `${WIDTH}x${tall}, ${SCHEME}, ${TOUCH ? 'touch' : 'mouse'}`
+  console.log(bad ? `\n${bad} tour step(s) with problems at ${size}` : `\nAll ${walked} tour steps fit at ${size} (${scrolled} scroll)`)
+  process.exit(bad ? 1 : 0)
+}
 
 let failed = 0
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null
