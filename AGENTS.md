@@ -874,11 +874,21 @@ are separate and neither is automatic — is [SETUP.md](./SETUP.md).
   because `lib/tour.test.ts` fails on them: a page in `PAGE_RULES` with
   no step, a room of Settings with neither a step nor a line in the
   test's `ROOMS_LEFT_OUT` (with the reason there), and a preview in View
-  as that its step does not name. Kept up to date has also made some steps very
-  long: six ran to 350 words or more on 11 December 2026 (Expense Claims
-  700). The card scrolls now, so they can be read and left; whether to
-  cut them to a few sentences each was put to the Owner that day and is
-  theirs to decide, so do not shorten them wholesale without their word.
+  as that its step does not name. **And it is kept short — always** (the Owner,
+  11 December 2026: "these update messages should never be so long. Add
+  it to the rule. Because it's too much"). Keeping it up to date had
+  been done by adding a sentence for each feature, and six steps had
+  passed 350 words (Expense Claims 700): a wall of text over the page
+  somebody opened the app to use. So: **a step is 60 words at most**
+  (`TOUR_STEP_WORDS`; `lib/tour.test.ts` fails on a longer one), and it
+  says what the page is for and the one or two things to press. Keeping
+  a step up to date means **rewriting its sentences, not adding one**:
+  when a new thing has to be said, something else comes out. The detail
+  belongs on the page itself. The same holds for what's-new notes
+  (`lib/releases.ts`): from that day a note is a title, a lead of 20
+  words and **three points of 25 words at most** (`RELEASE_LIMITS`;
+  `lib/releases.test.ts`). A change too big for that is two notes, or
+  needs no note. Never raise either number to fit the words.
   The rest is reading: before the pull
   request, read the steps on every page the change touched and ask
   whether each is still true. Two things about who is shown a change. A

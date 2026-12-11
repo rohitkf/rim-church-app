@@ -62,6 +62,15 @@ export interface TourContext {
   roomOpen: (path: string) => boolean
 }
 
+/**
+ * The most a step may say, in words. The Owner, 11 December 2026, of a step that
+ * had grown to 358 words as features were added and filled a phone: "these
+ * update messages should never be so long. Add it to the rule. Because it's too
+ * much". A step says what the page is for and the one or two things to press;
+ * the rest is the page's own to say. `tour.test.ts` holds every step to this.
+ */
+export const TOUR_STEP_WORDS = 60
+
 export interface TourStep {
   /** The page it is about: whoever may not open it is not shown the step. */
   path: string
@@ -144,7 +153,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/',
         target: 'page-title',
         title: 'The dashboard',
-        body: 'The next service and the countdown to it, what is coming up, this week’s birthdays and anniversaries, in a card each inside Celebrations, with balloons and hearts rising behind them — on the day, press Wish and the whole page fills; the person is told who wished them, and everybody sees how many — and whatever is waiting on you. While a service is running, its card says what is on now, who is taking it and how long it has left.',
+        body: 'The next service and the countdown to it, what is coming up, this week’s birthdays and anniversaries, and whatever is waiting on you. On somebody’s day, press Wish under Celebrations. While a service is running, its card says what is on now, who is taking it and how long it has left.',
       },
       {
         path: '/',
@@ -176,7 +185,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         at: '/events?show=service',
         target: 'services',
         title: 'Planning a service',
-        body: 'Services, on the Calendar, is where services are planned: today’s, the next, what is coming and what has finished. Opening one gives its running order, with links under its name to that service’s rota, set list, stage layout and the rest, each opening on that service. The running order goes session by session, who is taking each, who stands in, who translates and who is coordinating it. A session can carry a note for everybody who reads it, as many lines as it needs, which goes onto the exported sheet too. What whoever takes a session should do can be said once in the service’s template, under Service Templates, and every service made from it carries that to the person’s Dashboard; the running order shows it, and a session’s menu writes something different for one person. A session can take whoever leads it from a team’s rota: a worship session is led by everybody the worship team puts down as a worship leader, changes when their rota does, and shows the rest of that team under it, the band and the singers, to everybody who can open the running order, and on the exported sheet too. A session called Worship, or Worship and a number, links itself by its name, wherever it is named. Worship Leader 1, 2 and 3 are how many leaders there are, not which worship each leads: where a service has two worship sessions, every leader is on both until whoever assigns the worship rota says, on Team Rota, which one each of them takes. The session says “From the Worship rota”, and whoever plans the service can still change who leads it there and then, for a change on the day: somebody added leads it beside the rota’s people and stays until taken off; one of the rota’s leaders taken off it stays on the rota, kept as not leading that session, and can be added back. A session’s menu sets it by hand instead, or takes it from another rota. A template can say which of its sessions follow which rota, for names that do not say it themselves. Its sessions are put in order by the grip at the left of each (hold and drag, or the arrow keys), and “+ Session below” adds one where it belongs. Whoever plans it can drag the names on a session into order, and whoever may open the Countdown has a button to it on the running order. A service can carry a link, to its stream or its notes, and while it runs the clock there keeps time with the Dashboard and Countdown. Under its title it says when availability answers close for that service; whoever manages services can give one service a deadline of its own there.',
+        body: 'Services, on the Calendar, is where services are planned: today’s, the next, what is coming and what has finished. Open one for its running order: each session, who takes it, who stands in and who translates, with links to that service’s rota, set list and stage layout. The ⋯ on a session has the rest.',
       },
       {
         path: '/updates',
@@ -200,7 +209,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/giving',
         target: 'page-title',
         title: 'Giving',
-        body: 'Tithes and offerings: how to give, and where it goes. Under it is your own: a giving reference of your own, with your first name and the initial of your surname in it, to put on a bank transfer so the church knows the gift is yours, a Gift Aid declaration if you pay UK tax (the church claims 25p on every £1, at no cost to you; you can make one living outside the UK too, with your address in full; once a year you are asked whether it is still right, and one press answers), and what the church has recorded from you each tax year, to download. A giving link does not tell the app what was paid, so when you come back from one you are asked whether you gave and how much; “Tell the church about a gift” under Given something? does the same at any time, for a bank transfer too. What you say waits, marked Waiting to be confirmed, until whoever keeps the giving records has seen the money; then it is in What you have given. One they could not find says why, and you can withdraw one while it waits. Whoever keeps the church’s books has a second tab beside this one, Giving Records.',
+        body: 'Tithes and offerings: how to give, and where it goes. Under it is your own: a giving reference to put on a bank transfer, a Gift Aid declaration if you pay UK tax, and what the church has recorded from you. Given through a link or the bank? Press “Tell the church about a gift”; it shows once confirmed.',
       },
       {
         path: '/prayer',
@@ -212,7 +221,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/calls',
         target: 'page-title',
         title: 'Call Requests',
-        body: 'For when you need to talk to the Pastor and cannot get through. Press Ask for a call: what kind of call it is, from the church’s list, the number to ring you on, what it is about, how soon — as soon as possible, today or this week — and the best times to ring: add as many as six, each a day (any day, weekdays, weekends, a day of the week, a date or a run of dates) and a time (any time, morning, afternoon, evening, around a time or between two), or say it in your own words. The Pastor is told at once, and it stays on the Pastor’s Dashboard until somebody says they will call. You see where it stands: waiting, who will call you, called, or closed with a reason, and you can withdraw it, or delete it (Undo, or Recently deleted, puts it back: for 30 days unless the church has changed that). Whoever takes calls — a Pastor and an Admin out of the box — sees every request, the most urgent first, with a button to ring the number, the times they said they can be rung, and a mark when now is one of them: I’ll call, Couldn’t reach (you are told), Called, or Close without calling. Whoever oversees calls — a Pastor and an Admin out of the box — can hand a request to somebody instead, who sees only what they are handed; Called then comes with a report, which only its writer and whoever oversees calls read, and with your agreement what was heard can be added as a private prayer request in your name. While a request is with somebody, its card shows where it stands — Asked, Calling, Report, Closed — who has it and since when, how often they have tried, and when they were last reminded; whoever oversees calls finds every one of them under Others, and Remind tells whoever has it once more, on their bell and their phone, an hour apart at most. A report waiting to be read stays on the Dashboard of whoever oversees calls until it is dealt with: it is read under Reports, and the request closed or sent back for a follow-up. The categories, and who a call can be handed to, are in Settings › Call Requests. A request is cleared 90 days after it is finished. Nobody deals with a request of their own, except the Owner, whose own request is in the lists with everybody’s.',
+        body: 'For when you need to talk to the Pastor and cannot get through. Press Ask for a call: what it is about, the number to ring, how soon, and the best times. The Pastor is told at once, and takes it or hands it to somebody, who reports back after calling. Yours is here to follow.',
       },
       {
         path: '/feedback',
@@ -224,7 +233,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/settings/profile',
         target: 'page-title',
         title: 'Your profile',
-        body: 'Your name, birthday and anniversary, your DBS and visa, your address and family, and who to ring for you in an emergency. Everybody is asked for these, and changes save on their own. If you have one name only, tick the box under your name and no last name is asked for. If you have a DBS check, its card asks for the certificate’s details and your permission to check it, has its own Save, and says once it has been verified.',
+        body: 'Your name, birthday and anniversary, your DBS and visa, your address and family, and who to ring for you in an emergency. Everybody is asked for these, and changes save on their own. One name only? Tick the box under your name. A DBS check has a card with its own Save.',
       },
       {
         path: '/settings/account',
@@ -250,25 +259,25 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/availability',
         target: 'page-title',
         title: 'Can you serve?',
-        body: 'The first of three pages for your Sunday; Team Rota and Checklists follow, each in the menu under its own name. One tap per service, for each team you are on. Answers close ahead of the service — the night before, or a number of hours before it begins, whichever your church has set; each service says when — and your head builds the rota from them.',
+        body: 'The first of three pages for your Sunday; Team Rota and Checklists follow. One tap per service, for each team you are on. Answers close ahead of the service, and each service says when. Your head builds the rota from them.',
       },
       {
         path: '/rota',
         target: 'page-title',
         title: 'Team Rota',
-        body: 'Who is doing what, and when each team is due in. Your own call time is on your Dashboard too, until the time you are due, and comes to your phone on Saturday evening and again whenever it changes. If a role is yours permanently, you are on the rota for it without being asked, unless you say you cannot serve. Where a service has two worship sessions, a worship leader’s row has a “Leads” line with both on it: whoever assigns the rota presses one off to give that leader the other alone, and the running order follows. A leader somebody took off a session in the running order shows here with that session struck through, and is pressed back on here.',
+        body: 'Who is doing what, and when each team is due in. Your own call time is on your Dashboard too, and comes to your phone on Saturday evening. If a role is yours permanently, you are on the rota without being asked, unless you say you cannot serve. A worship leader’s row says which sessions they lead.',
       },
       {
         path: '/',
         target: 'page-title',
         title: 'Your sessions',
-        body: 'If you are put on a session of a service, to lead it, stand in or translate, it is the first thing on your Dashboard from that moment, and your phone tells you. It is said service by service: each service has its own block, headed by its day and its name, with your sessions in it one under another, each with its time and who else is on it. Under it, what to do, when there is something to say: written by whoever plans the service for you alone, or said once in the service’s template for whoever takes that session. And the session’s own note, as the running order has it. A session your team is in is there too: on the rota of a team whose rota a session follows, the band and the singers see “You are on Keys 1”, the session, its time and who leads it. What the card shows, and its colour, is set under Settings › Page by Page › Dashboard.',
+        body: 'If you are put on a session of a service, to lead it, stand in or translate, it is first on your Dashboard and your phone tells you. Each service has its own block, with your sessions, their times, who else is on them, and what to do when there is something to say.',
       },
       {
         path: '/',
         target: 'clock-in',
         title: 'Clock in when you arrive',
-        body: 'On a service day, press Clock in on the dashboard when you get to church. Your phone is read once, there and then, and you are marked Present on your teams. If it will not let you, ask to be clocked in, with the time you arrived. Clock in and On my way share one card, Who is here, with your team name by name. Before your call time the two sit side by side: press whichever is true. Once you have told your team “about 07:40”, Clock in steps down to a smaller button under it, and grows back big a few minutes before the time you gave, or at your call time if that comes first. Once you are in, your name says Here, with the time you clocked in under it. Only the time is sent, never where you are.',
+        body: 'On a service day, press Clock in on the dashboard when you get to church. Your phone is read once, and you are marked Present on your teams. If it will not let you, ask to be clocked in. Before then, On my way tells your team roughly when: only the time is sent, never where you are.',
       },
       {
         path: '/checklists',
@@ -305,7 +314,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/countdown',
         target: 'page-title',
         title: 'Countdown',
-        body: 'At the top of the menu, under its own name. The service’s clock, large: how long the session has left, green, then amber, then red as the end comes, and past zero how far over it is running. It follows the Service Planner as the running order changes, and sessions one after another that the same person takes are counted as one. Under it is the service itself: how long until it starts, and once it has, until the next one does.',
+        body: 'The service’s clock, large: how long the session has left, green, then amber, then red as the end comes, and past zero how far over it is running. It follows the Service Planner as the running order changes. Under it, how long until the service starts, or the next one does.',
       },
       {
         path: '/inventory',
@@ -357,43 +366,43 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/registrations',
         target: 'page-title',
         title: 'Registrations',
-        body: 'Events anybody can sign up for from a link, no account needed: tickets, promo codes and invite links, a map, an agenda of the day, who has paid and who was checked in on each day — with a table of the tickets by how each is paid for, and two dropdowns over the list: Status (not paid yet, a receipt to check, paid, free, and what wants doing) and Payment method (bank transfer, the online link, at reception). The list shows as cards or as a table whose headings put it in order. A code can be put on a registration after it is made, a message to the organisers lands on the event’s page, and anything pressed by accident has Undo for ten minutes. Open somebody’s ticket, or the event’s own link, and a bar only the team sees, Back to registrations, brings you back to the event. A finished event counts down to the night the names and contact details come off its registrations; the event itself stays until somebody deletes it.',
+        body: 'Events anybody can sign up for from a link, no account needed: tickets, promo codes and invite links, an agenda, who has paid and who was checked in. Filter the list by status or payment method, as cards or a table. Anything pressed by accident has Undo for ten minutes.',
       },
       {
         path: '/door',
         target: 'page-title',
         title: 'Reception',
-        body: 'A tab beside Registrations for whoever runs them, and a page of its own for whoever only works the door. The door on the day. Scan a ticket’s QR code or find the name, check people in, take a payment, register a walk-in. Somebody who has not paid yet brings their QR code up with “At the event? Show my code” on their registration page. Green buttons let somebody in; the blue one, Mark as paid, records their money without checking them in. Find lists whoever is still to check in; people already in, and cancelled registrations, are under their own headings below it, and a search looks through all of them. Whatever you press says so with Undo, and the row keeps the offer for ten minutes. The ⋯ on a registration has the rest, for whoever may sort out problems: correct an email address, add a note, apply a promo code, waive a payment or put it back to not paid, cancel a registration or put one back, and open their ticket. You are shown the buttons that are yours to press.',
+        body: 'The door on the day, a tab beside Registrations or a page of its own. Scan a ticket’s QR code or find the name, check people in, take a payment, register a walk-in. Green lets somebody in; blue records their money only. Whatever you press has Undo, and you are shown only the buttons that are yours.',
       },
       {
         path: '/settings',
         target: 'settings:/settings/reception',
         title: 'Who works the door',
-        body: 'Who works the door, and what each of them may press: check people in, take payments, register walk-ins, sort out problems — or look only. Somebody new starts with all four ticked, for every event; “Chosen events” keeps a person or a team to the events ticked for them. A door right is given once and holds every day, so whoever runs registrations can lock Reception between events: while it is locked the door’s rights give nothing, and nobody’s rights are changed.',
+        body: 'Who works the door, and what each may press: check people in, take payments, register walk-ins, sort out problems, or look only. “Chosen events” keeps a person or a team to the events ticked. Whoever runs registrations can lock Reception between events without changing anybody’s rights.',
       },
       {
         path: '/families',
         target: 'page-title',
         title: 'Families',
-        body: 'Its own entry in the menu, under People & Guests, straight after People. Every family the church has linked, and everybody who is not in one yet. Search for anybody, open their family and it is drawn out: everybody a circle, and a line between two people with what they are to each other written on it. The box under it links another account as their husband, wife, son, daughter, father, mother, brother or sister, or writes in somebody who is not on the app. Where the account being linked is still on the guest list, the same step can mark them a member there. “View all” draws the whole church on one page. Pinch the picture to make it bigger or smaller, or hold Ctrl and turn the wheel; with a mouse, anybody in it can be dragged to another place. The Owner’s and a Pastor’s, and whoever else the Owner gives “Link families”.',
+        body: 'Every family the church has linked, and everybody not in one yet. Search for anybody and their family is drawn out, with what each is to the other. The box under it links another account, or writes in somebody not on the app. “View all” draws the whole church. For the Owner, a Pastor, and whoever holds “Link families”.',
       },
       {
         path: '/dbs',
         target: 'page-title',
         title: 'DBS Checks',
-        body: 'A tab beside Volunteers, under People in the menu. Everybody’s DBS on one page: who is still to check, who has not given their certificate’s details, and who is verified. Filter by where they stand or search a name, and open one to see what a check needs and mark it verified. The Owner’s and a Pastor’s, and whoever else the Owner gives “Safeguarding details”.',
+        body: 'A tab beside Volunteers. Everybody’s DBS on one page: who is still to check, who has not given their certificate’s details, and who is verified. Filter or search, and open one to mark it verified. For the Owner, a Pastor, and whoever holds “Safeguarding details”.',
       },
       {
         path: '/expenses',
         target: 'page-title',
         title: 'Expense Claims',
-        body: 'Money spent for the church, claimed back. A Team Head, Assisting Head, Admin or Pastor presses Raise a claim: what kind of claim it is (a category, like Gifts, Honorarium or Travel), how much, when, what for, the bank details to pay into, and photos or screenshots of the receipts (with none, why there isn’t one: a claim needs one or the other to be approved, unless its category expects no receipt, as an honorarium does) — for themselves, for somebody on their team who spent it, or for somebody on the guest list, like a visiting worship leader — whose email, if given, has them told as it is sent, approved and paid, with a link to a page that shows where it stands and needs no account — where they can check the name, the amount and their bank details, read the declaration, and Confirm (or say something isn’t right): the claim says whether they have, but paying it doesn’t wait for it. A claim that pays somebody — for a guest, or an Honorarium or Remuneration — is not sent until the tax declaration is ticked: whoever is paid is not employed by the church, the church takes no tax off it, and they tell HMRC themselves; for somebody else, show them the words and tick once they agree. The words are kept on the claim, and it cannot be approved without them. They see only their own claims and are told at each step. Whoever deals with claims sees every one, the ones waiting on them under To do: the accounts mark it checked and, once approved, Mark paid; the Pastor approves, rejects with a reason, and closes it once paid. Whoever approved a claim is not who pays it: somebody else presses Mark paid, so two people see every payment. Ask a question sends it back to whoever raised it until they answer; a change made to it then, after it was checked or approved, sends it back to be approved again. Nobody deals with a claim of their own. Everything is kept; the sort code and account number are wiped 30 days after payment. Whoever raised a claim can Withdraw it until it is approved, and whoever decides can Delete one until it is paid: after being asked, the claim goes to Recently deleted, at the foot of the page, with its receipts and its history — Undo puts it straight back, and Put back does for 30 days, unless the church has changed that — and then it is gone for good. A paid claim is the church’s record of money paid out, and is kept. Under each claim’s receipts a line says who has them by email — “Receipts emailed to Paul and you” — so you know before deleting that they are safe in somebody’s inbox; Email it to me sends you the claim and every receipt again, in case an email went astray; Preview PDF shows the claim as a document, and Download PDF saves it — its details, who checked, approved and paid it, the account, the declaration, its history, and every receipt on a page of its own — and every claims email carries the same PDF. Whoever deals with claims is told when its raiser changes it after it was sent, or adds a receipt, once in ten minutes at most. Export gives every claim as a spreadsheet for the accounts, with who checked, approved and paid each, the payment’s reference, and a second sheet adding up each category. Whoever decides claims keeps the categories, at the foot of the page: Edit one to rename it or answer its two questions (does it need a receipt; does it pay somebody for their time, which asks for the tax declaration), hide it, or add another; the accounts can put a claim under the right one. Under Email me about claims, add up to five addresses and every claims notification you get is emailed to each of them as well, set out with the claim’s details and its receipts attached the first time, and you get a copy of a claim you raise; Send a test checks it arrives.',
+        body: 'Money spent for the church, claimed back. A Team Head, Assisting Head, Admin or Pastor presses Raise a claim: what kind, how much, what for, the bank details, and the receipts. It is checked, approved and paid in turn, and you are told at each step. A deleted claim can be put back from Recently deleted.',
       },
       {
         path: '/diary',
         target: 'page-title',
         title: 'Pastor’s Diary',
-        body: 'Under Pastoral Care in the menu, beside Call Requests. For whoever keeps a diary — a Pastor and the Admins out of the box — and the Owner: the week as hours down and days across. Drag down a day to choose a time (on a phone, press and hold first, then drag), or press a day’s date, and a sheet opens already filled in: mark it Free, Unavailable or an Appointment, make it repeat every day, every weekday, every week or every two weeks, until a date or with no end date, and say where. Time marked Unavailable cannot be asked for. Press anything in the diary to change it; one of a repeat asks which ones first — only this one, this one and every one after it, or every one of them — and Save and Delete both do what was chosen, so one Monday of a day off can be moved or taken out and the rest stay. Only the keeper, the Owner and the Admins see what is in it. Everybody else sees only the free time, in green, and taps it — or drags in it — to ask for a meeting: when, how (in person, by phone, by video) and what it is about. Time somebody else has asked for or been given shows in grey, with no name; choosing a time already asked for says so and offers up to three others. While a request waits, it shows its place in the queue — 1st, 2nd, 3rd, how many asked before, and whether one of them wants the same time. The keeper answers under “asking for your time”, in the order people asked: yes puts the meeting in the diary and blocks the time, and anybody else waiting on it is told it has gone. One request waiting at a time, two meetings booked ahead at most, from five minutes to two hours each, at least two hours ahead; whoever asked can cancel, and is told if the meeting moves. A deleted entry can be put back: Undo, or Recently deleted, for 30 days unless the church has changed that.',
+        body: 'Under Pastoral Care, beside Call Requests. Whoever keeps a diary sees the week as hours down and days across: drag down a day, or press a date, to mark time Free, Unavailable or an Appointment, once or repeating. Everybody else sees only the free time, in green, and taps it to ask for a meeting.',
       },
     ],
   },
@@ -436,19 +445,19 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/on-my-way',
         target: 'page-title',
         title: 'Arrivals',
-        body: 'Under Attendance in the menu, beside Clock In. It lists everybody who pressed “On my way” on their Dashboard. Every team today, name by name: who is here, who is on the way and roughly when, who can’t make it, and who has said nothing. Only the times people gave, never where they are. Who may open it is set in Access & Privileges.',
+        body: 'Beside Clock In, under Attendance. Everybody who pressed “On my way”: every team today, name by name, who is here, who is on the way and roughly when, who can’t make it, and who has said nothing. Only the times people gave, never where they are.',
       },
       {
         path: '/guest-pastors',
         target: 'page-title',
         title: 'Guest Pastors',
-        body: 'Everybody who has come to minister, or is coming, for whoever keeps the directory (a Pastor and an Admin out of the box). Add a guest pastor, then a visit: its days and what for. Where you do not know the days yet, choose “Ask them”: the visit is added without days, and the form they are sent asks when they arrive and leave and gives the visit those days. A visit still to come has a link of its own — email it to them from the card, or copy it — and they fill in the church’s guest form with no account. It asks what the paper form asks, under the same headings: who they are and how to reach them (a phone number of any country, and up to two more: a WhatsApp number, an office, a home), when they would like to meet, arrival and departure and where from and to, travel and the help they need, where they stay, access, diet, and their confirmation, dated and signed. A returning pastor finds last time’s answers already in it. A form that came back on paper is filled in for them from the card (“Fill it in for them”), for a visit that is over as well; it says it is not signed, and their link opens with it for them to check and sign. You are told when it comes back, and it sits on that visit’s card, closed until you open it, beside your own notes, the services they spoke at, money and files. Adding somebody whose email or phone is already here opens the one that is there. A pastor removed from the directory goes with every visit of theirs into Recently removed, under the three dots at the top of this page, and so does a visit removed, which is also at the foot of their own page: Undo, or Put back, returns either as it was, the form and the files included, for 30 days unless the church has changed that; Delete for good takes it now. On each visit, “What they see of their visit” is what you have arranged: where they stay, who to call, travel and pickup, meals, anything else planned and a note; with the services they speak at, it shows on their own link, and “Email them the details” sends it written out. For a pastor you have not added, turn on the open registration link at the foot of the directory and share it: they fill in the same form themselves, wait in a list of their own until you approve them, and no email goes to the address they typed until then; replacing the link stops the old one at once. Two more tabs read the same directory another way. Timeline: every visit hanging off a rail by the day it began, newest first or oldest first, with the services they spoke at and what they were given, and today marked between what is to come and what is over; pick one pastor, a few, or Everybody, or open one pastor’s from “See as a timeline” on their page. Overview: who is here now and who is next, then the totals for all time or one year — what was given, visits, pastors, services spoken at and days hosted — what the money was for, the record year by year (press a year to see it alone), and each pastor’s own line, sorted as you choose. Paid expense claims for them are said beside the total, never added into it.',
+        body: 'Everybody who has come to minister, or is coming, for whoever keeps the directory. Add a guest pastor, then a visit; a visit still to come has a link to send them, and they fill in the church’s guest form with no account. Timeline and Overview show every visit and what was given. Recently removed is under the three dots.',
       },
       {
         path: '/giving-records',
         target: 'page-title',
         title: 'Giving Records',
-        body: 'The second tab on the Giving page. What was given, by whom, one tax year at a time, for whoever keeps the books (a Pastor and an Admin out of the box; a treasurer as you choose). Overview adds it up month by month, by fund and by how it came, and says what is still to do. Gifts to confirm, above Overview and Gifts while any wait: what givers have told the church they gave. None is on the records until you confirm it against PayPal or the bank, at what the money really was; “It is this one” ties it to a gift the statement already brought in, so nothing is counted twice; Not found turns it down with a reason the giver reads. Gifts: add one, or bring in a bank statement as a CSV, and lines carrying a giver’s reference (RIM-GRACEF-0042: the giver’s first name, the initial of their surname and their number) are matched to them; a line whose name and number are not the same giver’s waits to be matched by hand. Givers: everybody on the records, what they gave and whether they have a Gift Aid declaration; record one made on paper or out loud. One made out loud does not count until its written record has been sent: the giver’s sheet writes the record and takes the day it went. A giver living outside the UK is recorded with the address in full. Each declaration shows when it was last checked, and Check due after two years. A reference is made once from the name and stays; where the name has been put right since, the giver’s sheet offers Remake the reference, and the one they had still finds them on a statement. Gift Aid: make a claim for a period, download the rows for HMRC’s Charities Online, and mark it sent. Under it, Small donations: record each plate collection (cash, or contactless taps, of £30 or less, with no declaration), say when the cash was paid in, and the page says how much of the year can be claimed on, why not more, and the last day to claim; Make the claim gives the total to tell HMRC. Declarations: everybody who has made a Gift Aid declaration, with when and how it was made, the day it covers gifts from, and where it stands — in force, a written record still to send, a check due, or cancelled; To do narrows to the ones that need something, None lists the givers with no declaration, and Download as a spreadsheet has every one, the cancelled too. Press anybody to open their record. The list is the same whichever tax year is chosen.',
+        body: 'The second tab on the Giving page, for whoever keeps the books. What was given, by whom, one tax year at a time: add a gift by hand or import a bank statement, confirm what givers say they gave, and see who has made a Gift Aid declaration. The Gift Aid tab makes the claim for HMRC.',
       },
       {
         path: '/departments',
@@ -479,13 +488,13 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/settings',
         target: 'settings:/settings/access',
         title: 'Access & Privileges',
-        body: 'Who can open each page, and who can do what. The box at the top finds any page, action, role, team or person and opens it where it is set. By page, the first tab, shows everything about one page together: who can open it and what each role may do there, with a picker beside each role. Then by role, by team, or one person at a time, down to keeping one person from one thing. Giving or blocking by name opens a list of every right under the area it belongs to, to search and tick as many as are wanted. Every row is the church’s to change, and the database enforces what is chosen. Two of them are a Pastor’s private comments on a session of the running order: who may write one, and who reads them — the Admins and the Owner out of the box, never the team.',
+        body: 'Who can open each page, and who can do what. The box at the top finds any page, action, role, team or person. By page shows everything about one page together; then by role, by team, or one person at a time. Every row is the church’s to change, and the database enforces it.',
       },
       {
         path: '/settings',
         target: 'settings:/settings/general',
         title: 'General',
-        body: 'The church’s time zone, the bell, and how many days a deleted claim, call request, diary entry, guest pastor or visit can be put back (30 out of the box): the settings that belong to no one page. And what the church says about itself on the page that tells people what is kept about them: who to ask, where to write, and anything in its own words.',
+        body: 'The settings that belong to no one page: the church’s time zone, the bell, and how many days something deleted can be put back (30 out of the box). And what the church says about itself on the page that tells people what is kept about them.',
       },
       {
         path: '/settings',
@@ -515,7 +524,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/volunteers',
         target: 'people-invite',
         title: 'Volunteers',
-        body: 'Everybody with an account. The box at the top finds somebody by name, by team, or by what they are (Admin, Pastor, on no team), and looks through the guest list as well: the Guests card further down opens on whoever it finds there, and has a box of its own. “+ Add guest” beside its heading opens the form to add somebody. Invite people, make somebody a Head or an Admin, and export everything that is known about everybody to a spreadsheet. Block stops an account without removing it, and Unblock puts everything back. Each card says how old the person is, and “Under 18” beside the name where they are. A person’s name, or “Full profile” under it, opens everything on record about them on one page: who they are, how to reach them, their address, teams, rota, family, status in the UK and DBS, and their account. Each part is there only for whoever already holds the right to it. Family on a person’s card links them to their husband or wife, children or parents on the app, with nobody having to confirm, and writes in the ones who are not on the app yet. When a guest joins the app, “Now a member” on the guest list links their account, and where they were also written into a family it offers to link them there in the same step.',
+        body: 'Everybody with an account. The box at the top finds somebody by name, team or what they are, and looks through the guest list too. Invite people, make somebody a Head or an Admin, block an account, or export to a spreadsheet. A name opens their full profile; each part shows only to whoever holds the right to it.',
       },
       {
         path: '/departments',

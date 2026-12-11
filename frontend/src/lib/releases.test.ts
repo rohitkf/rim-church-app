@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RELEASES, nextUnseenRelease, unseenReleases, type Release } from './releases'
+import { RELEASES, RELEASE_LIMITS, nextUnseenRelease, unseenReleases, type Release } from './releases'
 import { CAPABILITY_KEYS } from './permissions'
 import { ruleFor } from './pageAccess'
 
@@ -46,5 +46,30 @@ describe('what is new', () => {
     }
     const keys = RELEASES.map((r) => r.key)
     expect(new Set(keys).size).toBe(keys.length)
+  })
+})
+
+/*
+ * The Owner, 11 December 2026: "these update messages should never be so long. Add it to the rule.
+ * Because it's too much". From that day a note is a title, one line and three short points at most.
+ * One that needs more is two notes, or is the page's own to explain: cut it, do not raise the numbers.
+ */
+describe('a note is short', () => {
+  const words = (text: string) => text.trim().split(/\s+/).length
+  const held = RELEASES.filter((r) => r.date >= RELEASE_LIMITS.from)
+
+  it('holds every note from the day the rule was made', () => {
+    expect(held.length).toBeGreaterThan(0)
+  })
+
+  it('has a title and a lead of one line each', () => {
+    expect(held.filter((r) => words(r.title) > RELEASE_LIMITS.titleWords).map((r) => r.key)).toEqual([])
+    expect(held.filter((r) => words(r.lead) > RELEASE_LIMITS.leadWords).map((r) => r.key)).toEqual([])
+  })
+
+  it('has three points at most, each a sentence or two', () => {
+    expect(held.filter((r) => r.points.length > RELEASE_LIMITS.points).map((r) => r.key)).toEqual([])
+    const long = held.flatMap((r) => r.points.filter((p) => words(p) > RELEASE_LIMITS.pointWords).map((p) => `${r.key}: ${words(p)} words`))
+    expect(long).toEqual([])
   })
 })

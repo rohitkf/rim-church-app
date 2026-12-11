@@ -11,6 +11,15 @@
  * remembers, so it never changes once shipped; the words can.
  */
 
+/**
+ * How much a note may say, from the day the Owner set it (11 December 2026:
+ * "these update messages should never be so long. Add it to the rule. Because
+ * it's too much"). A note is a card over the page somebody opened the app for:
+ * a line, and three short points at most. Notes from before that day are as
+ * they were; everybody has seen them. `releases.test.ts` holds the rest to this.
+ */
+export const RELEASE_LIMITS = { from: '2026-12-11', titleWords: 12, leadWords: 20, points: 3, pointWords: 25 } as const
+
 export interface Release {
   /** Stable, lower-case, never reused. */
   key: string
