@@ -10,9 +10,14 @@ import { CHURCH_NAME } from '../lib/churchName'
  * the app's own menus — somebody registering for a conference is not a
  * member looking for the rota.
  *
- * The logo's path comes with the page's own data (the public functions
- * carry it), signed here for an hour: the bucket is private, and since
- * 0244 anybody may read it.
+ * The logo's path comes with the page's own data where the page has it
+ * (the event pages' public functions carry it), and otherwise the frame
+ * asks for it itself (`church_logo_path()`, 0398): the guest pastor's
+ * form, the open registration page, a guest's claim and every "this link
+ * is not right" page were handed nothing and showed the name alone, until
+ * the Owner opened one (11 December 2026: "I want the logo in there as
+ * well"). So no page has to remember to pass it. Signed here for an hour:
+ * the bucket is private, and since 0244 anybody may read it.
  */
 export function PublicShell({ title, logoPath, children }: { title: string; logoPath: string | null; children: ReactNode }) {
   useEffect(() => {
@@ -23,14 +28,26 @@ export function PublicShell({ title, logoPath, children }: { title: string; logo
     }
   }, [title])
 
-  const logo = useQuery({
-    queryKey: ['public-logo', logoPath],
+  // The church's own, where the page did not bring it. A logo that cannot be had is not worth an
+  // error on somebody's registration: the name stands alone, as it did.
+  const own = useQuery({
+    queryKey: ['public-logo-path'],
     queryFn: async () => {
-      const { data, error } = await supabase.storage.from(BRANDING_BUCKET).createSignedUrl(logoPath!, 3600)
+      const { data, error } = await supabase.rpc('church_logo_path')
+      return !error && typeof data === 'string' && data ? data : null
+    },
+    enabled: !logoPath,
+    staleTime: 30 * 60_000,
+  })
+  const path = logoPath ?? own.data ?? null
+  const logo = useQuery({
+    queryKey: ['public-logo', path],
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from(BRANDING_BUCKET).createSignedUrl(path!, 3600)
       if (error) return null
       return data.signedUrl
     },
-    enabled: !!logoPath,
+    enabled: !!path,
     staleTime: 30 * 60_000,
   })
 
