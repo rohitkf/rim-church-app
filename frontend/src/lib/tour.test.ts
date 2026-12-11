@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   TOUR_CHAPTERS,
+  TOUR_STEP_WORDS,
   chaptersFor,
   currentTour,
   dueChapters,
@@ -87,6 +88,26 @@ describe('the chapters', () => {
  * Settings or a preview added to View as fails here until the tour says
  * something about it — or until it is named below as left out on purpose.
  */
+/*
+ * The Owner, 11 December 2026: "these update messages should never be so long. Add it to the rule.
+ * Because it's too much". Keeping the tour up to date had been done by adding a sentence each time,
+ * and six steps had passed 350 words. A step that needs more than this is describing the page instead
+ * of pointing at it: cut it, do not raise the number.
+ */
+describe('a step is short', () => {
+  const steps = TOUR_CHAPTERS.flatMap((c) => c.steps.map((s) => ({ chapter: c.key, ...s })))
+  const words = (text: string) => text.trim().split(/\s+/).length
+
+  it(`says what it has to in ${TOUR_STEP_WORDS} words at most`, () => {
+    const long = steps.filter((s) => words(s.body) > TOUR_STEP_WORDS).map((s) => `${s.chapter} › ${s.title}: ${words(s.body)} words`)
+    expect(long).toEqual([])
+  })
+
+  it('has a title of a few words', () => {
+    expect(steps.filter((s) => words(s.title) > 6).map((s) => s.title)).toEqual([])
+  })
+})
+
 describe('the tour keeps up with the app', () => {
   const steps = TOUR_CHAPTERS.flatMap((c) => c.steps)
 

@@ -30,11 +30,14 @@ same way.
 3. **Before pushing**, from `frontend/`: `npx tsc --noEmit -p
    tsconfig.app.json`, `npx tsc --noEmit -p tsconfig.node.json`, `npx
    vitest run`, `npm run build`. All clean, every time.
-4. **Keep the tour up to date.** A change to what a page does, what a
-   button is called or who a page is for changes its step in
+4. **Keep the tour up to date, and short.** A change to what a page
+   does, what a button is called or who a page is for changes its step in
    `frontend/src/lib/tour.ts` in the same commit; a new page, Settings
-   room or preview fails `lib/tour.test.ts` until the tour has it
-   (AGENTS.md §5).
+   room or preview fails `lib/tour.test.ts` until the tour has it. **A
+   step is 60 words at most, and a what's-new note three short points**
+   (the Owner, 11 December 2026: "these update messages should never be
+   so long"): rewrite the step's sentences, never add one to the end,
+   and never raise the limit the tests hold (AGENTS.md §5).
 5. **Keep View as up to date, role by role.** Whatever decides who sees
    or does something on screen reads it the way a preview narrows it, a
    new standing gets a preview in the change that makes it, and each
