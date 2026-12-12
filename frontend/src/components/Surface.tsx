@@ -737,6 +737,9 @@ export function Row({
  * ------------------------------------------------------------------ */
 
 /** A Tile with a titled header strip. */
+/** A panel's badge takes the colour of its tone, so an amber panel's badge is amber. */
+const PANEL_BADGE: Record<TileTone, BadgeTone> = { plain: 'blue', accent: 'blue', success: 'green', warning: 'orange', danger: 'red' }
+
 export function Panel({
   title,
   icon: Icon,
@@ -758,15 +761,18 @@ export function Panel({
 }) {
   return (
     <Tile as="section" tone={tone} className={className}>
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <span className="flex items-center gap-2.5">
+      {/* One card title for the app (the design pass, 12 December 2026): a badge and a
+          title in the reader's own weight, as the Dashboard's own cards have — not a small
+          grey label that read as a caption of the card above. */}
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <span className="flex min-w-0 items-center gap-3">
+          {Icon && <IconBadge icon={Icon} tone={PANEL_BADGE[tone]} size="sm" />}
+          <span className="min-w-0 text-body-lg font-semibold text-on-surface">{title}</span>
           {live && <LiveDot />}
-          {Icon && <Icon className="shrink-0 text-on-surface-faint" width={14} height={14} />}
-          <Eyebrow>{title}</Eyebrow>
         </span>
         {aside}
       </header>
-      <div className={bodyClassName || 'mt-5'}>{children}</div>
+      <div className={bodyClassName || 'mt-4'}>{children}</div>
     </Tile>
   )
 }

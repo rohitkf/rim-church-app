@@ -96,7 +96,7 @@ describe('the yearly Gift Aid check (0390)', () => {
       [row({ kind: 'gift_aid_check', ref_id: 'd1', title: 'Your Gift Aid declaration', detail: 'Is it still right? You pay enough UK tax, and your name and address are the same' })],
       now,
     )
-    expect(r).toMatchObject({ eyebrow: 'Your Gift Aid declaration', title: 'Your Gift Aid declaration', href: '/giving', actionLabel: 'Check it' })
+    expect(r).toMatchObject({ eyebrow: 'Once a year, on Giving', title: 'Your Gift Aid declaration', href: '/giving', actionLabel: 'Check it' })
     expect(r.detail).toContain('Is it still right?')
   })
 })

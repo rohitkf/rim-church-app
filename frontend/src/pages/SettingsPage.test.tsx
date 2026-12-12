@@ -143,7 +143,7 @@ describe('the Settings hall', () => {
     show('/settings', { isAdmin: true })
     expect(
       within(screen.getByRole('link', { name: /Page by Page/ })).getByText(
-        'Each page’s clocks, what it keeps and shows, and who may do what on it — team by team.',
+        'Each page’s clocks, what it keeps and what it shows.',
       ),
     ).toBeInTheDocument()
   })

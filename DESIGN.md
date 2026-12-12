@@ -14,8 +14,8 @@ can: the type scale is Apple's text styles, the colours clear Apple's
 contrast floors, the controls are the system's (segmented control, switch,
 sheet, alert), the motion answers on press and settles fast, and a device
 set to less transparency, more contrast or less motion is obeyed. Where
-the app keeps something of its own — mono for what is countable, the
-hairline instead of a shadow, the dock instead of a tab bar — §10 says why.
+the app keeps something of its own — the hairline instead of a shadow,
+the dock instead of a tab bar — §10 says why.
 
 ---
 
@@ -24,8 +24,9 @@ hairline instead of a shadow, the dock instead of a tab bar — §10 says why.
 A true-black ground. Content in **tiles** a step above it, each wearing a
 hairline of light along its inside edge. One blue accent, spent only on
 what is **live** or **actionable** — so it appears once or twice per screen
-and never as decoration. Counts, times and tags are set in mono, which is
-what makes a dense screen scannable. Depth comes from light, not shadow.
+and never as decoration. One typeface, the device's own, throughout;
+counts and times use figures of one width so a column of them lines up.
+Depth comes from light, not shadow.
 
 Dark is the reference. Light is the same structure with the ground
 inverted; every component paints from tokens, so neither has to know which
@@ -172,12 +173,21 @@ is simply there — and nothing in the app is told only by its motion.
 
 ## 5. Type
 
-**The device's own face, and nothing fetched**: SF on an iPhone or a Mac,
-Roboto on Android, Segoe on Windows (`--font-sans`), and the platform's
-mono (`--font-mono`) for anything countable — labels, counts, times, tags,
-IDs. That split is most of what makes the app legible at a glance. There
-is no webfont: `index.html` loads nothing from anyone before the app can
-start, and `lib/indexHtml.test.ts` keeps it that way.
+**The device's own face, and only that** — SF on an iPhone or a Mac,
+Roboto on Android, Segoe on Windows (`--font-sans`) — for everything:
+titles, sentences, labels, tags, counts. There is no webfont: `index.html`
+loads nothing from anyone before the app can start, and
+`lib/indexHtml.test.ts` keeps it that way.
+
+**Figures of one width, not a second face** (the design pass, 12 December
+2026). Labels, tags, dates and counts were set in the platform's
+monospace; through sentences it read as a terminal rather than as the
+phone's own type. `font-mono` is now the same face as everything else
+with `tabular-nums`, so a time, a count or a countdown still lines up and
+does not twitch as it changes. Use `font-mono` (or `tabular`) on any
+number that changes or sits in a column; never as a costume for a label.
+`--font-code` is the real monospace, kept for a code somebody has to copy
+character by character.
 
 The scale is Apple's text styles at their default size, written in rem so
 a reader who has made their text bigger gets the whole scale bigger
@@ -196,8 +206,8 @@ system font tracks itself by size, and a value on top of that doubles it.
 | `text-body-md` | Callout | 16/21 | an input |
 | `text-body-sm` | Subheadline | 15/20 | the app's ordinary text |
 | `text-label-md` | — | 14/19 medium | buttons, links |
-| `text-label-sm` | Caption 1 | 12/16 mono | counts, timestamps |
-| `text-eyebrow` | Caption 1 | 12/16 mono, `.01em`, sentence case | every tile's and field's label |
+| `text-label-sm` | Caption 1 | 12/16 medium | counts, timestamps (with even figures) |
+| `text-eyebrow` | Caption 1 | 12/16 medium, `.01em`, sentence case | a field's or a group's label |
 
 **Nothing is set under 11px** — the HIG's floor; a keycap sits on it, and a `Pill` and a label are a step above at 12.
 Buttons are semibold, as the platform's are. Use `tabular` on any number
@@ -230,11 +240,11 @@ isn't here, add it here rather than inline — that is the whole mechanism.
 | Primitive | What it is |
 |---|---|
 | `Tile` | content on the canvas. `tone`: `plain` \| `accent` \| `success` \| `warning` \| `danger` |
-| `Panel` | a Tile with a titled header strip (`title`, `icon`, `live`, `aside`) |
+| `Panel` | a Tile with a title: an `IconBadge` in the panel's tone and the title at 17px semibold (`title`, `icon`, `live`, `aside`). The same shape as the Dashboard's own cards |
 | `PageHeader` | every page's opening: the title, one line, one action. Above the title only a way `back` or a `status`; a fact about what is shown (`context`: the day, whose answers) goes under it. **Never a label naming the section** |
-| `Eyebrow` | the mono micro-label of a tile, a group or a number, in sentence case. Not for the line above a page title |
+| `Eyebrow` | the small label of a group or a number, in sentence case. Not a card's title (that is `Panel`'s), and not the line above a page title |
 | `Row` | a line inside a tile. `variant`: `raised` \| `inset` \| `dashed` \| `bare` |
-| `Pill` | a status or a tag. Always mono, in the words' own case, 12px, `dot` optional |
+| `Pill` | a status or a tag, 12px medium, in the words' own case, `dot` optional |
 | `ActionButton` | every button. `tone`: `primary` \| `quiet` \| `success` \| `danger` \| `ghost` |
 | `SegmentedControl` | a choice between two and five answers, one at a time. `kind`: `radio` \| `tab` \| `pressed` (what it means to a screen reader; the look is the same). `segmentTrackClasses` / `segmentClasses` for one whose segments are links |
 | `Switch` (`SettingRows`) | on or off: the system's 51×31 switch, green when on, a real checkbox underneath |
@@ -285,6 +295,20 @@ the same on each:
   one that stands taller (44px), because it is tapped standing up.
 - **On or off** is the `Switch`, and a switch lives in a row with its
   label, never on its own.
+- **Rare, weighty actions wait behind one menu.** A card shows the two or
+  three things people do every week; making somebody an Admin, a Pastor
+  or Overwatch, transferring ownership, blocking and removing sit behind
+  one ⋮ `ActionMenu` per card (Volunteers, 12 December 2026), each still
+  asking before it does anything. Seven buttons on every card made every
+  card look the same and the dangerous ones easy to hit.
+- **Who may do what is one table**: the actions down the side, the roles
+  named once across the top, a picker in each cell, and a legend saying
+  once what All, Team, Own and No mean (Access & Privileges › By page). Not
+  a row of role chips under every action, which made a reader find the
+  same role eight times to compare one rule.
+- **A section of a page is a heading of the page** — `text-headline-md`,
+  the same for "Upcoming services" as for "Finished services" — never a
+  small grey label that reads as a caption of the card above it.
 - **Every button and link can be hit with a thumb.** On a touch screen
   each one carries an invisible square of at least 44 by 44, centred on
   it (`index.css`, under "hit area"), so an "Edit" in a row or a 32px pill
@@ -441,7 +465,7 @@ The interface talks like a person who knows the job.
 - [ ] No hand-written hex, radius or shadow
 - [ ] No `border` where `hairline` belongs
 - [ ] Exactly one primary button; buttons are semibold and press at once
-- [ ] Every count in mono, every changing number `tabular`
+- [ ] Every changing number or column of figures `font-mono`/`tabular` (even figures); no label set in it for looks
 - [ ] Nothing under 11px; an accent as text is the `-soft` one
 - [ ] A few answers are a `SegmentedControl`; on/off is a `Switch`
 - [ ] Readable at 360px, and in light as well as dark
@@ -463,12 +487,14 @@ shapes from primitives. The prototype is the reference for *look*; the
 HIG for the rules of type, colour, controls and motion; this file for how
 the two meet.
 
-Three things are kept on purpose where the HIG would not insist on them:
+The things kept on purpose, or changed on purpose, where the HIG would not insist:
 
-- **Mono for what is countable.** The HIG sets everything in SF; the
-  app's eyebrows, pills, times and counts are mono, because that is what
-  lets a dense Sunday screen be read at a glance. It is the app's one
-  typographic signature.
+- **Figures of one width, in the one face.** Until 12 December 2026 the
+  app's labels, pills, times and counts were mono — its typographic
+  signature. Set through whole sentences, dates and tags it read as
+  machine-made, so it went: everything is the device's own face, and what
+  mono was for (a column of times that lines up, a countdown that does not
+  twitch) is kept by tabular figures.
 - **Sentence case, everywhere** (the Owner, November 2026). Labels and
   pills were set in capitals with wide tracking, and every page opened
   with a small capital label over its title ("CHURCH LIFE" over
