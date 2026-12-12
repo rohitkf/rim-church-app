@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { dismissToast, showToast, subscribeToasts, type Toast } from './toast'
+import { dismissToast, holdToast, releaseToast, showToast, subscribeToasts, toastLeft, type Toast } from './toast'
 
 /*
  * The toast store. A toast says what happened and goes; one with
@@ -91,5 +91,56 @@ describe('a toast with something to press', () => {
     dismissToast(first)
     expect(heard).not.toHaveBeenCalled()
     off()
+  })
+})
+
+/*
+ * A toast's clock (12 December 2026): what its countdown reads, and standing still while it is held.
+ */
+describe('a toast’s clock', () => {
+  it('knows how long it has left', () => {
+    showToast('Saved', 'success', 4000)
+    expect(seen[0].ms).toBe(4000)
+    expect(toastLeft(seen[0])).toBe(4000)
+    vi.advanceTimersByTime(1500)
+    expect(toastLeft(seen[0])).toBe(2500)
+  })
+
+  it('stops while it is held, and runs on from there once let go', () => {
+    const id = showToast('Saved', 'success', 4000)
+    vi.advanceTimersByTime(1000)
+    holdToast(id)
+    vi.advanceTimersByTime(60_000)
+    expect(texts()).toEqual(['Saved'])
+    expect(toastLeft(seen[0])).toBe(3000)
+    releaseToast(id)
+    vi.advanceTimersByTime(2999)
+    expect(texts()).toEqual(['Saved'])
+    vi.advanceTimersByTime(1)
+    expect(texts()).toEqual([])
+  })
+
+  it('is given a moment once let go, however little it had left', () => {
+    const id = showToast('Saved', 'success', 2000)
+    vi.advanceTimersByTime(1900)
+    holdToast(id)
+    releaseToast(id)
+    vi.advanceTimersByTime(1100)
+    expect(texts()).toEqual(['Saved'])
+    vi.advanceTimersByTime(100)
+    expect(texts()).toEqual([])
+  })
+
+  it('held twice is held once, and let go of nothing is nothing', () => {
+    const id = showToast('Saved', 'success', 4000)
+    releaseToast(id)
+    holdToast(id)
+    vi.advanceTimersByTime(500)
+    holdToast(id)
+    expect(toastLeft(seen[0])).toBe(4000)
+    dismissToast(id)
+    releaseToast(id)
+    holdToast(id)
+    expect(texts()).toEqual([])
   })
 })

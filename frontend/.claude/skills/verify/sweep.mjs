@@ -25,6 +25,7 @@
  *   ONLY=/,/rota     these pages only
  *   SHOTS=0          no screenshots (faster)
  *   NEAR=<words>     also a screen-sized shot centred on those words
+ *   SLIDE=<name>:<px> drag the control of that name sideways (a toast, by its Dismiss button)
  *   LOGO=1           the church has a logo, drawn on the pages opened from a link
  *   TOUR=1           walk the tour instead: every step's card has to be whole on
  *                    the screen with its buttons in reach (set HEIGHT to a
@@ -763,6 +764,22 @@ for (const route of routes) {
   // And something in a menu: CLICK="Actions for Message,Take who leads from a rota".
   for (const name of (process.env.CLICK ?? '').split(',').filter(Boolean)) {
     await p.getByRole('button', { name, exact: false }).or(p.getByRole('tab', { name, exact: true })).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).or(p.getByRole('radio', { name, exact: false })).or(p.getByRole('menuitem', { name, exact: false })).first().click()
+    await p.waitForTimeout(350)
+  }
+  // SLIDE="Dismiss: Copied:160": hold the control of that name and drag it that many pixels to the right (or
+  // left, if negative), in steps, as a hand does: a toast slid off the screen. PROBE then says what is left.
+  if (process.env.SLIDE) {
+    const at = process.env.SLIDE.lastIndexOf(':')
+    const box = await p.getByRole('button', { name: process.env.SLIDE.slice(0, at), exact: false }).first().boundingBox()
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await p.mouse.move(x, y)
+    await p.mouse.down()
+    for (let step = 1; step <= 12; step += 1) {
+      await p.mouse.move(x + (Number(process.env.SLIDE.slice(at + 1)) * step) / 12, y)
+      await p.waitForTimeout(15)
+    }
+    await p.mouse.up()
     await p.waitForTimeout(350)
   }
   // PROBE="<expression>": evaluate it in the page and print what it gives, to measure something a check flagged.

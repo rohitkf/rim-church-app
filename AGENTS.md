@@ -495,6 +495,15 @@ frontend/src/
                              its label (the poll form showed two icons
                              and no date, 10 December 2026). It keeps a
                              15rem floor for where that is missed
+  lib/toast.ts,              a short line that says something happened and goes
+  components/Toaster.tsx     (`showToast`). Each says how long it has: a ring
+                             that empties, the seconds left inside it. It is
+                             slid off to either side, or its ring is pressed,
+                             to send it away; its clock stands still while a
+                             finger is on it or the mouse over it (the Owner,
+                             12 December 2026). The count is `aria-hidden`:
+                             inside `role="status"` it would be read out
+                             every second. Never give the ring `tap-square`
   components/FileButton.tsx  choosing a file (the input itself stays hidden)
                              Checkboxes, radios and number boxes are drawn
                              by index.css — keep them real <input>s, no
