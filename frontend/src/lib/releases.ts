@@ -55,6 +55,17 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'one-typeface-and-tidier-cards',
+    date: '2026-12-12',
+    title: 'A calmer look across the app',
+    lead: 'The app now reads in one typeface, and its cards look alike.',
+    points: [
+      'Labels, dates and tags are in your phone’s own type. Times and counts still line up.',
+      'Every card’s title has the same badge and size.',
+      'On Volunteers, rarer actions such as Make Pastor, Block and Remove are in the ⋮ menu on each person.',
+    ],
+  },
+  {
     key: 'access-one-place-for-rules',
     date: '2026-12-12',
     title: 'Access & Privileges: one place for every rule',

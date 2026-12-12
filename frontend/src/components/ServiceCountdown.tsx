@@ -67,7 +67,7 @@ export function ServiceCountdown({
   if (variant === 'hero') {
     return (
       <div className="flex flex-wrap items-end gap-x-4 gap-y-1" aria-label={spoken}>
-        {/* The display size is 76px, which is eight monospace glyphs
+        {/* The display size is 76px, which is eight figures
             wider than a small phone. It scales with the viewport up to
             that, so the clock stays the biggest thing on the tile without
             pushing the page sideways. Days ride in front at a smaller

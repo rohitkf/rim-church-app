@@ -48,7 +48,7 @@ export function FinishedServices({
       >
         <span className="flex items-baseline gap-2 text-headline-md text-on-surface-variant">
           {label}
-          <span className="font-mono text-label-sm text-on-surface-faint">{count}</span>
+          <span className="font-mono text-body-md font-normal text-on-surface-faint">{count}</span>
           <Chevron open={open} />
         </span>
         {aside}

@@ -22,11 +22,18 @@
    * Roboto on Android, Segoe on Windows. It is what every other app on
    * the device is set in, it carries Apple's size-specific tracking in
    * the font itself, and it costs nothing to download — a webfont here
-   * was a second face arriving late over a bad connection. Mono is the
-   * platform's too.
+   * was a second face arriving late over a bad connection.
+   *
+   * `font-mono` was the platform's monospace, worn by every label, tag,
+   * date and count. Set through sentences it read as a terminal, not as
+   * the phone's own type (the design pass, 12 December 2026). It is the
+   * same face now, with figures of one width (`font-mono` below), so a
+   * time or a count still lines up and does not twitch as it changes.
+   * `--font-code` is the real monospace, for a code a person has to copy.
    */
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', 'Liberation Mono', monospace;
+  --font-mono: var(--font-sans);
+  --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', 'Liberation Mono', monospace;
 
   /* ---------------------------------------------------------------
    * Ground and tiles
@@ -689,6 +696,11 @@ body::before {
 }
 
 /* Counts, times and tags line up only if their digits do. */
+/* What `font-mono` keeps of the old monospace: figures that line up. */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

@@ -10,6 +10,7 @@ import { QueryState } from '../components/QueryState'
 import { SearchField } from '../components/SearchField'
 import { searchList } from '../lib/searchMatch'
 import { ActionButton, Overlay, PageHeader } from '../components/Surface'
+import { ActionMenu, type MenuAction } from '../components/ActionMenu'
 import { GuestRollCard } from '../components/GuestRollCard'
 import { guestsMatching, useGuests } from '../lib/guests'
 import { ExportVolunteersDialog } from '../components/ExportVolunteersDialog'
@@ -779,111 +780,8 @@ export function VolunteersPage() {
                 </span>
               )
             })()}
-            {!holdsAdmin && makesAdmins && (
-              <button
-                onClick={() =>
-                  grantRole.mutate({ userId: v.id, roleType: 'admin', departmentId: null })
-                }
-                className={cardActionClasses}
-              >
-                Make admin
-              </button>
-            )}
-            {/* Overwatch (0187): sees every team, changes almost nothing.
-                An Admin already sees everything, so it is not offered to one. */}
-            {givesRoles && !holdsAdmin && !overwatchGrant && (
-              <button
-                onClick={() =>
-                  ask({
-                    title: `Make ${v.first_name} ${v.last_name} Overwatch?`,
-                    body: 'They will see every team — rotas, availability, checklists, chats, debriefs and issues — and change almost nothing. What they may post or raise is in Settings › Overwatch.',
-                    confirmLabel: 'Make Overwatch',
-                    onConfirm: () => grantRole.mutate({ userId: v.id, roleType: 'overwatch', departmentId: null }),
-                  })
-                }
-                className={cardActionClasses}
-              >
-                Make Overwatch
-              </button>
-            )}
-            {givesRoles && overwatchGrant && (
-              <button
-                onClick={() =>
-                  ask({
-                    title: `Remove Overwatch from ${v.first_name} ${v.last_name}?`,
-                    body: 'They keep their account and their own teams, and stop seeing everybody else’s.',
-                    confirmLabel: 'Remove Overwatch',
-                    onConfirm: () => revokeRole.mutate(overwatchGrant.id),
-                  })
-                }
-                className={cardDangerClasses}
-              >
-                Remove Overwatch
-              </button>
-            )}
-            {/* Pastor (0197): reads the private prayer requests, and is who
-                the Prayer Requests page means by "the pastors". */}
-            {givesRoles && !pastorGrant && (
-              <button
-                onClick={() =>
-                  ask({
-                    title: `Make ${v.first_name} ${v.last_name} a Pastor?`,
-                    body: 'They will read the private prayer requests sent to the pastors, see who wrote anonymous ones, and can take down any request. Nothing else changes.',
-                    confirmLabel: 'Make Pastor',
-                    onConfirm: () => grantRole.mutate({ userId: v.id, roleType: 'pastor', departmentId: null }),
-                  })
-                }
-                className={cardActionClasses}
-              >
-                Make Pastor
-              </button>
-            )}
-            {givesRoles && pastorGrant && (
-              <button
-                onClick={() =>
-                  ask({
-                    title: `Remove Pastor from ${v.first_name} ${v.last_name}?`,
-                    body: 'They stop reading private prayer requests. Their own requests and teams stay as they are.',
-                    confirmLabel: 'Remove Pastor',
-                    onConfirm: () => revokeRole.mutate(pastorGrant.id),
-                  })
-                }
-                className={cardDangerClasses}
-              >
-                Remove Pastor
-              </button>
-            )}
-            {/* Taking Admin away is the Owner's out of the box, and whoever
-                the grid gives it (0277). One Admin removing another is how
-                a disagreement becomes a lockout, so for anybody else the
-                button simply isn't there. Never your own either — stepping
-                yourself down locks the door behind you. */}
-            {holdsAdmin && removesAdmins && !isOwner && adminGrant && v.id !== session?.user.id && (
-              <button
-                onClick={() =>
-                  ask({
-                    title: `Remove Admin from ${v.first_name} ${v.last_name}?`,
-                    body: 'They keep their account and their teams, but lose every app-wide privilege.',
-                    confirmLabel: 'Remove admin',
-                    onConfirm: () => revokeRole.mutate(adminGrant.id),
-                  })
-                }
-                className={cardDangerClasses}
-              >
-                Remove admin
-              </button>
-            )}
-            {holdsAdmin && isSuperAdmin && !isOwner && (
-              <button
-                onClick={() => {
-                  setError(null)
-                  setTransferTo(v)
-                }}
-                className={cardActionClasses}
-              >
-                Transfer ownership
-              </button>
-            )}
+            {/* Family, DBS and the menu stay together on one line, at the end. */}
+            <span className="ml-auto flex items-center gap-2">
             {/* Their husband or wife, children, parents, brothers and sisters
                 on the app, linked for them (0319, 0328). On everybody's
                 card, your own included. */}
@@ -914,44 +812,151 @@ export function VolunteersPage() {
                 {dbsStandings.data ? DBS_STANDING_TEXT[dbsStandings.data[v.id] ?? 'none'] : 'DBS'}
               </button>
             )}
-            {canBlock && !block && (
-              <button
-                onClick={() => {
-                  setError(null)
-                  setBlocking(v)
-                }}
-                className={cardDangerClasses}
-              >
-                Block
-              </button>
-            )}
-            {canBlock && block && (
-              <button
-                disabled={unblock.isPending}
-                onClick={() =>
-                  ask({
-                    title: `Unblock ${v.first_name} ${v.last_name}?`,
-                    body: 'They can use the app again straight away, exactly as they could before.',
-                    confirmLabel: 'Unblock',
-                    onConfirm: () => unblock.mutate(v.id),
-                  })
-                }
-                className={cardActionClasses}
-              >
-                Unblock
-              </button>
-            )}
-            {canRemove && (
-              <button
-                onClick={() => {
-                  setError(null)
-                  setConfirmingRemoval(v)
-                }}
-                className={cardDangerClasses}
-              >
-                Remove
-              </button>
-            )}
+            {/* The decisions about the account itself — a standing given or taken away,
+                ownership, a block, removal — are rare and weighty, so they wait behind one
+                menu per person instead of seven buttons on every card (the design pass,
+                12 December 2026). Each still asks before it does anything. */}
+            {(() => {
+              const name = `${v.first_name} ${v.last_name}`
+              const actions: MenuAction[] = [
+                ...(!holdsAdmin && makesAdmins
+                  ? [{ label: 'Make admin', onSelect: () => grantRole.mutate({ userId: v.id, roleType: 'admin', departmentId: null }) }]
+                  : []),
+                // Overwatch (0187): sees every team, changes almost nothing. An Admin already sees everything.
+                ...(givesRoles && !holdsAdmin && !overwatchGrant
+                  ? [
+                      {
+                        label: 'Make Overwatch',
+                        hint: 'Sees every team, changes almost nothing',
+                        onSelect: () =>
+                          ask({
+                            title: `Make ${name} Overwatch?`,
+                            body: 'They will see every team — rotas, availability, checklists, chats, debriefs and issues — and change almost nothing. What they may post or raise is in Settings › Overwatch.',
+                            confirmLabel: 'Make Overwatch',
+                            onConfirm: () => grantRole.mutate({ userId: v.id, roleType: 'overwatch', departmentId: null }),
+                          }),
+                      },
+                    ]
+                  : []),
+                ...(givesRoles && overwatchGrant
+                  ? [
+                      {
+                        label: 'Remove Overwatch',
+                        tone: 'danger' as const,
+                        onSelect: () =>
+                          ask({
+                            title: `Remove Overwatch from ${name}?`,
+                            body: 'They keep their account and their own teams, and stop seeing everybody else’s.',
+                            confirmLabel: 'Remove Overwatch',
+                            onConfirm: () => revokeRole.mutate(overwatchGrant.id),
+                          }),
+                      },
+                    ]
+                  : []),
+                // Pastor (0197): reads the private prayer requests.
+                ...(givesRoles && !pastorGrant
+                  ? [
+                      {
+                        label: 'Make Pastor',
+                        hint: 'Reads private prayer requests',
+                        onSelect: () =>
+                          ask({
+                            title: `Make ${name} a Pastor?`,
+                            body: 'They will read the private prayer requests sent to the pastors, see who wrote anonymous ones, and can take down any request. Nothing else changes.',
+                            confirmLabel: 'Make Pastor',
+                            onConfirm: () => grantRole.mutate({ userId: v.id, roleType: 'pastor', departmentId: null }),
+                          }),
+                      },
+                    ]
+                  : []),
+                ...(givesRoles && pastorGrant
+                  ? [
+                      {
+                        label: 'Remove Pastor',
+                        tone: 'danger' as const,
+                        onSelect: () =>
+                          ask({
+                            title: `Remove Pastor from ${name}?`,
+                            body: 'They stop reading private prayer requests. Their own requests and teams stay as they are.',
+                            confirmLabel: 'Remove Pastor',
+                            onConfirm: () => revokeRole.mutate(pastorGrant.id),
+                          }),
+                      },
+                    ]
+                  : []),
+                // Taking Admin away is the Owner's out of the box, and whoever the grid gives it (0277);
+                // never your own, and never one Admin over another without that right.
+                ...(holdsAdmin && removesAdmins && !isOwner && adminGrant && v.id !== session?.user.id
+                  ? [
+                      {
+                        label: 'Remove admin',
+                        tone: 'danger' as const,
+                        onSelect: () =>
+                          ask({
+                            title: `Remove Admin from ${name}?`,
+                            body: 'They keep their account and their teams, but lose every app-wide privilege.',
+                            confirmLabel: 'Remove admin',
+                            onConfirm: () => revokeRole.mutate(adminGrant.id),
+                          }),
+                      },
+                    ]
+                  : []),
+                ...(holdsAdmin && isSuperAdmin && !isOwner
+                  ? [
+                      {
+                        label: 'Transfer ownership',
+                        onSelect: () => {
+                          setError(null)
+                          setTransferTo(v)
+                        },
+                      },
+                    ]
+                  : []),
+                ...(canBlock && !block
+                  ? [
+                      {
+                        label: 'Block',
+                        tone: 'danger' as const,
+                        hint: 'Stops them using the app until unblocked',
+                        onSelect: () => {
+                          setError(null)
+                          setBlocking(v)
+                        },
+                      },
+                    ]
+                  : []),
+                ...(canBlock && block
+                  ? [
+                      {
+                        label: 'Unblock',
+                        disabled: unblock.isPending,
+                        onSelect: () =>
+                          ask({
+                            title: `Unblock ${name}?`,
+                            body: 'They can use the app again straight away, exactly as they could before.',
+                            confirmLabel: 'Unblock',
+                            onConfirm: () => unblock.mutate(v.id),
+                          }),
+                      },
+                    ]
+                  : []),
+                ...(canRemove
+                  ? [
+                      {
+                        label: 'Remove',
+                        tone: 'danger' as const,
+                        hint: 'Deletes their account',
+                        onSelect: () => {
+                          setError(null)
+                          setConfirmingRemoval(v)
+                        },
+                      },
+                    ]
+                  : []),
+              ]
+              return actions.length > 0 ? <ActionMenu label={name} actions={actions} /> : null
+            })()}
+            </span>
           </div>
         )}
       </li>

@@ -1164,8 +1164,9 @@ export function DashboardPage() {
                   {adminDate
                     ? live.map(renderService)
                     : dashboardSections(live, (s) => standingOf(s.id).state === 'running', today).map((section) => (
-                        <section key={section.key} aria-label={section.label} className="flex flex-col gap-5">
-                          <Eyebrow className="block">{section.label}</Eyebrow>
+                        <section key={section.key} aria-label={section.label} className="flex flex-col gap-4">
+                          {/* A heading of the page, as Finished services below it is: one size for both. */}
+                          <h2 className="text-headline-md text-on-surface">{section.label}</h2>
                           {section.services.map(renderService)}
                         </section>
                       ))}

@@ -173,7 +173,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       {
         to: '/settings/pages',
         label: 'Page by Page',
-        blurb: 'Each page’s clocks, what it keeps and shows, and who may do what on it — team by team.',
+        blurb: 'Each page’s clocks, what it keeps and what it shows.',
         icon: ChecklistIcon,
         tone: 'indigo',
         needs: 'admin',

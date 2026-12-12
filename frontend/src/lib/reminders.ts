@@ -119,7 +119,7 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
   // HMRC asks a charity to remind donors regularly that they must have paid enough tax. It goes when
   // you say it is still right, change your details, or cancel it, all on Giving.
   gift_aid_check: {
-    eyebrow: 'Your Gift Aid declaration',
+    eyebrow: 'Once a year, on Giving',
     action: 'Check it',
     href: () => '/giving',
     detail: (r) => r.detail ?? undefined,
