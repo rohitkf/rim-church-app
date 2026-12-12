@@ -331,8 +331,8 @@ export function PersonAccessCard({ onOpenRoles }: { onOpenRoles: () => void }) {
                     By role
                   </button>
                   ; for one team’s own rules, open{' '}
-                  <Link to="/settings/pages" className="text-accent-blue-soft hover:underline">
-                    Page by Page
+                  <Link to="/settings/access?tab=page" className="text-accent-blue-soft hover:underline">
+                    By page
                   </Link>
                   .
                 </p>
@@ -732,7 +732,7 @@ function BlockedFrom({ facts, name }: { facts: PersonFacts; name: string }) {
           )}
           <p className="text-label-md text-on-surface-faint">
             A block wins over everything else for this one person, and stays until it is lifted here. Opening a
-            page is not blocked here — close the page for their role in Page by Page. Every block is in History.
+            page is not blocked here — close the page for their role in By page. Every block is in History.
           </p>
         </div>
       )}

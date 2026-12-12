@@ -4,13 +4,12 @@ import { Link, useLocation } from 'react-router-dom'
 import { useNavNames } from '../lib/navNames'
 import { useQuery } from '@tanstack/react-query'
 import { useAppSettings } from '../lib/appSettings'
-import { ACCESS_LEVELS, PAGE_RULES, levelOf, type AccessLevel } from '../lib/pageAccess'
-import { cellsForLevel, isPageCapability, levelsFrom, pageCapability } from '../lib/pageCells'
-import { ROLES, isLiveArea, withGrants, withPageAccess, type Capability, type RoleKey } from '../lib/permissionMatrix'
+import { PAGE_RULES, levelOf, type AccessLevel } from '../lib/pageAccess'
+import { isPageCapability, levelsFrom } from '../lib/pageCells'
+import { withGrants, withPageAccess } from '../lib/permissionMatrix'
 import { capabilitiesIn } from '../lib/changePreview'
 import { applyGrantChanges, touchedBy } from '../lib/grantPreview'
-import { REACH_LABEL, isFixed, reachOf, ruleFor, teamChoice, type CapabilityKey, type GridRole } from '../lib/permissions'
-import { PAGE_ROOMS, SETTINGS_PAGES, capabilitiesFor, pageForSlug, pageSlug, teamRows, type SettingsPage } from '../lib/pageSettings'
+import { PAGE_ROOMS, SETTINGS_PAGES, capabilitiesFor, pageForSlug, pageSlug, type SettingsPage } from '../lib/pageSettings'
 import { APP, SETTINGS_CATALOG, columnsOf, settingsForPage } from '../lib/settingsCatalog'
 import { usePermissionDraft } from '../lib/usePermissionDraft'
 import { useSettingsDraft } from '../lib/useSettingsDraft'
@@ -24,17 +23,14 @@ import { supabase } from '../lib/supabaseClient'
 import { useQueryClient } from '@tanstack/react-query'
 import { Chevron } from './Collapsible'
 import { ChevronRightIcon } from './icons'
-import { PageTeamAccess } from './PageTeamAccess'
 import { PlannerControlsCard } from './PlannerControlsCard'
-import { FixedCell, ReachPicker, roleLabel } from './PermissionsCard'
 import { KeptOnPurpose } from './KeptOnPurpose'
 import { ChangeEffects } from './ChangeEffects'
-import { CopyTeamRules } from './CopyTeamRules'
 import { QueryState } from './QueryState'
 import { SaveBar, SettingList } from './SettingRows'
 import { SettingEntries } from './SettingEntry'
-import { Eyebrow, IconBadge, Pill, SegmentedControl, TableScroll, Tile, type BadgeTone } from './Surface'
-import { HEAD_IN_BOX, ON_CARD } from '../lib/stickyHead'
+import { Eyebrow, IconBadge, Tile } from './Surface'
+import { PAGE_GROUP_TONES, opensSaying } from '../lib/pageGroups'
 import { sameValue } from '../lib/sameValue'
 
 /**
@@ -60,19 +56,7 @@ import { sameValue } from '../lib/sameValue'
  */
 const ALL_KEYS = [...columnsOf(SETTINGS_CATALOG)] as (keyof AppSettings)[]
 
-const TONES: Record<string, BadgeTone> = {
-  Home: 'blue',
-  'Teams & Rota': 'blue',
-  Services: 'blue',
-  Communications: 'indigo',
-  'Pastoral Care': 'green',
-  'Giving & Finance': 'green',
-  Attendance: 'neutral',
-  'People & Guests': 'neutral',
-  Everywhere: 'indigo',
-}
 
-const short = (level: AccessLevel) => ACCESS_LEVELS.find((l) => l.value === level)?.short ?? level
 const same = sameValue
 
 export function PagesCard() {
@@ -93,7 +77,6 @@ export function PagesCard() {
 
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   const [openRow, setOpenRow] = useState<string | null>(null)
-  const [openTeams, setOpenTeams] = useState<Set<string>>(() => new Set())
   const [saved, setSaved] = useState(false)
 
   // `#rota` opens the Team Rota section and scrolls to it, so a page can
@@ -116,11 +99,6 @@ export function PagesCard() {
   const areas = useMemo(
     () => withGrants(withPageAccess(access, scope, overwatchPages), working),
     [access, scope, overwatchPages, working],
-  )
-  // A page's own row is its level, chosen above its rules, so it is not drawn again among them.
-  const rulesHere = useMemo(
-    () => areas.map((a) => ({ ...a, capabilities: a.capabilities.filter((c) => !c.key || !isPageCapability(c.key)) })),
-    [areas],
   )
 
   const toggleIn = (set: (f: (s: Set<string>) => Set<string>) => void, id: string) =>
@@ -162,8 +140,6 @@ export function PagesCard() {
     changedSettings.length +
     (accessChanged ? 1 : 0) +
     (controlsChanged ? 1 : 0)
-  const teamName = (id: string) => departments.data?.find((d) => d.id === id)?.name ?? 'that team'
-  const actionOf = (key: CapabilityKey) => areas.flatMap((a) => a.capabilities).find((c) => c.key === key)?.action ?? key
 
   const saveAll = async () => {
     setSaved(false)
@@ -186,30 +162,6 @@ export function PagesCard() {
     setSaved(true)
   }
 
-  /** The church's cell for one row and one profile. */
-  const cellFor = (c: Capability, who: RoleKey, live: boolean) => {
-    const value = c.can[who]
-    const key = c.key
-    if (!key || who === 'owner' || !live) return <FixedCell value={value} locked={live && !!key} />
-    const role = who as GridRole
-    if (!editable || isFixed(key, role)) return <FixedCell value={value} locked={isFixed(key, role)} />
-    const reach = reachOf(working, key, role)
-    return (
-      <ReachPicker
-        capability={key}
-        role={role}
-        value={reach}
-        unsaved={reach !== reachOf(stored, key, role)}
-        moved={reach !== ruleFor(key, role).byDefault}
-        label={`${c.action} — ${roleLabel(who)}`}
-        onChange={(next) => {
-          setSaved(false)
-          perms.chooseChurch(key, role, next)
-        }}
-      />
-    )
-  }
-
   const groups = [...new Set(SETTINGS_PAGES.map((p) => p.group))]
 
   return (
@@ -218,11 +170,10 @@ export function PagesCard() {
         <div className="flex flex-col gap-4">
           <div className="flex items-start justify-between gap-3 px-1">
             <p className="text-body-sm text-on-surface-variant">
-              Every page, with everything the church can set about it: its clocks and windows, what it keeps,
-              what it shows, who can open it, and what each team’s Heads and members may do on it. A clock that
-              keeps things deletes them when it runs out — it does not hide them; anything “For ever” is never
-              cleared. What a page shows changes only what is drawn, never who may see it. Nothing changes for
-              anybody until Save.
+              Each page’s own settings: its clocks and windows, what it keeps and what it shows. A clock that keeps
+              things deletes them when it runs out — it does not hide them; “For ever” is never cleared. What a page
+              shows changes only what is drawn, never who may see it: that is Access &amp; Privileges › By page.
+              Nothing changes for anybody until Save.
             </p>
             <button
               type="button"
@@ -246,7 +197,7 @@ export function PagesCard() {
                     open={open.has(page.to)}
                     onToggle={() => toggleIn(setOpen, page.to)}
                     entries={settingsForPage(page.to)}
-                    areas={capabilitiesFor(rulesHere, page.to)}
+                    areas={capabilitiesFor(areas, page.to)}
                     draft={draft}
                     stored={storedRow}
                     set={(patch) => {
@@ -256,21 +207,8 @@ export function PagesCard() {
                     openRow={openRow}
                     onToggleRow={(id) => setOpenRow((cur) => (cur === id ? null : id))}
                     level={levelOf(page.to, access, scope)}
-                    chooseOpen={(key, level) => {
-                      setSaved(false)
-                      // A level is the page's two cells in the grid (0215).
-                      const cap = pageCapability(key)
-                      if (!cap) return
-                      for (const { role, reach } of cellsForLevel(cap, level)) perms.chooseChurch(cap, role, reach)
-                    }}
                     editable={editable}
                     maySettings={maySettings}
-                    teams={departments.data ?? []}
-                    openTeams={openTeams}
-                    onToggleTeam={(dept) => toggleIn(setOpenTeams, `${page.to}:${dept}`)}
-                    perms={perms}
-                    cellFor={cellFor}
-                    onSaved={() => setSaved(false)}
                     extra={
                       page.to === '/service-planner' ? (
                         <PlannerControlsCard
@@ -292,17 +230,6 @@ export function PagesCard() {
             </section>
           ))}
 
-          {editable && (
-            <CopyTeamRules
-              teams={departments.data ?? []}
-              rules={perms.workingTeams}
-              onCopy={(from, to) => {
-                setSaved(false)
-                perms.copyTeam(from, to)
-              }}
-            />
-          )}
-
           {(editable || maySettings) && changed && (
             <Tile tone="warning" as="section">
               <h2 className="text-body-md font-medium text-on-surface">
@@ -314,20 +241,9 @@ export function PagesCard() {
                     <span className="font-medium text-on-surface">{e.label}</span>
                   </li>
                 ))}
-                {accessChanged && <li className="text-body-sm text-on-surface-variant">Who can open which pages</li>}
                 {controlsChanged && (
                   <li className="text-body-sm text-on-surface-variant">Who has the Service Planner’s buttons</li>
                 )}
-                {pending.filter((change) => !isPageCapability(change.capability)).map((change) => (
-                  <li key={`${change.department ?? 'church'}:${change.capability}:${change.role}`} className="text-body-sm text-on-surface-variant">
-                    {change.department && <span className="font-medium text-on-surface">{teamName(change.department)} · </span>}
-                    <span className="font-medium text-on-surface">{roleLabel(change.role)}</span> · {actionOf(change.capability)}:{' '}
-                    {change.department
-                      ? `${teamChoice(storedTeams, change.department, change.capability, change.role) ? REACH_LABEL[teamChoice(storedTeams, change.department, change.capability, change.role)!] : 'As the church'} → `
-                      : `${REACH_LABEL[reachOf(stored, change.capability, change.role)]} → `}
-                    <span className="font-medium text-on-surface">{change.reach ? REACH_LABEL[change.reach] : 'As the church'}</span>
-                  </li>
-                ))}
               </ul>
               <ChangeEffects touched={touched} before={before} after={after} />
             </Tile>
@@ -344,15 +260,7 @@ export function PagesCard() {
             />
           )}
 
-          <p className="px-1 text-label-sm text-on-surface-faint">
-            The Owner always holds every permission — that is how a wrong setting gets put right — and
-            Admins change these unless Access &amp; Privileges says otherwise. A team’s own rule reaches no wider than the team; “Everywhere” stays the
-            church’s to give. For one person only, whatever their role:{' '}
-            <Link to="/settings/access?tab=person" className="text-accent-blue-soft hover:underline">
-              Access &amp; Privileges › By person
-            </Link>
-            .
-          </p>
+
         </div>
       )}
     </QueryState>
@@ -371,15 +279,8 @@ function PageSection({
   openRow,
   onToggleRow,
   level,
-  chooseOpen,
   editable,
   maySettings,
-  teams,
-  openTeams,
-  onToggleTeam,
-  perms,
-  cellFor,
-  onSaved,
   extra,
 }: {
   page: SettingsPage
@@ -393,16 +294,9 @@ function PageSection({
   openRow: string | null
   onToggleRow: (id: string) => void
   level: AccessLevel
-  chooseOpen: (key: string, level: AccessLevel) => void
   editable: boolean
   /** Whether this person may change the page's own settings (settings.pages, 0277). */
   maySettings: boolean
-  teams: { id: string; name: string; color: string | null }[]
-  openTeams: Set<string>
-  onToggleTeam: (dept: string) => void
-  perms: ReturnType<typeof usePermissionDraft>
-  cellFor: (c: Capability, who: RoleKey, live: boolean) => ReactNode
-  onSaved: () => void
   /** Controls of the page's own, drawn after who can open it (the planner's buttons). */
   extra?: ReactNode
 }) {
@@ -418,15 +312,13 @@ function PageSection({
     const room = sectionFor(r.to.split('#')[0])
     return !room || maySee(room, { isAdmin, isSuperAdmin, can })
   })
-  const rows = teamRows(areas)
   const rules = areas.flatMap((a) => a.capabilities).filter((c) => c.key).length
   const panel = `page-${pageSlug(page.to)}`
-  const openHere = new Set([...openTeams].filter((k) => k.startsWith(`${page.to}:`)).map((k) => k.slice(page.to.length + 1)))
 
   const meta = [
     entries.length > 0 ? `${entries.length} ${entries.length === 1 ? 'setting' : 'settings'}` : null,
-    rules > 0 ? `${rules} ${rules === 1 ? 'rule' : 'rules'}` : null,
-    rule ? `opens to ${short(level)}` : null,
+    // The same words as Access & Privileges, in the middle of a line.
+    opensSaying(rule, level)?.replace(/^./, (c) => c.toLowerCase()) ?? null,
   ]
     .filter(Boolean)
     .join(' · ') ||
@@ -443,135 +335,41 @@ function PageSection({
           aria-controls={`${panel}-body`}
           className="tap flex w-full items-center gap-3 px-5 py-4 text-left transition-colors duration-200 hover:bg-raised"
         >
-          <IconBadge icon={page.icon as ComponentType<{ className?: string; width?: number; height?: number }>} tone={TONES[page.group] ?? 'blue'} size="sm" />
+          <IconBadge icon={page.icon as ComponentType<{ className?: string; width?: number; height?: number }>} tone={PAGE_GROUP_TONES[page.group] ?? 'blue'} size="sm" />
           <span className="min-w-0 flex-1">
             <span className="block text-body-md font-medium text-on-surface">{label}</span>
             {renamed && renamed !== page.label && (
               <span className="block text-label-sm text-on-surface-faint">was {page.label}</span>
             )}
-            <span className="mt-0.5 block text-label-md text-on-surface-faint">{meta || 'Nothing to set'}</span>
+            <span className="mt-0.5 block text-label-md text-on-surface-faint">{meta || (rules > 0 ? 'no settings of its own' : 'Nothing to set')}</span>
           </span>
           <Chevron open={open} />
         </button>
 
         {open && (
           <div id={`${panel}-body`} className="flex flex-col gap-5 px-5 pb-5">
-            {/* The same order on every page (the Settings redesign): who can open
-                it, who can do what on it — the church's rule, then each team's
-                own — and then the page's settings and its own rooms. */}
-            {rule && (
-              <section>
-                <h3 className="font-mono text-label-sm text-on-surface-variant">Who can open it</h3>
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  {editable && rule.choices.length > 1 && rule.key ? (
-                    <SegmentedControl
-                      label={`Who can open ${label}`}
-                      value={level}
-                      onChange={(choice) => chooseOpen(rule.key!, choice)}
-                      options={rule.choices.map((choice) => ({ value: choice, label: short(choice) }))}
-                      className="w-fit"
-                    />
-                  ) : rule.enforcement === 'permission' ? (
-                    // No level: the page opens by a row of its own, drawn with its rules below.
-                    <span className="rounded-full bg-raised px-3 py-1.5 font-mono text-label-md text-on-surface-variant">By permission</span>
-                  ) : (
-                    <span className="rounded-full bg-raised px-3 py-1.5 font-mono text-label-md text-on-surface-variant">{short(level)}</span>
-                  )}
-                  <p className="min-w-0 flex-1 basis-56 text-label-md text-on-surface-faint">{rule.note}</p>
+            {/* Who may open the page and do what on it is Access & Privileges' to change
+                (12 December 2026): one place for every rule. Here, a line that says it. */}
+            {(rule || rules > 0) && (
+              <section aria-label="Who can open it">
+                <h3 className="text-body-sm font-semibold text-on-surface">Who can open it, and who may do what</h3>
+                <div className="mt-2 flex flex-col items-start gap-x-3 gap-y-1.5 rounded-[var(--radius-row)] bg-raised px-3.5 py-3 sm:flex-row sm:items-center">
+                  <span className="min-w-0 flex-1 text-body-sm text-on-surface-variant">
+                    {[
+                      opensSaying(rule, level),
+                      rules > 0 ? (rules === 1 ? '1 rule' : `${rules} rules`) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                  <Link
+                    to={`/settings/access?tab=page&page=${encodeURIComponent(page.to)}`}
+                    className="text-body-sm font-medium text-accent-blue-soft hover:underline"
+                  >
+                    {editable ? 'Change in Access & Privileges' : 'See in Access & Privileges'}
+                  </Link>
                 </div>
-                {/* Kept from the Heads, or from the Admins too (0274): said in
-                    plain words, because the database follows it as well. */}
-                {(level === 'admins' || level === 'owner') && rule.choices.length > 1 && (
-                  <p role="note" className="mt-2 rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-label-md text-on-surface-variant">
-                    {level === 'owner'
-                      ? `Only the Owner opens ${label}. Admins lose the page and what it shows, as Heads and their teams do, until it is opened again here.`
-                      : `Only Admins and the Owner open ${label}. Team Heads and their teams lose the page and what it shows until it is opened again here.`}{' '}
-                    Somebody can still be given the page by name in Access &amp; Privileges › By person.
-                  </p>
-                )}
               </section>
-            )}
-
-            {areas.length > 0 && (
-              <section>
-                <h3 className="font-mono text-label-sm text-on-surface-variant">
-                  {rows.length > 0 ? 'For every team — the church’s rule' : 'Who may do what'}
-                </h3>
-                <p className="mt-1 text-label-md text-on-surface-faint">
-                  {rows.length > 0
-                    ? 'What a team follows unless it sets its own above, and what a new team starts with. Admins and Church Members are only here.'
-                    : 'Set once for the whole church.'}
-                </p>
-                {areas.map((area) => {
-                  const live = isLiveArea(area)
-                  return (
-                    <div key={area.area} className="mt-3">
-                      {areas.length > 1 && (
-                        <h4 className="flex flex-wrap items-center gap-2 text-body-sm font-medium text-on-surface">
-                          {area.area}
-                          {!live && <Pill tone="neutral">Follows the page</Pill>}
-                        </h4>
-                      )}
-                      {area.fixed && <p className="mt-1 text-label-sm text-on-surface-faint">{area.fixed}</p>}
-                      {/* Nine columns will not fit a phone; it scrolls inside
-                          itself, both ways, and the roles stay above the
-                          rules as it does (lib/stickyHead.ts). */}
-                      <TableScroll label="Who may do what on this page" className="mt-2 -mx-2 px-2">
-                        <table className="w-full min-w-[54rem] border-collapse text-body-sm">
-                          <thead>
-                            <tr>
-                              <th className={`w-[34%] min-w-48 px-2 pb-2 pt-1 text-left font-normal text-on-surface-faint ${HEAD_IN_BOX} ${ON_CARD}`}>
-                                <span className="sr-only">Action</span>
-                              </th>
-                              {ROLES.map((r) => (
-                                <th
-                                  key={r.key}
-                                  scope="col"
-                                  className={`px-2 pb-2 pt-1 text-center font-mono text-label-sm font-normal text-on-surface-variant ${HEAD_IN_BOX} ${ON_CARD}`}
-                                >
-                                  {r.label}
-                                </th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {area.capabilities.map((capability) => (
-                              <tr key={capability.action} className="border-t border-border-subtle align-top">
-                                <th scope="row" className="px-2 py-2 text-left font-normal text-on-surface">
-                                  {capability.action}
-                                  {capability.note && <span className="mt-0.5 block text-label-sm text-on-surface-faint">{capability.note}</span>}
-                                </th>
-                                {ROLES.map((r) => (
-                                  <td key={r.key} className="px-2 py-2 text-center">
-                                    {cellFor(capability, r.key, live)}
-                                  </td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </TableScroll>
-                    </div>
-                  )
-                })}
-              </section>
-            )}
-
-            {rows.length > 0 && teams.length > 0 && (
-              <PageTeamAccess
-                rows={rows}
-                teams={teams}
-                editable={editable}
-                working={perms.working}
-                workingTeams={perms.workingTeams}
-                storedTeams={perms.storedTeams}
-                onChoose={(dept, cap, role, reach) => {
-                  onSaved()
-                  perms.chooseTeam(dept, cap, role, reach)
-                }}
-                open={openHere}
-                onToggle={onToggleTeam}
-              />
             )}
 
             {extra}
@@ -580,7 +378,7 @@ function PageSection({
                 who may only set the rules is shown the rules. */}
             {maySettings && (entries.length > 0 || rooms.length > 0) && (
               <section>
-                <h3 className="font-mono text-label-sm text-on-surface-variant">Settings</h3>
+                <h3 className="text-body-sm font-semibold text-on-surface">Settings</h3>
                 {entries.length > 0 && (
                   <div className="mt-1">
                     <SettingList>

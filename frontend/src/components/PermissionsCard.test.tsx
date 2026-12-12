@@ -126,18 +126,16 @@ describe('PermissionsCard', () => {
     expect(within(list).queryAllByRole('button', { expanded: true })).toHaveLength(0)
   })
 
-  it('says which areas are the church’s to set, and that the database follows them', () => {
+  it('says a change holds for everybody, and what a row with no choice is', () => {
     show()
-    expect(screen.getByText(/The database reads them on every request/)).toBeVisible()
-    expect(screen.getByText(/not a rule of its own/)).toBeVisible()
+    expect(screen.getByText(/holds for everybody, on every phone/)).toBeVisible()
+    expect(screen.getByText(/A row with no choice is set by the app/)).toBeVisible()
   })
 
-  it('marks every area editable: none is kept fixed any more (0277)', () => {
+  it('marks only what the church cannot set, and none is kept fixed any more (0277)', () => {
     show()
-    for (const area of PERMISSIONS) {
-      const button = screen.getByRole('button', { name: new RegExp(`^${area.area}(?! records)`) })
-      expect(within(button).getByText('Editable'), area.area).toBeInTheDocument()
-    }
+    // Every area is the church's, so no area carries a mark that would say so on every row.
+    expect(screen.queryByText('Editable')).toBeNull()
     // Feedback and the app itself were fixed here until 0277 made their rows the church's.
     expect(PERMISSIONS.filter((a) => a.fixed).map((a) => a.area)).toEqual([])
     expect(PERMISSIONS.map((a) => a.area)).toEqual(expect.arrayContaining(['Feedback', 'Settings & the keys']))

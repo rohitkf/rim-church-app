@@ -104,7 +104,8 @@ export function LockGlyph() {
 
 /** Whether the church sets this area, keeps it fixed on purpose, or has yet to be given it. */
 function AreaStatus({ area }: { area: PermissionArea }) {
-  if (isLiveArea(area)) return <Pill tone="green">Editable</Pill>
+  // The church sets most areas; only the ones it cannot are marked, so the mark means something.
+  if (isLiveArea(area)) return null
   return (
     <Pill tone="neutral">
       <LockGlyph />
@@ -266,17 +267,8 @@ export function PermissionsCard({ areas = PERMISSIONS, initialRole }: { areas?: 
   return (
     <div className="flex flex-col gap-4">
       <p className="px-1 text-body-sm text-on-surface-variant">
-        {editable ? (
-          <>
-            Areas marked <span className="font-medium text-on-surface">Editable</span> are the church’s
-            to set. The database reads them on every request, so a change holds for everybody — on every
-            phone, not only this page — the moment it is saved.
-          </>
-        ) : (
-          <>Areas marked Editable are set by the church’s Admins; the database follows them on every request.</>
-        )}{' '}
-        A row with no choice is not a rule of its own: what anybody can see follows who can open
-        the page, and what is your own is always yours.
+        A change holds for everybody, on every phone, the moment it is saved. A row with no choice is set by the
+        app and follows who can open the page.
       </p>
 
       <SegmentedControl
@@ -642,11 +634,9 @@ export function PermissionsCard({ areas = PERMISSIONS, initialRole }: { areas?: 
       {/* Said out loud, because a reference that quietly goes stale is
           worse than none: somebody would trust it. */}
       <p className="px-1 text-label-sm text-on-surface-faint">
-        The Owner always holds every permission — that is how a wrong setting gets put right. Who
-        else may change this grid is its own row, under Settings &amp; the keys. The rows the app sets
-        were read from the database’s own policies
-        on {CHECKED_ON}. Adding a rule later will not update them by itself — if one disagrees with
-        what the app does, the app is right and this needs correcting.
+        The Owner always holds every permission, so a wrong setting can always be put right. The rows the app sets
+        were read from the database’s own policies on {CHECKED_ON}, and will not update them by itself: if one
+        disagrees with what the app does, the app is right and this needs correcting.
       </p>
     </div>
   )

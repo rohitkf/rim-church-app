@@ -84,19 +84,19 @@ describe('who sees what', () => {
     expect(within(rota).getByLabelText('Changed from the app’s default')).toBeInTheDocument()
   })
 
-  it('makes no choice here: each page links to its own section of Page by Page, where it is made', async () => {
+  it('makes no choice here: each page links to its own section of By page, where it is made', async () => {
     await show()
     // One place for each choice: no picker, no Save in this room.
     expect(screen.queryByRole('radiogroup', { name: /^Who can open/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Save/ })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Change who can open Inventory, in Page by Page' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Change who can open Inventory, in By page' })).toHaveAttribute(
       'href',
-      '/settings/pages#inventory',
+      '/settings/access?tab=page&page=%2Finventory',
     )
     // Checklists had one level and no choice until 0277; it links like the rest now.
-    expect(within(row('Checklists')).getByRole('link', { name: 'Change who can open Checklists, in Page by Page' })).toHaveAttribute(
+    expect(within(row('Checklists')).getByRole('link', { name: 'Change who can open Checklists, in By page' })).toHaveAttribute(
       'href',
-      '/settings/pages#checklists',
+      '/settings/access?tab=page&page=%2Fchecklists',
     )
     // Only the Dashboard has nothing to change, and says why.
     expect(within(row('Dashboard')).queryByRole('link')).toBeNull()
@@ -104,7 +104,7 @@ describe('who sees what', () => {
     expect(screen.getByText('Where everybody lands. What is on it follows the other pages.')).toBeInTheDocument()
     // A page that opens by a row of its own says so, and links to where that row is set.
     expect(within(row('Clock In')).getByText('By permission')).toBeInTheDocument()
-    expect(within(row('Clock In')).getByRole('link', { name: 'Change who can open Clock In, in Page by Page' })).toBeInTheDocument()
+    expect(within(row('Clock In')).getByRole('link', { name: 'Change who can open Clock In, in By page' })).toBeInTheDocument()
   })
 
   it('says, page by page, whether the database follows the choice or only the menu does', async () => {

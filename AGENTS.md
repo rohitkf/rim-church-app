@@ -1911,14 +1911,22 @@ adds the page's own capability to the same save. It only ever offers —
 nothing is opened unasked. A page gated by something other than a `page.*`
 capability must be told to it there (`/clock-in` by `clockin.view`).
 
-**Every page in Page by Page reads in one order**: who can open it, the
-church's rule, team by team, then its settings and the rooms it points
-to. Keep a new block inside that order.
+**Every rule has one home: Access & Privileges › By page** (the Owner,
+12 December 2026: "standardize things ... easier to use, understand and
+update"). `components/AccessByPage.tsx` lists `SETTINGS_PAGES` in the same
+groups, order and icons (`PAGE_GROUP_TONES` in `lib/pageGroups.ts`) as
+Page by Page, and opens every page in one order: who can open it (the
+level, where the page has one), one table of what each role may do (the
+roles named once across the top; the Owner always may, so is no column),
+team by team (`PageTeamAccess`), then the ways to one person and to the
+page's settings. Copying one team's rules to another lives there too. Who
+opens a page is said in the same words in both rooms (`opensSaying()`).
 
-**Who can open which pages** is chosen in Page by Page, under each page.
-Access & Privileges › Pages (`PageAccessCard`) only shows it — a preview
-per profile and each page's level, linking to its section — so the
-choice has one home and one Save.
+**Page by Page holds a page's settings only** — its clocks, windows, what
+it keeps and shows, and the planner's buttons — and one line per page
+saying who opens it, linking to By page. Never put a rule cell back in
+it: two editors of one rule is what the Owner asked to be rid of. The
+Preview tab (`PageAccessCard`) and By team link to By page as well.
 
 **A new way in** to a page or an action that the grid's cells and grants
 do not hold — something Overwatch reads through its own pages

@@ -233,8 +233,8 @@ export function PageAccessCard() {
                         )}
                         {rule.enforcement === 'permission' && (
                           <Link
-                            to={`/settings/pages#${pageSlug(item.to)}`}
-                            aria-label={`Change who can open ${item.label}, in Page by Page`}
+                            to={`/settings/access?tab=page&page=${encodeURIComponent(item.to)}`}
+                            aria-label={`Change who can open ${item.label}, in By page`}
                             className="tap rounded-full px-2 py-1 text-label-md text-accent-blue-soft hover:text-on-surface"
                           >
                             Change
@@ -251,8 +251,8 @@ export function PageAccessCard() {
                         )}
                         {settable && (
                           <Link
-                            to={`/settings/pages#${pageSlug(item.to)}`}
-                            aria-label={`Change who can open ${item.label}, in Page by Page`}
+                            to={`/settings/access?tab=page&page=${encodeURIComponent(item.to)}`}
+                            aria-label={`Change who can open ${item.label}, in By page`}
                             className="tap rounded-full px-2 py-1 text-label-md text-accent-blue-soft hover:text-on-surface"
                           >
                             Change
@@ -271,7 +271,7 @@ export function PageAccessCard() {
           The Owner can always open every page — that is how a wrong setting gets put right. “Database”
           means the rows themselves follow the choice, not only the menu; “By permission” means the
           page opens by a row of its own, role by role, team by team or person by person. Each page’s
-          choice is made in Page by Page, under that page.
+          choice is made in By page, under that page.
         </p>
       </div>
     </QueryState>

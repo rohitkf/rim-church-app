@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAppSettings } from '../lib/appSettings'
 import { fetchDepartments } from '../lib/queries'
 import { fetchEveryonesFacts, type PersonEntry } from '../lib/peopleFacts'
-import { SETTINGS_PAGES, capabilitiesFor, pageSlug, teamRows } from '../lib/pageSettings'
+import { SETTINGS_PAGES, capabilitiesFor, teamRows } from '../lib/pageSettings'
 import { PERMISSIONS, withPageAccess, type Capability } from '../lib/permissionMatrix'
 import { usePageLevels } from '../lib/usePageLevels'
 import { PERMISSIONS_KEY, usePermissions } from '../lib/usePermissions'
@@ -42,7 +42,7 @@ import { earliestUntilDay, formatUntil, untilFromDay } from '../lib/grantUntil'
  * has it taken back.
  *
  * A team's own rules are changed where they live, on the page's section
- * of Page by Page; each page here links there. A team's grants have no
+ * of By page; each page here links there. A team's grants have no
  * other home for most actions (Clock in, Prayer and Stage Layout keep
  * lists of their own for theirs), so this is theirs.
  */
@@ -172,7 +172,7 @@ export function TeamAccessCard() {
         <>
           <SectionTile
             title="What its people may do on it"
-            hint="Page by page: the church’s rule, or the team’s own where it set one. Change either on the page’s section of Page by Page."
+            hint="Page by page: the church’s rule, or the team’s own where it set one. Change either under that page in By page."
           >
             <p className="mb-3 font-mono text-label-sm text-on-surface-faint" data-testid="team-own-rules">
               {name} has {ownRules === 0 ? 'no rules of its own' : ownRules === 1 ? 'one rule of its own' : `${ownRules} rules of its own`}.
@@ -255,7 +255,7 @@ export function TeamAccessCard() {
                         </table>
                         </TableScroll>
                         <Link
-                          to={`/settings/pages#${pageSlug(page.to)}`}
+                          to={`/settings/access?tab=page&page=${encodeURIComponent(page.to)}`}
                           className="mt-2 inline-block text-label-md text-accent-blue-soft hover:text-on-surface"
                         >
                           Change {name}’s rules for {page.label}
