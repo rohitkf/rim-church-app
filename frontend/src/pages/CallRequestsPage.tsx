@@ -137,7 +137,7 @@ export function CallRequestsPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: CALL_REQUESTS_KEY })
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader
         title="Call Requests"
         description={

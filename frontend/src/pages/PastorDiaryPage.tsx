@@ -203,7 +203,7 @@ function KeeperDiary({ keeps, seesOthers }: { keeps: boolean; seesOthers: boolea
   ]
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="max-w-5xl">
       <PageHeader
         title="Pastor’s Diary"
         description={
@@ -397,7 +397,7 @@ function BookTime() {
   ]
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="max-w-5xl">
       <PageHeader
         title="Pastor’s Diary"
         description={`See when ${keeperName} is free, and ask for a time to meet. They say yes or no; a yes puts it in their diary, and you are told.`}

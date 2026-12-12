@@ -66,7 +66,7 @@ export function OnMyWayPage() {
   const over = !!data?.closes_at && now >= Date.parse(data.closes_at)
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="max-w-6xl">
       <PageHeader
         title="Arrivals"
         description="Every team today: who is here, who is on the way and when, who can’t make it, and who has said nothing. Only the times people gave, never where they are."

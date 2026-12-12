@@ -122,7 +122,7 @@ export function ChurchUpdatesPage() {
   })
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full max-w-3xl">
       <PageHeader
         title="Church Updates"
         description="News from the church — what has changed, what is coming, and who to thank."

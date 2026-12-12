@@ -306,6 +306,11 @@ the same on each:
   once what All, Team, Own and No mean (Access & Privileges › By page). Not
   a row of role chips under every action, which made a reader find the
   same role eight times to compare one rule.
+- **Every page starts at the same left edge.** A page may keep its
+  column narrow for reading (`max-w-3xl`), but it is never centred in a
+  wide window: centred and left-aligned pages side by side made the title
+  jump sideways from page to page on a desktop. Only pages outside the
+  app's frame (joining, the public pages) stand in the middle.
 - **The way back is one link**: `BackLink` (Surface.tsx), a chevron and
   the page's name, quiet grey, above the title. Not a blue "← Back to
   services" on one page and a typed "‹ People" on the next.

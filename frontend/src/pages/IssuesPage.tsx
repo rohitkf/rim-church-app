@@ -338,7 +338,7 @@ export function IssuesPage() {
   if (settled && !mayView) return <Navigate to="/" replace />
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full max-w-3xl">
       <PageHeader
         title="Issues"
         description="Something a team needs to put right — who noticed it at which service, and what its Head made of it."

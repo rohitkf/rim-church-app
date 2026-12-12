@@ -327,7 +327,7 @@ export function PollsPage() {
   const { ask, dialog } = useConfirmAction()
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full max-w-3xl">
       <PageHeader
         title="Polls"
         description="The questions put to you — by the church, your team, or for a service you are on."

@@ -105,7 +105,7 @@ export function PrayerPage() {
   const [sent, setSent] = useState<string | null>(null)
 
   return (
-    <div className="mx-auto w-full max-w-[900px]">
+    <div className="w-full max-w-[900px]">
       {/* Asking is one button, not a form standing over the page: the
           requests are what most people open it for, and they come first. */}
       <PageHeader
