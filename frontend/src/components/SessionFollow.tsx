@@ -14,6 +14,14 @@ import { followChoices, followFromValue, followValue, type Follow, type TeamLine
  * then who and on what. Words and not pills: pills on this card are the
  * people taking the session, and these are the people with them.
  *
+ * A panel of its own, set back from the card, so it is plainly not more
+ * people taking the session. Each group is a small heading, and under it one
+ * person to a line: their name, and the part they play beside it, quieter.
+ * It was one run of names and parts joined by dots, and on a phone the two
+ * wrapped into each other until nobody could tell whose part was whose (the
+ * Owner, 12 December 2026: "it feels like that all colliding with each
+ * other").
+ *
  * It folds. A worship team is fourteen people, and on a phone the card is
  * a third of the screen wide: open, two worship sessions are most of the
  * running order. So it starts folded on a phone, saying how many, and open
@@ -24,21 +32,26 @@ export function SessionTeam({ team, lines, sessionName }: { team: string; lines:
   if (lines.length === 0) return null
   const count = lines.reduce((n, l) => n + l.people.length, 0)
   return (
-    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="group/team mt-2.5">
-      <summary className="tap inline-flex cursor-pointer list-none items-center gap-1.5 text-label-md font-medium text-on-surface-variant [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true" className="inline-block transition-transform duration-200 group-open/team:rotate-90">›</span>
-        The rest of the {team} team · {count}
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="group/team mt-3">
+      <summary className="tap flex cursor-pointer list-none items-center gap-2 text-label-md font-medium text-on-surface-variant hover:text-on-surface [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="inline-block shrink-0 transition-transform duration-200 group-open/team:rotate-90">›</span>
+        <span className="min-w-0">
+          The rest of the {team} team <span className="tabular text-on-surface-faint">· {count}</span>
+        </span>
       </summary>
-      <dl aria-label={`The ${team} team on ${sessionName}`} className="mt-1.5 flex flex-col gap-1.5 text-body-sm">
+      <dl
+        aria-label={`The ${team} team on ${sessionName}`}
+        className="mt-2 flex flex-col divide-y divide-outline-variant rounded-[var(--radius-chip)] bg-raised px-3"
+      >
         {lines.map((line) => (
-          <div key={line.group ?? 'others'} className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-            <dt className="shrink-0 font-mono text-label-sm text-on-surface-variant sm:w-32 sm:pt-0.5">{line.group ?? `Also on ${team}`}</dt>
-            {/* A long name breaks where it must: kept in one piece it ran off a phone. */}
-            <dd className="min-w-0 text-on-surface [overflow-wrap:anywhere]">
-              {line.people.map((p, i) => (
-                <span key={p.key}>
-                  {i > 0 && <span className="text-on-surface-variant"> · </span>}
-                  <span>{p.name}</span> <span className="text-on-surface-variant">{p.role}</span>
+          <div key={line.group ?? 'others'} className="flex flex-col gap-1.5 py-2.5">
+            <dt className="text-eyebrow text-on-surface-variant">{line.group ?? `Also on ${team}`}</dt>
+            <dd className="flex flex-col gap-1">
+              {line.people.map((p) => (
+                // A long name breaks where it must: kept in one piece it ran off a phone.
+                <span key={p.key} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="min-w-0 text-body-sm font-medium text-on-surface [overflow-wrap:anywhere]">{p.name}</span>{' '}
+                  <span className="min-w-0 text-label-md text-on-surface-variant [overflow-wrap:anywhere]">{p.role}</span>
                 </span>
               ))}
             </dd>
