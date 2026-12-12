@@ -13,7 +13,7 @@ import { WISHES_KEY, fetchWishesToday, mayWish, sendWish, wishCountWords, wishes
 import { SectionPanel } from './SectionPanel'
 import { CakeIcon, HeartIcon } from './icons'
 import { todayIso } from '../lib/monthGrid'
-import { upcomingCelebrations, whenLabel, type Occasion } from '../lib/celebrations'
+import { celebrationDays, upcomingCelebrations, whenLabel, type Occasion } from '../lib/celebrations'
 import type { Celebrations } from '../lib/display'
 import { usePageAccess } from '../lib/usePageAccess'
 import { fetchServices } from '../lib/queries'
@@ -172,8 +172,8 @@ function OccasionRow({
  * everybody passes anyway — a list nobody navigates to is a list nobody
  * reads, and missing somebody's birthday is the whole failure mode.
  *
- * How far ahead it looks, what it lists and how much of it, and whether it
- * gives ages, are the church's (Settings › Display). Like the day's events
+ * How many weeks it shows, what it lists and how much of it, and whether it
+ * gives ages, are the church's (Settings › Page by Page › Dashboard). Like the day's events
  * above it, it is not there at all when there is nothing to say.
  */
 export function CelebrationsPanel({ settings, className = '' }: { settings: Celebrations; className?: string }) {
@@ -194,7 +194,8 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
    * This week's, not next week's: up to the day before the next service
    * day after today. A birthday on next Sunday belongs to that Sunday's
    * week and shows from that Sunday, rather than sitting here all week
-   * beside this one. The church's own span stays the most it ever shows.
+   * beside this one. That is one week; the church may ask for more
+   * (`weeks`), and each one after the first is seven days on.
    */
   const nextServiceDay = useMemo(
     () =>
@@ -205,7 +206,7 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
     [servicesQuery.data, today],
   )
   const untilNext = nextServiceDay ? Math.round((Date.parse(nextServiceDay) - Date.parse(today)) / 86_400_000) - 1 : null
-  const days = untilNext === null ? settings.days : Math.min(settings.days, untilNext)
+  const days = celebrationDays(settings.weeks, untilNext)
 
   const occasions = useMemo(
     () =>
@@ -259,7 +260,7 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
       className={className}
       aside={
         <span className="font-mono text-label-sm text-on-surface-variant">
-          {days === 0 ? 'Today' : days === settings.days ? `Next ${days} ${days === 1 ? 'day' : 'days'}` : 'This week'}
+          {settings.weeks === 0 ? 'Today' : settings.weeks === 1 ? 'This week' : `Next ${settings.weeks} weeks`}
         </span>
       }
     >

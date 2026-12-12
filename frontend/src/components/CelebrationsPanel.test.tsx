@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CelebrationsPanel } from './CelebrationsPanel'
+import { celebrationDays } from '../lib/celebrations'
 import { DISPLAY_DEFAULTS, type Celebrations } from '../lib/display'
 
 // birth_dates() (0256), from the same people: the day for everybody, the
@@ -141,12 +142,41 @@ describe('birthdays and anniversaries on the Dashboard', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(3)
   })
 
-  it('shows only today’s at 0 days', async () => {
-    show({ days: 0 })
+  it('shows only today’s at no weeks', async () => {
+    show({ weeks: 0 })
     await screen.findByRole('list', { name: 'Birthdays' })
     expect(allRows()).toHaveLength(1)
     expect(screen.queryByRole('list', { name: 'Anniversaries' })).toBeNull()
     expect(screen.getByText('Today', { selector: 'span.font-mono.text-label-sm.text-on-surface-variant' })).toBeInTheDocument()
+  })
+
+  // The Owner, 12 December 2026: "can i control how many weeks of birthdays or anniversary to show in dashboard?"
+  it('shows as many weeks as the church asks for, and says so', async () => {
+    // Cal's birthday is on 1 December, five weeks and two days off: not in one week, in six.
+    const { unmount } = show({ weeks: 1 })
+    await screen.findByRole('list', { name: 'Birthdays' })
+    expect(screen.queryByText(/Cal/)).toBeNull()
+    expect(screen.getByText('This week')).toBeInTheDocument()
+    unmount()
+    show({ weeks: 6, limit: 20 })
+    await screen.findByRole('list', { name: 'Birthdays' })
+    expect(screen.getByText(/Cal/)).toBeInTheDocument()
+    expect(screen.getByText('Next 6 weeks')).toBeInTheDocument()
+  })
+
+  it('counts a week from the next service day, and seven days for each week more', () => {
+    // No weeks: today alone.
+    expect(celebrationDays(0, 3)).toBe(0)
+    // One: up to the day before the next service day.
+    expect(celebrationDays(1, 3)).toBe(3)
+    expect(celebrationDays(1, 0)).toBe(0)
+    // A week at the most where no service is that near, or none is planned.
+    expect(celebrationDays(1, 13)).toBe(7)
+    expect(celebrationDays(1, null)).toBe(7)
+    // Each week more is seven days on.
+    expect(celebrationDays(2, 3)).toBe(10)
+    expect(celebrationDays(4, 3)).toBe(24)
+    expect(celebrationDays(8, null)).toBe(56)
   })
 
   it('stops at its limit and points to the Calendar for the rest', async () => {

@@ -9,6 +9,13 @@ import { dismissToast, showToast } from '../lib/toast'
  * in the same pill: pressing it runs the action once and the toast goes.
  */
 
+// How long a message stays is the church's (Settings › General, 0399).
+const church = vi.hoisted(() => ({ seconds: 3 }))
+vi.mock('../lib/appSettings', async (original) => ({
+  ...(await original<typeof import('../lib/appSettings')>()),
+  useAppSettings: () => ({ toast_seconds: church.seconds }),
+}))
+
 const up: number[] = []
 const say = (...args: Parameters<typeof showToast>) => {
   let id = 0
@@ -23,6 +30,7 @@ afterEach(() => {
   act(() => {
     for (const id of up.splice(0)) dismissToast(id)
   })
+  church.seconds = 3
 })
 
 describe('the toaster', () => {
@@ -180,5 +188,15 @@ describe('how long a toast has, and sending it away', () => {
     fireEvent.click(undo)
     expect(run).not.toHaveBeenCalled()
     expect(screen.getByText('Checked in Ama')).toBeInTheDocument()
+  })
+})
+
+describe('how long the church has said a message stays', () => {
+  it('is what the countdown starts from', () => {
+    church.seconds = 9
+    render(<Toaster />)
+    say('Saved')
+    const pill = screen.getByText('Saved').closest('[data-toast]') as HTMLElement
+    expect(pill.querySelector('[data-toast-seconds]')!.textContent).toBe('9')
   })
 })

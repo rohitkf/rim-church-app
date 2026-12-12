@@ -26,13 +26,21 @@ export const DASHBOARD_PANELS = [
 
 export type DashboardPanel = (typeof DASHBOARD_PANELS)[number]['key']
 
+/** The most weeks of birthdays and anniversaries the Dashboard can be asked for. */
+export const CELEBRATION_WEEKS_MAX = 8
+
 /** Birthdays and anniversaries on the Dashboard: whether, where, and how much. */
 export type Celebrations = {
   show: boolean
   /** Above the services or below them. */
   place: 'above' | 'below'
-  /** How many days ahead; 0 is today only. */
-  days: number
+  /**
+   * How many weeks; 0 is today only, 1 is this week, up to the day before
+   * the next service day. It was a number of days that the card then cut
+   * to this week whatever it said, so nobody could show more than one
+   * (the Owner, 12 December 2026: "can i control how many weeks").
+   */
+  weeks: number
   birthdays: boolean
   anniversaries: boolean
   /** "Turns 40", "25 years" — off, it is the name and the day alone. */
@@ -115,7 +123,7 @@ export const DISPLAY_DEFAULTS: Display = {
   celebrations: {
     show: true,
     place: 'above',
-    days: 7,
+    weeks: 1,
     birthdays: true,
     anniversaries: true,
     ages: true,
@@ -178,7 +186,9 @@ export function readDisplay(stored: unknown): Display {
     celebrations: {
       show: pick(z.boolean(), cel.show, d.celebrations.show),
       place: pick(z.enum(['above', 'below']), cel.place, d.celebrations.place),
-      days: pick(z.number().int().min(0).max(60), cel.days, d.celebrations.days),
+      // Kept as days before 12 December 2026, and never shown past this week: so any number of days is
+      // one week, and none is today only. What a church saw does not change until it chooses.
+      weeks: pick(z.number().int().min(0).max(CELEBRATION_WEEKS_MAX), cel.weeks, cel.days === 0 ? 0 : d.celebrations.weeks),
       birthdays: pick(z.boolean(), cel.birthdays, d.celebrations.birthdays),
       anniversaries: pick(z.boolean(), cel.anniversaries, d.celebrations.anniversaries),
       ages: pick(z.boolean(), cel.ages, d.celebrations.ages),

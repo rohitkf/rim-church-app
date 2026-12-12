@@ -79,7 +79,11 @@ export function SettingEntryRow({
               ? `${n} m`
               : entry.unit === 'hours'
                 ? hoursWords(n)
-                : shortDuration(n, entry.unit)
+                : entry.unit === 'weeks'
+                  ? `${n} ${n === 1 ? 'week' : 'weeks'}`
+                  : entry.unit === 'seconds'
+                    ? `${n} ${n === 1 ? 'second' : 'seconds'}`
+                    : shortDuration(n, entry.unit)
     return (
       <SettingRow
         label={entry.label}

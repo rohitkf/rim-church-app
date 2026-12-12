@@ -55,6 +55,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'message-time-and-weeks-of-celebrations',
+    date: '2026-12-12',
+    title: 'Two new settings: message time, and weeks of celebrations',
+    lead: 'How long a message stays, and how many weeks of birthdays the Dashboard shows, are yours to set.',
+    points: [
+      'Settings › General › “A message stays for”: two to twenty seconds. A message with Undo keeps its longer time.',
+      'Settings › Page by Page › Dashboard › “Weeks shown”: up to eight weeks of birthdays and anniversaries. One is this week.',
+    ],
+    // No button: Settings is not a page the menu's rules name, and the two points say where each is.
+    holds: ['settings.general', 'settings.pages'],
+  },
+  {
     key: 'messages-count-down-and-slide-away',
     date: '2026-12-12',
     title: 'The messages at the bottom say how long they have',

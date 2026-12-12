@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, WEEKDAY_NAMES, type AppSettings } from './appSettings'
-import { DASHBOARD_PANELS, DISPLAY_DEFAULTS, SESSIONS_COLOURS, SESSIONS_PARTS, readDisplay, type Display, type SessionsColour } from './display'
+import { CELEBRATION_WEEKS_MAX, DASHBOARD_PANELS, DISPLAY_DEFAULTS, SESSIONS_COLOURS, SESSIONS_PARTS, readDisplay, type Display, type SessionsColour } from './display'
 import { NAV_ITEMS } from './navItems'
 
 /**
@@ -86,7 +86,7 @@ interface Base {
 
 interface Dial extends Base {
   kind: 'dial'
-  unit: 'minutes' | 'hours' | 'days' | 'notifications' | 'entries' | 'metres'
+  unit: 'minutes' | 'hours' | 'days' | 'weeks' | 'seconds' | 'notifications' | 'entries' | 'metres'
   /** What 0 reads as, when 0 means something of its own ("Today only"). */
   zeroText?: string
   min: number
@@ -701,20 +701,20 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
   },
   {
     ...display(
-      'display.celebrations.days',
-      (v) => v.celebrations.days,
-      (v, n) => ({ ...v, celebrations: { ...v.celebrations, days: n } }),
-      DISPLAY_DEFAULTS.celebrations.days,
+      'display.celebrations.weeks',
+      (v) => v.celebrations.weeks,
+      (v, n) => ({ ...v, celebrations: { ...v.celebrations, weeks: n } }),
+      DISPLAY_DEFAULTS.celebrations.weeks,
     ),
     kind: 'dial',
-    label: 'Looks ahead',
-    summary: '0 is today only.',
-    help: 'Birthdays and anniversaries within this many days are listed, soonest first. At 0 the card shows only today’s, and is gone on a day with none.',
+    label: 'Weeks shown',
+    summary: '1 is this week. 0 is today only.',
+    help: 'How many weeks of birthdays and anniversaries are listed, soonest first. One week is this week: up to the day before the next service day, so next Sunday’s birthday waits for that Sunday. Each week more adds seven days. At 0 the card shows only today’s, and is gone on a day with none. “How many it lists” still decides how many names are shown before the rest is a count.',
     affects: ['/'],
     min: 0,
-    max: 60,
-    majorEvery: 7,
-    unit: 'days',
+    max: CELEBRATION_WEEKS_MAX,
+    majorEvery: 1,
+    unit: 'weeks',
     zeroText: 'Today only',
     when: (d) => readDisplay(d.display).celebrations.show,
   },
@@ -1080,6 +1080,21 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
     max: 50,
     majorEvery: 5,
     unit: 'notifications',
+  },
+  {
+    // How long a message at the bottom of the screen stays (0399). The Owner, 12 December 2026:
+    // "can we control how long the toaster should be visible for ? If not add that in settings".
+    ...column('toast_seconds'),
+    kind: 'dial',
+    label: 'A message stays for',
+    summary: 'The short messages at the bottom of the screen, like “Saved”.',
+    help: 'How long a message stays before it goes on its own. The ring on each one counts this down. A message with Undo on it, or one that says something went wrong, keeps its own longer time when that is longer. Anybody can send one away sooner by sliding it off or pressing its ring, and it waits while a finger is on it.',
+    affects: [APP],
+    room: GENERAL_ROOM,
+    min: 2,
+    max: 20,
+    majorEvery: 5,
+    unit: 'seconds',
   },
   {
     // One number for everything Recently deleted holds (0373): a claim, a call

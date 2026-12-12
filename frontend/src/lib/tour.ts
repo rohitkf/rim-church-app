@@ -494,7 +494,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/settings',
         target: 'settings:/settings/general',
         title: 'General',
-        body: 'The settings that belong to no one page: the church’s time zone, the bell, and how many days something deleted can be put back (30 out of the box). And what the church says about itself on the page that tells people what is kept about them.',
+        body: 'The settings that belong to no one page: the church’s time zone, the bell, how long a message stays on screen, and how many days something deleted can be put back (30 out of the box). And what the church says about itself on the page that tells people what is kept about them.',
       },
       {
         path: '/settings',

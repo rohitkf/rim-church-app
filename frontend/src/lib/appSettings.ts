@@ -139,6 +139,8 @@ export const appSettingsSchema = z.object({
   service_retention_days: z.number().int().min(7).max(365).default(14),
   /** Days a deleted claim, call request, diary entry, guest pastor or visit waits in Recently deleted (0373). */
   recycle_bin_days: z.number().int().min(1).max(365).default(30),
+  /** Seconds a message at the bottom of the screen stays, at the least (0399). */
+  toast_seconds: z.number().int().min(2).max(20).default(3),
   /** The day and hour stage layouts for held services clear, church time (0155). Null day never. */
   stage_clear_dow: z.number().int().min(0).max(6).nullable().default(2),
   stage_clear_hour: z.number().int().min(0).max(23).default(3),
@@ -200,6 +202,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   call_time_notice_time: '20:00:00',
   service_retention_days: 14,
   recycle_bin_days: 30,
+  toast_seconds: 3,
   stage_clear_dow: 2,
   stage_clear_hour: 3,
 }
