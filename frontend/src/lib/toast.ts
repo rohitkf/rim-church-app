@@ -24,13 +24,32 @@ export interface Toast {
   text: string
   tone: ToastTone
   action?: ToastAction
+  /** How long it stays, from when it was shown. */
+  ms: number
+  /** When it goes, by the clock: what the countdown on it reads. */
+  endsAt: number
+  /** While somebody is holding it or has the mouse on it: how much of its time was left. The clock is stopped. */
+  heldLeft?: number
 }
+
+/** What a toast has left once it is let go: never so little that it vanishes from under the finger. */
+const LEAST_AFTER_HOLD = 1200
 
 /** How many toasts with something to press are kept at once: the newest. */
 const ACTIONS_KEPT = 3
 
 let toasts: Toast[] = []
 let nextId = 1
+/** Each toast's own timer, so one can be stopped while it is held and started again. */
+const timers = new Map<number, ReturnType<typeof setTimeout>>()
+const stopTimer = (id: number) => {
+  clearTimeout(timers.get(id))
+  timers.delete(id)
+}
+const startTimer = (id: number, ms: number) => {
+  stopTimer(id)
+  timers.set(id, setTimeout(() => dismissToast(id), ms))
+}
 const listeners = new Set<(list: Toast[]) => void>()
 
 const emit = () => {
@@ -43,21 +62,58 @@ const emit = () => {
  * in one after the other are two things to undo, so both stay.
  */
 export function showToast(text: string, tone: ToastTone = 'success', ms = 2600, action?: ToastAction): number {
-  const toast: Toast = { id: nextId++, text, tone, ...(action ? { action } : {}) }
+  const toast: Toast = { id: nextId++, text, tone, ms, endsAt: Date.now() + ms, ...(action ? { action } : {}) }
   const kept = toasts.filter((t) => t.action || t.text !== text)
   const withActions = kept.filter((t) => t.action)
   const overflow = action ? withActions.slice(0, Math.max(0, withActions.length - (ACTIONS_KEPT - 1))) : []
-  toasts = [...kept.filter((t) => !overflow.includes(t)), toast]
+  const next = [...kept.filter((t) => !overflow.includes(t)), toast]
+  for (const gone of toasts) if (!next.includes(gone)) stopTimer(gone.id)
+  toasts = next
   emit()
-  setTimeout(() => dismissToast(toast.id), ms)
+  startTimer(toast.id, ms)
   return toast.id
 }
 
-/** Take a toast down now: its button was pressed. */
+/** Take a toast down now: its button was pressed, or it was swiped away. */
 export function dismissToast(id: number): void {
+  stopTimer(id)
   if (!toasts.some((t) => t.id === id)) return
   toasts = toasts.filter((t) => t.id !== id)
   emit()
+}
+
+/**
+ * Stop a toast's clock while somebody has a finger on it, or the mouse over
+ * it (12 December 2026): the countdown on it stands still, and it does not
+ * go while it is being read or dragged.
+ */
+export function holdToast(id: number): void {
+  const toast = toasts.find((t) => t.id === id)
+  if (!toast || toast.heldLeft !== undefined) return
+  stopTimer(id)
+  const heldLeft = Math.max(0, toast.endsAt - Date.now())
+  toasts = toasts.map((t) => (t.id === id ? { ...t, heldLeft } : t))
+  emit()
+}
+
+/** Let it go: its clock runs again from where it stopped. */
+export function releaseToast(id: number): void {
+  const toast = toasts.find((t) => t.id === id)
+  if (!toast || toast.heldLeft === undefined) return
+  const left = Math.max(LEAST_AFTER_HOLD, toast.heldLeft)
+  toasts = toasts.map((t) => {
+    if (t.id !== id) return t
+    const running: Toast = { ...t, endsAt: Date.now() + left }
+    delete running.heldLeft
+    return running
+  })
+  emit()
+  startTimer(id, left)
+}
+
+/** How long a toast has left, in milliseconds, now. */
+export function toastLeft(toast: Toast, now = Date.now()): number {
+  return Math.max(0, toast.heldLeft ?? toast.endsAt - now)
 }
 
 export function subscribeToasts(listener: (list: Toast[]) => void): () => void {

@@ -55,6 +55,17 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'messages-count-down-and-slide-away',
+    date: '2026-12-12',
+    title: 'The messages at the bottom say how long they have',
+    lead: 'The short messages that pop up, like “Saved”, now count down, and can be sent away.',
+    points: [
+      'The ring at the end of a message empties as its time runs out, with the seconds left inside it.',
+      'Slide a message off to either side to remove it, or press its ring.',
+      'While your finger is on one, its countdown waits, so there is time to press Undo.',
+    ],
+  },
+  {
     key: 'guest-pastors-removed-behind-the-menu',
     date: '2026-12-11',
     title: 'Guest Pastors: Recently removed has moved, and can delete for good',
