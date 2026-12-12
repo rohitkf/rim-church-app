@@ -46,7 +46,7 @@ describe('readDisplay', () => {
     expect(readDisplay({}).celebrations).toEqual({
       show: true,
       place: 'above',
-      days: 7,
+      weeks: 1,
       birthdays: true,
       anniversaries: true,
       ages: true,
@@ -54,11 +54,21 @@ describe('readDisplay', () => {
       float: true,
     })
     expect(readDisplay({ celebrations: { float: false } }).celebrations.float).toBe(false)
-    const chosen = readDisplay({ celebrations: { place: 'below', days: 0, ages: false, limit: 3 } }).celebrations
-    expect(chosen).toMatchObject({ place: 'below', days: 0, ages: false, limit: 3, birthdays: true })
-    // A window past two months, or a list of none, is not one of the choices.
-    const odd = readDisplay({ celebrations: { days: 400, limit: 0, place: 'sideways' } }).celebrations
-    expect(odd).toMatchObject({ days: 7, limit: 6, place: 'above' })
+    const chosen = readDisplay({ celebrations: { place: 'below', weeks: 4, ages: false, limit: 3 } }).celebrations
+    expect(chosen).toMatchObject({ place: 'below', weeks: 4, ages: false, limit: 3, birthdays: true })
+    expect(readDisplay({ celebrations: { weeks: 0 } }).celebrations.weeks).toBe(0)
+    // More weeks than there are to choose, or a list of none, is not one of the choices.
+    const odd = readDisplay({ celebrations: { weeks: 400, limit: 0, place: 'sideways' } }).celebrations
+    expect(odd).toMatchObject({ weeks: 1, limit: 6, place: 'above' })
+  })
+  it('reads what was kept as days before 12 December 2026 as what it showed: this week, or today only', () => {
+    // The card cut any number of days to this week, so thirty days was one week on screen.
+    expect(readDisplay({ celebrations: { days: 7 } }).celebrations.weeks).toBe(1)
+    expect(readDisplay({ celebrations: { days: 30 } }).celebrations.weeks).toBe(1)
+    expect(readDisplay({ celebrations: { days: 0 } }).celebrations.weeks).toBe(0)
+    // Once the church has chosen weeks, the old number says nothing.
+    expect(readDisplay({ celebrations: { days: 0, weeks: 3 } }).celebrations.weeks).toBe(3)
+    expect(readDisplay({ celebrations: { days: 30, weeks: 0 } }).celebrations.weeks).toBe(0)
   })
   it('reads the Dashboard’s call-time card, and keeps each choice to what it can be', () => {
     expect(readDisplay({}).callTimes).toEqual({ show: true, days: 7, stayMinutes: 0, who: 'team', countdown: true, next: 'after' })

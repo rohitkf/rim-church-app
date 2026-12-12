@@ -967,6 +967,8 @@ describe('the open registration link (0384)', () => {
   it('is off until turned on, and then shows the link to copy', async () => {
     const user = show('/guest-pastors')
     const card = await screen.findByRole('region', { name: 'Open registration link' })
+    // Nothing to open while it is off.
+    expect(within(card).queryByRole('link', { name: 'Open the link' })).toBeNull()
     await user.click(within(card).getByRole('button', { name: 'Turn it on' }))
     await waitFor(() => expect(calls.find((c) => c.fn === 'guest_open_link_set')?.args).toEqual({ p_on: true }))
   })
@@ -976,6 +978,11 @@ describe('the open registration link (0384)', () => {
     const user = show('/guest-pastors')
     const card = await screen.findByRole('region', { name: 'Open registration link' })
     expect(within(card).getByText(`https://rim-church-app.vercel.app/guest-register/${OPEN}`)).toBeInTheDocument()
+    // The Owner, 12 December 2026: "add button OPEN LINK to open that registration link". In a tab of its own.
+    const open = within(card).getByRole('link', { name: 'Open the link' })
+    expect(open).toHaveAttribute('href', `https://rim-church-app.vercel.app/guest-register/${OPEN}`)
+    expect(open).toHaveAttribute('target', '_blank')
+    expect(open.getAttribute('rel')).toContain('noopener')
     await user.click(within(card).getByRole('button', { name: 'Replace it' }))
     expect(calls.some((c) => c.fn === 'guest_open_link_set')).toBe(false)
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Replace it' }))

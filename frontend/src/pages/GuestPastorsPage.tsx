@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QueryState } from '../components/QueryState'
-import { ActionButton, Overlay, PageHeader, SegmentedControl, Tile } from '../components/Surface'
+import { ActionButton, ActionLink, Overlay, PageHeader, SegmentedControl, Tile } from '../components/Surface'
 import { SearchField } from '../components/SearchField'
 import { GuestAvatar } from '../components/GuestAvatar'
 import { PastorSheet } from '../components/GuestPastorSheets'
@@ -333,6 +333,10 @@ function OpenLinkCard() {
             >
               Copy the link
             </ActionButton>
+            {/* The Owner, 12 December 2026: "add button OPEN LINK to open that registration link". A new tab: the page it opens has no way back. */}
+            <ActionLink href={url} newTab size="sm">
+              Open the link
+            </ActionLink>
             <ActionButton
               tone="quiet"
               size="sm"

@@ -35,6 +35,19 @@ export interface Toast {
 /** What a toast has left once it is let go: never so little that it vanishes from under the finger. */
 const LEAST_AFTER_HOLD = 1200
 
+/** How long a message stays where the church has not said: three seconds. */
+export const TOAST_SECONDS = 3
+/**
+ * How long a message stays at the least, as the church has set it
+ * (`app_settings.toast_seconds`, 0399; the Owner, 12 December 2026: "can we
+ * control how long the toaster should be visible for"). The Toaster tells
+ * the store when the settings arrive; a store has no hook to read them with.
+ */
+let leastMs = TOAST_SECONDS * 1000
+export function setToastSeconds(seconds: number): void {
+  leastMs = Math.min(20, Math.max(2, seconds)) * 1000
+}
+
 /** How many toasts with something to press are kept at once: the newest. */
 const ACTIONS_KEPT = 3
 
@@ -57,11 +70,14 @@ const emit = () => {
 }
 
 /**
- * Show a toast for a couple of seconds. The same words twice replace each
+ * Show a toast for a few seconds (the church's own number, or longer if asked). The same words twice replace each
  * other — unless there is something to press on them: two people checked
  * in one after the other are two things to undo, so both stay.
  */
-export function showToast(text: string, tone: ToastTone = 'success', ms = 2600, action?: ToastAction): number {
+export function showToast(text: string, tone: ToastTone = 'success', asked?: number, action?: ToastAction): number {
+  // The church's number is the least any message stays. One that asked for longer (Undo, an error)
+  // keeps its own time, so a short setting never puts Undo out of reach.
+  const ms = Math.max(asked ?? 0, leastMs)
   const toast: Toast = { id: nextId++, text, tone, ms, endsAt: Date.now() + ms, ...(action ? { action } : {}) }
   const kept = toasts.filter((t) => t.action || t.text !== text)
   const withActions = kept.filter((t) => t.action)

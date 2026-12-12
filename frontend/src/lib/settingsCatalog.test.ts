@@ -92,10 +92,10 @@ describe('the settings catalog', () => {
     expect(entries.every(Boolean)).toBe(true)
     expect(settingsForPage('/').map((e) => e.id)).toEqual(expect.arrayContaining(ids))
     // Each writes its own key and leaves the others, and the rest of the display, as they were.
-    const draft = { display: { celebrations: { days: 3 }, callTimes: { who: 'rota' } } }
+    const draft = { display: { celebrations: { weeks: 3 }, callTimes: { who: 'rota' } } }
     const stay = entries[2].put(draft, 20 as never)
     expect(readDisplay(stay.display).callTimes).toMatchObject({ stayMinutes: 20, who: 'rota', days: 7 })
-    expect(readDisplay(stay.display).celebrations.days).toBe(3)
+    expect(readDisplay(stay.display).celebrations.weeks).toBe(3)
     expect(readDisplay(entries[3].put({}, 'rota' as never).display).callTimes.who).toBe('rota')
     // The dials and choices wait on the switch: off, there is nothing to tune.
     const off = { display: { callTimes: { show: false } } }
@@ -136,7 +136,7 @@ describe('the settings catalog', () => {
     expect(settingsForPage('/team-chat').map((e) => e.id)).toEqual(['team_chat_retention_days'])
     // What is the whole church's has a room of its own, and its page points there.
     expect(settingsForPage(BELL)).toEqual([])
-    expect(settingsForRoom(GENERAL_ROOM).map((e) => e.id)).toEqual(['timezone', 'notification_keep_count', 'recycle_bin_days', 'notification_retention_days'])
+    expect(settingsForRoom(GENERAL_ROOM).map((e) => e.id)).toEqual(['timezone', 'notification_keep_count', 'toast_seconds', 'recycle_bin_days', 'notification_retention_days'])
     expect(settingsForRoom(FEEDBACK_ROOM).map((e) => e.id)).toEqual(['feedback_retention_days'])
     expect(PAGE_ROOMS[BELL].map((r) => r.to)).toContain(GENERAL_ROOM)
     expect(PAGE_ROOMS['/availability'].map((r) => r.to)).toContain(GENERAL_ROOM)

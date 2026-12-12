@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { dismissToast, holdToast, releaseToast, showToast, subscribeToasts, toastLeft, type Toast } from './toast'
+import { TOAST_SECONDS, dismissToast, holdToast, releaseToast, setToastSeconds, showToast, subscribeToasts, toastLeft, type Toast } from './toast'
 
 /*
  * The toast store. A toast says what happened and goes; one with
@@ -31,7 +31,7 @@ describe('a toast', () => {
     showToast('Saved')
     expect(texts()).toEqual(['Saved'])
     expect(seen[0].tone).toBe('success')
-    vi.advanceTimersByTime(2599)
+    vi.advanceTimersByTime(TOAST_SECONDS * 1000 - 1)
     expect(texts()).toEqual(['Saved'])
     vi.advanceTimersByTime(1)
     expect(texts()).toEqual([])
@@ -142,5 +142,46 @@ describe('a toast’s clock', () => {
     releaseToast(id)
     holdToast(id)
     expect(texts()).toEqual([])
+  })
+})
+
+/*
+ * How long a message stays is the church's (0399). The Owner, 12 December 2026: "can we control how
+ * long the toaster should be visible for ? If not add that in settings".
+ */
+describe('how long a message stays', () => {
+  afterEach(() => setToastSeconds(TOAST_SECONDS))
+
+  it('is the church’s own number of seconds', () => {
+    setToastSeconds(8)
+    showToast('Saved')
+    expect(seen[0].ms).toBe(8000)
+    vi.advanceTimersByTime(7999)
+    expect(texts()).toEqual(['Saved'])
+    vi.advanceTimersByTime(1)
+    expect(texts()).toEqual([])
+  })
+
+  it('is the least a message stays: one that asked for longer keeps its own time', () => {
+    setToastSeconds(4)
+    showToast('Checked in Ama', 'success', 10_000, { label: 'Undo', run: () => {} })
+    showToast('Could not undo that.', 'error', 6000)
+    showToast('A quick one', 'success', 1000)
+    expect(seen.map((t) => t.ms)).toEqual([10_000, 6000, 4000])
+  })
+
+  it('never puts Undo out of reach, however short the church’s number', () => {
+    setToastSeconds(2)
+    showToast('Checked in Ama', 'success', 10_000, { label: 'Undo', run: () => {} })
+    vi.advanceTimersByTime(9999)
+    expect(texts()).toEqual(['Checked in Ama'])
+  })
+
+  it('keeps to what can be chosen: two seconds to twenty', () => {
+    setToastSeconds(0)
+    showToast('One')
+    setToastSeconds(500)
+    showToast('Two')
+    expect(seen.map((t) => t.ms)).toEqual([2000, 20_000])
   })
 })

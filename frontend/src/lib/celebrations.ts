@@ -190,3 +190,14 @@ export function ageFrom(dob: string | null | undefined, today: Date = new Date()
   if (monthNow < m || (monthNow === m && today.getDate() < d)) age -= 1
   return age >= 0 && age < 130 ? age : null
 }
+
+/**
+ * How many days ahead the card looks. No weeks is today alone. One is this
+ * week: up to the day before the next service day, and a week at the most
+ * where no service is that near. Each week after that is seven days more.
+ */
+export function celebrationDays(weeks: number, untilNextServiceDay: number | null): number {
+  if (weeks <= 0) return 0
+  const thisWeek = Math.min(7, Math.max(0, untilNextServiceDay ?? 7))
+  return thisWeek + 7 * (weeks - 1)
+}

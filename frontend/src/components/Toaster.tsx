@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { dismissToast, holdToast, releaseToast, subscribeToasts, toastLeft, type Toast } from '../lib/toast'
+import { dismissToast, holdToast, releaseToast, setToastSeconds, subscribeToasts, toastLeft, type Toast } from '../lib/toast'
+import { useAppSettings } from '../lib/appSettings'
 import { CheckIcon, WarningIcon } from './icons'
 
 /**
@@ -21,6 +22,9 @@ import { CheckIcon, WarningIcon } from './icons'
 export function Toaster() {
   const [list, setList] = useState<Toast[]>([])
   useEffect(() => subscribeToasts(setList), [])
+  // How long a message stays is the church's (Settings › General, 0399).
+  const { toast_seconds: seconds } = useAppSettings()
+  useEffect(() => setToastSeconds(seconds), [seconds])
   return (
     <div
       role="status"
