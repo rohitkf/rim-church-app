@@ -2039,6 +2039,18 @@ one-line commit). This file wins; `rim-toolbox` lists the collisions.
   its `SOURCE.md` says) and then a reading of every HIGH or CRITICAL
   finding in its source. A static scan of instructions flags words, so the
   score is never the verdict on its own.
+- **A browser Claude can drive: the Playwright MCP server** (the Owner,
+  12 December 2026: "Install the playwright mcp"). `.mcp.json` starts it
+  through `scripts/playwright-mcp.sh`, pinned (`@playwright/mcp@0.0.87`),
+  headless, its profile in memory. In a cloud session it is pointed at the
+  Chromium already in `/opt/pw-browsers`, an older build than its own
+  Playwright wants and the only one there (downloads are off), with no
+  sandbox as root; elsewhere it finds its own. It loads when a session
+  starts, so a session that added it sees its tools from the next one. It
+  is for looking at a page and pressing things by hand; the sweep
+  (`frontend/.claude/skills/verify`) stays the check before a pull request.
+  The app cannot be signed in to from here (no `.env`; CLAUDE.md's
+  seventh), so on the live site it reaches the pages anybody may open.
 - **Nothing is fetched when a session starts.** To take a newer version
   of a set, copy the new commit in, read the difference, and update its
   `SOURCE.md`. Their auto-running hooks are left out on purpose; the one
