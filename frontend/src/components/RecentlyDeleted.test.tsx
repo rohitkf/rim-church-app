@@ -12,12 +12,13 @@ import { dismissToast, subscribeToasts, type Toast } from '../lib/toast'
  * the bin is empty; and Undo on the toast just after deleting.
  */
 
-const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], calls: [] as { fn: string; args: Record<string, unknown> }[], fail: false, went: 1 }))
+const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], calls: [] as { fn: string; args: Record<string, unknown> }[], fail: false, went: 1, refusal: null as string | null }))
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     rpc: (fn: string, args: Record<string, unknown>) => {
       db.calls.push({ fn, args })
       if (fn === 'recycle_bin_list') return Promise.resolve({ data: db.rows, error: null })
+      if (fn === 'recycle_bin_delete' && db.refusal) return Promise.resolve({ data: null, error: { message: db.refusal, code: '42501' } })
       if (fn === 'recycle_bin_delete' && !db.fail) return Promise.resolve({ data: db.went, error: null })
       return Promise.resolve({ data: null, error: db.fail ? { message: 'That is no longer in Recently deleted.', code: '22023' } : null })
     },
@@ -101,13 +102,38 @@ describe('deleting for good', () => {
     return { texts: () => now.map((t) => t.text), stop: () => { now.forEach((t) => dismissToast(t.id)); stop() } }
   }
 
-  it.each(['expense_claim', 'call_request', 'diary_entry'] as const)('offers no such thing for a %s', async (kind) => {
+  // Every kind since 0400 (the Owner, 12 December 2026: "yes add the delete things for all").
+  it.each([
+    ['expense_claim', 'The claim, its history and its receipts go.'],
+    ['call_request', 'The request and everything that was done about it go.'],
+    ['diary_entry', 'The entry goes.'],
+  ] as const)('offers it for a %s, and says what goes', async (kind, words) => {
     db.rows = [{ ...row('b1', 'Something'), kind }]
+    db.calls = []
+    db.fail = false
     const { user } = list(kind)
     await user.click(await screen.findByRole('button', { name: /Recently removed pastors/ }))
     expect(screen.getByRole('button', { name: 'Put back Something' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Delete .* for good$/ })).toBeNull()
-    expect(screen.getByText(/put back anything deleted by mistake\.$/)).toBeInTheDocument()
+    expect(screen.getByText(/put back anything deleted by mistake, or delete it for good now\.$/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Delete Something for good' }))
+    const asked = await screen.findByRole('alertdialog')
+    expect(asked).toHaveTextContent(words)
+    expect(asked).toHaveTextContent('It cannot be put back after this.')
+    expect(db.calls.some((c) => c.fn === 'recycle_bin_delete')).toBe(false)
+    await user.click(within(asked).getByRole('button', { name: 'Delete for good' }))
+    await vi.waitFor(() => expect(db.calls).toContainEqual({ fn: 'recycle_bin_delete', args: { p_id: 'b1' } }))
+  })
+
+  it('says why a paid claim is not theirs to delete for good', async () => {
+    db.rows = [{ ...row('b4', 'Claim 12 · £80.00 · Flowers'), kind: 'expense_claim' }]
+    db.refusal = 'A claim that was paid is the church\'s record, and only the Owner can delete it for good.'
+    const { user } = list('expense_claim')
+    await user.click(await screen.findByRole('button', { name: /Recently removed pastors/ }))
+    await user.click(screen.getByRole('button', { name: /^Delete Claim 12 .* for good$/ }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete for good' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('A claim that was paid is the church’s record, and only the Owner can delete it for good.')
+    expect(screen.getByText('Claim 12 · £80.00 · Flowers')).toBeInTheDocument()
+    db.refusal = null
   })
 
   it('asks first, then deletes a removed pastor and refreshes the page', async () => {
@@ -177,7 +203,7 @@ describe('how long it says things are kept', () => {
     kept.days = 7
     db.rows = [row('b1', 'Hospital visit')]
     list()
-    expect(await screen.findByText('One entry. Kept for 7 days, then gone for good: put back anything deleted by mistake.')).toBeInTheDocument()
+    expect(await screen.findByText('One entry. Kept for 7 days, then gone for good: put back anything deleted by mistake, or delete it for good now.')).toBeInTheDocument()
     kept.days = 30
   })
 
