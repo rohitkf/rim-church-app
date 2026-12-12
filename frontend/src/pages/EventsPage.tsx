@@ -996,7 +996,8 @@ export function EventsPage() {
                     on ? 'bg-primary text-on-primary' : 'bg-raised text-on-surface-variant hairline hover:text-on-surface'
                   }`}
                 >
-                  {kind && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${KIND_TONE[kind].dot}`} />}
+                  {/* White on the chosen chip: the Services dot is the chip's own blue and vanished, leaving a gap. */}
+                  {kind && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${on ? 'bg-on-primary' : KIND_TONE[kind].dot}`} />}
                   {kind ? PLURAL[kind] : 'Everything'}
                 </button>
               )

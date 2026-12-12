@@ -217,7 +217,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       },
       {
         to: '/settings/clock-in',
-        label: 'Clock in',
+        label: 'Clock In',
         blurb: 'When it opens, how near counts, who sees it and who approves.',
         icon: MapPinIcon,
         tone: 'green',

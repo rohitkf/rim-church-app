@@ -82,7 +82,7 @@ describe('access, page by page', () => {
     const serving = screen.getByRole('region', { name: 'Teams & Rota' })
     const rota = within(serving).getByRole('button', { name: /^Team Rota/ })
     expect(rota).toHaveAttribute('aria-expanded', 'false')
-    expect(rota).toHaveTextContent(/Opens to Teams · \d+ rules/)
+    expect(rota).toHaveTextContent(/Opens to teams · \d+ rules/)
     expect(page('Dashboard')).toHaveTextContent('Always open')
     // The pages that are not in the menu, as Page by Page has them.
     expect(within(screen.getByRole('region', { name: 'Everywhere' })).getByRole('button', { name: /^The app itself/ })).toBeInTheDocument()

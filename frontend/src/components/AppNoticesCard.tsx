@@ -165,7 +165,7 @@ export function AppNoticesCard() {
             <input
               value={draft.title}
               onChange={(e) => set({ title: e.target.value.slice(0, TITLE_MAX) })}
-              placeholder={draft.kind === 'maintenance' ? 'App maintenance on Saturday' : 'Carol service rehearsal moved to Friday'}
+              placeholder={draft.kind === 'maintenance' ? 'App maintenance on Saturday' : 'Rehearsal moved to Friday'}
               className={inputClasses}
             />
           </Field>

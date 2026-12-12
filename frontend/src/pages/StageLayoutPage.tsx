@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 import { ServiceLinks } from '../components/ServiceLinks'
-import { ActionButton, Overlay, PageHeader, Pill, SegmentedControl, Tile, inputClasses } from '../components/Surface'
+import { ActionButton, Overlay, PageHeader, Pill, SegmentedControl, Tile, inputClasses, BackLink } from '../components/Surface'
 import { Select, triggerClasses } from '../components/Select'
 import { QueryState } from '../components/QueryState'
 import { isNoSuchRow } from '../lib/pageErrors'
@@ -478,9 +478,7 @@ export function StageLayoutPage() {
     <div>
       <PageHeader
         back={
-          <Link to="/stage" className="hover:underline">
-            ‹ Stage layouts
-          </Link>
+          <BackLink to="/stage">Stage layouts</BackLink>
         }
         title={title}
         description={

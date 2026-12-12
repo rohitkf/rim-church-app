@@ -79,7 +79,6 @@ export function ManageTeamsCard({ departments }: ManageTeamsCardProps) {
           Admins only · each team's colour, name and removal live on its card
         </span>
       }
-      bodyClassName="p-5"
     >
       {error && (
         <p className="mb-4 rounded-xl bg-error-container px-3.5 py-2.5 text-body-sm text-on-error-container">

@@ -108,8 +108,8 @@ describe('Page by Page', () => {
     await show()
     for (const page of SETTINGS_PAGES) expect(section(page.label)).toHaveAttribute('aria-expanded', 'false')
     for (const heading of ['Home', 'Teams & Rota', 'Services', 'Communications', 'Everywhere']) expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
-    expect(section('Team Rota')).toHaveTextContent(/\d+ settings · opens to Teams/)
-    expect(section('Team Chat')).toHaveTextContent('1 setting · opens to Teams')
+    expect(section('Team Rota')).toHaveTextContent(/\d+ settings · opens to teams/)
+    expect(section('Team Chat')).toHaveTextContent('1 setting · opens to teams')
     // The bell's two settings are the whole church's: they live in General, and the section says so.
     expect(section('Notifications')).toHaveTextContent('in Settings › General')
     expect(screen.queryByRole('table')).toBeNull()
@@ -148,7 +148,7 @@ describe('Page by Page', () => {
     expect(screen.getByRole('link', { name: /Settings › Team Rota/ })).toHaveAttribute('href', '/settings/rota')
     // Who may open it and do what is one line here, changed in Access & Privileges (12 December 2026).
     const access = screen.getByRole('region', { name: 'Who can open it' })
-    expect(access).toHaveTextContent(/Opens to Teams · \d+ rules/)
+    expect(access).toHaveTextContent(/Opens to teams · \d+ rules/)
     expect(within(access).getByRole('link', { name: 'Change in Access & Privileges' })).toHaveAttribute(
       'href',
       '/settings/access?tab=page&page=%2Frota',
@@ -171,11 +171,11 @@ describe('Page by Page', () => {
   })
   it('relights Issues’ opening rule as soon as everyone may raise one, before Save', async () => {
     const user = await show()
-    expect(section('Issues')).toHaveTextContent('opens to Teams')
+    expect(section('Issues')).toHaveTextContent('opens to teams')
     await user.click(section('Issues'))
     await user.click(screen.getByRole('combobox', { name: 'Who can raise an issue' }))
     await user.click(await screen.findByRole('option', { name: 'Everyone signed in' }))
-    expect(section('Issues')).toHaveTextContent('opens to Everyone')
+    expect(section('Issues')).toHaveTextContent('opens to everyone')
     expect(screen.getByRole('list', { name: 'Changes to save' })).toHaveTextContent('Who can raise one')
   })
 

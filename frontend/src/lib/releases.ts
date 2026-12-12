@@ -55,6 +55,17 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'small-things-put-right',
+    date: '2026-12-12',
+    title: 'Small things put right on every page',
+    lead: 'We went through every page by eye and tidied what looked out of place.',
+    points: [
+      'Every way back to a page now looks the same: a small arrow and the page’s name.',
+      'Buttons on calls and expense claims sit in even rows on a phone. Money shows thousands, like £1,360.50.',
+      'Times read the way your phone writes them, and a few misplaced words are fixed.',
+    ],
+  },
+  {
     key: 'one-typeface-and-tidier-cards',
     date: '2026-12-12',
     title: 'A calmer look across the app',

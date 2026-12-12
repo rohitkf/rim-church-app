@@ -594,10 +594,11 @@ export function TeamRotaPage() {
                     <span aria-hidden="true" className="text-on-surface-faint">·</span>
                     <span>{serviceAssignments.length} assigned</span>
                     <span aria-hidden="true" className="text-on-surface-faint">·</span>
-                    <span>
+                    {/* The chevron goes with the last words, never onto a line alone. */}
+                    <span className="inline-flex items-center gap-2 whitespace-nowrap">
                       {teamsWithPeople}/{myDepartments.length} teams
+                      <Chevron open={open} />
                     </span>
-                    <Chevron open={open} />
                   </div>
                   {myRoles.length > 0 && (
                     <p className="mt-1.5 break-words text-body-sm text-accent-blue-soft">

@@ -168,7 +168,8 @@ export function PagesCard() {
     <QueryState isLoading={room.query.isLoading} error={room.query.error}>
       {draft && (
         <div className="flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-3 px-1">
+          {/* On a phone the words take the width and Open all sits under them, not beside in a squeezed column. */}
+          <div className="flex flex-col items-start gap-2 px-1 sm:flex-row sm:justify-between sm:gap-3">
             <p className="text-body-sm text-on-surface-variant">
               Each page’s own settings: its clocks and windows, what it keeps and what it shows. A clock that keeps
               things deletes them when it runs out — it does not hide them; “For ever” is never cleared. What a page
@@ -178,7 +179,7 @@ export function PagesCard() {
             <button
               type="button"
               onClick={() => setOpen(allOpen ? new Set() : new Set(SETTINGS_PAGES.map((p) => p.to)))}
-              className="tap shrink-0 rounded-full px-2 py-1 text-label-md text-accent-blue-soft hover:text-on-surface"
+              className="tap -ml-2 shrink-0 rounded-full px-2 py-1 text-label-md text-accent-blue-soft hover:text-on-surface sm:ml-0"
             >
               {allOpen ? 'Fold all' : 'Open all'}
             </button>

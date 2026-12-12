@@ -98,7 +98,7 @@ describe('the year’s small donations', () => {
   it('explains the yearly limit, and that a church with more buildings may have another', async () => {
     state.book = book({ year: sums({ collected: 806500, ready: 806500, ready_collections: 3, gift_aided: 5000000, claimable: 800000, limited_by: 'yearly' }) })
     show()
-    expect(await screen.findByText(/Held to the yearly limit of £8000\.00 of small donations/)).toHaveTextContent('can have a different limit')
+    expect(await screen.findByText(/Held to the yearly limit of £8,000\.00 of small donations/)).toHaveTextContent('can have a different limit')
   })
 
   it('makes the claim for the tax year', async () => {

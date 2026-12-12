@@ -47,7 +47,7 @@ describe('Settings › Prayer', () => {
   it('starts with only the Pastors and the Owner', async () => {
     show()
     expect(await screen.findByText('Nobody else: the Pastors, out of the box, and the Owner.')).toBeInTheDocument()
-    expect(screen.getAllByText('Only the pastors.')).toHaveLength(2)
+    expect(screen.getAllByText('Only the Pastors.')).toHaveLength(2)
   })
 
   it('saves each list as its capability’s grants (0210)', async () => {

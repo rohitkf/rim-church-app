@@ -4,7 +4,8 @@ import { usePageTitle } from '../lib/pageTitle'
 import { Chevron } from './Collapsible'
 import { createPortal } from 'react-dom'
 import type { ComponentPropsWithoutRef, ComponentType, ElementType, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
-import { CheckIcon } from './icons'
+import { CheckIcon, ChevronLeftIcon } from './icons'
+import { Link } from 'react-router-dom'
 
 /**
  * The design system's primitives.
@@ -141,6 +142,23 @@ function useChurchPageName(title: string): string {
   const path = typeof window === 'undefined' ? '' : window.location.pathname
   if (path === '/' || !names[path] || !defaultNavLabel(path)) return title
   return names[path]
+}
+
+/**
+ * The way back to the page this one belongs to. One look wherever it is:
+ * a chevron and the page's name, quiet until pointed at. (It was three:
+ * a blue arrow, a typed ‹, and this.)
+ */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="tap -ml-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-label-md text-on-surface-variant transition-colors hover:text-on-surface"
+    >
+      <ChevronLeftIcon width={16} height={16} aria-hidden="true" />
+      {children}
+    </Link>
+  )
 }
 
 /**

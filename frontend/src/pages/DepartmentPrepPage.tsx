@@ -1,9 +1,9 @@
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabaseClient'
 import { QueryState } from '../components/QueryState'
 import { DepartmentChecklistPanel } from '../components/DepartmentChecklistPanel'
-import { PageHeader } from '../components/Surface'
+import { PageHeader, BackLink } from '../components/Surface'
 import { formatServiceDay } from '../lib/sunday'
 import { departmentSchema, serviceSchema, type Department, type Service } from '../lib/types'
 
@@ -51,9 +51,7 @@ export function DepartmentPrepPage() {
             the service's name and its day as people say it, not its ISO date. */}
         <PageHeader
           back={
-            <Link to="/checklists" className="tap inline-flex items-center text-accent-blue-soft">
-              <span aria-hidden="true">← </span>Checklists
-            </Link>
+            <BackLink to="/checklists">Checklists</BackLink>
           }
           title={`${deptQuery.data?.name ?? 'Team'} checklist`}
           context={

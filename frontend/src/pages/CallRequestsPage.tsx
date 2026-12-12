@@ -475,7 +475,9 @@ function TakerCard({
         </div>
       ) : (
         (steps.length > 0 || reminds) && (
-          <div className="flex flex-wrap items-center gap-2">
+          // On a phone each button stretches to fill its row, so three or four actions make
+          // full rows instead of a ragged edge; a long name takes a row of its own.
+          <div className="flex flex-wrap items-center gap-2 max-sm:[&>button]:grow">
             {steps.map((s) => (
               <ActionButton
                 key={s.step}
@@ -498,7 +500,7 @@ function TakerCard({
                   Remind {firstName(r.taken_by_name)}
                 </ActionButton>
                 {remindWait > 0 && (
-                  <span className="text-label-md text-on-surface-variant">
+                  <span className="basis-full text-label-md text-on-surface-variant">
                     Another reminder can go in {remindWait} min.
                   </span>
                 )}

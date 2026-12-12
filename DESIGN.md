@@ -306,6 +306,16 @@ the same on each:
   once what All, Team, Own and No mean (Access & Privileges › By page). Not
   a row of role chips under every action, which made a reader find the
   same role eight times to compare one rule.
+- **The way back is one link**: `BackLink` (Surface.tsx), a chevron and
+  the page's name, quiet grey, above the title. Not a blue "← Back to
+  services" on one page and a typed "‹ People" on the next.
+- **A row of three or four actions on a phone fills its rows**: each
+  button grows to share the row, so the edge is even and a long label
+  takes a row of its own rather than wrapping inside half of one.
+- **What opens and shuts wears the app's chevron** (›, turned down when
+  open). A bare `<summary>` is given it by `index.css`; the browser's ▼
+  appears nowhere.
+- **Money is written with its thousands**: `pounds()` gives "£1,360.50".
 - **A section of a page is a heading of the page** — `text-headline-md`,
   the same for "Upcoming services" as for "Finished services" — never a
   small grey label that reads as a caption of the card above it.

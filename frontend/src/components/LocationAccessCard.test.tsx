@@ -58,7 +58,7 @@ describe('Settings › Onboarding › Location on their phones', () => {
     expect(within(ben).getByText('Blocked')).toBeInTheDocument()
     expect(within(ben).getByText(/Android .* asked/)).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Cara Lim' })).getByText('Not allowed yet')).toBeInTheDocument()
-    expect(within(screen.getByRole('listitem', { name: 'Dev Shah' })).getByText('Not opened since')).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: 'Dev Shah' })).getByText('Not opened yet')).toBeInTheDocument()
     expect(screen.getByText(/1 allowed · 3 not/)).toBeInTheDocument()
   })
 

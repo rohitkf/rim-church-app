@@ -264,7 +264,7 @@ function EveryonesFeedback({ items, openedId }: { items: Feedback[]; openedId: s
             onClick={() => setFilter(f.value)}
             className={`tap rounded-full px-4 py-2 text-label-md transition-colors duration-200 ${
               filter === f.value
-                ? 'bg-on-surface text-background'
+                ? 'bg-primary text-on-primary'
                 : 'bg-raised text-on-surface-variant hairline hover:text-on-surface'
             }`}
           >

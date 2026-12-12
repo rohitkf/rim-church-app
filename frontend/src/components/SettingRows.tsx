@@ -36,7 +36,7 @@ export function Detail({
       {affects.map((page) => (
         <Pill key={page}>{page}</Pill>
       ))}
-      <span className="ml-1 font-mono text-label-sm text-on-surface-faint">default {defaultText}</span>
+      <span className="ml-1 font-mono text-label-sm text-on-surface-faint">out of the box: {defaultText}</span>
       {onDefault && (
         <button
           type="button"

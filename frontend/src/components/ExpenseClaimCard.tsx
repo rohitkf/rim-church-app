@@ -463,7 +463,9 @@ export function ExpenseClaimCard({
         <>
           {/* What moves the claim on, first and full size; then what looks after it, smaller, with removing it at the far end. */}
           {steps.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            // On a phone each button stretches to fill its row, so three or four steps make
+            // full rows instead of a ragged edge.
+            <div className="flex flex-wrap gap-2 max-sm:[&>button]:grow">
               {steps.map((s) => (
                 <ActionButton key={s.step} tone={s.tone === 'danger' ? 'danger-quiet' : s.tone} disabled={busy} onClick={() => press(s)}>
                   {s.label}

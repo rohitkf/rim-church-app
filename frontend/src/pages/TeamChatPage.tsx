@@ -59,7 +59,6 @@ export function TeamChatPage() {
     (requestedId && myTeams.some((d) => d.id === requestedId) ? requestedId : null) ??
     myTeams[0]?.id ??
     null
-  const department = myTeams.find((d) => d.id === departmentId) ?? null
 
   return (
     <div className="mx-auto w-full max-w-[1360px]">
@@ -118,11 +117,6 @@ export function TeamChatPage() {
           </div>
         </div>
 
-        {department && (
-          <p className="mt-4 text-label-sm text-on-surface-faint">
-            Showing {department.name}.
-          </p>
-        )}
       </QueryState>
     </div>
   )

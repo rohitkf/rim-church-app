@@ -1,5 +1,5 @@
 import { type FormEvent, useLayoutEffect, useRef, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
@@ -11,7 +11,7 @@ import { ListSearch } from '../components/ListSearch'
 import { useListSearch } from '../lib/useListSearch'
 import { NumberDialField } from '../components/NumberDial'
 import { TimeField } from '../components/DateTimeFields'
-import { PageHeader } from '../components/Surface'
+import { PageHeader, BackLink } from '../components/Surface'
 import { fetchServiceTemplates, fetchTemplateSessions } from '../lib/queries'
 import { isTemplateFormDirty, type TemplateFormState } from '../lib/formDirty'
 import { UnsavedChangesDialog, useUnsavedChangesGuard } from '../components/UnsavedChangesGuard'
@@ -291,9 +291,7 @@ export function ServiceTemplatesPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Link to={servicesHome(canOpen)} className="tap inline-flex items-center text-body-sm text-accent-blue-soft">
-        ← Back to services
-      </Link>
+      <BackLink to={servicesHome(canOpen)}>Services</BackLink>
       <PageHeader
         title="Service Templates"
         description="A template is the usual shape of a service — its start time and the sessions that always happen. Pick one when creating a service and the whole running order is pre-filled, ready to tweak."

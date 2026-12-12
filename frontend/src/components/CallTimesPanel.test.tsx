@@ -407,7 +407,7 @@ describe('setting every team’s call time at once', () => {
     // The database now holds what was asked for.
     state.rows = ['media', 'worship', 'ushers'].map((id) => ({ department_id: id, on_date: SUNDAY, call_time: '09:15:00' }))
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Set for every team' }))
-    await waitFor(() => expect(screen.getByLabelText('Call time for Ushers')).toHaveTextContent('09:15'))
+    await waitFor(() => expect(screen.getByLabelText('Call time for Ushers')).toHaveTextContent(/9:15/))
     // Nothing is left looking half-edited: no team's Save is waiting to be pressed.
     for (const save of screen.getAllByRole('button', { name: 'Save' })) expect(save).toBeDisabled()
   })

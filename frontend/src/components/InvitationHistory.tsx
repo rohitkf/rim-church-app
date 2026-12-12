@@ -172,7 +172,7 @@ export function InvitationHistory() {
                 aria-pressed={filter === f.key}
                 className={`tap rounded-full px-3 py-1.5 font-mono text-label-sm transition-colors duration-200 ${
                   filter === f.key
-                    ? "bg-on-surface text-background"
+                    ? "bg-primary text-on-primary"
                     : "bg-raised-strong text-on-surface-variant hover:text-on-surface"
                 }`}
               >

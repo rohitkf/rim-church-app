@@ -79,7 +79,7 @@ describe('your call time, on the Dashboard', () => {
     const card = await screen.findByRole('region', { name: 'Your call time' })
     expect(within(card).getByText('Sound')).toBeInTheDocument()
     expect(within(card).getByText('06:30')).toBeInTheDocument()
-    expect(within(card).getByText(/English Service · Malayalam Service/)).toBeInTheDocument()
+    expect(within(card).getByText(/English Service and Malayalam Service/)).toBeInTheDocument()
     expect(within(card).getByText(/until your call/)).toBeInTheDocument()
     expect(within(card).getByRole('link', { name: 'Every team' })).toHaveAttribute('href', '/rota')
   })

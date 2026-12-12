@@ -522,7 +522,8 @@ function ColorSwatches({
               aria-label={c.name}
               title={c.name}
               onClick={() => onChange(c.hex)}
-              className={`h-9 w-9 rounded-full ${
+              // A border (not a box-shadow, which the ring would replace) on every swatch, so the palest (white) is still a circle on the grey panel.
+              className={`h-9 w-9 rounded-full border border-outline-variant ${
                 on ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface-container' : ''
               }`}
               style={{ background: c.hex }}

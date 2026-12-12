@@ -142,7 +142,8 @@ function ComplianceCell({ sensitive, dbs }: { sensitive: SensitiveByUser | undef
   // individual only, 0126), so we show a neutral placeholder instead of
   // guessing why. The column itself is drawn only for the Owner.
   if (!sensitive) {
-    return <span className="text-body-sm text-on-surface-variant">—</span>
+    // A lone dash read as a gap in the page; a pill like the others says what it is.
+    return <span className="shrink-0 whitespace-nowrap rounded-full bg-raised-strong px-2 py-0.5 font-mono text-label-sm text-on-surface-variant">DBS not given</span>
   }
   // A yes is not a tick any more (0324): the tick is for one somebody has checked.
   const standing = dbsStanding(sensitive.has_dbs, dbs)

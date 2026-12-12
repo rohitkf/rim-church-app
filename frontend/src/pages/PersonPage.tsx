@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { QueryState } from '../components/QueryState'
-import { PageHeader, Pill, SectionTile, Tile } from '../components/Surface'
+import { PageHeader, Pill, SectionTile, Tile, BackLink } from '../components/Surface'
 import { GuestAvatar } from '../components/GuestAvatar'
 import { TeamMark } from '../components/TeamMark'
 import { Under18Mark } from '../components/Under18Mark'
@@ -146,9 +146,7 @@ function Whole({ core }: { core: PersonCore }) {
     <div className="flex flex-col gap-4">
       <PageHeader
         back={
-          <Link to="/volunteers" className={linkClasses}>
-            ‹ People
-          </Link>
+          <BackLink to="/volunteers">People</BackLink>
         }
         title={name}
         tabTitle={name}

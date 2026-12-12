@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ActionLink, FitFigure, PageHeader, SectionTile, Statistic, Tile, inputClasses } from '../components/Surface'
+import { ActionLink, FitFigure, PageHeader, SectionTile, Statistic, Tile, inputClasses, BackLink } from '../components/Surface'
 import { QueryState } from '../components/QueryState'
 import { FamilyGraph } from '../components/FamilyGraph'
 import { FamilyLinksPanel } from '../components/FamilyLinksDialog'
@@ -249,9 +249,7 @@ function Everybody({
     <div>
       <PageHeader
         back={
-          <Link to="/families" className="tap hover:underline">
-            <span aria-hidden="true">← </span>Families
-          </Link>
+          <BackLink to="/families">Families</BackLink>
         }
         title="Everybody"
         description="The whole church on one page. Each family is joined by its lines, with what two people are to each other written on the line between them; whoever is not linked to anybody yet stands after them. Press somebody with an account to open their own family."
@@ -360,9 +358,7 @@ function OneFamily({
     [group, person?.id, person?.first_name, person?.last_name],
   )
   const back = (
-    <Link to="/families" className="tap hover:underline">
-      <span aria-hidden="true">← </span>Families
-    </Link>
+    <BackLink to="/families">Families</BackLink>
   )
   if (!person) {
     return (

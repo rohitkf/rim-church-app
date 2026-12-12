@@ -72,7 +72,7 @@ export function PrivacyDetailsCard() {
             if (!fault && changed && !save.isPending) save.mutate(draft)
           }}
         >
-          <Field label="Who to ask" hint="A name or a role: “The church office”, “Jo Smith, Data Lead”.">
+          <Field label="Who to ask" hint="A name or a role: “The church office”, or “Jo Smith, Data Lead”.">
             <input
               type="text"
               value={draft.contact_name ?? ''}
