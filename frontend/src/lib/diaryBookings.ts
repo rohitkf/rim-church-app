@@ -112,10 +112,28 @@ export interface FreeSlot {
 export async function fetchFreeSlots(keeper: string, from: Date, to: Date): Promise<FreeSlot[]> {
   const { data, error } = await supabase.rpc('diary_free_slots', { p_keeper: keeper, p_from: from.toISOString(), p_to: to.toISOString() })
   if (error) throw error
-  return z
-    .array(z.object({ starts_at: z.string(), ends_at: z.string() }))
-    .parse(data ?? [])
-    .map((s) => ({ start: new Date(s.starts_at), end: new Date(s.ends_at) }))
+  return onTheMark(
+    z
+      .array(z.object({ starts_at: z.string(), ends_at: z.string() }))
+      .parse(data ?? [])
+      .map((s) => ({ start: new Date(s.starts_at), end: new Date(s.ends_at) })),
+  )
+}
+
+/**
+ * Free time as it can be asked for: starting on a five-minute mark, and five
+ * minutes long at least. The database begins free time two hours from this
+ * very moment (`diary_free_slots`), so free time that had already started
+ * came back starting at 03:04:37. A tap on it snapped to 03:00, which is not
+ * inside, and was told to "choose a time in the green" while pressing the
+ * green; and a meeting at 03:04:37 would not be on the marks a request must
+ * be on (the Owner's screenshot, 12 December 2026).
+ */
+export function onTheMark(slots: FreeSlot[]): FreeSlot[] {
+  const mark = BOOKING_RULES.minMinutes * 60_000
+  return slots
+    .map((s) => ({ start: new Date(Math.ceil(s.start.getTime() / mark) * mark), end: s.end }))
+    .filter((s) => s.end.getTime() - s.start.getTime() >= mark)
 }
 
 /** Whose diary has time to ask for: everybody who keeps one and has free time ahead, but you. */
@@ -227,11 +245,14 @@ export function toStep(d: Date): Date {
 
 /**
  * The meeting a press or a drag on the free time asks for: inside the free
- * slot it began in, on the quarter hour, half an hour unless more was
- * dragged, two hours at most. Null when it began outside free time.
+ * slot it began in (or reaches into), on the quarter hour or where the free
+ * time starts, half an hour unless more was dragged, two hours at most.
+ * Null when it touches no free time.
  */
 export function meetingFrom(slots: FreeSlot[], start: Date, end: Date): { slot: FreeSlot; start: Date; end: Date } | null {
-  const slot = slots.find((s) => s.start <= start && s.end > start)
+  // The free time the press began in; or, where it began just before free time that starts part of the way into
+  // a quarter hour (03:05, the grid snapping the press to 03:00), the free time it reaches into.
+  const slot = slots.find((s) => s.start <= start && s.end > start) ?? slots.find((s) => s.start > start && s.start < end)
   if (!slot) return null
   const from = new Date(Math.max(toStep(start).getTime(), slot.start.getTime()))
   const wanted = end.getTime() - start.getTime() > 30 * 60_000 ? end : new Date(from.getTime() + 30 * 60_000)

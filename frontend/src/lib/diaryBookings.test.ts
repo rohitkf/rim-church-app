@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clearOf, lengthsFor, mayCancel, meetingFrom, otherTimes, queueLine, startsIn, toStep, type TakenBlock } from './diaryBookings'
+import { clearOf, lengthsFor, mayCancel, meetingFrom, onTheMark, otherTimes, queueLine, startsIn, toStep, type TakenBlock } from './diaryBookings'
 
 /*
  * Asking for time in the Pastor's diary (0362): what a press or a drag on
@@ -20,6 +20,26 @@ describe('a meeting asked for in free time', () => {
     expect(meetingFrom(slots, t('11:45'), t('13:00'))?.end).toEqual(t('12:00'))
     expect(meetingFrom(slots, t('14:00'), t('16:00'))?.end).toEqual(t('14:30'))
     expect(meetingFrom([{ start: t('08:00'), end: t('18:00') }], t('09:00'), t('12:00'))?.end).toEqual(t('11:00'))
+  })
+
+  // The Owner's screenshot, 12 December 2026: free from 00:30, asked at 01:04, so free from 03:04:37 —
+  // and pressing the green at 03:00 said "Choose a time in the green".
+  it('takes free time that starts part of the way into the quarter hour the press snapped to', () => {
+    const late = [{ start: t('03:05'), end: t('03:30') }]
+    expect(meetingFrom(late, t('03:00'), t('04:00'))).toMatchObject({ start: t('03:05'), end: t('03:30') })
+    expect(meetingFrom(late, t('03:15'), t('04:15'))).toMatchObject({ start: t('03:15'), end: t('03:30') })
+    // A press wholly before it, or after it, is still not in it.
+    expect(meetingFrom(late, t('02:00'), t('03:00'))).toBeNull()
+    expect(meetingFrom(late, t('03:30'), t('04:30'))).toBeNull()
+  })
+
+  it('is free time on the five-minute marks, never 03:04:37, and five minutes at least', () => {
+    const at = (hms: string) => new Date(`2026-12-08T${hms}`)
+    expect(onTheMark([{ start: at('03:04:37'), end: at('03:30:00') }])).toEqual([{ start: at('03:05:00'), end: at('03:30:00') }])
+    expect(onTheMark([{ start: at('03:10:00'), end: at('03:30:00') }])).toEqual([{ start: at('03:10:00'), end: at('03:30:00') }])
+    // What is left once it is on the mark is under five minutes: nothing to ask for.
+    expect(onTheMark([{ start: at('03:26:10'), end: at('03:30:00') }])).toEqual([])
+    expect(onTheMark([{ start: at('03:24:10'), end: at('03:30:00') }])).toEqual([{ start: at('03:25:00'), end: at('03:30:00') }])
   })
 
   it('is nothing outside free time', () => {
