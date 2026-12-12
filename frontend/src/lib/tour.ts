@@ -488,7 +488,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/settings',
         target: 'settings:/settings/access',
         title: 'Access & Privileges',
-        body: 'Who can open each page, and who can do what. The box at the top finds any page, action, role, team or person. By page shows everything about one page together; then by role, by team, or one person at a time. Every row is the church’s to change, and the database enforces it.',
+        body: 'The one place to change who can open each page and who can do what. The box at the top finds any page, action, role, team or person. By page opens a page to its level, a table of every role, and each team’s own rules. By role, By team and By person read the same rules another way.',
       },
       {
         path: '/settings',
@@ -500,7 +500,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/settings',
         target: 'settings:/settings/pages',
         title: 'Page by Page',
-        body: 'Every page’s clocks and what it keeps — when answers close, when checklists open, how long things stay — and who may do what on it, team by team.',
+        body: 'Every page’s own settings: when answers close, when checklists open, how long things are kept, what the page shows. Each page says who opens it, with a link to change that in Access & Privileges.',
       },
       {
         path: '/settings',

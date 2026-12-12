@@ -55,6 +55,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'access-one-place-for-rules',
+    date: '2026-12-12',
+    title: 'Access & Privileges: one place for every rule',
+    lead: 'Who can open a page, and who may do what there, is now changed in one place.',
+    points: [
+      'By page opens each page to who can open it, one table of every role, and each team’s own rules.',
+      'Page by Page keeps each page’s settings, and links to its rules.',
+      'Both list the same pages, under the same headings.',
+    ],
+    holds: ['app.permissions'],
+  },
+  {
     key: 'recently-deleted-delete-for-good-everywhere',
     date: '2026-12-12',
     title: 'Recently deleted: delete for good',

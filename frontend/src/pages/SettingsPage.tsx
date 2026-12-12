@@ -348,6 +348,7 @@ export function AccessSettingsPane() {
       <SegmentedControl
         label="Access"
         kind="tab"
+        threeAcross
         value={tab}
         onChange={setTab}
         options={[
@@ -358,7 +359,7 @@ export function AccessSettingsPane() {
           { value: 'pages', label: 'Preview' },
           { value: 'history', label: 'History' },
         ]}
-        className="self-start"
+        className="sm:self-start"
       />
       <p className="px-1 text-body-sm text-on-surface-variant">
         {

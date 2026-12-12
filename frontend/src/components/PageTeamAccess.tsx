@@ -63,10 +63,10 @@ export function TeamCellPicker({
         value={value ?? ''}
         onChange={(next) => onChange((next || null) as Reach | null)}
         options={[
-          { value: '', label: `As the church (${REACH_SHORT[church]})` },
+          { value: '', label: `Church (${REACH_SHORT[church]})` },
           ...teamReaches(capability, role).map((reach) => ({ value: reach, label: REACH_SHORT[reach] })),
         ]}
-        className={`${reachPickerClasses} ${unsaved ? 'outline-2 outline-offset-2 outline-accent-orange' : ''}`}
+        className={`${reachPickerClasses} whitespace-nowrap ${unsaved ? 'outline-2 outline-offset-2 outline-accent-orange' : ''}`}
       />
       {value && (
         <span
@@ -121,10 +121,10 @@ export function PageTeamAccess({
 
   return (
     <section aria-label="Team by team">
-      <h3 className="font-mono text-label-sm text-on-surface-variant">Team by team</h3>
-      <p className="mt-1 text-label-md text-on-surface-faint">
-        Each team’s own rules for this page. A cell left “As the church” follows the rule below; a team’s own
-        reaches no wider than the team. The Owner and Admins always may.
+      <h3 className="text-body-sm font-semibold text-on-surface">Team by team</h3>
+      <p className="mt-1 text-label-md text-on-surface-variant">
+        A team’s own rules for this page. “Church” follows the table above; a team’s own reaches no
+        wider than the team.
       </p>
       <ul className="mt-3 flex flex-col gap-2" aria-label="Teams">
         {teams.map((t) => {
@@ -167,7 +167,7 @@ export function PageTeamAccess({
                             <th
                               key={role}
                               scope="col"
-                              className={`px-2 pb-2 pt-1 text-center font-mono text-label-sm font-normal text-on-surface-variant ${HEAD_IN_BOX} ${ON_RAISED}`}
+                              className={`px-2 pb-2 pt-1 text-center text-label-md font-medium text-on-surface-variant ${HEAD_IN_BOX} ${ON_RAISED}`}
                             >
                               {roleLabel(role)}
                             </th>

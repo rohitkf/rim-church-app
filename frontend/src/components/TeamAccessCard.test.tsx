@@ -110,7 +110,7 @@ describe('Settings › Access › By team', () => {
     await user.click(rota)
     const row = screen.getByRole('rowheader', { name: 'Assign roles' }).closest('tr')!
     expect(within(row).getByLabelText('This team’s own rule')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Change Worship’s rules for Team Rota' })).toHaveAttribute('href', '/settings/pages#rota')
+    expect(screen.getByRole('link', { name: 'Change Worship’s rules for Team Rota' })).toHaveAttribute('href', '/settings/access?tab=page&page=%2Frota')
   })
 
   it('lists what the team has been given, and takes one back', async () => {
