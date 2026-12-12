@@ -266,7 +266,7 @@ export function AppHealthCard() {
         hint={
           jobs.length === 0
             ? 'The work the database does by the clock.'
-            : `${jobs.length} jobs the database runs by the clock${jobsFailing > 0 ? ` · ${jobsFailing} failed in the last day` : ' · none failed in the last day'}.`
+            : `${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'} the database runs by the clock${jobsFailing > 0 ? ` · ${jobsFailing} failed in the last day` : ' · none failed in the last day'}.`
         }
         collapsible
         defaultOpen={jobsFailing > 0}

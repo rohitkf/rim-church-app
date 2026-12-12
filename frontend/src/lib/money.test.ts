@@ -6,6 +6,7 @@ describe('money', () => {
     expect(pounds(1250)).toBe('£12.50')
     expect(pounds(5)).toBe('£0.05')
     expect(pounds(0)).toBe('£0.00')
+    expect(pounds(136050)).toBe('£1,360.50')
     expect(pounds(-250)).toBe('-£2.50')
     expect(priceWords(0)).toBe('Free')
     expect(priceWords(2000)).toBe('£20.00')

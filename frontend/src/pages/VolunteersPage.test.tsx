@@ -163,9 +163,9 @@ describe('the volunteers page', () => {
 
   it('leaves the people with no team open, since they are why you came', async () => {
     show()
-    await screen.findByRole('button', { name: /Not on a team yet/ })
-    expect(listUnder(/Not on a team yet/)).not.toHaveAttribute('hidden')
-    expect(within(listUnder(/Not on a team yet/)).getByText(/Nimmy Thomas/)).toBeInTheDocument()
+    await screen.findByRole('button', { name: /not on a team yet/i })
+    expect(listUnder(/not on a team yet/i)).not.toHaveAttribute('hidden')
+    expect(within(listUnder(/not on a team yet/i)).getByText(/Nimmy Thomas/)).toBeInTheDocument()
   })
 
   it('opens a team on a touch, and shuts it again', async () => {
@@ -182,9 +182,9 @@ describe('the volunteers page', () => {
 
   it('shuts the unattached list on a touch, for somebody who is done with it', async () => {
     const user = show()
-    const heading = await screen.findByRole('button', { name: /Not on a team yet/ })
+    const heading = await screen.findByRole('button', { name: /not on a team yet/i })
     await user.click(heading)
-    expect(listUnder(/Not on a team yet/)).toHaveAttribute('hidden')
+    expect(listUnder(/not on a team yet/i)).toHaveAttribute('hidden')
   })
 
   it('says how many are under each heading without opening it', async () => {
@@ -200,7 +200,7 @@ describe('the volunteers page', () => {
    */
   it('links each person to what they can do, in Access & Privileges', async () => {
     show()
-    const list = await waitFor(() => listUnder(/Not on a team yet/))
+    const list = await waitFor(() => listUnder(/not on a team yet/i))
     expect(within(list).getByRole('link', { name: 'What Nimmy Thomas can do' })).toHaveAttribute(
       'href',
       '/settings/access?tab=person&person=newbie',
@@ -209,7 +209,7 @@ describe('the volunteers page', () => {
 
   it('puts a Church Member on a team from their card', async () => {
     const user = show()
-    const list = await waitFor(() => listUnder(/Not on a team yet/))
+    const list = await waitFor(() => listUnder(/not on a team yet/i))
     const picker = within(list).getByRole('combobox', { name: 'Team to add Nimmy to' })
     await chooseOption(user, picker, 'Audio')
     await user.click(within(list).getByRole('button', { name: 'Add' }))
@@ -223,7 +223,7 @@ describe('the volunteers page', () => {
 
   it('files them under Church Members', async () => {
     show()
-    expect(await screen.findByRole('heading', { name: /Church Members · Not on a team yet/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Church Members not on a team yet/ })).toBeInTheDocument()
   })
 })
 

@@ -111,7 +111,7 @@ export function DbsPage() {
             label="Show"
             value={filter}
             onChange={setFilter}
-            wraps
+            threeAcross
             options={[
               { value: 'all', label: `Everybody ${everybody.length}` },
               { value: 'check', label: `To check ${counts.check}` },
@@ -150,9 +150,10 @@ export function DbsPage() {
                     aria-label={`DBS of ${name}: ${DBS_STANDING_TEXT[standing]}`}
                     className="tap flex w-full flex-col gap-1.5 px-4 py-3 text-left hover:ring-1 hover:ring-secondary sm:px-5"
                   >
-                    <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-                      <span className="min-w-0 text-body-md font-medium text-on-surface [overflow-wrap:anywhere]">{name}</span>
-                      <Pill tone={TONE[standing]}>{DBS_STANDING_TEXT[standing]}</Pill>
+                    {/* The standing keeps the top-right corner whatever the name's length: every card the same shape. */}
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 flex-1 text-body-md font-medium text-on-surface [overflow-wrap:anywhere]">{name}</span>
+                      <Pill tone={TONE[standing]} className="shrink-0">{DBS_STANDING_TEXT[standing]}</Pill>
                     </span>
                     <span className="text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
                       {detailOf(standing, rows.data?.[p.id], names, today)}

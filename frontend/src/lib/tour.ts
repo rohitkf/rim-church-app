@@ -517,7 +517,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
       {
         path: '/settings',
         target: 'settings:/settings/clock-in',
-        title: 'Clock in',
+        title: 'Clock In',
         body: 'Where the church is, how close counts, how long after a call time is late, when the reminder goes, and who answers requests to be clocked in. Fix or add anybody’s time on the Clock In page.',
       },
       {

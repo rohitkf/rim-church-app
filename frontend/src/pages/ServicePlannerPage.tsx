@@ -32,7 +32,7 @@ import { NOTE_MAX, noteOf, tidyNote } from '../lib/sessionNote'
 import { DateField, TimeField } from '../components/DateTimeFields'
 import { grantsOf, runsForMinutes } from '../lib/sessionLength'
 import { QueryState } from '../components/QueryState'
-import { ActionButton, ActionLink, Eyebrow, Overlay, Panel, Row, Tile } from '../components/Surface'
+import { ActionButton, ActionLink, Eyebrow, Overlay, Panel, Row, Tile, BackLink } from '../components/Surface'
 import { TimerIcon } from '../components/icons'
 import { usePageAccess } from '../lib/usePageAccess'
 import { servicesHome } from '../lib/servicesHome'
@@ -1087,9 +1087,7 @@ export function ServicePlannerPage() {
       }}
     >
       <div>
-        <Link to={servicesHome(canOpen)} className="tap inline-flex items-center text-body-sm text-accent-blue-soft">
-          ← Back to services
-        </Link>
+        <BackLink to={servicesHome(canOpen)}>Services</BackLink>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             {canEdit ? (

@@ -70,7 +70,7 @@ describe('an event’s tickets, by how each is paid for', () => {
     expect(sum('to_come')).toBe(money.toCome)
     expect(sum('waived')).toBe(money.waived)
     expect(pounds(money.received)).toBe('£60.00')
-    expect(pounds(money.toCome)).toBe('£1230.00')
+    expect(pounds(money.toCome)).toBe('£1,230.00')
   })
 
   it('tells verified from not, wherever the office has got to', () => {

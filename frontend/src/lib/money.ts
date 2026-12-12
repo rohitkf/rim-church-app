@@ -3,11 +3,11 @@
  * nothing is ever a penny out from floating-point arithmetic.
  */
 
-/** "£12.50", "£0.00". */
+/** "£12.50", "£0.00", "£1,360.50": thousands marked, as money is written. */
 export function pounds(pence: number): string {
   const sign = pence < 0 ? '-' : ''
   const abs = Math.abs(pence)
-  return `${sign}£${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`
+  return `${sign}£${Math.floor(abs / 100).toLocaleString('en-GB')}.${String(abs % 100).padStart(2, '0')}`
 }
 
 /** "£12.50", or "Free" for nothing at all. */

@@ -63,7 +63,7 @@ function StatusChip({ status }: { status: AccessStatus }) {
         ? 'Blocked'
         : status.kind === 'not_yet'
           ? 'Not allowed yet'
-          : 'Not opened since'
+          : 'Not opened yet'
   return <span className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-label-sm ${look}`}>{text}</span>
 }
 

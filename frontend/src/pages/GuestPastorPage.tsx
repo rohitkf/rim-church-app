@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QueryState } from '../components/QueryState'
-import { ActionButton, ActionLink, Eyebrow, PageHeader, Tile } from '../components/Surface'
+import { ActionButton, ActionLink, Eyebrow, PageHeader, Tile, BackLink } from '../components/Surface'
 import { Select } from '../components/Select'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { GuestAvatar } from '../components/GuestAvatar'
@@ -50,9 +50,7 @@ export function GuestPastorPage() {
   return (
     <div>
       <p className="mb-2">
-        <Link to="/guest-pastors" className="text-body-sm text-accent-blue-soft">
-          ‹ Guest Pastors
-        </Link>
+        <BackLink to="/guest-pastors">Guest Pastors</BackLink>
       </p>
       <QueryState isLoading={record.isLoading} error={record.error} isEmpty={record.data === null} emptyMessage="That pastor is not in the directory. They may have been removed, or merged into another entry.">
         {record.data && <Record record={record.data} today={today} openVisit={params.get('visit')} onChanged={refresh} />}

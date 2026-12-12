@@ -162,7 +162,7 @@ function IntroSection({ intro }: { intro: string | null }) {
         placeholder="Thank you for giving. Choose whichever way suits you — every one reaches the church directly."
         className={inputClasses}
       />
-      <div className="mt-2 flex justify-end">
+      <div className="mt-2 flex">
         <ActionButton size="sm" onClick={() => mutation.mutate(text)} disabled={!changed || mutation.isPending}>
           {mutation.isPending ? 'Saving…' : 'Save welcome line'}
         </ActionButton>
@@ -191,7 +191,7 @@ function CharityNameSection({ name }: { name: string | null }) {
         placeholder="The church"
         className={inputClasses}
       />
-      <div className="mt-2 flex justify-end">
+      <div className="mt-2 flex">
         <ActionButton size="sm" onClick={() => mutation.mutate(text)} disabled={!changed || mutation.isPending}>
           {mutation.isPending ? 'Saving…' : 'Save the name'}
         </ActionButton>

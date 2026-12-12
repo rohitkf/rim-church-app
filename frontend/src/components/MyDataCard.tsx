@@ -120,12 +120,12 @@ export function CloseAccountCard() {
       hint="Your details, answers, messages, clock-ins and prayer requests go with it, at once. It cannot be put back."
     >
       {isSuperAdmin ? (
-        <p className="text-body-md text-on-surface">
+        <p className="text-body-sm text-on-surface-variant">
           You own this app, and somebody has to. Hand it to somebody else first, from Volunteers, and then your account
           can be removed here.
         </p>
       ) : viewAs ? (
-        <p className="text-body-md text-on-surface">
+        <p className="text-body-sm text-on-surface-variant">
           You are previewing the app as somebody else. Leave the preview to remove your own account.
         </p>
       ) : (

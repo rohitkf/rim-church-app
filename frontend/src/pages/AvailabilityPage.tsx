@@ -932,7 +932,9 @@ export function AvailabilityPage() {
                     summary.noAnswer > 0 ? 'text-accent-orange-soft' : 'text-on-surface-faint'
                   }`}
                 >
-                  {summary.noAnswer > 0
+                  {summary.total === 0
+                    ? 'Nobody on the team yet'
+                    : summary.noAnswer > 0
                     ? `${summary.noAnswer} unanswered · ${summary.available}/${summary.total}`
                     : `${summary.pct}% available · ${summary.available}/${summary.total}`}
                   {summary.tentative > 0 && ` · ${summary.tentative} tentative`}

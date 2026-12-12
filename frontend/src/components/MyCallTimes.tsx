@@ -18,6 +18,9 @@ import { IconBadge, Tile } from './Surface'
 import { TeamMark } from './TeamMark'
 import { TimerIcon } from './icons'
 
+/** "English Service and Malayalam Service": no dot to start a wrapped line. */
+const inWords = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
+
 /** My places on the rota for these services, as `service:team`. */
 async function fetchMyRotaPlaces(myId: string, serviceIds: string[]): Promise<string[]> {
   const { data, error } = await supabase.from('rota_assignments').select('service_id, department_id').eq('user_id', myId).in('service_id', serviceIds)
@@ -140,7 +143,7 @@ export function MyCallTimes({ className = '' }: { className?: string }) {
           <div className="min-w-0 flex-1">
             <h2 className="text-headline-sm text-on-surface">{title}</h2>
             <p className="mt-0.5 break-words text-body-sm text-on-surface-variant">
-              <span className="font-medium text-on-surface">{relativeDay(day.date, today)}</span> · {day.services.map((s) => s.service_type).join(' · ')}
+              <span className="font-medium text-on-surface">{relativeDay(day.date, today)}</span> · {inWords(day.services.map((s) => s.service_type))}
             </p>
           </div>
           {canOpen('/rota') && (

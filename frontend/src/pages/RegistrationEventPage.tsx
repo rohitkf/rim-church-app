@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ClearingNotice } from '../components/RegistrationClearing'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ActionButton, ActionLink, Field, FitFigure, Overlay, PageHeader, Pill, SegmentedControl, StackedBar, Statistic, Tile, inputClasses } from '../components/Surface'
+import { ActionButton, ActionLink, Field, FitFigure, Overlay, PageHeader, Pill, SegmentedControl, StackedBar, Statistic, Tile, inputClasses, BackLink } from '../components/Surface'
 import { ActionMenu, type MenuAction } from '../components/ActionMenu'
 import { TicketScanner } from '../components/TicketScanner'
 import { QrCode } from '../components/QrCode'
@@ -490,9 +490,7 @@ export function RegistrationEventPage() {
     <div>
       <PageHeader
         back={
-          <Link to="/registrations" className="tap hover:underline">
-            <span aria-hidden="true">← </span>Registrations
-          </Link>
+          <BackLink to="/registrations">Registrations</BackLink>
         }
         status={cancelled ? <Pill tone="red">Cancelled</Pill> : <Pill tone={STATUS_TONE[event.status]}>{STATUS_WORDS[event.status]}</Pill>}
         title={event.title}

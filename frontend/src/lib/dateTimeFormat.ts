@@ -8,10 +8,10 @@ export function formatDateValue(iso: string): string {
   })
 }
 
-/** "09:05" → "09:05" or "09:05 AM", however the reader's clock is written. */
+/** "09:05" → "09:05" or "9:05 AM", however the reader's clock is written (no "09:05 AM"). */
 export function formatTimeValue(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number)
-  return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
 
 /**

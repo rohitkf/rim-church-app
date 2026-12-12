@@ -142,7 +142,7 @@ export function InventoryIndexPage() {
           a time. The two are different questions, so they get a gap and a
           label rather than running together as one grid. */}
       <div className="mt-12 mb-4 flex items-baseline justify-between gap-4 border-t border-border-subtle pt-8">
-        <Eyebrow>By team</Eyebrow>
+        <h2 className="text-headline-md text-on-surface">By team</h2>
         <span className="font-mono text-label-sm text-on-surface-faint">
           {departmentsQuery.data?.length ?? 0} teams
         </span>

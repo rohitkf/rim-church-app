@@ -933,7 +933,7 @@ describe('the open registration link (0384)', () => {
     rpcData.guest_open_view = { state: 'open' }
     rpcData.guest_open_submit = THEIRS
     const user = show(`/guest-register/${OPEN}`)
-    expect(await screen.findByRole('heading', { name: 'Welcome,' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Welcome' })).toBeInTheDocument()
     // Nothing is uploaded by somebody the church has not looked at.
     expect(screen.queryByLabelText('A photo of you')).toBeNull()
     await user.type(screen.getByRole('textbox', { name: 'Full Name' }), 'Pastor Mary Koshy')

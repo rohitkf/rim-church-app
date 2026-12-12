@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { formatPhoneInternational } from '../lib/phone'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QueryState } from '../components/QueryState'
@@ -231,12 +232,12 @@ function WaitingList({ waiting, onChanged }: { waiting: PastorSummary[]; onChang
       <ul className="flex flex-col divide-y divide-outline-variant">
         {waiting.map((s) => (
           <li key={s.pastor.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-            <div className="min-w-0 flex-1 basis-56">
+            <div className="min-w-0 flex-1 basis-full sm:basis-56">
               <Link to={`/guest-pastors/${s.pastor.id}`} className="break-words text-body-md font-semibold text-on-surface underline-offset-2 hover:underline">
                 {pastorName(s.pastor)}
               </Link>
               <p className="break-words text-body-sm text-on-surface-variant">
-                {[s.pastor.home_church, s.pastor.place, s.pastor.email, s.pastor.phone].filter(Boolean).join(' · ') || 'No details given'}
+                {[s.pastor.home_church, s.pastor.place, s.pastor.email, formatPhoneInternational(s.pastor.phone)].filter(Boolean).join(' · ') || 'No details given'}
               </p>
               <p className="break-words text-body-sm text-on-surface">{visitLine(s)}</p>
             </div>

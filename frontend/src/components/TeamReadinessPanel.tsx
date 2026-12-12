@@ -17,11 +17,9 @@ import { ServiceCountdown } from './ServiceCountdown'
 
 type Assignment = { service_id: string; department_id: string; user_id: string; role_label: string }
 
-/** "9:42am", in the clock the page is read on. */
+/** "09:42" or "9:42 AM", in the clock the page is read on, as every other time in the app. */
 function clock(iso: string): string {
-  return new Date(iso)
-    .toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })
-    .replace(' ', '')
+  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
 
 /**

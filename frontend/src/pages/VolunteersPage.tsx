@@ -1157,7 +1157,7 @@ export function VolunteersPage() {
                 {/* Church Members: signed in, on no team. They see the church's
                     shape, not its teams' working — and wait here to be put on
                     a team, or made a Head or an Admin. */}
-                <h2 className="text-headline-md">Church Members · Not on a team yet</h2>
+                <h2 className="text-headline-md">Church Members not on a team yet</h2>
                 <span className="font-mono text-label-sm text-on-surface-variant">
                   {onNoTeam.length}
                 </span>

@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { ItemDocuments } from '../components/ItemDocuments'
 import { NumberDial } from '../components/NumberDial'
 import { PurchaseRequests } from '../components/PurchaseRequests'
@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabaseClient'
 import { usePermissions } from '../lib/usePermissions'
 import { QueryState } from '../components/QueryState'
 import { isNoSuchRow } from '../lib/pageErrors'
-import { ActionButton, Card, Eyebrow, Field, PageHeader, Panel, SegmentedControl, inputClasses } from '../components/Surface'
+import { ActionButton, Card, Eyebrow, Field, PageHeader, Panel, SegmentedControl, inputClasses, BackLink } from '../components/Surface'
 import { HEAD_ON_PAGE, ON_CARD } from '../lib/stickyHead'
 import { StatusChip } from '../components/SectionPanel'
 import { InventoryHistory } from '../components/InventoryHistory'
@@ -236,14 +236,8 @@ export function InventoryPage() {
 
   return (
     <div>
-      <Link
-        to="/inventory"
-        className="tap inline-flex items-center text-body-sm text-accent-blue-soft transition-opacity duration-200 ease-[var(--ease-glide)] hover:opacity-80"
-      >
-        ← All teams
-      </Link>
-
       <PageHeader
+        back={<BackLink to="/inventory">All teams</BackLink>}
         title={`${deptQuery.data?.name ?? 'Team'} inventory`}
         description={
           canManage
@@ -270,7 +264,8 @@ export function InventoryPage() {
               </ActionButton>
             )}
             {canManage ? (
-              <ActionButton glyph="+" onClick={() => setAdding((v) => !v)}>
+              // First on a phone, where the row wraps; last on a wide screen, as everywhere.
+              <ActionButton glyph="+" className="order-first sm:order-none" onClick={() => setAdding((v) => !v)}>
                 {adding ? 'Close' : 'Add item'}
               </ActionButton>
             ) : (

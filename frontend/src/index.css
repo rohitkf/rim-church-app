@@ -1379,3 +1379,29 @@ body::before {
   }
 }
 
+
+/*
+ * One disclosure mark for the app. A <summary> that draws no mark of its
+ * own (`list-none`) wore the browser's ▼ triangle, a shape found nowhere
+ * else in the app; it wears the app's chevron instead, turned down when
+ * open, as Collapsible's and "How this works" do.
+ */
+@layer base {
+  summary:not(.list-none) {
+    list-style: none;
+  }
+  summary:not(.list-none)::-webkit-details-marker {
+    display: none;
+  }
+  summary:not(.list-none)::before {
+    content: '›';
+    display: inline-block;
+    width: 0.9em;
+    margin-right: 0.3em;
+    text-align: center;
+    transition: transform 300ms var(--ease-glide);
+  }
+  details[open] > summary:not(.list-none)::before {
+    transform: rotate(90deg);
+  }
+}

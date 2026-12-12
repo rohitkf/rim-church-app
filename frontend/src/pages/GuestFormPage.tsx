@@ -5,6 +5,7 @@ import { PublicNothing, PublicShell } from '../components/PublicShell'
 import { ActionButton, inputClasses } from '../components/Surface'
 import { Ask, Block, GuestFormFields } from '../components/GuestFormFields'
 import { SignaturePad } from '../components/SignaturePad'
+import { FileButton } from '../components/FileButton'
 import { GuestVisitDetails } from '../components/GuestVisitDetails'
 import { CheckIcon } from '../components/icons'
 import { CHURCH_NAME } from '../lib/churchName'
@@ -208,7 +209,7 @@ function TheForm({ token, view, open = false }: { token: string; view: OpenForm;
       {/* What the church has arranged (0384), first: it is what they opened the link for once the form is sent. */}
       <GuestVisitDetails plan={view.plan} talks={view.talks ?? []} />
       <div ref={top}>
-        <h1 className="text-headline-lg text-on-surface">{open ? 'Welcome,' : `Dear ${view.name},`}</h1>
+        <h1 className="text-headline-lg text-on-surface">{open ? 'Welcome' : `Dear ${view.name},`}</h1>
         <p className="mt-2 text-body-md text-on-surface-variant">
           We are looking forward to having you with us at {CHURCH_NAME}
           {view.occasion ? ` for ${view.occasion}` : ''}
@@ -242,13 +243,7 @@ function TheForm({ token, view, open = false }: { token: string; view: OpenForm;
         afterPersonal={
           // Not through the open link: nothing is uploaded by somebody the church has not looked at yet.
           open ? undefined : <Ask id="gf-photo" label="A photo of you" hint={view.has_photo ? 'The church has one already. Choose another only if you would like it changed.' : 'If you would like, for the church to know you by. A JPEG or PNG picture.'}>
-            <input
-              id="gf-photo"
-              type="file"
-              accept={PHOTO_TYPES.join(',')}
-              className="text-body-sm text-on-surface-variant file:mr-3 file:rounded-[var(--radius-chip)] file:border-0 file:bg-raised file:px-3 file:py-2 file:text-on-surface"
-              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-            />
+            <FileButton accept={PHOTO_TYPES.join(',')} onFile={setPhoto} label={photo ? 'Choose another' : 'Choose a photo'} chosen={photo?.name ?? null} aria-label="A photo of you" />
           </Ask>
         }
       />
