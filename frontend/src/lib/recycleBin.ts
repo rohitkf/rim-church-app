@@ -70,17 +70,23 @@ export async function putBack(binId: string): Promise<void> {
 }
 
 /**
- * What can be deleted for good before its days are up (0397): a removed guest
- * pastor and a removed visit, at the Owner's word ("Add ability to permanently
- * delete it as well", 11 December 2026). A claim, a call request and a diary
- * entry keep their days; the database refuses them, and this is why no button
- * is drawn for them.
+ * A claim that was paid or closed is the church's record of money paid out:
+ * only the Owner can delete one at all, so only the Owner can delete one for
+ * good (0400). The database says so in these words; this finds them, so the
+ * person is told why and not only "you don't have permission".
  */
-export const FOR_GOOD_KINDS: readonly BinKind[] = ['guest_pastor', 'guest_visit']
+export const PAID_CLAIM_KEPT = 'A claim that was paid is the church’s record, and only the Owner can delete it for good.'
+export function isPaidClaimKept(err: unknown): boolean {
+  const message = typeof err === 'object' && err !== null && 'message' in err ? String((err as { message: unknown }).message) : ''
+  return /paid is the church/.test(message)
+}
 
 /**
- * Delete one for good, now. Answers how many went: a pastor takes their
- * separately removed visits along, which could never come back without them.
+ * Delete one for good, now: any kind in Recently deleted (0397 for a guest
+ * pastor and a visit; every kind since 0400, at the Owner's word, "yes add
+ * the delete things for all", 12 December 2026). Answers how many went: a
+ * pastor takes their separately removed visits along, which could never come
+ * back without them.
  */
 export async function deleteForGood(binId: string): Promise<number> {
   const { data, error } = await supabase.rpc('recycle_bin_delete', { p_id: binId })

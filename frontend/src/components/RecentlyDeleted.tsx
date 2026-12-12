@@ -3,10 +3,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ActionButton, SectionTile } from './Surface'
 import { useConfirmAction } from './ConfirmAction'
 import {
-  FOR_GOOD_KINDS,
+  PAID_CLAIM_KEPT,
   RECYCLE_BIN_KEY,
   daysWords,
   deleteForGood,
+  isPaidClaimKept,
   putBack,
   useBinDays,
   useRecentlyDeleted,
@@ -19,7 +20,10 @@ import { showToast } from '../lib/toast'
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 
 /** What goes with it, said before the word is given. */
-const FOR_GOOD_WORDS: Partial<Record<BinKind, string>> = {
+const FOR_GOOD_WORDS: Record<BinKind, string> = {
+  expense_claim: 'The claim, its history and its receipts go. It cannot be put back after this.',
+  call_request: 'The request and everything that was done about it go. It cannot be put back after this.',
+  diary_entry: 'The entry goes. It cannot be put back after this.',
   guest_pastor:
     'Their record, every visit, what they spoke at, what they were given and their files go with them, and so do any of their visits removed on their own. It cannot be put back after this.',
   guest_visit: 'The visit, the form they sent for it and its files go. It cannot be put back after this.',
@@ -30,9 +34,9 @@ const FOR_GOOD_WORDS: Partial<Record<BinKind, string>> = {
  * back, each with when it was deleted, by whom, and until when it is kept.
  * Nothing at all when there is nothing — a page does not carry an empty bin.
  *
- * A removed guest pastor or visit can also be deleted for good from here
- * (0397), after being asked once. `plain` is the same list without a card
- * of its own, for a sheet that holds two of them (Guest Pastors).
+ * Anything in it can also be deleted for good from here (0397, every kind
+ * since 0400), after being asked once. `plain` is the same list without a
+ * card of its own, for a sheet that holds two of them (Guest Pastors).
  */
 export function RecentlyDeleted({
   kind,
@@ -63,7 +67,6 @@ export function RecentlyDeleted({
   const [error, setError] = useState<string | null>(null)
   const days = useBinDays()
   const { ask, dialog } = useConfirmAction()
-  const forGood = FOR_GOOD_KINDS.includes(kind)
   if (rows.length === 0) return null
 
   /** Either button: do it, refresh the bin and the page, say so; or say what went wrong. */
@@ -75,7 +78,8 @@ export function RecentlyDeleted({
         await Promise.all([queryClient.invalidateQueries({ queryKey: RECYCLE_BIN_KEY }), onPutBack()])
         showToast(said)
       })
-      .catch((err: unknown) => setError(errorText(err, failed)))
+      // A paid claim is kept for the Owner: say so, in the database's own words.
+      .catch((err: unknown) => setError(isPaidClaimKept(err) ? PAID_CLAIM_KEPT : errorText(err, failed)))
       .finally(() => setBusy(null))
   }
 
@@ -102,29 +106,27 @@ export function RecentlyDeleted({
               >
                 {busy === r.id ? 'Working…' : 'Put back'}
               </ActionButton>
-              {forGood && (
-                <ActionButton
-                  tone="danger-quiet"
-                  size="sm"
-                  disabled={busy !== null}
-                  aria-label={`Delete ${r.label} for good`}
-                  onClick={() =>
-                    ask({
-                      title: `Delete ${r.label} for good?`,
-                      body: FOR_GOOD_WORDS[kind],
-                      confirmLabel: 'Delete for good',
-                      onConfirm: () =>
-                        act(
-                          r,
-                          () => deleteForGood(r.id).then((n) => (n > 1 ? `Deleted for good, with ${n - 1} removed ${n - 1 === 1 ? 'visit' : 'visits'} of theirs` : 'Deleted for good')),
-                          'It could not be deleted.',
-                        ),
-                    })
-                  }
-                >
-                  Delete for good
-                </ActionButton>
-              )}
+              <ActionButton
+                tone="danger-quiet"
+                size="sm"
+                disabled={busy !== null}
+                aria-label={`Delete ${r.label} for good`}
+                onClick={() =>
+                  ask({
+                    title: `Delete ${r.label} for good?`,
+                    body: FOR_GOOD_WORDS[kind],
+                    confirmLabel: 'Delete for good',
+                    onConfirm: () =>
+                      act(
+                        r,
+                        () => deleteForGood(r.id).then((n) => (n > 1 ? `Deleted for good, with ${n - 1} removed ${n - 1 === 1 ? 'visit' : 'visits'} of theirs` : 'Deleted for good')),
+                        'It could not be deleted.',
+                      ),
+                  })
+                }
+              >
+                Delete for good
+              </ActionButton>
             </div>
           </li>
         ))}
@@ -151,7 +153,7 @@ export function RecentlyDeleted({
   return (
     <SectionTile
       title={title}
-      hint={`${count}. Kept for ${daysWords(days)}, then gone for good: put back anything deleted by mistake${forGood ? ', or delete it for good now' : ''}.`}
+      hint={`${count}. Kept for ${daysWords(days)}, then gone for good: put back anything deleted by mistake, or delete it for good now.`}
       collapsible
       defaultOpen={false}
     >

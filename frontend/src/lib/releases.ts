@@ -55,6 +55,16 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'recently-deleted-delete-for-good-everywhere',
+    date: '2026-12-12',
+    title: 'Recently deleted: delete for good',
+    lead: 'Anything waiting in Recently deleted can now be deleted for good straight away.',
+    points: [
+      'Expense Claims, Call Requests and the Pastor’s Diary each have “Delete for good” beside “Put back”. It asks once.',
+      'A claim that was paid is the church’s record: only the Owner can delete it for good.',
+    ],
+  },
+  {
     key: 'message-time-and-weeks-of-celebrations',
     date: '2026-12-12',
     title: 'Two new settings: message time, and weeks of celebrations',
