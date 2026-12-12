@@ -70,7 +70,7 @@ export function FeedbackPage() {
   }, [openedId, query.data])
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="w-full max-w-3xl">
       <PageHeader
         title="Feedback"
         description="Something broken, something missing, something you love — tell the people who run the app."

@@ -194,7 +194,7 @@ function SettingsHome({ groups }: { groups: SettingsGroup[] }) {
     : '?'
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-7">
+    <div className="flex max-w-3xl flex-col gap-7">
       {profile && (
         <Link
           to="/settings/profile"

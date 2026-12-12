@@ -44,7 +44,7 @@ export function InventoryScanPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-lg">
+    <div className="w-full max-w-lg">
       <PageHeader title="Opening item…" />
       <QueryState
         isLoading={itemQuery.isLoading}

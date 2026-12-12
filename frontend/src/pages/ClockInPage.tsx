@@ -139,7 +139,7 @@ export function ClockInPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1100px]">
+    <div className="w-full max-w-[1100px]">
       <PageHeader
         title="Clock In"
         description="Everybody on the day’s rota clocks in from their Dashboard when they arrive. Their phone is read once, there and then."

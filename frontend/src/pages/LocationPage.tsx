@@ -32,7 +32,7 @@ export function LocationPage() {
   const others = OTHERS.map((o) => stepsFor(o.platform, o.browser, o.installed)).filter((s) => s.title !== mine.title)
 
   return (
-    <div className="mx-auto w-full max-w-[720px]">
+    <div className="w-full max-w-[720px]">
       <PageHeader
         title="Allow location"
         description="Clocking in on Sunday reads where your phone is, once, when you press Clock in. It is never read in the background."

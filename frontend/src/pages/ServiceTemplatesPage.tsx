@@ -290,7 +290,7 @@ export function ServiceTemplatesPage() {
   if (!mayTemplates) return <Navigate to={servicesHome(canOpen)} replace />
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="max-w-2xl">
       <BackLink to={servicesHome(canOpen)}>Services</BackLink>
       <PageHeader
         title="Service Templates"
