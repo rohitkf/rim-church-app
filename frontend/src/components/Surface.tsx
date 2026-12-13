@@ -767,9 +767,12 @@ export function Panel({
   tone = 'plain',
   className = '',
   bodyClassName = '',
+  iconWrap,
 }: {
   title: ReactNode
   icon?: ComponentType<{ className?: string; width?: number; height?: number }>
+  /** Something to put round the badge: the Dashboard makes it the button that folds the card. */
+  iconWrap?: (badge: ReactNode) => ReactNode
   live?: boolean
   aside?: ReactNode
   children: ReactNode
@@ -784,7 +787,7 @@ export function Panel({
           grey label that read as a caption of the card above. */}
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <span className="flex min-w-0 items-center gap-3">
-          {Icon && <IconBadge icon={Icon} tone={PANEL_BADGE[tone]} size="sm" />}
+          {Icon && (iconWrap ? iconWrap(<IconBadge icon={Icon} tone={PANEL_BADGE[tone]} size="sm" />) : <IconBadge icon={Icon} tone={PANEL_BADGE[tone]} size="sm" />)}
           <span className="min-w-0 text-body-lg font-semibold text-on-surface">{title}</span>
           {live && <LiveDot />}
         </span>

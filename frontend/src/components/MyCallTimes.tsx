@@ -17,7 +17,7 @@ import { ServiceCountdown } from './ServiceCountdown'
 import { IconBadge, Tile } from './Surface'
 import { TeamMark } from './TeamMark'
 import { TimerIcon } from './icons'
-import { DashboardFold } from './DashboardFold'
+import { DashboardFold, FoldHandle } from './DashboardFold'
 
 /** "English Service and Malayalam Service": no dot to start a wrapped line. */
 const inWords = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
@@ -144,7 +144,9 @@ export function MyCallTimes({ className = '' }: { className?: string }) {
     <section aria-label={title} className={className}>
       <Tile tone="accent" padded={false} className="overflow-hidden px-5 py-5 sm:px-7 sm:py-6">
         <div className="flex items-start gap-3">
-          <IconBadge icon={TimerIcon} tone="blue" />
+          <FoldHandle>
+            <IconBadge icon={TimerIcon} tone="blue" />
+          </FoldHandle>
           <div className="min-w-0 flex-1">
             <h2 className="text-headline-sm text-on-surface">{title}</h2>
             <p className="mt-0.5 break-words text-body-sm text-on-surface-variant">
