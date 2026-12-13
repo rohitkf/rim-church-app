@@ -55,6 +55,16 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'dashboard-tiles',
+    date: '2026-12-13',
+    title: 'A tidier Dashboard: small tiles that open on a tap',
+    lead: 'Your sessions, call time, reminders and celebrations now sit in small tiles, so the services come sooner.',
+    points: [
+      'Each tile says what it holds in a line. Tap it to open, and Show less to fold it again.',
+      'One that needs you now, like Clock in, opens by itself.',
+    ],
+  },
+  {
     key: 'celebrations-by-week',
     date: '2026-12-13',
     title: 'Birthdays and anniversaries, a week at a time',

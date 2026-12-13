@@ -56,6 +56,7 @@ import {
 import { eventsOnDay, fetchEvents } from '../lib/churchEvents'
 import { TodayEvents } from '../components/TodayEvents'
 import { CelebrationsPanel } from '../components/CelebrationsPanel'
+import { FoldGrid } from '../components/DashboardFold'
 import { ServiceLinkPill } from '../components/ServiceLinkControl'
 import { OnMyWayCard } from '../components/OnMyWayCard'
 import { WhereAmIDot } from '../components/WhereAmIDot'
@@ -507,39 +508,29 @@ export function DashboardPage() {
           )
         }
       />
-      {/* The sessions this person is on in the services to come, and what
-          they should do in them (0339, 0340). The very first thing on the
-          page, above everything else, for anybody with an account: on a
-          team or not. */}
-      <MySessionsCard className="mb-6" />
-      <FamilyRequests />
-      {/* When this person is due in, for their own teams, until the call
-          time is reached (Settings › Page by Page › Dashboard). Above the
-          Clock in button, which takes over from it. */}
-      <MyCallTimes className="mb-6" />
-      {/* Who on this person's team is here, on the way or not coming, the
-          way to say which they are (0337), and CLOCK IN inside it, sized
-          by what they have said (29 November 2026). When that card is not
-          showing it draws Clock in on its own (0192): big, from a few
-          minutes before the call time until the last service ends, and on
-          the days before, a word asking to let the app read the location. */}
-      <OnMyWayCard className="mb-6" />
-      {/* Requests to be clocked in that this person may answer (0194). */}
-      <ClockInRequests className="mb-6" />
-      {/* Whatever is waiting on this person — a poll, whether they can
-          serve, a mention — until it is done (0178). */}
-      <DashboardReminders className="mb-6" />
-
-      {/* What is on today, before anything about a service: an event
-          happens once, and the morning of it is the last useful moment to
-          be told. Nothing at all on the days there is nothing on. */}
-      {show.todayEvents && <TodayEvents events={eventsToday} className="mt-6" />}
-
-      {/* Birthdays and anniversaries, where the church put them
-          (Settings › Display). Nothing at all when nobody has one. */}
-      {display.celebrations.show && display.celebrations.place === 'above' && (
-        <CelebrationsPanel settings={display.celebrations} className="mt-6" />
-      )}
+      {/*
+        Everything about this person before the services, folded into small
+        tiles that open on a tap (the Owner, 13 December 2026: "a lot of
+        information in the dashboard before we reach the service
+        information ... small cards or something which expand on
+        clicking"). Each says what it holds in a line; one that needs you
+        now opens by itself (components/DashboardFold). In order: the
+        sessions you are on (0339), your call time, who on your team is
+        here and Clock in (0337, 0192), requests to be clocked in (0194),
+        what is waiting on you (0178), family requests, what is on today,
+        and birthdays and anniversaries where the church put them above.
+        A card with nothing to say is not there at all.
+      */}
+      <FoldGrid className="mb-6">
+        <MySessionsCard />
+        <MyCallTimes />
+        <OnMyWayCard />
+        <ClockInRequests />
+        <DashboardReminders />
+        <FamilyRequests />
+        {show.todayEvents && <TodayEvents events={eventsToday} />}
+        {display.celebrations.show && display.celebrations.place === 'above' && <CelebrationsPanel settings={display.celebrations} />}
+      </FoldGrid>
 
       <QueryState isLoading={isLoading} error={error}>
         {services.length === 0 ? (

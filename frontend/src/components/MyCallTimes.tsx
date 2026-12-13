@@ -17,6 +17,7 @@ import { ServiceCountdown } from './ServiceCountdown'
 import { IconBadge, Tile } from './Surface'
 import { TeamMark } from './TeamMark'
 import { TimerIcon } from './icons'
+import { DashboardFold } from './DashboardFold'
 
 /** "English Service and Malayalam Service": no dot to start a wrapped line. */
 const inWords = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
@@ -135,7 +136,11 @@ export function MyCallTimes({ className = '' }: { className?: string }) {
   // Teams called at different times: the one case with more than one line.
   const title = day.calls.length > 1 ? 'Your call times' : 'Your call time'
 
+  // Folded on the Dashboard: the day and each time a team of theirs is called.
+  const summary = `${relativeDay(day.date, today)}, ${day.calls.map((c) => c.clock).join(' and ')}`
+
   return (
+    <DashboardFold title={title} summary={summary} icon={TimerIcon}>
     <section aria-label={title} className={className}>
       <Tile tone="accent" padded={false} className="overflow-hidden px-5 py-5 sm:px-7 sm:py-6">
         <div className="flex items-start gap-3">
@@ -186,5 +191,6 @@ export function MyCallTimes({ className = '' }: { className?: string }) {
         </ul>
       </Tile>
     </section>
+    </DashboardFold>
   )
 }

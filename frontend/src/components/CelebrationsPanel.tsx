@@ -11,6 +11,7 @@ import { WishBurst } from './WishBurst'
 import { ActionButton } from './Surface'
 import { WISHES_KEY, fetchWishesToday, mayWish, sendWish, wishCountWords, wishesFor, type WishRow } from '../lib/wishes'
 import { SectionPanel } from './SectionPanel'
+import { DashboardFold } from './DashboardFold'
 import { CakeIcon, HeartIcon } from './icons'
 import { todayIso } from '../lib/monthGrid'
 import { celebrationDays, celebrationWeeks, upcomingCelebrations, weekRange, whenLabel, type Occasion } from '../lib/celebrations'
@@ -267,7 +268,15 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
       .map((kind) => ({ kind, items: items.filter((o) => o.kind === kind) }))
       .filter((g) => g.items.length > 0)
 
+  // Folded on the Dashboard: whoever's day it is today, or who is next and when.
+  const onTheDay = occasions.filter((o) => o.daysAway === 0)
+  const lead = onTheDay.length > 0 ? onTheDay : occasions.slice(0, 1)
+  const leadWords = onTheDay.length > 0 ? `${lead.map((o) => o.name).join(' and ')} today` : `${lead[0].name}, ${whenLabel(lead[0].daysAway).toLowerCase()}`
+  const others = occasions.length - lead.length
+  const summary = `${leadWords}${others > 0 ? ` · ${others} more` : ''}`
+
   return (
+    <DashboardFold title={title} summary={summary} icon={CakeIcon}>
     <SectionPanel
       title={title}
       icon={CakeIcon}
@@ -351,5 +360,6 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
         ))}
       {burst && <WishBurst kind={burst} onDone={endBurst} />}
     </SectionPanel>
+    </DashboardFold>
   )
 }

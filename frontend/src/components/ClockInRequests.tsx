@@ -15,6 +15,8 @@ import {
   type ClockInRequest,
 } from '../lib/clockIn'
 import { ActionButton, SectionTile, inputClasses } from './Surface'
+import { DashboardFold } from './DashboardFold'
+import { UserCheckIcon } from './icons'
 
 const PlaceMap = lazy(() => import('./PlaceMap').then((m) => ({ default: m.PlaceMap })))
 
@@ -55,6 +57,12 @@ export function ClockInRequests({ className = '' }: { className?: string }) {
 
   if (requests.length === 0) return null
   return (
+    <DashboardFold
+      title="Clock-in requests"
+      summary={requests.length === 1 ? 'One waiting for you' : `${requests.length} waiting for you`}
+      icon={UserCheckIcon}
+      attention
+    >
     <SectionTile
       title={requests.length === 1 ? 'A request to be clocked in' : `${requests.length} requests to be clocked in`}
       hint="Their phone could not clock them in. Approved, they are clocked in at the time they asked."
@@ -66,6 +74,7 @@ export function ClockInRequests({ className = '' }: { className?: string }) {
         ))}
       </ul>
     </SectionTile>
+    </DashboardFold>
   )
 }
 
