@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { DashboardFold } from './DashboardFold'
+import { CalendarIcon } from './icons'
 import type { EventToday } from '../lib/churchEvents'
 import { linkLabel } from '../lib/churchDiary'
 
@@ -24,6 +26,11 @@ export function TodayEvents({
   if (events.length === 0) return null
 
   return (
+    <DashboardFold
+      title="On today"
+      summary={`${events[0].title}${events.length > 1 ? ` and ${events.length - 1} more` : ''}`}
+      icon={CalendarIcon}
+    >
     <section
       aria-label={events.length === 1 ? 'On today' : `${events.length} things on today`}
       className={`galaxy rounded-[var(--radius-tile)] p-6 shadow-[var(--shadow-lifted)] sm:p-7 ${className}`}
@@ -103,5 +110,6 @@ export function TodayEvents({
         </ul>
       </div>
     </section>
+    </DashboardFold>
   )
 }

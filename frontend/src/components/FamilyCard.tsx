@@ -32,6 +32,8 @@ import { DateField } from './DateTimeFields'
 import { Select } from './Select'
 import { PersonPicker } from './PersonPicker'
 import { YesNoSwitch } from './YesNoSwitch'
+import { DashboardFold } from './DashboardFold'
+import { FamilyTreeIcon } from './icons'
 import { showToast } from '../lib/toast'
 
 const labelClasses = 'flex flex-col gap-2 text-body-sm text-on-surface-variant'
@@ -684,7 +686,12 @@ export function FamilyRequests() {
   if (mine.length === 0) return null
 
   return (
-    <SectionTile title="Family requests" hint="Somebody has added you to their family. Nothing is shared until you confirm." tone="accent" className="mb-6">
+    <DashboardFold
+      title="Family requests"
+      summary={mine.length === 1 ? 'One to confirm' : `${mine.length} to confirm`}
+      icon={FamilyTreeIcon}
+    >
+    <SectionTile title="Family requests" hint="Somebody has added you to their family. Nothing is shared until you confirm." tone="accent">
       <ul className="flex flex-col gap-3">
         {mine.map((r) => {
           const who = r.from ? `${r.from.first_name} ${r.from.last_name}` : 'Somebody'
@@ -707,5 +714,6 @@ export function FamilyRequests() {
       </ul>
       {error && <p role="alert" className="mt-3 text-body-sm text-error">{error}</p>}
     </SectionTile>
+    </DashboardFold>
   )
 }

@@ -10,6 +10,7 @@ import { MY_SESSIONS_KEY, fetchMySessions, groupByService, lengthWords, saysOf, 
 import { usePageAccess } from '../lib/usePageAccess'
 import { IconBadge, Tile, type BadgeTone } from './Surface'
 import { MicIcon } from './icons'
+import { DashboardFold } from './DashboardFold'
 
 const SAYS_TONE = { blue: 'text-accent-blue-soft', orange: 'text-accent-orange-soft', indigo: 'text-accent-indigo-soft', teal: 'text-accent-teal-soft' } as const
 
@@ -83,7 +84,12 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
   const services = groupByService(sessions)
   const coloured = look.accent !== ''
 
+  // Folded on the Dashboard: the first of them, and how many more.
+  const first = services[0]
+  const summary = `${first.sessions[0].session_name}, ${relativeDay(first.service.date, today)}${sessions.length > 1 ? ` · ${sessions.length - 1} more` : ''}`
+
   return (
+    <DashboardFold title={sessions.length === 1 ? 'Your session' : 'Your sessions'} summary={summary} icon={MicIcon} tour="my-sessions">
     <section aria-label="Your sessions" data-tour="my-sessions" className={className}>
       <Tile tone={coloured ? 'accent' : 'plain'} padded={false} className={`overflow-hidden px-4 py-5 sm:px-6 sm:py-6 ${look.accent}`}>
         <div className="flex items-center gap-3 px-1">
@@ -175,5 +181,6 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
         </ul>
       </Tile>
     </section>
+    </DashboardFold>
   )
 }

@@ -27,6 +27,7 @@ import { useConfirmAction } from './ConfirmAction'
 import { ActionButton, IconBadge, Pill, Tile } from './Surface'
 import { TeamMark } from './TeamMark'
 import { MapPinIcon, UsersIcon } from './icons'
+import { DashboardFold } from './DashboardFold'
 
 /**
  * Who is here, and who is on the way (0337, lib/onMyWay).
@@ -95,7 +96,9 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
 
   // Not drawn until it is known whether Clock in goes inside it, so the button does not jump.
   if (query.isLoading) return null
-  if (!data || !cardShows(data, teams, now)) return <ClockInPanel className={className} />
+  // Clock in on its own is never folded: it is the one thing to press on arrival. Across the
+  // Dashboard's grid when it is in one.
+  if (!data || !cardShows(data, teams, now)) return <ClockInPanel className={`col-span-full ${className}`} />
 
   const clock = (iso: string) => churchClock(iso, settings.timezone)
   // Theirs to say: due in today, and not in yet.
@@ -135,7 +138,18 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
   const here = teams.reduce((n, t) => n + t.people.filter((p) => p.state === 'here').length, 0)
   const expected = teams.reduce((n, t) => n + t.people.length, 0)
 
+  // Folded on the Dashboard it says the count; it opens by itself when it needs you:
+  // Clock in open and you not in, or due today and nothing said to your team yet.
+  const clockNeeded = clockOpen && !mine
+  const sayNeeded = mayPressOnMyWay && !data.word
+  const summary = clockNeeded
+    ? `Clock in is open · ${here} of ${expected} in`
+    : sayNeeded
+      ? `${here} of ${expected} in · tell your team when you’ll be there`
+      : myLine ?? `${here} of ${expected} in so far`
+
   return (
+    <DashboardFold title="Who is here" summary={summary} icon={UsersIcon} attention={clockNeeded || sayNeeded} tour="clock-in">
     <section aria-label="Who is here" data-tour="on-my-way" className={className}>
       <Tile padded={false} className="overflow-hidden px-5 py-5 sm:px-7 sm:py-6">
         <div className="flex items-start gap-3">
@@ -438,6 +452,7 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
       </Tile>
       {dialog}
     </section>
+    </DashboardFold>
   )
 }
 

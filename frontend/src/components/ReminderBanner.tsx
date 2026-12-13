@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 import { Pill } from './Surface'
+import { DashboardFold } from './DashboardFold'
+import { BellIcon } from './icons'
 import { REMINDERS_KEY, fetchOpenRequests, toReminders } from '../lib/reminders'
 
 export type ReminderTone = 'accent' | 'warning' | 'neutral'
@@ -116,7 +118,11 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
       })
   }
 
+  // Folded on the Dashboard: the first of them, and how many more.
+  const summary = `${reminders[0].eyebrow}${reminders.length > 1 ? ` and ${reminders.length - 1} more` : ''}`
+
   return (
+    <DashboardFold title="Waiting on you" summary={summary} icon={BellIcon}>
     <section aria-label="Waiting on you" className={className}>
       <ul className="flex flex-col gap-2">
         {reminders.map((r) => (
@@ -136,5 +142,6 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
         ))}
       </ul>
     </section>
+    </DashboardFold>
   )
 }
