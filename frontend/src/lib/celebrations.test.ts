@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextOccurrence, upcomingCelebrations, whenLabel } from './celebrations'
+import { celebrationDays, celebrationWeeks, nextOccurrence, upcomingCelebrations, weekRange, whenLabel, type Occasion } from './celebrations'
 
 describe('nextOccurrence', () => {
   it('uses this year when the date is still to come', () => {
@@ -122,5 +122,57 @@ describe('a couple shares one anniversary', () => {
 
   it('changes nothing without couples', () => {
     expect(upcomingCelebrations(people, '2026-06-01', 120).every((o) => !o.couple)).toBe(true)
+  })
+})
+
+describe('several weeks ahead, a week at a time', () => {
+  // Sunday 13 December 2026; the next service day is Sunday the 20th, so this week runs to Saturday the 19th.
+  const TODAY = '2026-12-13'
+  const at = (daysAway: number, id = `o${daysAway}`): Occasion => ({
+    id,
+    personId: id,
+    name: id,
+    kind: 'birthday',
+    since: '1990-01-01',
+    nextIso: new Date(Date.UTC(2026, 11, 13 + daysAway)).toISOString().slice(0, 10),
+    daysAway,
+    years: null,
+  })
+
+  it('splits at the week the card already uses, and names each one', () => {
+    const weeks = celebrationWeeks([at(0), at(6), at(7), at(13), at(14)], TODAY, 6, 3)
+    expect(weeks.map((w) => [w.label, w.from, w.to, w.items.map((o) => o.daysAway)])).toEqual([
+      ['This week', '2026-12-13', '2026-12-19', [0, 6]],
+      ['Next week', '2026-12-20', '2026-12-26', [7, 13]],
+      ['In 2 weeks', '2026-12-27', '2027-01-02', [14]],
+    ])
+  })
+
+  it('leaves out a week with nobody in it', () => {
+    const weeks = celebrationWeeks([at(1), at(16)], TODAY, 6, 3)
+    expect(weeks.map((w) => w.label)).toEqual(['This week', 'In 2 weeks'])
+  })
+
+  it('takes the day before a service day as the end of a week, however near', () => {
+    // Saturday: tomorrow is the service day, so this week is today alone.
+    const weeks = celebrationWeeks([at(0), at(1), at(7), at(8)], '2026-12-19', 0, 3)
+    expect(weeks.map((w) => [w.label, w.items.map((o) => o.daysAway)])).toEqual([
+      ['This week', [0]],
+      ['Next week', [1, 7]],
+      ['In 2 weeks', [8]],
+    ])
+  })
+
+  it('matches how far the card looks', () => {
+    expect(celebrationDays(3, 6)).toBe(20)
+    expect(celebrationWeeks([at(20)], TODAY, 6, 3).map((w) => w.label)).toEqual(['In 2 weeks'])
+  })
+})
+
+describe('a week’s days, said short', () => {
+  it('names the month once when the week is in one, and both when it is not', () => {
+    expect(weekRange('2026-12-20', '2026-12-26')).toBe('20 – 26 Dec')
+    expect(weekRange('2026-12-27', '2027-01-02')).toBe('27 Dec – 2 Jan')
+    expect(weekRange('2026-12-13', '2026-12-13')).toBe('13 Dec')
   })
 })

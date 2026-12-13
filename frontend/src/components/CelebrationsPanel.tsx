@@ -13,7 +13,7 @@ import { WISHES_KEY, fetchWishesToday, mayWish, sendWish, wishCountWords, wishes
 import { SectionPanel } from './SectionPanel'
 import { CakeIcon, HeartIcon } from './icons'
 import { todayIso } from '../lib/monthGrid'
-import { celebrationDays, upcomingCelebrations, whenLabel, type Occasion } from '../lib/celebrations'
+import { celebrationDays, celebrationWeeks, upcomingCelebrations, weekRange, whenLabel, type Occasion } from '../lib/celebrations'
 import type { Celebrations } from '../lib/display'
 import { usePageAccess } from '../lib/usePageAccess'
 import { fetchServices } from '../lib/queries'
@@ -74,8 +74,11 @@ function OccasionRow({
   canWish,
   wishing,
   onWish,
+  dayOnly = false,
 }: {
   occasion: Occasion
+  /** Under a week's heading, a day more than a week off says only its date: the heading says the rest. */
+  dayOnly?: boolean
   isMe: boolean
   ages: boolean
   /** Whether this viewer may see how old somebody is turning. */
@@ -128,9 +131,11 @@ function OccasionRow({
         </span>
       </span>
       <span className="flex flex-col items-end text-right">
-        <span className={`font-mono text-label-sm ${today ? 'text-accent-blue-soft' : 'text-on-surface'}`}>
-          {whenLabel(occasion.daysAway)}
-        </span>
+        {!(dayOnly && occasion.daysAway >= 7) && (
+          <span className={`font-mono text-label-sm ${today ? 'text-accent-blue-soft' : 'text-on-surface'}`}>
+            {whenLabel(occasion.daysAway)}
+          </span>
+        )}
         <span className="whitespace-nowrap font-mono text-label-sm text-on-surface-variant">{formatDay(occasion.nextIso)}</span>
       </span>
 
@@ -248,10 +253,19 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
       : settings.birthdays
         ? 'Birthdays'
         : 'Anniversaries'
+  /*
+   * More than a week ahead, a week at a time, each under its own heading
+   * (the Owner, 13 December 2026: "if it's multiple weeks, then group by
+   * week instead of showing everything at one go and saying 2 weeks").
+   */
+  const byWeek = settings.weeks >= 2
+  const weeks = byWeek ? celebrationWeeks(shown, today, untilNext, settings.weeks) : [{ label: '', from: today, to: today, items: shown }]
+
   // A card each, so each rises with its own: balloons and cakes in one, hearts in the other.
-  const groups = (['birthday', 'anniversary'] as const)
-    .map((kind) => ({ kind, items: shown.filter((o) => o.kind === kind) }))
-    .filter((g) => g.items.length > 0)
+  const kindsOf = (items: Occasion[]) =>
+    (['birthday', 'anniversary'] as const)
+      .map((kind) => ({ kind, items: items.filter((o) => o.kind === kind) }))
+      .filter((g) => g.items.length > 0)
 
   return (
     <SectionPanel
@@ -259,12 +273,23 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
       icon={CakeIcon}
       className={className}
       aside={
-        <span className="font-mono text-label-sm text-on-surface-variant">
-          {settings.weeks === 0 ? 'Today' : settings.weeks === 1 ? 'This week' : `Next ${settings.weeks} weeks`}
-        </span>
+        // Weeks say it under their own headings.
+        byWeek ? undefined : (
+          <span className="font-mono text-label-sm text-on-surface-variant">{settings.weeks === 0 ? 'Today' : 'This week'}</span>
+        )
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className={`flex flex-col ${byWeek ? 'gap-5' : 'gap-3'}`}>
+        {weeks.map((week) => {
+          const groups = kindsOf(week.items)
+          return (
+            <div key={week.from} className="flex flex-col gap-3">
+              {byWeek && (
+                <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-outline-variant pb-1.5">
+                  <span className="text-label-md font-semibold text-on-surface">{week.label}</span>
+                  <span className="font-mono text-label-sm text-on-surface-variant">{weekRange(week.from, week.to)}</span>
+                </h3>
+              )}
         {groups.map(({ kind, items }) => {
           const label = kind === 'birthday' ? 'Birthdays' : 'Anniversaries'
           // What rises behind a card stops once you have wished everybody in it today.
@@ -274,7 +299,7 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
           return (
             <section
               key={kind}
-              aria-label={label}
+              aria-label={byWeek ? `${label}, ${week.label.toLowerCase()}` : label}
               // Not a card of its own: a box in a box in the panel, each with its own edge and its own
               // gap, was the third frame round one name. It only holds what rises behind its rows.
               // Out into the panel's padding by as much as a row is padded (it clips, so the list inside
@@ -293,7 +318,7 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
                   {label}
                 </p>
               )}
-              <ul aria-label={label} className={`flex flex-col ${groups.length > 1 ? 'mt-1' : ''}`}>
+              <ul aria-label={byWeek ? `${label}, ${week.label.toLowerCase()}` : label} className={`flex flex-col ${groups.length > 1 ? 'mt-1' : ''}`}>
                 {items.map((o) => (
                   <OccasionRow
                     key={o.id}
@@ -305,10 +330,14 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
                     canWish={mayWish(o, myId)}
                     wishing={wish.isPending}
                     onWish={() => wish.mutate(o)}
+                    dayOnly={byWeek}
                   />
                 ))}
               </ul>
             </section>
+          )
+        })}
+            </div>
           )
         })}
       </div>

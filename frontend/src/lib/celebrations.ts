@@ -198,6 +198,64 @@ export function ageFrom(dob: string | null | undefined, today: Date = new Date()
  */
 export function celebrationDays(weeks: number, untilNextServiceDay: number | null): number {
   if (weeks <= 0) return 0
-  const thisWeek = Math.min(7, Math.max(0, untilNextServiceDay ?? 7))
-  return thisWeek + 7 * (weeks - 1)
+  return thisWeekDays(untilNextServiceDay) + 7 * (weeks - 1)
+}
+
+/** How many days after today this week runs: up to the day before the next service day, seven at most. */
+function thisWeekDays(untilNextServiceDay: number | null): number {
+  return Math.min(7, Math.max(0, untilNextServiceDay ?? 7))
+}
+
+export interface CelebrationWeek {
+  /** "This week", "Next week", "In 3 weeks". */
+  label: string
+  /** Its first and last day, as ISO dates. */
+  from: string
+  to: string
+  items: Occasion[]
+}
+
+const addDays = (iso: string, n: number) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(utc(y, m, d) + n * DAY_MS).toISOString().slice(0, 10)
+}
+
+/**
+ * The card's weeks, each with what falls in it, for a card that looks more
+ * than one week ahead (the Owner, 13 December 2026: "if it's multiple
+ * weeks, then group by week instead of showing everything at one go").
+ * The weeks are the card's own: this one up to the day before the next
+ * service day, then seven days each. A week with nothing in it is left out.
+ */
+export function celebrationWeeks(
+  occasions: Occasion[],
+  todayIso: string,
+  untilNextServiceDay: number | null,
+  weeks: number,
+): CelebrationWeek[] {
+  const first = thisWeekDays(untilNextServiceDay)
+  const out: CelebrationWeek[] = []
+  for (let i = 0; i < Math.max(1, weeks); i++) {
+    const start = i === 0 ? 0 : first + 1 + 7 * (i - 1)
+    const end = i === 0 ? first : start + 6
+    const items = occasions.filter((o) => o.daysAway >= start && o.daysAway <= end)
+    if (items.length === 0) continue
+    out.push({
+      label: i === 0 ? 'This week' : i === 1 ? 'Next week' : `In ${i} weeks`,
+      from: addDays(todayIso, start),
+      to: addDays(todayIso, end),
+      items,
+    })
+  }
+  return out
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "20 – 26 Dec", "27 Dec – 2 Jan", or "13 Dec" for one day. */
+export function weekRange(fromIso: string, toIso: string): string {
+  const [, fm, fd] = fromIso.split('-').map(Number)
+  const [, tm, td] = toIso.split('-').map(Number)
+  if (fromIso === toIso) return `${fd} ${MONTHS[fm - 1]}`
+  return fm === tm ? `${fd} – ${td} ${MONTHS[tm - 1]}` : `${fd} ${MONTHS[fm - 1]} – ${td} ${MONTHS[tm - 1]}`
 }

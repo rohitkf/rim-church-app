@@ -55,6 +55,13 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'celebrations-by-week',
+    date: '2026-12-13',
+    title: 'Birthdays and anniversaries, a week at a time',
+    lead: 'When the Dashboard shows more than one week, each week now has its own heading.',
+    points: ['This week, Next week and so on, each with its dates, like 20 – 26 Dec.'],
+  },
+  {
     key: 'sessions-from-a-list',
     date: '2026-12-13',
     title: 'Add sessions from a list, numbered for you',

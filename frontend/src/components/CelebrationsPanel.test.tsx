@@ -158,10 +158,17 @@ describe('birthdays and anniversaries on the Dashboard', () => {
     expect(screen.queryByText(/Cal/)).toBeNull()
     expect(screen.getByText('This week')).toBeInTheDocument()
     unmount()
+    // More than one week: a week at a time, each under its own heading, and no "Next 6 weeks" (the Owner, 13 December 2026).
     show({ weeks: 6, limit: 20 })
-    await screen.findByRole('list', { name: 'Birthdays' })
-    expect(screen.getByText(/Cal/)).toBeInTheDocument()
-    expect(screen.getByText('Next 6 weeks')).toBeInTheDocument()
+    const week = await screen.findByRole('list', { name: 'Birthdays, in 5 weeks' })
+    expect(within(week).getByText(/Cal/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /In 5 weeks\s*30 Nov – 6 Dec/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /This week\s*25 Oct – 1 Nov/ })).toBeInTheDocument()
+    expect(screen.queryByText('Next 6 weeks')).toBeNull()
+    // A week with nobody in it has no heading.
+    expect(screen.queryByRole('heading', { name: /In 4 weeks/ })).toBeNull()
+    // Beyond a week, a day says only its date: the heading says when.
+    expect(within(week).queryByText('In 5 weeks')).toBeNull()
   })
 
   it('counts a week from the next service day, and seven days for each week more', () => {
