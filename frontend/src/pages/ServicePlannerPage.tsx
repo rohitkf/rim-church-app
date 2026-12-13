@@ -64,6 +64,7 @@ import { ServiceLinkControl } from '../components/ServiceLinkControl'
 import { AnswersCloseControl } from '../components/AnswersCloseControl'
 import { answersCloseAt, closesWords } from '../lib/availabilityDeadline'
 import { AddTimeDialog } from '../components/AddTimeDialog'
+import { ServiceRotaSheet } from '../components/ServiceRotaSheet'
 import { useErrorText } from '../lib/useErrorText'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { ActionMenu, type MenuAction } from '../components/ActionMenu'
@@ -153,7 +154,11 @@ export function ServicePlannerPage() {
   // no comments, so both go with the rest.
   const mayComment = can('svc.comment') && !previewing
   const mayReadComments = can('svc.comment_read') && !previewing
-  const myId = useAuth().session?.user.id ?? null
+  const auth = useAuth()
+  const myId = auth.session?.user.id ?? null
+  // The service's rota beside its running order: the Owner's alone for now
+  // (13 December 2026). View as and Preview both put it away.
+  const mayReadRota = auth.isSuperAdmin && !previewing
   // Buttons the church gave this person on top of that (Settings › Page by
   // page › Service Planner, 0184). Preview drops them with the rest.
   const heldControls = usePlannerControls()
@@ -229,6 +234,7 @@ export function ServicePlannerPage() {
   const [confirming, setConfirming] = useState<{ action: RunAction; id: string } | null>(null)
   const [endingService, setEndingService] = useState(false)
   const [addingTimeTo, setAddingTimeTo] = useState<string | null>(null)
+  const [readingRota, setReadingRota] = useState(false)
   // Sessions whose substitute row was opened from the menu but has nobody
   // on it yet. One with a substitute always shows its row.
   const [substituteOpen, setSubstituteOpen] = useState<Set<string>>(() => new Set())
@@ -1158,6 +1164,14 @@ export function ServicePlannerPage() {
                 Done reordering
               </button>
             )}
+            {mayReadRota && serviceId && (
+              <button
+                onClick={() => setReadingRota(true)}
+                className="rounded-full hairline px-4 py-2.5 text-body-sm font-medium text-on-surface"
+              >
+                Who is on the rota
+              </button>
+            )}
             {canEdit && (
               <button
                 onClick={() => addSession.mutate()}
@@ -1273,6 +1287,14 @@ export function ServicePlannerPage() {
           />
         )
       })()}
+
+      {readingRota && serviceId && (
+        <ServiceRotaSheet
+          serviceId={serviceId}
+          serviceName={serviceQuery.data?.service_type ?? 'this service'}
+          onClose={() => setReadingRota(false)}
+        />
+      )}
 
       {addingTimeTo && mayControl('add_time') && (() => {
         const session = sessions.find((s) => s.id === addingTimeTo)
