@@ -111,6 +111,8 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'service_templates', keys: ['service-templates'] },
   { table: 'service_series', keys: ['service-series'] },
   { table: 'service_template_sessions', keys: ['service-templates'] },
+  // The church's sessions to pick from (0402), offered in the planner and the template editor.
+  { table: 'session_kinds', keys: ['session-kinds'] },
   // What a template says to do in each session (0341): read on a Dashboard and in the running order.
   // Today's wishes (0342): a count on the Dashboard moves as people wish. The message says the table moved, nothing more.
   { table: 'celebration_wishes', keys: ['celebration-wishes'] },

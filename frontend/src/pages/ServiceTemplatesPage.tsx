@@ -1,5 +1,5 @@
-import { type FormEvent, useLayoutEffect, useRef, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
@@ -25,6 +25,10 @@ import { DragHandle } from '../components/DragHandle'
 import { useDragReorder } from '../lib/useDragReorder'
 import { PERSON_NOTE_MAX, tidyPersonNote } from '../lib/sessionPersonNotes'
 import { descriptionKey, fetchTemplateDescriptions } from '../lib/templateDescriptions'
+import { SESSION_KINDS_KEY, fetchSessionKinds, insertAt, numberedNames, type SessionKind } from '../lib/sessionKinds'
+import { DropLine, SessionKindTray } from '../components/SessionKindTray'
+import { useKindDrop } from '../lib/useKindDrop'
+import { SessionKindsEditor } from '../components/SessionKindsEditor'
 
 interface SessionDraft {
   /** Which row of the form this is, so it can be moved and added to (not kept, and nothing of the template's). */
@@ -130,6 +134,34 @@ export function ServiceTemplatesPage() {
   /** The row just added, whose name is about to be typed. */
   const [focusKey, setFocusKey] = useState<string | null>(null)
   const patch = (key: string, change: Partial<SessionDraft>) => setDrafts((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)))
+  // The church's sessions to pick from (0402), and the numbering they get:
+  // after anything is added, taken away or moved, and when a name is left.
+  const kindsQuery = useQuery({ queryKey: SESSION_KINDS_KEY, queryFn: fetchSessionKinds })
+  const kinds = kindsQuery.data ?? []
+  const numbered = (rows: SessionDraft[]) => {
+    const next = numberedNames(
+      rows.map((r) => r.session_name),
+      kinds,
+    )
+    return rows.map((r, i) => (next[i] === r.session_name ? r : { ...r, session_name: next[i] }))
+  }
+  /** One from the list, where it was dropped or at the foot. A form that is only its first empty row starts with it instead. */
+  const addKind = (kind: SessionKind, index?: number) =>
+    setDrafts((rows) => {
+      const blank = rows.length === 1 && !rows[0].session_name.trim() && !rows[0].description.trim()
+      const base = blank ? [] : rows
+      const added = { ...newDraft(), session_name: kind.name, duration_minutes: kind.minutes }
+      return numbered(insertAt(base, added, blank ? 0 : (index ?? base.length)))
+    })
+  const { listProps: kindDropProps, line: kindDropLine } = useKindDrop((kindId, index) => {
+    const kind = kinds.find((k) => k.id === kindId)
+    if (kind) addKind(kind, index)
+  })
+  // "Change the list" in the planner comes here.
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#session-list' && kindsQuery.isSuccess) document.getElementById('session-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [hash, kindsQuery.isSuccess])
   /** A new session under the row of that key, or at the foot. */
   const addAfter = (key: string | null) => {
     const added = newDraft()
@@ -147,7 +179,7 @@ export function ServiceTemplatesPage() {
    */
   const { ordered, handleProps, rowProps } = useDragReorder(
     drafts.map((d) => d.key),
-    (keys) => setDrafts((rows) => keys.map((key) => rows.find((row) => row.key === key)).filter((row): row is SessionDraft => !!row)),
+    (keys) => setDrafts((rows) => numbered(keys.map((key) => rows.find((row) => row.key === key)).filter((row): row is SessionDraft => !!row))),
   )
   // As drawn: during a drag that is a step ahead of what is kept.
   const shown = ordered.map((key) => drafts.find((d) => d.key === key)).filter((d): d is SessionDraft => !!d)
@@ -282,11 +314,14 @@ export function ServiceTemplatesPage() {
 
         <div className="mt-5 font-mono text-label-sm text-on-surface-variant">Sessions</div>
         <p className="mt-1 text-label-md text-on-surface-variant">
-          Say what to do in a session and whoever is put on it reads that on their Dashboard, in every service made from this template. A session can also take whoever leads it from a team’s rota, so nobody types them in twice.
+          Say what to do in a session and whoever is put on it reads that on their Dashboard, in every service made from this template.
         </p>
-        <ul className="mt-2 flex flex-col gap-2">
+        {/* With nothing on the list the card below says so, and is where it is filled. */}
+        {kinds.length > 0 && <SessionKindTray kinds={kinds} onAdd={(kind) => addKind(kind)} manageHref="#session-list" className="mt-3" />}
+        <ul {...kindDropProps} className="relative mt-3 flex flex-col gap-2">
+          <DropLine y={kindDropLine} />
           {shown.map((d, i) => (
-            <li key={d.key} {...rowProps(d.key)} className="min-w-0 rounded-[var(--radius-chip)]">
+            <li key={d.key} {...rowProps(d.key)} data-drop-row="" className="min-w-0 rounded-[var(--radius-chip)]">
               {/* Its length and the cross go under the name before the name is squeezed on a small phone. */}
               <div className="flex flex-wrap items-center justify-end gap-2">
               {/* Hold and drag, or the arrow keys: a session added late goes where it belongs. */}
@@ -299,6 +334,7 @@ export function ServiceTemplatesPage() {
                 onChange={(e) =>
                   patch(d.key, { session_name: e.target.value })
                 }
+                onBlur={() => setDrafts((rows) => numbered(rows))}
                 aria-label={`Session ${i + 1} name`}
                 placeholder="Worship, Sermon, Announcements…"
                 className="min-w-[9rem] flex-1 rounded-full hairline px-3 py-2 text-body-md text-on-surface focus:border-2 focus:border-secondary focus:outline-none"
@@ -314,11 +350,12 @@ export function ServiceTemplatesPage() {
                   max={180}
                   majorEvery={5}
                   unit="min"
+                  className="w-[5.5rem] [&>button]:w-full"
                   label={`Duration of session ${i + 1} in minutes`}
                 />
                 <button
                   type="button"
-                  onClick={() => setDrafts(drafts.length > 1 ? drafts.filter((x) => x.key !== d.key) : [newDraft()])}
+                  onClick={() => setDrafts(drafts.length > 1 ? numbered(drafts.filter((x) => x.key !== d.key)) : [newDraft()])}
                   aria-label={`Remove session ${i + 1}`}
                   className="tap-square inline-flex shrink-0 items-center justify-center px-1 text-on-surface-faint transition-colors duration-200 hover:text-error"
                 >
@@ -469,6 +506,8 @@ export function ServiceTemplatesPage() {
           </ul>
         </QueryState>
       </section>
+
+      {kindsQuery.isSuccess && <SessionKindsEditor kinds={kinds} />}
 
       <UnsavedChangesDialog
         blocker={blocker}
