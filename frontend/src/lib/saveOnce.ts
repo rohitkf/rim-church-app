@@ -57,6 +57,8 @@ export const SAVE_ONCE_TABLES: ReadonlySet<string> = new Set([
   'expense_claim_categories', 'diary_entries',
   // The church's call categories (0383): the app inserts them.
   'call_categories',
+  // The church's sessions to pick from (0402): kept from Service Templates.
+  'session_kinds',
 ])
 
 /**

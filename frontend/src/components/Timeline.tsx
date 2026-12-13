@@ -31,6 +31,7 @@ export function TimelineRow({
   runsFor,
   rowRef,
   style,
+  dropRow = false,
   children,
 }: {
   time: ReactNode
@@ -68,6 +69,8 @@ export function TimelineRow({
   /** Measured while it is dragged, so the row can follow a finger. */
   rowRef?: (el: HTMLElement | null) => void
   style?: CSSProperties
+  /** A place a session dragged from the list can be put before (components/SessionKindTray). */
+  dropRow?: boolean
   children: ReactNode
 }) {
   const filled = Math.min(Math.max(fill ?? 0, 0), 1)
@@ -89,7 +92,7 @@ export function TimelineRow({
 
   return (
     // Tighter on a small phone, where every 8px is a letter of a session's name.
-    <li ref={rowRef} style={style} className="flex gap-2 min-[400px]:gap-3 sm:gap-5">
+    <li ref={rowRef} style={style} data-drop-row={dropRow ? '' : undefined} className="flex gap-2 min-[400px]:gap-3 sm:gap-5">
       {/* 112px from `sm`, where the start time is an editor: "03:20 PM" and
           its clock in a 96px rail read "03:20…". */}
       <div className="w-12 shrink-0 pt-5 text-right min-[360px]:w-14 sm:w-28">

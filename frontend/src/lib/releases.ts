@@ -55,6 +55,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'sessions-from-a-list',
+    date: '2026-12-13',
+    title: 'Add sessions from a list, numbered for you',
+    lead: 'Build a running order by tapping or dragging the church’s usual sessions in, instead of typing each one.',
+    points: [
+      'Tap a session to add it at the end, or drag it into place. It comes with its usual length.',
+      'A session that comes more than once is numbered for you: Worship 1, Worship 2.',
+      'Change the list on Service Templates, under Sessions to pick from.',
+    ],
+    holds: ['svc.sessions', 'svc.templates'],
+  },
+  {
     key: 'sessions-are-the-planners-again',
     date: '2026-12-13',
     title: 'The rota no longer fills in who leads a session',

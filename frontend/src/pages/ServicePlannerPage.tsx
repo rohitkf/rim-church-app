@@ -65,6 +65,9 @@ import { AnswersCloseControl } from '../components/AnswersCloseControl'
 import { answersCloseAt, closesWords } from '../lib/availabilityDeadline'
 import { AddTimeDialog } from '../components/AddTimeDialog'
 import { ServiceRotaSheet } from '../components/ServiceRotaSheet'
+import { DropLine, SessionKindTray } from '../components/SessionKindTray'
+import { useKindDrop } from '../lib/useKindDrop'
+import { SESSION_KINDS_KEY, fetchSessionKinds, insertAt, renames, type SessionKind } from '../lib/sessionKinds'
 import { useErrorText } from '../lib/useErrorText'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { ActionMenu, type MenuAction } from '../components/ActionMenu'
@@ -235,6 +238,23 @@ export function ServicePlannerPage() {
   const [endingService, setEndingService] = useState(false)
   const [addingTimeTo, setAddingTimeTo] = useState<string | null>(null)
   const [readingRota, setReadingRota] = useState(false)
+  // The church's sessions to pick from (0402), and the numbering they get.
+  const kindsQuery = useQuery({ queryKey: SESSION_KINDS_KEY, queryFn: fetchSessionKinds })
+  /**
+   * Numbers the sessions on the list that come more than once (Worship 1,
+   * Worship 2), top to bottom, after anything that adds, takes away, moves
+   * or renames one. Read from the database, so it numbers the order as it
+   * now is rather than as this page last saw it. Names not on the list are
+   * never touched.
+   */
+  const numberRunningOrder = async () => {
+    const kinds = kindsQuery.data ?? []
+    if (kinds.length === 0) return
+    for (const change of renames(await fetchSessions(serviceId!), kinds)) {
+      const { error } = await supabase.from('service_sessions').update({ session_name: change.name }).eq('id', change.id)
+      if (error) throw error
+    }
+  }
   // Sessions whose substitute row was opened from the menu but has nobody
   // on it yet. One with a substitute always shows its row.
   const [substituteOpen, setSubstituteOpen] = useState<Set<string>>(() => new Set())
@@ -296,6 +316,7 @@ export function ServicePlannerPage() {
       const before = sessions.find((s) => s.id === id)
       const { error } = await supabase.from('service_sessions').update(patch).eq('id', id)
       if (error) throw error
+      if ('session_name' in patch) await numberRunningOrder()
       if (!label || !before) return null
       // Only the keys this write touches, so undoing a rename cannot also
       // revive a start time somebody has since corrected by hand.
@@ -586,6 +607,7 @@ export function ServicePlannerPage() {
         }
         cursor = addMinutesIso(newStart, s.duration_minutes)
       }
+      await numberRunningOrder()
     },
     onSuccess: () => {
       setServiceError(null)
@@ -593,6 +615,47 @@ export function ServicePlannerPage() {
     },
     onError: (err: unknown) =>
       setServiceError(errorText(err, 'Could not delete the session.')),
+  })
+
+  /*
+   * A session from the church's list, at the place it was dropped or, when
+   * tapped, at the end: its name and its usual length. Added at the end
+   * first and then moved, as "Add a session after" does, because the order
+   * has a unique index and the start times cascade; then the running order
+   * is numbered.
+   */
+  const addKind = useMutation({
+    mutationFn: async ({ kind, index }: { kind: SessionKind; index?: number }) => {
+      const current = await fetchSessions(serviceId!)
+      const last = current[current.length - 1]
+      const { data: created, error } = await supabase
+        .from('service_sessions')
+        .insert({
+          service_id: serviceId,
+          order_index: (last?.order_index ?? 0) + 1,
+          start_time: last ? addMinutesIso(last.start_time, last.duration_minutes) : combineDateAndTime(serviceQuery.data!.date, '09:00'),
+          duration_minutes: kind.minutes,
+          session_name: kind.name,
+        })
+        .select('id')
+        .single()
+      if (error) throw error
+      const order = insertAt(
+        current.map((s) => s.id),
+        created.id as string,
+        index ?? current.length,
+      )
+      if (order[order.length - 1] !== created.id) {
+        const { error: moveError } = await supabase.rpc('reorder_service_sessions', { svc: serviceId, ids: order })
+        if (moveError) throw moveError
+      }
+      await numberRunningOrder()
+    },
+    onSuccess: () => {
+      setServiceError(null)
+      return invalidate()
+    },
+    onError: (err: unknown) => setServiceError(errorText(err, 'Could not add the session.')),
   })
 
   const refreshComments = () => queryClient.invalidateQueries({ queryKey: [...SESSION_COMMENTS_KEY, serviceId] })
@@ -630,6 +693,7 @@ export function ServicePlannerPage() {
     mutationFn: async (ids: string[]) => {
       const { error } = await supabase.rpc('reorder_service_sessions', { svc: serviceId, ids })
       if (error) throw error
+      await numberRunningOrder()
     },
     onSuccess: () => {
       setServiceError(null)
@@ -712,6 +776,21 @@ export function ServicePlannerPage() {
   const canEdit = mayPlan && !locked
   /** Whether the drag handles are drawn: always before the start, on request after. */
   const canDrag = canEdit && (!started || reordering)
+  // A session dragged in from the list, let go between two in the running order.
+  const kinds = kindsQuery.data ?? []
+  const { listProps: kindDropProps, line: kindDropLine } = useKindDrop((kindId, index) => {
+    const kind = kinds.find((k) => k.id === kindId)
+    if (kind) addKind.mutate({ kind, index })
+  }, canEdit && !addKind.isPending)
+  // Once the list is in hand: before that it would say there is nothing on it.
+  const kindTray = canEdit && kindsQuery.isSuccess && (kinds.length > 0 || mayTemplates) && (
+    <SessionKindTray
+      kinds={kinds}
+      busy={addKind.isPending}
+      onAdd={(kind) => addKind.mutate({ kind })}
+      manageHref={mayTemplates ? '/service-planner/templates#session-list' : undefined}
+    />
+  )
   /** A button in a session's menu: everybody who plans, and whoever was given it. */
   const mayControl = (control: PlannerControl) => canEdit || (!locked && given.has(control))
   const mayRun = RUN_CONTROLS.some(mayControl)
@@ -1479,7 +1558,8 @@ export function ServicePlannerPage() {
                   </div>
                 </div>
 
-                <ul className="mt-5 flex flex-col">
+                <ul {...kindDropProps} className="relative mt-5 flex flex-col">
+                  <DropLine y={kindDropLine} />
                   {drawn.map((session, idx) => {
                     const isFirst = idx === 0
                     const skipped = !!session.skipped_at
@@ -1745,6 +1825,7 @@ export function ServicePlannerPage() {
                         // The End of service node follows, so no session's
                         // rail stops short any more.
                         last={false}
+                        dropRow
                         rowRef={dragRowProps(session.id).ref}
                         style={dragRowProps(session.id).style}
                         fill={timing?.fill}
@@ -2292,6 +2373,12 @@ export function ServicePlannerPage() {
                 </p>
               </Tile>
 
+              {kindTray && (
+                // Under the running order on a phone, where a tapped one
+                // lands; beside it on a computer, kept in sight to drag from.
+                <Tile className="max-lg:order-first lg:sticky lg:top-20 lg:order-last">{kindTray}</Tile>
+              )}
+
               {unassignedSessions.length > 0 && (
                 <Panel title="Needs attention" tone="warning">
                   <ul className="flex flex-col gap-2.5">
@@ -2316,6 +2403,9 @@ export function ServicePlannerPage() {
             </div>
           </div>
         </QueryState>
+
+        {/* A service with nothing in it yet starts from the list. */}
+        {sessionsQuery.isSuccess && sessions.length === 0 && kindTray && <Tile className="mt-4">{kindTray}</Tile>}
 
         {dialog}
       </div>
