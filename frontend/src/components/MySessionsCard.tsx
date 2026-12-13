@@ -6,8 +6,7 @@ import { churchClock } from '../lib/clockIn'
 import type { SessionsColour } from '../lib/display'
 import { todayIso } from '../lib/monthGrid'
 import { relativeDay } from '../lib/myCallTimes'
-import { MY_SESSIONS_KEY, fetchMySessions, groupByService, lengthWords, saysOf, teamAsShown, withWords, type ShownSession } from '../lib/mySessions'
-import { MY_TEAM_SESSIONS_KEY, fetchMyTeamSessions } from '../lib/sessionFollow'
+import { MY_SESSIONS_KEY, fetchMySessions, groupByService, lengthWords, saysOf, withWords, type ShownSession } from '../lib/mySessions'
 import { usePageAccess } from '../lib/usePageAccess'
 import { IconBadge, Tile, type BadgeTone } from './Surface'
 import { MicIcon } from './icons'
@@ -56,12 +55,9 @@ const LOOKS: Record<SessionsColour, { accent: string; badge: BadgeTone }> = {
  * is signed in. Shown from the moment they are put on until the session
  * is over.
  *
- * And the sessions their team is in (0376): a session that takes its
- * leaders from a team's rota is, to the drummer on that rota, as much
- * theirs to turn up for as it is the leader's. Those are said by their own
- * part ("You are on Drums 1") with who leads it, among the rest in the
- * order they come. The Owner, asked whether the band should see them here:
- * "Yes, everyone".
+ * Only the sessions the planner put them on: the rota no longer decides
+ * who is on a session (0401), so a band member is not listed here for a
+ * session they were not put on.
  */
 export function MySessionsCard({ className = '' }: { className?: string }) {
   const { session } = useAuth()
@@ -79,13 +75,7 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
     enabled: !!myId,
     refetchOnWindowFocus: true,
   })
-  const teamQuery = useQuery({
-    queryKey: [...MY_TEAM_SESSIONS_KEY, myId],
-    queryFn: fetchMyTeamSessions,
-    enabled: !!myId,
-    refetchOnWindowFocus: true,
-  })
-  const sessions: ShownSession[] = [...(query.data ?? []), ...(teamQuery.data ?? []).map(teamAsShown)]
+  const sessions: ShownSession[] = query.data ?? []
   if (sessions.length === 0) return null
 
   const today = todayIso()

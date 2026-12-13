@@ -55,6 +55,17 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'sessions-are-the-planners-again',
+    date: '2026-12-13',
+    title: 'The rota no longer fills in who leads a session',
+    lead: 'Worship sessions are set by whoever plans the service, as you put them, and stay that way.',
+    points: [
+      'Changes to the rota no longer move people on or off a session.',
+      'Everyone on a session now stays where they are; change anyone from the running order.',
+      'Birthdays and anniversaries now show two weeks ahead.',
+    ],
+  },
+  {
     key: 'small-things-put-right',
     date: '2026-12-12',
     title: 'Small things put right on every page',

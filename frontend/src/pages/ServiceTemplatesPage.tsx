@@ -25,8 +25,6 @@ import { DragHandle } from '../components/DragHandle'
 import { useDragReorder } from '../lib/useDragReorder'
 import { PERSON_NOTE_MAX, tidyPersonNote } from '../lib/sessionPersonNotes'
 import { descriptionKey, fetchTemplateDescriptions } from '../lib/templateDescriptions'
-import { fetchDepartmentRoles, fetchDepartments, fetchRoleGroupsFor } from '../lib/queries'
-import { describeFollow, fetchTemplateFollows, followByName, followChoices, followFromValue, followValue, followWords, saveTemplateFollows, sessionKey } from '../lib/sessionFollow'
 
 interface SessionDraft {
   /** Which row of the form this is, so it can be moved and added to (not kept, and nothing of the template's). */
@@ -37,15 +35,11 @@ interface SessionDraft {
   description: string
   /** Whether its box is open on the form. Not kept. */
   describing: boolean
-  /** The rota its leaders come from (0376), as followValue says it. Empty: typed by whoever plans the service. */
-  follow: string
-  /** Whether its choice is open on the form. Not kept. */
-  following: boolean
 }
 
 let draftCount = 0
 const draftKey = () => `draft-${(draftCount += 1)}`
-const newDraft = (): SessionDraft => ({ key: draftKey(), session_name: '', duration_minutes: 5, description: '', describing: false, follow: '', following: false })
+const newDraft = (): SessionDraft => ({ key: draftKey(), session_name: '', duration_minutes: 5, description: '', describing: false })
 
 /**
  * What whoever takes a session should do: several lines, in a box that
@@ -115,12 +109,6 @@ function toldText(told: number): string | null {
   return `${told === 1 ? 'One person' : `${told} people`} already on ${told === 1 ? 'that session was' : 'those sessions were'} told there is something new to read.`
 }
 
-/** How many sessions in the services to come started taking their leaders from a rota (0376). */
-function followedText(linked: number): string | null {
-  if (linked <= 0) return null
-  return `${linked === 1 ? 'One session' : `${linked} sessions`} in the services to come now ${linked === 1 ? 'takes its' : 'take their'} leaders from the rota.`
-}
-
 function formatTotal(minutes: number): string {
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
@@ -179,22 +167,6 @@ export function ServiceTemplatesPage() {
   })
   const upcomingCount = editingId ? (upcomingQuery.data ?? 0) : 0
 
-  // The teams' roles, for a session that takes its leaders from a rota (0376).
-  const departmentsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments, enabled: mayTemplates })
-  const departmentIds = (departmentsQuery.data ?? []).map((d) => d.id).sort()
-  const rolesQuery = useQuery({ queryKey: ['department-roles', departmentIds], queryFn: () => fetchDepartmentRoles(departmentIds), enabled: departmentIds.length > 0 })
-  const groupsQuery = useQuery({ queryKey: ['role-groups', 'for', departmentIds], queryFn: () => fetchRoleGroupsFor(departmentIds), enabled: departmentIds.length > 0 })
-  const teamShape = { departments: departmentsQuery.data ?? [], roles: rolesQuery.data ?? [], groups: groupsQuery.data ?? [] }
-  const followOptions = [
-    { value: '', label: 'Typed in by whoever plans the service' },
-    ...followChoices(teamShape).map((t) => ({ label: t.team, options: t.choices })),
-  ]
-  /** What a session follows by its name alone (0378), in words: said under one the template says nothing else for. */
-  const byName = (sessionName: string): string | null => {
-    const info = describeFollow(followByName(sessionName, teamShape), teamShape)
-    return info ? followWords(info) : null
-  }
-
   const isDirty = isTemplateFormDirty({ name, startTime, sessions: drafts }, baseline)
   const { blocker } = useUnsavedChangesGuard(isDirty)
 
@@ -225,20 +197,13 @@ export function ServiceTemplatesPage() {
       })
       if (error) throw error
       const result = saveResult.parse(data)
-      // Then which of its sessions take their leaders from a rota (0376): after, so a service to
-      // come whose rows the save just renamed or added is brought into line by name.
-      const followed = await saveTemplateFollows(
-        result.id,
-        drafts.map((d) => ({ session_name: d.session_name, follow: followFromValue(d.follow) })),
-        upcoming !== 'none',
-      )
-      return { result, followed, edited: !!editingId && upcomingCount > 0 && upcoming !== 'none' }
+      return { result, edited: !!editingId && upcomingCount > 0 && upcoming !== 'none' }
     },
-    onSuccess: ({ result, followed, edited }) => {
+    onSuccess: ({ result, edited }) => {
       resetForm()
-      setSavedNote([edited ? savedText(result) : null, toldText(result.told), followedText(followed.linked)].filter(Boolean).join(' ') || null)
+      setSavedNote([edited ? savedText(result) : null, toldText(result.told)].filter(Boolean).join(' ') || null)
       queryClient.invalidateQueries({ queryKey: ['service-templates'] })
-      if (edited || result.told > 0 || followed.linked > 0 || followed.unlinked > 0) queryClient.invalidateQueries()
+      if (edited || result.told > 0) queryClient.invalidateQueries()
     },
     onError: (err: unknown) => setFormError(errorText(err, 'Could not save template.')),
   })
@@ -255,15 +220,10 @@ export function ServiceTemplatesPage() {
   })
 
   async function startEditing(template: ServiceTemplate) {
-    const [sessions, descriptions, follows] = await Promise.all([
-      fetchTemplateSessions(template.id),
-      fetchTemplateDescriptions(template.id),
-      fetchTemplateFollows(template.id),
-    ])
+    const [sessions, descriptions] = await Promise.all([fetchTemplateSessions(template.id), fetchTemplateDescriptions(template.id)])
     const loaded = sessions.map((s) => {
       const description = descriptions.get(descriptionKey(s.session_name)) ?? ''
-      const follow = followValue(follows.get(sessionKey(s.session_name)) ?? null)
-      return { key: draftKey(), session_name: s.session_name, duration_minutes: s.duration_minutes, description, describing: description !== '', follow, following: follow !== '' }
+      return { key: draftKey(), session_name: s.session_name, duration_minutes: s.duration_minutes, description, describing: description !== '' }
     })
     setEditingId(template.id)
     setName(template.name)
@@ -379,27 +339,6 @@ export function ServiceTemplatesPage() {
                     onChange={(next) => patch(d.key, { description: next })}
                   />
                 )}
-                {/* Its name alone links it (0378): said, so nobody chooses what is already so. */}
-                {d.follow === '' && byName(d.session_name) && (
-                  <p className="mt-1 text-label-md text-on-surface-variant" aria-label={`Who leads session ${i + 1}, by its name`}>
-                    By its name, whoever leads it comes from {byName(d.session_name)}.
-                  </p>
-                )}
-                {/* Who leads it, from a team's rota (0376): chosen once here, for every service made from this. */}
-                {d.following && (
-                  <label className="mt-1.5 flex flex-col gap-1 text-label-md text-on-surface-variant">
-                    Who leads it
-                    <Select
-                      aria-label={`Who leads session ${i + 1}`}
-                      value={d.follow}
-                      onChange={(next) => patch(d.key, { follow: next })}
-                      // With nothing chosen, a name that links itself still does: the choice says so and not "typed in".
-                      options={byName(d.session_name) ? [{ value: '', label: `By its name: ${byName(d.session_name)}` }, ...followOptions.slice(1)] : followOptions}
-                      search
-                      className="sm:max-w-md"
-                    />
-                  </label>
-                )}
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-4">
                   {!d.describing && (
                     <button
@@ -409,16 +348,6 @@ export function ServiceTemplatesPage() {
                       className="tap inline-flex items-center text-label-md font-medium text-accent-blue-soft hover:underline"
                     >
                       + What to do
-                    </button>
-                  )}
-                  {!d.following && (
-                    <button
-                      type="button"
-                      onClick={() => patch(d.key, { following: true })}
-                      aria-label={`Take who leads session ${i + 1} from a rota`}
-                      className="tap inline-flex items-center text-label-md font-medium text-accent-blue-soft hover:underline"
-                    >
-                      + Who leads, from a rota
                     </button>
                   )}
                   {/* A new session here and not at the foot, to be dragged up past ten others on a phone. */}

@@ -57,8 +57,6 @@ import { FloatingServiceTitle } from '../components/FloatingServiceTitle'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { sectionServices } from '../lib/serviceSections'
 import { ServiceSections } from '../components/ServiceSections'
-import { RotaLeads } from '../components/RotaLeads'
-import { sessionsLedBy } from '../lib/sessionFollow'
 import {
   rotaAssignmentSchema,
   rotaReleaseRequestSchema,
@@ -188,9 +186,7 @@ export function TeamRotaPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('service_sessions')
-        // And what each follows (0379): a leader on the rota leads every
-        // session that takes its leaders from their role, unless narrowed.
-        .select('id, service_id, session_name, order_index, start_time, duration_minutes, follows_role_id, follows_group_id')
+        .select('id, service_id, session_name, order_index, start_time, duration_minutes')
         .in('service_id', upcomingIds)
       if (error) throw error
       return z
@@ -202,8 +198,6 @@ export function TeamRotaPage() {
             order_index: z.number(),
             start_time: z.string(),
             duration_minutes: z.number().nullable(),
-            follows_role_id: z.string().nullable(),
-            follows_group_id: z.string().nullable(),
           }),
         )
         .parse(data)
@@ -449,20 +443,6 @@ export function TeamRotaPage() {
     },
     onSuccess: refresh,
     onError: (err: unknown) => setError(errorText(err, 'Could not change which checklists that role carries.')),
-  })
-
-  // Which of the service's sessions a leader does not lead (0379, 0380).
-  // The database moves them on and off those sessions as this is saved.
-  const setLeads = useMutation({
-    mutationFn: async (v: { id: string; guest?: boolean; not: string[] | null }) => {
-      const { error } = await supabase
-        .from(v.guest ? 'guest_rota_assignments' : 'rota_assignments')
-        .update({ not_sessions: v.not })
-        .eq('id', v.id)
-      if (error) throw error
-    },
-    onSuccess: refresh,
-    onError: (err: unknown) => setError(errorText(err, 'Could not change which sessions they lead.')),
   })
 
   const removeAssignment = useMutation({
@@ -817,13 +797,6 @@ export function TeamRotaPage() {
                                   // Dark in both themes, so its words carry
                                   // their own light colour.
                                   const sky = isCoordinatorRole(a.role_label)
-                                  // The sessions of this service that take their
-                                  // leaders from this row's role (0379).
-                                  const following = sessionsLedBy(
-                                    sessionsQuery.data ?? [],
-                                    service.id,
-                                    deptRoles.find((r) => r.id === a.role_id),
-                                  )
                                   return (
                                       <li
                                         key={a.id}
@@ -1001,15 +974,6 @@ export function TeamRotaPage() {
                                             </button>
                                           )}
                                         </span>
-                                        <RotaLeads
-                                          role={a.role_label}
-                                          following={following}
-                                          not={a.not_sessions}
-                                          manage={manage}
-                                          busy={setLeads.isPending}
-                                          sky={sky}
-                                          onChange={(not) => setLeads.mutate({ id: a.id, guest: a.guest, not })}
-                                        />
                                       </li>
                                   )
                                 }

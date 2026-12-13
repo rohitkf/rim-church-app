@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
-import type { TeamSession } from './sessionFollow'
 
 /*
  * Your sessions (0339).
@@ -65,24 +64,6 @@ export interface ShownSession extends Omit<MySession, 'part'> {
   part: ShownPart
   /** Their role on the team's rota, for a session their team is in. */
   role?: string
-}
-
-/** A team's session in the card's own shape. Its key cannot meet an assignee's: it is not a uuid. */
-export function teamAsShown(t: TeamSession): ShownSession {
-  return {
-    assignee_id: `team:${t.rota_id}:${t.session_id}`,
-    part: 'team',
-    role: t.role,
-    session_id: t.session_id,
-    session_name: t.session_name,
-    starts_at: t.starts_at,
-    minutes: t.minutes,
-    note: t.note,
-    my_note: null,
-    my_note_from: null,
-    service: t.service,
-    with: t.leaders.map((name) => ({ name, part: 'lead' as const })),
-  }
 }
 
 /** The first line of a session on the card: what they are on it as. */

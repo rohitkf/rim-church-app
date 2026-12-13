@@ -17,7 +17,6 @@ const db = vi.hoisted(() => ({
 }))
 /** The template's own save, apart from the one that says what its sessions follow. */
 const saves = () => db.rpc.filter((r) => r.fn === 'save_service_template_described')
-const followSaves = () => db.rpc.filter((r) => r.fn === 'set_service_template_follows')
 
 vi.mock('../lib/usePermissions', () => ({ usePermissions: () => ({ can: () => true }) }))
 vi.mock('../lib/usePageAccess', () => ({ usePageAccess: () => ({ settled: true, canOpen: () => true }) }))
@@ -188,87 +187,6 @@ describe('a template says what to do in a session (0341)', () => {
   })
 })
 
-describe('a template says which sessions take their leaders from a rota (0376)', () => {
-  it('offers it under a session when asked for, and saves it after the template, for the services to come too', async () => {
-    db.followed = { linked: 2, unlinked: 0 }
-    const user = show()
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
-    await screen.findByDisplayValue('Worship')
-    // Nothing to choose until it is asked for: most sessions are typed by whoever plans the service.
-    expect(screen.queryByLabelText('Who leads session 1')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Take who leads session 1 from a rota' }))
-    await chooseOption(user, screen.getByLabelText('Who leads session 1'), 'Worship Leader 1')
-    await user.click(screen.getByRole('button', { name: 'Save changes' }))
-
-    await waitFor(() => expect(followSaves()).toHaveLength(1))
-    // The template first: the services it renames or adds sessions in are brought into line by name after.
-    expect(db.rpc.map((r) => r.fn)).toEqual(['save_service_template_described', 'set_service_template_follows'])
-    expect(followSaves()[0].args).toEqual({ p_template: 't1', p_follows: [{ session_name: 'Worship', role_id: 'r-wl1' }], p_upcoming: true })
-    expect(await screen.findByRole('status')).toHaveTextContent('2 sessions in the services to come now take their leaders from the rota.')
-  })
-
-  it('shows what a template already says, a group as everybody in it', async () => {
-    db.upcoming = 0
-    db.follows = [{ template_id: 't1', session_key: 'worship', role_id: null, group_id: 'g-lead' }]
-    const user = show()
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
-    await waitFor(() => expect(screen.getByLabelText('Who leads session 1')).toHaveTextContent('Everybody in Worship Leaders'))
-    expect(screen.queryByLabelText('Who leads session 2')).toBeNull()
-    // Unchanged, it is saved as it was.
-    await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(followSaves()).toHaveLength(1))
-    expect(followSaves()[0].args.p_follows).toEqual([{ session_name: 'Worship', group_id: 'g-lead' }])
-  })
-
-  it('can go back to typed by whoever plans the service', async () => {
-    db.upcoming = 0
-    db.follows = [{ template_id: 't1', session_key: 'worship', role_id: 'r-wl1', group_id: null }]
-    const user = show()
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
-    // A session called Worship links itself (0378), so "nothing chosen" is said as that and not as "typed in".
-    await chooseOption(user, await screen.findByLabelText('Who leads session 1'), 'By its name: Worship › everybody in Worship Leaders')
-    await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(followSaves()).toHaveLength(1))
-    expect(followSaves()[0].args.p_follows).toEqual([])
-  })
-
-  it('says under a session whose name links itself that it does, and nothing under one whose name does not', async () => {
-    db.upcoming = 0
-    const user = show()
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
-    await screen.findByDisplayValue('Worship')
-    expect(await screen.findByLabelText('Who leads session 1, by its name')).toHaveTextContent('By its name, whoever leads it comes from Worship › everybody in Worship Leaders.')
-    expect(screen.queryByLabelText('Who leads session 2, by its name')).toBeNull()
-    // With a number it says the same: the number is which worship of the service it is, and the
-    // number on a role a head count (0379). A name that means nothing has no line.
-    const name = screen.getByDisplayValue('Worship')
-    await user.type(name, ' 2')
-    expect(screen.getByLabelText('Who leads session 1, by its name')).toHaveTextContent('Worship › everybody in Worship Leaders')
-    await user.clear(name)
-    await user.type(name, 'Welcome')
-    expect(screen.queryByLabelText('Who leads session 1, by its name')).toBeNull()
-  })
-
-  it('with a rota chosen for it, does not also say what its name would have done', async () => {
-    db.upcoming = 0
-    db.follows = [{ template_id: 't1', session_key: 'worship', role_id: 'r-wl1', group_id: null }]
-    const user = show()
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
-    await waitFor(() => expect(screen.getByLabelText('Who leads session 1')).toHaveTextContent('Worship Leader 1'))
-    expect(screen.queryByLabelText('Who leads session 1, by its name')).toBeNull()
-  })
-
-  it('leaves the services to come alone when that is what saving was told to do', async () => {
-    const user = show()
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
-    await chooseOption(user, await screen.findByLabelText('What saving does to the upcoming services'), 'Leave them as they are')
-    await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(followSaves()).toHaveLength(1))
-    expect(followSaves()[0].args.p_upcoming).toBe(false)
-  })
-})
-
-// The Owner: "When i edit a template I'm not able to reorder things when i wanna add something new and all that."
 describe('the order of a template’s sessions', () => {
   const names = () => screen.getAllByRole('textbox', { name: /^Session \d+ name$/ }).map((box) => (box as HTMLInputElement).value)
   const saved = () => (saves()[0].args.p_sessions as { session_name: string }[]).map((x) => x.session_name)
