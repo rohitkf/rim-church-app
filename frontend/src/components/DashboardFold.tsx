@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { IconBadge } from './Surface'
 import { ChevronRightIcon } from './icons'
 
@@ -17,8 +17,46 @@ import { ChevronRightIcon } from './icons'
  * still be folded. Every visit starts folded again: a card opened to look
  * once does not take the space back for good. Outside a `FoldGrid` (a card
  * reused on another page) nothing changes: the card is drawn as it was.
+ *
+ * An open card folds from its top, where it was opened (the Owner: "I
+ * should be able to expand and collapse just by pressing the icon instead
+ * of scrolling all way down"): its own icon, wrapped in `FoldHandle`,
+ * becomes the button. A card with no icon of its own gets a slim bar with
+ * its title above it instead. Show less stays at the foot as well.
  */
 const Folding = createContext(false)
+
+/** An open card's way to fold itself, for its icon. */
+const Open = createContext<{ title: string; fold: () => void; claim: () => () => void } | null>(null)
+
+/**
+ * A card's own header icon. Inside an open card on the Dashboard it is the
+ * button that folds the card, with a small chevron to say so; anywhere
+ * else it is the icon and nothing more.
+ */
+export function FoldHandle({ children }: { children: ReactNode }) {
+  const open = useContext(Open)
+  // Said before the first paint, so the card does not draw a bar of its own and then take it away.
+  useLayoutEffect(() => open?.claim(), [open])
+  if (!open) return <>{children}</>
+  return (
+    <button
+      type="button"
+      aria-expanded={true}
+      aria-label={`Show less of ${open.title}`}
+      onClick={open.fold}
+      className="tap relative inline-flex shrink-0 rounded-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+    >
+      {children}
+      <span
+        aria-hidden="true"
+        className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-surface-lowest text-on-surface-variant shadow-[var(--shadow-ambient)] hairline"
+      >
+        <ChevronRightIcon width={10} height={10} className="-rotate-90" />
+      </span>
+    </button>
+  )
+}
 
 export function FoldGrid({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
@@ -65,6 +103,18 @@ export function DashboardFold({
     moved.current = true
     setChosen(next)
   }
+  // How many icons inside have taken the job of folding it: none, and the card gets a bar.
+  const [handles, setHandles] = useState(0)
+  const claim = useCallback(() => {
+    setHandles((n) => n + 1)
+    return () => setHandles((n) => n - 1)
+  }, [])
+  const fold = useCallback(() => {
+    moved.current = true
+    setChosen(false)
+  }, [])
+  // One value for the card's life: a new one each time would have its icon claim the job again, and again.
+  const handle = useMemo(() => ({ title, fold, claim }), [title, fold, claim])
   if (!folding) return <>{children}</>
   const open = chosen ?? attention
 
@@ -97,12 +147,27 @@ export function DashboardFold({
   return (
     // After the tiles, so they stay together in a row above whatever is open.
     <div ref={cardRef} tabIndex={-1} className="order-1 col-span-full min-w-0 outline-none">
-      {children}
+      {handles === 0 && (
+        <button
+          type="button"
+          aria-expanded={true}
+          aria-label={`Show less of ${title}`}
+          onClick={fold}
+          className="tap mb-2 flex w-full items-center gap-2 rounded-[var(--radius-row)] px-1 py-1 text-left text-label-md font-semibold text-on-surface hover:bg-raised"
+        >
+          <IconBadge icon={icon} tone="blue" size="sm" />
+          <span className="min-w-0 flex-1">{title}</span>
+          <span className="inline-flex items-center gap-1 font-medium text-on-surface-variant">
+            <ChevronRightIcon aria-hidden="true" width={14} height={14} className="-rotate-90" />
+            Show less
+          </span>
+        </button>
+      )}
+      <Open.Provider value={handle}>{children}</Open.Provider>
       <button
         type="button"
         aria-expanded={true}
-        aria-label={`Show less of ${title}`}
-        onClick={() => choose(false)}
+        onClick={fold}
         className="tap mt-1.5 inline-flex items-center gap-1 px-1 text-label-md font-medium text-on-surface-variant hover:text-on-surface"
       >
         <ChevronRightIcon aria-hidden="true" width={14} height={14} className="-rotate-90" />

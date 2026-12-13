@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { DashboardFold, FoldGrid } from './DashboardFold'
+import { DashboardFold, FoldGrid, FoldHandle } from './DashboardFold'
 import { BellIcon } from './icons'
 
 /*
@@ -59,5 +59,44 @@ describe('where you are when a card opens and folds', () => {
     expect(screen.getByText('The whole card').closest('[tabindex="-1"]')).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Show less of Waiting on you' }))
     expect(screen.getByRole('button', { name: /Waiting on you/ })).toHaveFocus()
+  })
+})
+
+describe('folding a card from its top', () => {
+  const withIcon = (
+    <DashboardFold title="Your session" summary="Worship, Sunday" icon={BellIcon}>
+      <section aria-label="Your session">
+        <FoldHandle>
+          <span data-testid="badge">icon</span>
+        </FoldHandle>
+        <p>The whole card</p>
+      </section>
+    </DashboardFold>
+  )
+
+  it('is the card’s own icon, with no bar of its own above it', async () => {
+    const user = userEvent.setup()
+    render(<FoldGrid>{withIcon}</FoldGrid>)
+    await user.click(screen.getByRole('button', { name: /Your session/ }))
+    const icon = screen.getByRole('button', { name: 'Show less of Your session' })
+    expect(icon).toContainElement(screen.getByTestId('badge'))
+    expect(screen.getAllByRole('button', { name: 'Show less of Your session' })).toHaveLength(1)
+    await user.click(icon)
+    expect(screen.queryByText('The whole card')).toBeNull()
+  })
+
+  it('is a bar with the title for a card with no icon of its own, and Show less at the foot does the same', async () => {
+    const user = userEvent.setup()
+    render(<FoldGrid>{card()}</FoldGrid>)
+    await user.click(screen.getByRole('button', { name: /Waiting on you/ }))
+    expect(screen.getByRole('button', { name: 'Show less of Waiting on you' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show less' }))
+    expect(screen.queryByText('The whole card')).toBeNull()
+  })
+
+  it('is only the icon anywhere else', () => {
+    render(withIcon)
+    expect(screen.getByTestId('badge')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })

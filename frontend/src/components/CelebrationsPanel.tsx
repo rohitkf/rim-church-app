@@ -11,7 +11,7 @@ import { WishBurst } from './WishBurst'
 import { ActionButton } from './Surface'
 import { WISHES_KEY, fetchWishesToday, mayWish, sendWish, wishCountWords, wishesFor, type WishRow } from '../lib/wishes'
 import { SectionPanel } from './SectionPanel'
-import { DashboardFold } from './DashboardFold'
+import { DashboardFold, FoldHandle } from './DashboardFold'
 import { CakeIcon, HeartIcon } from './icons'
 import { todayIso } from '../lib/monthGrid'
 import { celebrationDays, celebrationWeeks, upcomingCelebrations, weekRange, whenLabel, type Occasion } from '../lib/celebrations'
@@ -280,6 +280,7 @@ export function CelebrationsPanel({ settings, className = '' }: { settings: Cele
     <SectionPanel
       title={title}
       icon={CakeIcon}
+      iconWrap={(badge) => <FoldHandle>{badge}</FoldHandle>}
       className={className}
       aside={
         // Weeks say it under their own headings.

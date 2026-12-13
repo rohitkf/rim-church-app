@@ -10,7 +10,7 @@ import { MY_SESSIONS_KEY, fetchMySessions, groupByService, lengthWords, saysOf, 
 import { usePageAccess } from '../lib/usePageAccess'
 import { IconBadge, Tile, type BadgeTone } from './Surface'
 import { MicIcon } from './icons'
-import { DashboardFold } from './DashboardFold'
+import { DashboardFold, FoldHandle } from './DashboardFold'
 
 const SAYS_TONE = { blue: 'text-accent-blue-soft', orange: 'text-accent-orange-soft', indigo: 'text-accent-indigo-soft', teal: 'text-accent-teal-soft' } as const
 
@@ -93,7 +93,9 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
     <section aria-label="Your sessions" data-tour="my-sessions" className={className}>
       <Tile tone={coloured ? 'accent' : 'plain'} padded={false} className={`overflow-hidden px-4 py-5 sm:px-6 sm:py-6 ${look.accent}`}>
         <div className="flex items-center gap-3 px-1">
-          <IconBadge icon={MicIcon} tone={look.badge} />
+          <FoldHandle>
+            <IconBadge icon={MicIcon} tone={look.badge} />
+          </FoldHandle>
           <h2 className="min-w-0 flex-1 text-headline-sm text-on-surface">{sessions.length === 1 ? 'Your session' : 'Your sessions'}</h2>
         </div>
 

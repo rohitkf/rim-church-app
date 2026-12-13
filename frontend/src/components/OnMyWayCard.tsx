@@ -27,7 +27,7 @@ import { useConfirmAction } from './ConfirmAction'
 import { ActionButton, IconBadge, Pill, Tile } from './Surface'
 import { TeamMark } from './TeamMark'
 import { MapPinIcon, UsersIcon } from './icons'
-import { DashboardFold } from './DashboardFold'
+import { DashboardFold, FoldHandle } from './DashboardFold'
 
 /**
  * Who is here, and who is on the way (0337, lib/onMyWay).
@@ -153,7 +153,9 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
     <section aria-label="Who is here" data-tour="on-my-way" className={className}>
       <Tile padded={false} className="overflow-hidden px-5 py-5 sm:px-7 sm:py-6">
         <div className="flex items-start gap-3">
-          <IconBadge icon={UsersIcon} tone="blue" />
+          <FoldHandle>
+            <IconBadge icon={UsersIcon} tone="blue" />
+          </FoldHandle>
           <div className="min-w-0 flex-1">
             <h2 className="text-headline-sm text-on-surface">Who is here</h2>
             <p className="mt-0.5 text-body-sm text-on-surface-variant">

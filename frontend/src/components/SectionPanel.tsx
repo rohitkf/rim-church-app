@@ -8,6 +8,7 @@ interface SectionPanelProps {
   aside?: ReactNode
   children: ReactNode
   className?: string
+  iconWrap?: (badge: ReactNode) => ReactNode
 }
 
 /**
@@ -22,9 +23,9 @@ interface SectionPanelProps {
  * A titled panel. Kept as its own name because pages read better saying
  * what they mean, but the enclosure itself is the app's one card.
  */
-export function SectionPanel({ title, icon, aside, children, className = '' }: SectionPanelProps) {
+export function SectionPanel({ title, icon, aside, children, className = '', iconWrap }: SectionPanelProps) {
   return (
-    <Panel title={title} icon={icon} aside={aside} className={className}>
+    <Panel title={title} icon={icon} aside={aside} className={className} iconWrap={iconWrap}>
       {children}
     </Panel>
   )
