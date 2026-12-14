@@ -55,6 +55,16 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'next-service-first',
+    date: '2026-12-14',
+    title: 'The next service, apart from the ones after it',
+    lead: 'On the Dashboard, the nearest service day now has its own heading, Next service.',
+    points: [
+      'When that day has more than one service, it says Next services.',
+      'Every service after that day is under Upcoming services.',
+    ],
+  },
+  {
     key: 'dashboard-tiles',
     date: '2026-12-13',
     title: 'A tidier Dashboard: small tiles that open on a tap',
