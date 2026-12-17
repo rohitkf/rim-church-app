@@ -26,6 +26,7 @@ import {
   receiptExpected,
   categoryOptions,
   claimsByCategorySheet,
+  certificationText,
   claimItems,
   claimItemsSheet,
   hasItemList,
@@ -265,10 +266,11 @@ describe('the spreadsheet', () => {
       'No receipt because',
       'Reason not approved',
       'Tax declaration',
+      'Confirmed true',
     ])
     expect(sheet.rows[0]).toEqual([
       12, '2026-11-27', 'Hana Head', 'Hana Head', 'Media', '2026-11-26', 'HDMI cables', '', 42.5, 'Paid',
-      'Ada Accounts', 'Paul Pastor', '2026-11-27', 'Ada Accounts', '2026-11-28', 'Faster payment 991', 'H Head ••••5678', 1, '', '', '',
+      'Ada Accounts', 'Paul Pastor', '2026-11-27', 'Ada Accounts', '2026-11-28', 'Faster payment 991', 'H Head ••••5678', 1, '', '', '', '',
     ])
     expect(sheet.rows[1][8]).toBe(19.99)
     expect(sheet.rows[1][9]).toBe('Not approved')
@@ -640,5 +642,28 @@ describe('several things on one claim (0403)', () => {
       ['Gifts', 1, 50, 0, 0, 0],
       ['Travel', 1, 14.4, 0, 0, 0],
     ])
+  })
+})
+
+// 0404: whoever raises a claim confirms it is true.
+describe('the confirmation that a claim is true (0404)', () => {
+  it('is said for oneself, or for somebody else as far as the raiser knows', () => {
+    expect(certificationText(null, 'Grace Church')).toBe(
+      'I confirm this claim is true: the money was spent, and any journey made, by me for Grace Church on church business, and none of it has been paid back to me or claimed anywhere else.',
+    )
+    expect(certificationText('Pastor Godlee Cherian', 'Grace Church')).toMatch(/^I confirm this claim is true, as far as I know: .* by Pastor Godlee Cherian for Grace Church/)
+  })
+
+  it('is long enough for the database to keep, and short enough', () => {
+    for (const words of [certificationText(null), certificationText('A very long guest name indeed, with a title')]) {
+      expect(words.length).toBeGreaterThanOrEqual(40)
+      expect(words.length).toBeLessThanOrEqual(1000)
+    }
+  })
+
+  it('says in the export who confirmed it and when, and nothing for a claim from before', () => {
+    const sheet = claimsSheet([claim({ certification: certificationText(null), certified_by_name: 'Hana Head', certified_at: '2026-11-27T10:00:00Z' }), claim({ id: 'c2' })])
+    expect(sheet.rows[0][21]).toBe('By Hana Head, 2026-11-27')
+    expect(sheet.rows[1][21]).toBe('')
   })
 })

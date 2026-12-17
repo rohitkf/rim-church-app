@@ -43,6 +43,10 @@ export interface PdfFacts {
   items?: PdfItem[]
   no_receipt_reason: string | null
   reject_reason: string | null
+  /** Its raiser's word that it is true (0404). Absent from facts older than that. */
+  certification?: string | null
+  certified_by?: string | null
+  certified_at?: string | null
   declaration: string | null
   declared_by: string | null
   declared_at: string | null
@@ -396,6 +400,12 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
       y -= 4
     })
     row('Total', f.amount)
+  }
+
+  // -- its raiser's word that it is true (0404) -------------------------------------------------
+  if (f.certification && f.certified_at) {
+    row('Confirmed true', guest || !f.certified_by ? moment(f.certified_at) : `By ${f.certified_by}, ${moment(f.certified_at)}`)
+    para(f.certification, 10, muted, regular, LABEL)
   }
 
   // -- who checked, approved and paid it -------------------------------------------------------
