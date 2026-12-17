@@ -55,6 +55,17 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claim-items-and-mileage',
+    date: '2026-12-17',
+    title: 'Several items on one claim, and mileage at HMRC rates',
+    lead: 'An expense claim can now hold several receipts, and journeys paid by the mile.',
+    points: [
+      'Add another item: each has its own date, category and receipt.',
+      'Add a journey: from, to and the miles. It is paid at 45p a mile, 5p for each passenger.',
+      'The church can change the rates in Settings › Page by Page, under Expense Claims.',
+    ],
+  },
+  {
     key: 'next-service-first',
     date: '2026-12-14',
     title: 'The next service, apart from the ones after it',

@@ -26,6 +26,16 @@ import {
   receiptExpected,
   categoryOptions,
   claimsByCategorySheet,
+  claimItems,
+  claimItemsSheet,
+  hasItemList,
+  HMRC_RATES,
+  itemFiles,
+  journeyPrice,
+  mileageRates,
+  milesWords,
+  parseMiles,
+  type ClaimItem,
   type ClaimCategory,
   tidyAccountNumber,
   tidySortCode,
@@ -506,5 +516,129 @@ describe('a guest’s status emails and page (0358)', () => {
     expect(states('approved')).toEqual(['Sent:done', 'Approved:current', 'Paid:todo'])
     expect(states('paid')).toEqual(['Sent:done', 'Approved:done', 'Paid:done'])
     expect(states('not_approved')).toEqual(['Sent:done', 'Not approved:current'])
+  })
+})
+
+// 0403: several things on one claim, and journeys by the mile at HMRC's rates.
+const item = (over: Partial<ClaimItem> = {}): ClaimItem => ({
+  id: 'i1',
+  position: 1,
+  kind: 'spend',
+  spent_on: '2026-11-26',
+  what_for: 'HDMI cables',
+  category_id: null,
+  category: null,
+  department_id: 'd1',
+  team_name: 'Media',
+  amount_pence: 4250,
+  no_receipt_reason: null,
+  from_place: null,
+  to_place: null,
+  miles: null,
+  return_trip: false,
+  vehicle: null,
+  passengers: 0,
+  rate_note: null,
+  ...over,
+})
+const journey = (over: Partial<ClaimItem> = {}) =>
+  item({ id: 'i2', position: 2, kind: 'journey', what_for: 'Collect the PA', from_place: 'Home', to_place: 'Church', miles: 16, return_trip: true, vehicle: 'car', amount_pence: 1440, rate_note: '32 miles at 45p', ...over })
+
+describe('a journey by the mile (0403)', () => {
+  it('pays 45p a mile by car, and 5p a mile for each passenger', () => {
+    expect(journeyPrice(HMRC_RATES, 'car', 32)).toEqual({ pence: 1440, note: '32 miles at 45p' })
+    expect(journeyPrice(HMRC_RATES, 'car', 32, 1)).toEqual({ pence: 1600, note: '32 miles at 45p, and 1 passenger at 5p a mile' })
+    expect(journeyPrice(HMRC_RATES, 'car', 10, 2).note).toBe('10 miles at 45p, and 2 passengers at 5p a mile')
+  })
+
+  it('pays 25p past 10,000 miles in the tax year, splitting a journey that crosses the line', () => {
+    expect(journeyPrice(HMRC_RATES, 'car', 20, 1, 9995)).toEqual({ pence: 700, note: '5 miles at 45p and 15 at 25p, past 10,000 this tax year, and 1 passenger at 5p a mile' })
+    expect(journeyPrice(HMRC_RATES, 'car', 20, 0, 10022)).toEqual({ pence: 500, note: '20 miles at 25p, past 10,000 this tax year' })
+  })
+
+  it('pays a motorcycle 24p and a bicycle 20p, whatever the year, and no passengers', () => {
+    expect(journeyPrice(HMRC_RATES, 'motorcycle', 12.5, 3, 20000)).toEqual({ pence: 300, note: '12.5 miles by motorcycle at 24p' })
+    expect(journeyPrice(HMRC_RATES, 'bicycle', 10)).toEqual({ pence: 200, note: '10 miles by bicycle at 20p' })
+  })
+
+  it('rounds the pennies as the database does, half up, without a float’s error', () => {
+    // 10.1 × 45 = 454.5p: £4.55, as numeric rounds it, where 10.1 * 45 in floating point is 454.49999…
+    expect(journeyPrice(HMRC_RATES, 'car', 10.1).pence).toBe(455)
+  })
+
+  it('takes the church’s own rates, and HMRC’s where it has set none', () => {
+    expect(mileageRates({})).toEqual(HMRC_RATES)
+    expect(mileageRates({ mileage_car_pence: 40, mileage_passenger_pence: 0 })).toMatchObject({ car: 40, passenger: 0, carAfter: 25 })
+    expect(journeyPrice(mileageRates({ mileage_passenger_pence: 0 }), 'car', 10, 2).note).toBe('10 miles at 45p')
+  })
+
+  it('reads miles as they are typed, one place after the point, up to 1,000', () => {
+    expect(parseMiles('16')).toBe(16)
+    expect(parseMiles(' 12.55 miles')).toBe(12.6)
+    expect(parseMiles('1,000')).toBe(1000)
+    expect(parseMiles('1001')).toBeNull()
+    expect(parseMiles('0')).toBeNull()
+    expect(parseMiles('twelve')).toBeNull()
+    expect(milesWords(10000)).toBe('10,000')
+    expect(milesWords(12.5)).toBe('12.5')
+  })
+})
+
+describe('several things on one claim (0403)', () => {
+  it('reads a claim from before items as its own one item', () => {
+    const one = claimItems(claim({ no_receipt_reason: 'Lost it' }))
+    expect(one).toHaveLength(1)
+    expect(one[0]).toMatchObject({ kind: 'spend', amount_pence: 4250, what_for: 'HDMI cables', no_receipt_reason: 'Lost it' })
+    expect(hasItemList(claim())).toBe(false)
+  })
+
+  it('is set out item by item with more than one, or with a journey', () => {
+    expect(hasItemList(claim({ items: [item()] }))).toBe(false)
+    expect(hasItemList(claim({ items: [journey({ id: 'i1', position: 1 })] }))).toBe(true)
+    expect(hasItemList(claim({ items: [item(), item({ id: 'i3', position: 2 })] }))).toBe(true)
+  })
+
+  it('wants a receipt or a reason for each thing bought, and none for a journey', () => {
+    const two = claim({ files: [], items: [item(), journey()] })
+    expect(waitsForReceipt(two)).toBe(true)
+    expect(waitsForReceipt({ ...two, files: [{ ...RECEIPT, item_id: 'i1' }] })).toBe(false)
+    expect(waitsForReceipt(claim({ files: [], items: [item({ no_receipt_reason: 'Cash' }), journey()] }))).toBe(false)
+    expect(waitsForReceipt(claim({ files: [], items: [journey({ id: 'i1', position: 1 })] }))).toBe(false)
+  })
+
+  it('counts a receipt for no item only on a claim of one', () => {
+    const untagged = { ...RECEIPT, item_id: null }
+    expect(waitsForReceipt(claim({ files: [untagged], items: [item()] }))).toBe(false)
+    const two = claim({ files: [untagged], items: [item(), item({ id: 'i3', position: 2 })] })
+    expect(waitsForReceipt(two)).toBe(true)
+    expect(itemFiles(two, two.items![0])).toEqual([])
+  })
+
+  it('needs the tax declaration when any item pays for somebody’s time', () => {
+    const honorarium = { id: 'k5', name: 'Honorarium', receipt_expected: false, tax_declaration: true }
+    expect(claimNeedsTaxDeclaration(claim({ items: [item(), item({ id: 'i3', position: 2, category: honorarium })] }))).toBe(true)
+    expect(claimNeedsTaxDeclaration(claim({ items: [item(), journey()] }))).toBe(false)
+  })
+
+  it('lists every item on its own sheet, a journey with its route, miles, vehicle and rate', () => {
+    const sheet = claimItemsSheet([claim({ items: [item({ category: { id: 'k4', name: 'Gifts', receipt_expected: true } }), journey()], files: [{ ...RECEIPT, item_id: 'i1' }] })])
+    expect(sheet.name).toBe('Items')
+    expect(sheet.rows).toEqual([
+      [12, 1, '2026-11-26', 'Spent', 'HDMI cables', '', '', '', '', '', '', 'Gifts', 'Media', 42.5, 'Waiting', 1, ''],
+      [12, 2, '2026-11-26', 'Journey', 'Collect the PA', 'Home', 'Church', 32, 'Car or van', 0, '32 miles at 45p', '', 'Media', 14.4, 'Waiting', '', ''],
+    ])
+  })
+
+  it('adds up each category item by item, counting a claim once under each', () => {
+    const gifts: ClaimCategory = { id: 'k4', name: 'Gifts', receipt_expected: true, tax_declaration: false, position: 1, hidden: false }
+    const travel: ClaimCategory = { id: 'k6', name: 'Travel', receipt_expected: false, tax_declaration: false, position: 2, hidden: false }
+    const sheet = claimsByCategorySheet(
+      [claim({ status: 'paid', items: [item({ category_id: 'k4' }), journey({ category_id: 'k6' }), item({ id: 'i4', position: 3, category_id: 'k4', amount_pence: 750 })] })],
+      [gifts, travel],
+    )
+    expect(sheet.rows).toEqual([
+      ['Gifts', 1, 50, 0, 0, 0],
+      ['Travel', 1, 14.4, 0, 0, 0],
+    ])
   })
 })

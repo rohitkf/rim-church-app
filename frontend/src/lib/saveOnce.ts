@@ -70,7 +70,7 @@ export const SAVE_ONCE_TABLES: ReadonlySet<string> = new Set([
 export const NOT_INSERTED_BY_THE_APP: ReadonlySet<string> = new Set([
   'activity', 'announcements', 'app_feedback', 'attendance', 'availability_history', 'church_updates',
   // Expense claims (0343): raised, stepped and filed only through their functions.
-  'expense_claims', 'expense_claim_events', 'expense_claim_files',
+  'expense_claims', 'expense_claim_events', 'expense_claim_files', 'expense_claim_items',
   // Call requests (0353): asked, stepped and withdrawn only through their functions.
   'call_requests', 'call_request_events', 'expense_claim_payee_news', 'recycle_bin', 'diary_bookings',
   // The guest pastors directory (0366): kept only through its functions.

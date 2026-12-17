@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ExpenseClaimForm } from './ExpenseClaimForm'
@@ -83,7 +83,13 @@ describe('raising a claim', () => {
     expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveValue('12.50')
     expect(screen.getByRole('textbox', { name: 'Sort code' })).toHaveValue('12-34-56')
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ amountPence: 1250, sortCode: '123456', noReceiptReason: 'Paid cash at a market stall', categoryId: 'k4' }), [])
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sortCode: '123456',
+        items: [expect.objectContaining({ kind: 'spend', amountPence: 1250, noReceiptReason: 'Paid cash at a market stall', categoryId: 'k4', whatFor: 'Batteries' })],
+      }),
+      [[]],
+    )
   })
 
   it('does not ask why there is no receipt for an honorarium', async () => {
@@ -112,8 +118,11 @@ describe('raising a claim', () => {
     await user.click(screen.getByRole('checkbox', { name: 'I accept this declaration' }))
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
     expect(submit).toHaveBeenCalledWith(
-      expect.objectContaining({ categoryId: 'k5', taxDeclaration: expect.stringMatching(/^Tax declaration\nI confirm that:\n• I am not employed by .+HMRC/s) }),
-      [],
+      expect.objectContaining({
+        items: [expect.objectContaining({ categoryId: 'k5' })],
+        taxDeclaration: expect.stringMatching(/^Tax declaration\nI confirm that:\n• I am not employed by .+HMRC/s),
+      }),
+      [[]],
     )
   })
 
@@ -127,7 +136,7 @@ describe('raising a claim', () => {
     await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
     await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt' }), 'Market stall')
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ taxDeclaration: null }), [])
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ taxDeclaration: null }), [[]])
   })
 })
 
@@ -185,7 +194,7 @@ describe('raising a claim for a guest', () => {
     await fill(user)
     expect(screen.getByRole('textbox', { name: 'Their email (optional)' })).toHaveValue('godlee@example.org')
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ owedGuest: 'g1', payeeEmail: 'godlee@example.org' }), [])
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ owedGuest: 'g1', payeeEmail: 'godlee@example.org' }), [[]])
   })
 
   it('refuses an address that does not look right, and sends none when it is left empty', async () => {
@@ -198,6 +207,103 @@ describe('raising a claim for a guest', () => {
     expect(submit).not.toHaveBeenCalled()
     await user.clear(email)
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ owedGuest: 'g1', payeeEmail: null }), [])
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ owedGuest: 'g1', payeeEmail: null }), [[]])
+  })
+})
+
+// 0403: several things on one claim, and journeys by the mile at HMRC's rates.
+describe('several items, and journeys', () => {
+  const bank = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(screen.getByRole('textbox', { name: 'Name on the account' }), 'H Head')
+    await user.type(screen.getByRole('textbox', { name: 'Sort code' }), '123456')
+    await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
+  }
+  const pickIn = async (user: ReturnType<typeof userEvent.setup>, label: string, name: string) => {
+    await user.click(await screen.findByRole('combobox', { name: label }))
+    await user.click(await screen.findByRole('option', { name }))
+  }
+
+  it('reads as one thing bought until another is added, then names each item by its place', async () => {
+    const { user } = show()
+    expect(screen.queryByRole('region', { name: 'Item 1' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add another item' }))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Category, item 2' })).toHaveFocus())
+    expect(screen.getByRole('region', { name: 'Item 1' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Amount, item 1' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Amount, item 2' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Take off item 2' }))
+    expect(screen.queryByRole('region', { name: 'Item 1' })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toBeInTheDocument()
+  })
+
+  it('says which item each problem is on', async () => {
+    const { user } = show()
+    await user.click(screen.getByRole('button', { name: 'Add a journey' }))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'From, item 2' })).toHaveFocus())
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    const box = screen.getByRole('alert', { name: 'What to put right' })
+    for (const words of ['Item 1: the amount is missing.', 'Item 2: say where the journey started.', 'Item 2: say where the journey went.', 'Item 2: the miles are missing.', 'Item 2: say what the journey was for.'])
+      expect(within(box).getByRole('button', { name: words })).toBeInTheDocument()
+    // A journey needs no receipt.
+    expect(within(box).queryByRole('button', { name: /Item 2: there is no receipt/ })).not.toBeInTheDocument()
+  })
+
+  it('prices a journey as it is typed, at 45p a mile and 5p a passenger, doubled there and back', async () => {
+    const { user } = show()
+    await user.click(screen.getByRole('button', { name: 'Add a journey' }))
+    // The new journey's first field is where the form goes.
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'From, item 2' })).toHaveFocus())
+    await user.type(screen.getByRole('textbox', { name: 'Miles, one way, item 2' }), '16')
+    expect(screen.getByText('16 miles at 45p')).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: 'There and back, item 2' }))
+    await pickIn(user, 'Passengers, item 2', '1')
+    expect(screen.getByText('32 miles at 45p, and 1 passenger at 5p a mile')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Item 2' })).getAllByText('£16.00').length).toBeGreaterThan(0)
+  })
+
+  it('sends each item in order, with the receipts for each, and the total is theirs', async () => {
+    const { user, submit } = show()
+    await pickIn(user, 'Category', 'Gifts')
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '17.99')
+    await user.type(screen.getByRole('textbox', { name: 'What it was for' }), 'Food for lessons')
+    await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt' }), 'Lost it')
+    await user.click(screen.getByRole('button', { name: 'Add a journey' }))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'From, item 2' })).toHaveFocus())
+    await pickIn(user, 'Category, item 2', 'Gifts')
+    await user.type(screen.getByRole('textbox', { name: 'From, item 2' }), 'Home')
+    await user.type(screen.getByRole('textbox', { name: 'To, item 2' }), 'Church')
+    await user.type(screen.getByRole('textbox', { name: 'Miles, one way, item 2' }), '10')
+    await user.type(screen.getByRole('textbox', { name: 'What the journey was for, item 2' }), 'Collect the PA')
+    await pickIn(user, 'Vehicle, item 2', 'Motorcycle')
+    // A passenger is paid by car only: the field goes.
+    expect(screen.queryByRole('combobox', { name: 'Passengers, item 2' })).not.toBeInTheDocument()
+    expect(screen.getByText('10 miles by motorcycle at 24p')).toBeInTheDocument()
+    expect(screen.getByText('£20.39')).toBeInTheDocument()
+    await bank(user)
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [
+          expect.objectContaining({ kind: 'spend', amountPence: 1799, whatFor: 'Food for lessons', noReceiptReason: 'Lost it' }),
+          expect.objectContaining({ kind: 'journey', fromPlace: 'Home', toPlace: 'Church', miles: 10, returnTrip: false, vehicle: 'motorcycle', passengers: 0, whatFor: 'Collect the PA' }),
+        ],
+      }),
+      [[], []],
+    )
+  })
+
+  it('opens a claim of several as it was, each item with its own fields', () => {
+    show({
+      editing: existing({
+        items: [
+          { id: 'i1', position: 1, kind: 'spend', spent_on: '2026-11-26', what_for: 'HDMI cables', category_id: 'k4', category: null, department_id: 'd1', team_name: 'Media', amount_pence: 4250, no_receipt_reason: null, from_place: null, to_place: null, miles: null, return_trip: false, vehicle: null, passengers: 0, rate_note: null },
+          { id: 'i2', position: 2, kind: 'journey', spent_on: '2026-11-27', what_for: 'Fetch the screen', category_id: 'k4', category: null, department_id: 'd1', team_name: 'Media', amount_pence: 1440, no_receipt_reason: null, from_place: 'Home', to_place: 'Hall', miles: 16, return_trip: true, vehicle: 'car', passengers: 0, rate_note: '32 miles at 45p' },
+        ],
+      }),
+    })
+    expect(screen.getByRole('textbox', { name: 'Amount, item 1' })).toHaveValue('42.50')
+    expect(screen.getByRole('textbox', { name: 'From, item 2' })).toHaveValue('Home')
+    expect(screen.getByRole('textbox', { name: 'Miles, one way, item 2' })).toHaveValue('16')
+    expect(screen.getByRole('checkbox', { name: 'There and back, item 2' })).toBeChecked()
   })
 })

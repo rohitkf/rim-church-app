@@ -21,6 +21,7 @@ interface ClaimPdf {
   signOff: (f: Facts, reader: 'church' | 'guest') => [string, string][]
   isPaymentConfirmation: (f: Facts, reader: 'church' | 'guest') => boolean
   winAnsi: (text: string) => string
+  itemised: (f: Facts) => boolean
   longDay: (iso: string) => string
   moment: (iso: string) => string
 }
@@ -178,5 +179,28 @@ describe('who checked, approved and paid it (0361)', () => {
     expect(pdf.signOff(facts({ status: 'rejected', history: [...history.slice(0, 2), { at: '2026-12-01T12:00:00Z', kind: 'rejected', by: 'Paul Pastor', note: 'Not a church expense' }] }), 'church')).toEqual([
       ['Not approved', 'Paul Pastor, 1 Dec 2026, 12:00'],
     ])
+  })
+})
+
+// 0403: a claim of several things, or a journey, is set out item by item.
+describe('a claim of several items as a PDF', () => {
+  const items = [
+    { kind: 'spend', label: 'Food for lessons', what_for: 'Food for lessons', spent_on: '2026-11-30', category: 'Gifts', team: 'Worship', amount: '£17.99', rate_note: null, no_receipt_reason: null, receipts: ['grubs.jpg'] },
+    { kind: 'spend', label: 'Pizza for staff', what_for: 'Pizza for staff', spent_on: '2026-10-08', category: 'Gifts', team: 'Youth', amount: '£165.52', rate_note: null, no_receipt_reason: 'Lost it', receipts: [] },
+    { kind: 'journey', label: 'Home to Church and back', what_for: 'Collect the PA', spent_on: '2026-12-01', category: 'Travel', team: 'Worship', amount: '£16.00', rate_note: '32 miles at 45p, and 1 passenger at 5p a mile', no_receipt_reason: null, receipts: [] },
+  ]
+
+  it('is set out item by item with more than one, or a journey; one thing bought reads as before', () => {
+    expect(pdf.itemised(facts({ items }))).toBe(true)
+    expect(pdf.itemised(facts({ items: [items[2]] }))).toBe(true)
+    expect(pdf.itemised(facts({ items: [items[0]] }))).toBe(false)
+    expect(pdf.itemised(facts())).toBe(false)
+  })
+
+  it('draws every item, for the church and for a guest, without running long', async () => {
+    const church_ = await pdf.claimPdf(lib, facts({ items, amount: '£199.51' }), { church, reader: 'church', made })
+    expect(await pagesOf(church_)).toBeLessThanOrEqual(2)
+    const guest = await pdf.claimPdf(lib, facts({ items, amount: '£199.51' }), { church, reader: 'guest', made })
+    expect(await pagesOf(guest)).toBeLessThanOrEqual(2)
   })
 })

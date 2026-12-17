@@ -20,6 +20,7 @@ import {
   answerQuestion,
   attachReceipt,
   claimNeedsMe,
+  claimItemsSheet,
   claimsByCategorySheet,
   claimsSheet,
   fetchClaimCategories,
@@ -40,6 +41,9 @@ import {
   formatPounds,
   raiseClaim,
   setNoReceiptReason,
+  setItemNoReceiptReason,
+  setItemCategory,
+  claimItems,
   takeStep,
   type ClaimDraft,
   type ClaimViewer,
@@ -104,11 +108,12 @@ export function ExpenseClaimsPage() {
   const todo = useMemo(() => others.filter((c) => claimNeedsMe(c, viewer)), [others, viewer])
   const waiting = useMemo(() => others.filter((c) => c.status === 'question'), [others])
   const byTab = show === 'todo' ? todo : show === 'waiting' ? waiting : others
-  const listed = kind === '' ? byTab : byTab.filter((c) => (kind === 'none' ? !c.category_id : c.category_id === kind))
+  // Item by item (0403): a claim of several is under each of its items' categories.
+  const listed = kind === '' ? byTab : byTab.filter((c) => claimItems(c).some((i) => (kind === 'none' ? !i.category_id : i.category_id === kind)))
   const kindOptions = [
     { value: '', label: 'Every category' },
-    ...(categories.data ?? []).filter((k) => !k.hidden || others.some((c) => c.category_id === k.id)).map((k) => ({ value: k.id, label: k.name })),
-    ...(others.some((c) => !c.category_id) ? [{ value: 'none', label: 'No category' }] : []),
+    ...(categories.data ?? []).filter((k) => !k.hidden || others.some((c) => claimItems(c).some((i) => i.category_id === k.id))).map((k) => ({ value: k.id, label: k.name })),
+    ...(others.some((c) => claimItems(c).some((i) => !i.category_id)) ? [{ value: 'none', label: 'No category' }] : []),
   ]
   const search = useListSearch(listed, (c) => [
     { text: `${c.raised_by_name} ${c.owed_to_name}`, weight: 3 },
@@ -120,20 +125,20 @@ export function ExpenseClaimsPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: EXPENSE_CLAIMS_KEY })
   const myTeams = useMemo(() => [...new Set([...(ledDepartmentIds ?? []), ...(teamIds ?? [])])], [ledDepartmentIds, teamIds])
 
-  const submitNew = async (draft: ClaimDraft, files: File[]) => {
-    const id = await raiseClaim(draft)
+  const submitNew = async (draft: ClaimDraft, files: File[][]) => {
+    // Its items, with their categories and any reasons for no receipt, in one go (0403).
+    const { id, itemIds } = await raiseClaim(draft)
     const failed: string[] = []
-    for (const file of files) {
-      try {
-        await attachReceipt(id, file)
-      } catch {
-        failed.push(file.name)
+    for (const [i, list] of files.entries()) {
+      for (const file of list) {
+        try {
+          // Each receipt with the item it is for.
+          await attachReceipt(id, file, itemIds[i] ?? null)
+        } catch {
+          failed.push(file.name)
+        }
       }
     }
-    // No receipt: why not, so it can be approved without one (0351).
-    if (!files.length && draft.noReceiptReason) await setNoReceiptReason(id, draft.noReceiptReason).catch(() => undefined)
-    // Its category (0352), before anybody is told about it.
-    if (draft.categoryId) await setClaimCategory(id, draft.categoryId).catch(() => undefined)
     // The tax declaration its raiser accepted (0355). If it does not get through, the claim asks for it again.
     let undeclared = false
     if (draft.taxDeclaration) await declareTax(id, draft.taxDeclaration).catch(() => void (undeclared = true))
@@ -157,16 +162,25 @@ export function ExpenseClaimsPage() {
     )
   }
 
-  const submitEdit = async (draft: ClaimDraft) => {
+  const submitEdit = async (draft: ClaimDraft, files: File[][]) => {
     if (!editing) return
-    await editClaim(editing.id, draft)
-    if ((draft.categoryId ?? null) !== (editing.category_id ?? null)) await setClaimCategory(editing.id, draft.categoryId ?? null)
-    if (!editing.files.length && (draft.noReceiptReason ?? null) !== (editing.no_receipt_reason ?? null)) await setNoReceiptReason(editing.id, draft.noReceiptReason ?? null)
+    const itemIds = await editClaim(editing.id, draft)
+    const failed: string[] = []
+    for (const [i, list] of files.entries()) {
+      for (const file of list) {
+        try {
+          await attachReceipt(editing.id, file, itemIds[i] ?? null)
+        } catch {
+          failed.push(file.name)
+        }
+      }
+    }
     if (draft.taxDeclaration) await declareTax(editing.id, draft.taxDeclaration)
     if (editing.owed_guest && (draft.payeeEmail ?? null) !== (editing.payee_email ?? null)) await setPayeeEmail(editing.id, draft.payeeEmail ?? null)
     await refresh()
     // A change after a check or an approval sent it back (0351): say so, it is not the usual outcome.
-    showToast(editSendsBack(editing) ? 'Claim changed. It waits to be approved again.' : 'Claim changed')
+    if (failed.length) showToast(`Claim changed, but ${failed.join(', ')} did not upload — add it from the claim.`, 'error', 6000)
+    else showToast(editSendsBack(editing) ? 'Claim changed. It waits to be approved again.' : 'Claim changed')
   }
 
   const card = (c: ExpenseClaim) => (
@@ -203,10 +217,20 @@ export function ExpenseClaimsPage() {
           await refresh()
           showToast('Reason saved')
         }}
-        onAddReceipts={async (files) => {
-          for (const file of files) await attachReceipt(c.id, file)
+        onAddReceipts={async (files, itemId) => {
+          for (const file of files) await attachReceipt(c.id, file, itemId ?? null)
           await refresh()
           showToast(files.length === 1 ? 'Receipt added' : `${files.length} receipts added`)
+        }}
+        onItemReason={async (itemId, reason) => {
+          await setItemNoReceiptReason(itemId, reason)
+          await refresh()
+          showToast('Reason saved')
+        }}
+        onItemCategory={async (itemId, categoryId) => {
+          await setItemCategory(itemId, categoryId)
+          await refresh()
+          showToast('Category changed')
         }}
         onEdit={c.raised_by === myId && (c.status === 'raised' || c.status === 'question') ? () => setEditing(c) : undefined}
         onEmailMe={
@@ -266,7 +290,7 @@ export function ExpenseClaimsPage() {
                     myTeamIds={myTeams}
                     anyTeam={sees}
                     editing={editing ?? undefined}
-                    submit={editing ? (d) => submitEdit(d) : submitNew}
+                    submit={editing ? submitEdit : submitNew}
                     guestEmails={lastGuestEmails(query.data ?? [])}
                     onDone={() => {
                       setRaising(false)
@@ -303,7 +327,7 @@ export function ExpenseClaimsPage() {
                     // Every claim this person may read, their own included: the accounts need the whole ledger.
                     onClick={() =>
                       void writeWorkbook(
-                        [claimsSheet(readable), claimsByCategorySheet(readable, categories.data ?? [])],
+                        [claimsSheet(readable), claimItemsSheet(readable), claimsByCategorySheet(readable, categories.data ?? [])],
                         `expense-claims-${new Date().toLocaleDateString('en-CA')}.xlsx`,
                       )
                     }

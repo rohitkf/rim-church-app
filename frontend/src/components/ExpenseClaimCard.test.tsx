@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ExpenseClaimCard } from './ExpenseClaimCard'
-import type { ClaimViewer, ExpenseClaim } from '../lib/expenses'
+import type { ClaimItem, ClaimViewer, ExpenseClaim } from '../lib/expenses'
 
 /*
  * One claim on the Expense Claims page (0343, 0351): what it says about a
@@ -160,5 +160,50 @@ describe('looking at the PDF first (0361)', () => {
   it('offers no preview where the page gives none (a preview of a role)', () => {
     show(claim(), pastor)
     expect(screen.queryByRole('button', { name: 'Preview PDF' })).not.toBeInTheDocument()
+  })
+})
+
+// 0403: a claim of several things, or a journey, is set out item by item.
+describe('a claim of several items', () => {
+  const base: ClaimItem = {
+    id: 'i1', position: 1, kind: 'spend', spent_on: '2026-11-30', what_for: 'Food for lessons', category_id: null, category: null, department_id: 'd1',
+    team_name: 'Media', amount_pence: 1799, no_receipt_reason: null, from_place: null, to_place: null, miles: null, return_trip: false, vehicle: null, passengers: 0, rate_note: null,
+  }
+  const several = (over: Partial<ExpenseClaim> = {}) =>
+    claim({
+      amount_pence: 3239,
+      what_for: 'Food for lessons; Mileage, Home to Church and back',
+      items: [
+        base,
+        { ...base, id: 'i2', position: 2, kind: 'journey', what_for: 'Collect the PA', from_place: 'Home', to_place: 'Church', miles: 16, return_trip: true, vehicle: 'car', amount_pence: 1440, rate_note: '32 miles at 45p' },
+      ],
+      ...over,
+    })
+
+  it('lists each item with its amount, a journey with its route and rate, and the total', () => {
+    show(several(), pastor)
+    const list = screen.getByRole('list', { name: 'Items' })
+    expect(within(list).getByText('Food for lessons')).toBeInTheDocument()
+    expect(within(list).getByText('£17.99')).toBeInTheDocument()
+    expect(within(list).getByText('Home to Church and back')).toBeInTheDocument()
+    expect(within(list).getByText('32 miles at 45p')).toBeInTheDocument()
+    expect(within(list).getByText('£14.40')).toBeInTheDocument()
+    expect(within(list).getByText('£32.39')).toBeInTheDocument()
+  })
+
+  it('waits on the item with no receipt, not the journey, and asks its raiser item by item', async () => {
+    const onItemReason = vi.fn(async () => {})
+    const { user } = show(several(), head, { onItemReason })
+    expect(screen.getAllByText(/No receipt yet/)).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Say why there’s no receipt' }))
+    await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt for item 1' }), 'Cash at the market')
+    await user.click(screen.getByRole('button', { name: 'Save the reason' }))
+    expect(onItemReason).toHaveBeenCalledWith('i1', 'Cash at the market')
+  })
+
+  it('counts a receipt for its own item, and lets the Pastor approve once each has one', () => {
+    show(several({ files: [{ id: 'f1', path: 'c1/r.jpg', file_name: 'r.jpg', mime: 'image/jpeg', bytes: 1, created_at: '2026-11-27T10:00:01Z', item_id: 'i1' }] }), pastor)
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open r.jpg' })).toBeInTheDocument()
   })
 })

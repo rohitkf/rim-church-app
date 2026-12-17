@@ -118,6 +118,14 @@ export const appSettingsSchema = z.object({
   clock_in_on_my_way: z.boolean().default(true),
   // How much of the account to pay into an expense claim email shows (0347).
   expense_claim_email_bank: z.enum(['none', 'last4', 'full']).default('last4'),
+  /** Pence a mile for a journey on an expense claim (0403): HMRC's approved mileage rates out of the box. */
+  mileage_car_pence: z.number().int().min(1).max(200).default(45),
+  mileage_car_after_pence: z.number().int().min(1).max(200).default(25),
+  /** Car miles in a tax year at the first rate, before the second. */
+  mileage_car_after_miles: z.number().int().min(100).max(100000).default(10000),
+  mileage_passenger_pence: z.number().int().min(0).max(50).default(5),
+  mileage_motorcycle_pence: z.number().int().min(1).max(200).default(24),
+  mileage_bicycle_pence: z.number().int().min(1).max(200).default(20),
   /** Four weeks out of the box (0280): what is kept is what the Clock In page can show. */
   clock_in_retention_days: z.number().int().min(1).max(365).default(28),
   /** This long after the call time or more is late: red, and at the top of the day's list (0280). */
@@ -190,6 +198,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   clock_in_include_yes: false,
   clock_in_on_my_way: true,
   expense_claim_email_bank: 'last4',
+  mileage_car_pence: 45,
+  mileage_car_after_pence: 25,
+  mileage_car_after_miles: 10000,
+  mileage_passenger_pence: 5,
+  mileage_motorcycle_pence: 24,
+  mileage_bicycle_pence: 20,
   clock_in_retention_days: 28,
   clock_in_late_minutes: 30,
   prayer_closed_retention_days: 30,
