@@ -390,6 +390,15 @@ export function ExpenseClaimCard({
           )
         ))}
 
+      {/* Its raiser's word that it is true (0404); a claim from before that has none. */}
+      {claim.certified_at && claim.certification && (
+        <details className="text-body-sm text-on-surface-variant">
+          <summary className="tap cursor-pointer">
+            Confirmed true by {claim.certified_by_name ?? claim.raised_by_name}, {new Date(claim.certified_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+          </summary>
+          <p className="mt-2 rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-on-surface">{claim.certification}</p>
+        </details>
+      )}
       {claim.tax_declared_at ? (
         <details className="text-body-sm text-on-surface-variant">
           <summary className="tap cursor-pointer">

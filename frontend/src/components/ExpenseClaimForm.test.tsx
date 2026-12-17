@@ -50,6 +50,9 @@ const pickCategory = async (user: ReturnType<typeof userEvent.setup>, name: stri
   await user.click(await screen.findByRole('option', { name }))
 }
 
+// 0404: the raiser's word that it is true, ticked before it is sent.
+const confirmTrue = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('checkbox', { name: /^I confirm this claim is true/ }))
+
 const existing = (over: Partial<ExpenseClaim> = {}): ExpenseClaim => ({
   id: 'c1', number: 12, raised_by: ME, raised_by_name: 'Hana Head', owed_to: ME, owed_to_name: 'Hana Head', department_id: 'd1', team_name: 'Media',
   amount_pence: 4250, spent_on: '2026-11-26', what_for: 'HDMI cables', account_name: 'H Head', sort_code: '123456', account_number: '12345678',
@@ -80,6 +83,7 @@ describe('raising a claim', () => {
     await user.type(screen.getByRole('textbox', { name: 'Sort code' }), '123456')
     await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
     await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt' }), 'Paid cash at a market stall')
+    await confirmTrue(user)
     expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveValue('12.50')
     expect(screen.getByRole('textbox', { name: 'Sort code' })).toHaveValue('12-34-56')
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
@@ -111,6 +115,7 @@ describe('raising a claim', () => {
     await user.type(screen.getByRole('textbox', { name: 'Sort code' }), '123456')
     await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
     expect(screen.getByText(/look after your own tax/)).toBeInTheDocument()
+    await confirmTrue(user)
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
     expect(within(screen.getByRole('alert', { name: 'What to put right' })).getByRole('button', { name: 'Accept the tax declaration: whoever is paid looks after their own tax.' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'I accept this declaration' })).toHaveAttribute('aria-invalid', 'true')
@@ -135,6 +140,7 @@ describe('raising a claim', () => {
     await user.type(screen.getByRole('textbox', { name: 'Sort code' }), '123456')
     await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
     await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt' }), 'Market stall')
+    await confirmTrue(user)
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
     expect(submit).toHaveBeenCalledWith(expect.objectContaining({ taxDeclaration: null }), [[]])
   })
@@ -186,6 +192,7 @@ describe('raising a claim for a guest', () => {
     await user.type(screen.getByRole('textbox', { name: 'Sort code' }), '123456')
     await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
     await user.click(screen.getByRole('checkbox', { name: /agrees, and I accept this declaration/ }))
+    await confirmTrue(user)
   }
 
   it('asks for their email only for a guest, offers the one they had before, and sends it', async () => {
@@ -280,6 +287,7 @@ describe('several items, and journeys', () => {
     expect(screen.getByText('10 miles by motorcycle at 24p')).toBeInTheDocument()
     expect(screen.getByText('£20.39')).toBeInTheDocument()
     await bank(user)
+    await confirmTrue(user)
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
     expect(submit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -305,5 +313,38 @@ describe('several items, and journeys', () => {
     expect(screen.getByRole('textbox', { name: 'From, item 2' })).toHaveValue('Home')
     expect(screen.getByRole('textbox', { name: 'Miles, one way, item 2' })).toHaveValue('16')
     expect(screen.getByRole('checkbox', { name: 'There and back, item 2' })).toBeChecked()
+  })
+})
+
+// 0404: whoever raises a claim confirms it is true, as a paper form's claimant signs it.
+describe('confirming the claim is true', () => {
+  it('will not send it unticked, and sends the words as ticked', async () => {
+    const { user, submit } = show()
+    await pickCategory(user, 'Gifts')
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '12')
+    await user.type(screen.getByRole('textbox', { name: 'What it was for' }), 'Flowers')
+    await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt' }), 'Market stall')
+    await user.type(screen.getByRole('textbox', { name: 'Name on the account' }), 'H Head')
+    await user.type(screen.getByRole('textbox', { name: 'Sort code' }), '123456')
+    await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(within(screen.getByRole('alert', { name: 'What to put right' })).getByRole('button', { name: 'Tick to confirm the claim is true.' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /^I confirm this claim is true/ })).toHaveAttribute('aria-invalid', 'true')
+    expect(submit).not.toHaveBeenCalled()
+    await confirmTrue(user)
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ certification: expect.stringMatching(/^I confirm this claim is true: .* by me for /) }), [[]])
+  })
+
+  it('is said as far as the raiser knows when the money is somebody else’s', async () => {
+    const { user } = show()
+    await user.click(screen.getByRole('combobox', { name: 'Who is owed' }))
+    await user.click(await screen.findByRole('option', { name: 'Pastor Godlee Cherian' }))
+    expect(screen.getByRole('checkbox', { name: /as far as I know: .* by Pastor Godlee Cherian for / })).toBeInTheDocument()
+  })
+
+  it('asks again when a claim is changed', () => {
+    show({ editing: existing({ certification: 'I confirm this claim is true: the money was spent by me for the church.', certified_at: '2026-11-27T10:00:00Z', certified_by_name: 'Hana Head' }) })
+    expect(screen.getByRole('checkbox', { name: /^I confirm this claim is true/ })).not.toBeChecked()
   })
 })

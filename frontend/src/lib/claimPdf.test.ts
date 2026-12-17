@@ -204,3 +204,12 @@ describe('a claim of several items as a PDF', () => {
     expect(await pagesOf(guest)).toBeLessThanOrEqual(2)
   })
 })
+
+// 0404: the PDF carries its raiser's word that the claim is true.
+describe('a claim confirmed true, as a PDF', () => {
+  it('draws for the church and for a guest without running long', async () => {
+    const confirmed = facts({ certification: 'I confirm this claim is true, as far as I know: the money was spent by Pastor Godlee Cherian for the church.', certified_by: 'Hana Head', certified_at: '2026-12-01T10:00:00Z' })
+    expect(await pagesOf(await pdf.claimPdf(lib, confirmed, { church, reader: 'church', made }))).toBeLessThanOrEqual(2)
+    expect(await pagesOf(await pdf.claimPdf(lib, confirmed, { church, reader: 'guest', made }))).toBeLessThanOrEqual(2)
+  })
+})

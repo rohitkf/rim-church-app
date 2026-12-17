@@ -147,6 +147,10 @@ const claimSchema = z.object({
   // A guest's email, for their status emails, and the link's code (0358). Absent from an answer older than that.
   payee_email: z.string().nullable().optional(),
   status_token: z.string().nullable().optional(),
+  /** Its raiser's word that it is true, as they ticked it, with who and when (0404). Absent from an answer older than that. */
+  certification: z.string().nullable().optional(),
+  certified_by_name: z.string().nullable().optional(),
+  certified_at: z.string().nullable().optional(),
   /** When the guest confirmed their details and the declaration from their link (0360); not needed to pay it. */
   payee_confirmed_at: z.string().nullable().optional(),
   created_at: z.string(),
@@ -166,7 +170,7 @@ export async function fetchExpenseClaims(): Promise<ExpenseClaim[]> {
   const { data, error } = await supabase
     .from('expense_claims')
     .select(
-      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, payee_confirmed_at, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at, item_id), events:expense_claim_events(id, kind, by_id, by_name, note, at), items:expense_claim_items(id, position, kind, spent_on, what_for, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), department_id, team_name, amount_pence, no_receipt_reason, from_place, to_place, miles, return_trip, vehicle, passengers, rate_note)',
+      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, payee_confirmed_at, certification, certified_by_name, certified_at, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at, item_id), events:expense_claim_events(id, kind, by_id, by_name, note, at), items:expense_claim_items(id, position, kind, spent_on, what_for, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), department_id, team_name, amount_pence, no_receipt_reason, from_place, to_place, miles, return_trip, vehicle, passengers, rate_note)',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -503,6 +507,20 @@ export interface ClaimDraft {
   taxDeclaration?: string | null
   /** A guest's email, for their status emails (0358); '' or null for none. */
   payeeEmail?: string | null
+  /** Its raiser's word that it is true, word for word (0404). */
+  certification?: string | null
+}
+
+/**
+ * The raiser's word that a claim is true (0404), as a paper form's
+ * claimant signs it: for their own claim, or — for somebody else's, a
+ * guest's or a teammate's — as far as they know. Kept on the claim as
+ * ticked, so a change here never rewrites an old one.
+ */
+export function certificationText(payee: string | null, church: string = CHURCH_NAME): string {
+  return payee
+    ? `I confirm this claim is true, as far as I know: the money was spent, and any journey made, by ${payee} for ${church} on church business, and none of it has been paid back or claimed anywhere else.`
+    : `I confirm this claim is true: the money was spent, and any journey made, by me for ${church} on church business, and none of it has been paid back to me or claimed anywhere else.`
 }
 
 /** An item as the database takes it. */
@@ -535,6 +553,7 @@ export async function raiseClaim(d: ClaimDraft): Promise<{ id: string; itemIds: 
     p_account_number: d.accountNumber,
     // Held (0347): nobody is told until its receipts are on it, so the first email carries them. See announceClaim.
     p_hold: true,
+    p_certification: d.certification ?? null,
   })
   if (error) throw error
   const raised = raisedSchema.parse(data)
@@ -560,6 +579,7 @@ export async function editClaim(claimId: string, d: ClaimDraft): Promise<string[
     p_account_name: d.accountName,
     p_sort_code: d.sortCode,
     p_account_number: d.accountNumber,
+    p_certification: d.certification ?? null,
   })
   if (error) throw error
   return z.object({ items: z.array(z.string()) }).parse(data).items
@@ -1020,6 +1040,7 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
       { label: 'No receipt because', width: 30 },
       { label: 'Reason not approved', width: 30 },
       { label: 'Tax declaration', width: 30 },
+      { label: 'Confirmed true', width: 30 },
     ],
     rows: claims.map((c) => {
       const checked = standingStep(c, 'checked')
@@ -1050,6 +1071,8 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
         c.reject_reason ?? '',
         // Who accepted it and when (0355); 'Not accepted' where one is needed and missing.
         c.tax_declared_at ? `Accepted by ${c.tax_declared_by_name ?? 'the raiser'}, ${day(c.tax_declared_at)}` : claimNeedsTaxDeclaration(c) ? 'Not accepted' : '',
+        // Its raiser's word that it is true (0404); a claim from before that has none.
+        c.certified_at ? `By ${c.certified_by_name ?? c.raised_by_name}, ${day(c.certified_at)}` : '',
       ]
     }),
   }

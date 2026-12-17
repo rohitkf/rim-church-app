@@ -13,6 +13,7 @@ import {
   RECEIPT_ACCEPT,
   VEHICLES,
   categoryOptions,
+  certificationText,
   claimItems,
   editSendsBack,
   fetchClaimCategories,
@@ -179,6 +180,8 @@ export function ExpenseClaimForm({
   const [sortCode, setSortCode] = useState(editing?.sort_code ? showSortCode(editing.sort_code) : '')
   const [accountNumber, setAccountNumber] = useState(editing?.account_number ?? '')
   const [declared, setDeclared] = useState(false)
+  // Its raiser's word that it is true (0404): ticked each time it is sent or changed.
+  const [certified, setCertified] = useState(false)
   // A guest's email, optional (0358): they are emailed where the claim stands, with a link to look it up.
   const [payeeEmail, setPayeeEmail] = useState(editing?.payee_email ?? '')
   const [fileNote, setFileNote] = useState<string | null>(null)
@@ -286,6 +289,7 @@ export function ExpenseClaimForm({
   if (!account) problems.push({ spot: 'accountNumber', text: accountNumber.trim() ? 'An account number is eight digits.' : 'The account number is missing.' })
   if (forGuest && payeeEmail.trim() && !looksLikeEmail(payeeEmail)) problems.push({ spot: 'payeeEmail', text: 'That email address doesn’t look right: like name@example.com.' })
   if (declaring && !declared) problems.push({ spot: 'declaration', text: 'Accept the tax declaration: whoever is paid looks after their own tax.' })
+  if (!certified) problems.push({ spot: 'certify', text: 'Tick to confirm the claim is true.' })
 
   const of = (spot: Spot) => (tried ? (problems.find((p) => p.spot === spot) ?? null) : null)
   const errorId = (spot: Spot) => `${ids}-${spot.replace(/[^a-z0-9-]/gi, '-')}-error`
@@ -360,6 +364,7 @@ export function ExpenseClaimForm({
           accountNumber: account!,
           taxDeclaration: declaring ? taxDeclarationText(payee) : null,
           payeeEmail: forGuest ? payeeEmail.trim() || null : null,
+          certification: certificationText(payee),
         },
         items.map((i) => i.files),
       )
@@ -848,6 +853,20 @@ export function ExpenseClaimForm({
           {under('declaration')}
         </div>
       )}
+      {/* The raiser's word that it is true, as a paper form's claimant signs it (0404). */}
+      <div ref={at('certify')} className="flex flex-col gap-2">
+        <label className={`flex items-start gap-3 rounded-[var(--radius-row)] bg-raised p-4 text-body-md text-on-surface ${ring('certify')}`}>
+          <input
+            type="checkbox"
+            checked={certified}
+            onChange={(e) => setCertified(e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
+            {...marked('certify')}
+          />
+          <span>{certificationText(payee)}</span>
+        </label>
+        {under('certify')}
+      </div>
       {sendsBack && (
         <p className="rounded-[var(--radius-chip)] bg-accent-orange/10 px-3 py-2 text-body-sm text-on-surface">
           It was {editing!.held_status === 'approved' ? 'approved' : 'checked'} before the question. Saving a change sends it back to wait to be approved again.

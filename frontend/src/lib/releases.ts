@@ -55,6 +55,16 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claim-confirmed-true',
+    date: '2026-12-17',
+    title: 'A tick that an expense claim is true',
+    lead: 'Whoever raises an expense claim now ticks to confirm it is true before it is sent.',
+    points: [
+      'It says the money was spent on church business, and not claimed anywhere else.',
+      'Who ticked it, and when, is on the claim, its PDF and the export.',
+    ],
+  },
+  {
     key: 'claim-items-and-mileage',
     date: '2026-12-17',
     title: 'Several items on one claim, and mileage at HMRC rates',

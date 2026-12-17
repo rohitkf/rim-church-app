@@ -207,3 +207,17 @@ describe('a claim of several items', () => {
     expect(screen.getByRole('button', { name: 'Open r.jpg' })).toBeInTheDocument()
   })
 })
+
+// 0404: the raiser's word that it is true, on the claim as it was ticked.
+describe('a claim confirmed true', () => {
+  it('says who confirmed it and when, with the words; a claim from before says nothing', () => {
+    show(claim({ certification: 'I confirm this claim is true: the money was spent by me for the church on church business.', certified_by_name: 'Hana Head', certified_at: '2026-11-27T10:00:00Z' }), pastor)
+    expect(screen.getByText(/^Confirmed true by Hana Head,/)).toBeInTheDocument()
+    expect(screen.getByText(/^I confirm this claim is true: the money was spent by me/)).toBeInTheDocument()
+  })
+
+  it('says nothing of a claim raised before the tick', () => {
+    show(claim(), pastor)
+    expect(screen.queryByText(/^Confirmed true by/)).not.toBeInTheDocument()
+  })
+})
