@@ -77,6 +77,10 @@ export function SettingEntryRow({
             ? `${n}`
             : entry.unit === 'metres'
               ? `${n} m`
+              : entry.unit === 'pence'
+                ? `${n}p a mile`
+                : entry.unit === 'miles'
+                  ? `${n.toLocaleString('en-GB')} miles`
               : entry.unit === 'hours'
                 ? hoursWords(n)
                 : entry.unit === 'weeks'

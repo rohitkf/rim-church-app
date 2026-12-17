@@ -308,6 +308,8 @@ interface ClaimDetails {
   what_for: string
   raised_on: string
   receipts: number
+  /** Item by item (0403); a claim of one thing bought reads as the claim itself. */
+  items?: { kind: string; label: string; spent_on: string; amount: string; rate_note: string | null }[]
   reject_reason: string | null
   /** As much of the account to pay into as the church lets an email show (0347); nothing for anybody who does not deal with claims. */
   bank?: { name: string; last4: string; sort_code?: string | null; account_number?: string | null } | null
@@ -348,8 +350,19 @@ function claimEmail(row: ClaimEmail, link: string, about: string): { subject: st
         ['Raised by', `${c.raised_by} on ${longDate(c.raised_on)}`],
         ...(c.for_somebody ? ([['Owed to', `${c.owed_to}${c.owed_is_guest ? ' (a guest)' : ''}`]] as [string, string][]) : []),
         ...(c.team ? ([['Team', c.team]] as [string, string][]) : []),
-        ['Spent on', longDate(c.spent_on)],
-        ['What for', c.what_for],
+        // A claim of several things, or a journey, is set out item by item (0403).
+        ...((c.items ?? []).length > 1 || (c.items ?? []).some((i) => i.kind === 'journey')
+          ? (c.items ?? []).map(
+              (i, n) =>
+                [
+                  `Item ${n + 1}`,
+                  `${i.kind === 'journey' ? 'Mileage, ' : ''}${i.label} · ${longDate(i.spent_on)} · ${i.amount}${i.rate_note ? ` (${i.rate_note})` : ''}`,
+                ] as [string, string],
+            )
+          : ([
+              ['Spent on', longDate(c.spent_on)],
+              ['What for', c.what_for],
+            ] as [string, string][])),
         ...(c.status === 'rejected' && c.reject_reason ? ([['Reason', c.reject_reason]] as [string, string][]) : []),
         ['Receipts', c.receipts === 0 ? 'None attached to the claim' : `${c.receipts} on the claim`],
         ...(c.bank

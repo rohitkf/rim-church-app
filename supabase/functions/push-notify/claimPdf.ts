@@ -39,6 +39,8 @@ export interface PdfFacts {
   bank: { name: string | null; sort_code?: string | null; account_number?: string | null; last4: string | null } | null
   bank_wiped: boolean
   receipts: string[]
+  /** Item by item (0403). Absent from facts older than that. */
+  items?: PdfItem[]
   no_receipt_reason: string | null
   reject_reason: string | null
   declaration: string | null
@@ -49,6 +51,26 @@ export interface PdfFacts {
   paid_at: string | null
   link: string | null
   history: { at: string; kind: string; by: string | null; note: string | null }[]
+}
+
+/** One thing on a claim (0403): something bought, or a journey by the mile. */
+export interface PdfItem {
+  kind: 'spend' | 'journey'
+  label: string
+  what_for: string
+  spent_on: string
+  category: string | null
+  team: string | null
+  amount: string
+  rate_note: string | null
+  no_receipt_reason: string | null
+  receipts: string[]
+}
+
+/** Whether a claim is set out item by item: more than one, or a journey. */
+export function itemised(f: Pick<PdfFacts, 'items'>): boolean {
+  const items = f.items ?? []
+  return items.length > 1 || items.some((i) => i.kind === 'journey')
 }
 
 export type PdfReader = 'church' | 'guest'
@@ -349,12 +371,32 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
   // -- the claim -------------------------------------------------------------------------------
   // Its number and amount are in the heading, and who raised it in the line under it.
   heading('The claim')
-  row('What for', f.what_for)
-  if (f.category) row('Category', f.category)
-  row('Spent on', longDay(f.spent_on))
+  const listed = itemised(f)
+  if (!listed) {
+    row('What for', f.what_for)
+    if (f.category) row('Category', f.category)
+    row('Spent on', longDay(f.spent_on))
+  }
   row('Owed to', `${f.owed_to}${f.guest ? ' (a guest)' : ''}`)
   if (f.team) row('Team', f.team)
   if (f.status === 'rejected' && f.reject_reason) row('Why not approved', f.reject_reason)
+
+  // -- item by item (0403) ---------------------------------------------------------------------
+  if (listed) {
+    heading('Items')
+    ;(f.items ?? []).forEach((item, n) => {
+      row(`${n + 1}. ${item.amount}`, `${item.kind === 'journey' ? 'Mileage, ' : ''}${item.label}`)
+      const said = [longDay(item.spent_on), item.category, item.team && item.team !== f.team ? item.team : null].filter(Boolean).join(' · ')
+      para(said, 10, muted, regular, LABEL)
+      if (item.kind === 'journey') {
+        para(item.what_for, 10, muted, regular, LABEL)
+        if (item.rate_note) para(item.rate_note, 10, muted, regular, LABEL)
+      } else if (item.receipts.length > 0) para(`Receipt${item.receipts.length === 1 ? '' : 's'}: ${item.receipts.join(', ')}`, 10, muted, regular, LABEL)
+      else if (item.no_receipt_reason) para(`No receipt: ${item.no_receipt_reason}`, 10, muted, regular, LABEL)
+      y -= 4
+    })
+    row('Total', f.amount)
+  }
 
   // -- who checked, approved and paid it -------------------------------------------------------
   heading(guest ? 'Approved and paid' : 'Checked, approved and paid')

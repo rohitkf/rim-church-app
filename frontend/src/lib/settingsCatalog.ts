@@ -86,7 +86,7 @@ interface Base {
 
 interface Dial extends Base {
   kind: 'dial'
-  unit: 'minutes' | 'hours' | 'days' | 'weeks' | 'seconds' | 'notifications' | 'entries' | 'metres'
+  unit: 'minutes' | 'hours' | 'days' | 'weeks' | 'seconds' | 'notifications' | 'entries' | 'metres' | 'pence' | 'miles'
   /** What 0 reads as, when 0 means something of its own ("Today only"). */
   zeroText?: string
   min: number
@@ -1237,6 +1237,88 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
       { value: 'full', label: 'Full details' },
       { value: 'none', label: 'Nothing' },
     ],
+  },
+  // What a journey on an expense claim is paid by the mile (0403). The Owner, 17 December 2026:
+  // "go ahead with HMRC rates". HMRC's approved mileage rates out of the box: a charity may pay a
+  // volunteer up to these without it counting as income.
+  {
+    ...column('mileage_car_pence'),
+    kind: 'dial',
+    label: 'Mileage by car or van',
+    summary: 'Pence a mile, up to the yearly miles below.',
+    help: 'What a journey by car or van on an expense claim is paid, a mile. HMRC’s approved rate is 45p, and a church can pay a volunteer up to it without it counting as their income; more than that can be taxable for them. A claim already sent keeps the amount it was worked out at.',
+    affects: ['/expenses'],
+    min: 1,
+    max: 200,
+    dialMax: 100,
+    majorEvery: 10,
+    unit: 'pence',
+  },
+  {
+    ...column('mileage_car_after_miles'),
+    kind: 'dial',
+    label: 'Car miles a year at that rate',
+    summary: 'In a tax year, 6 April to 5 April.',
+    help: 'Once somebody has claimed this many car miles in a tax year, the rest of the year is paid at the lower rate below. HMRC’s figure is 10,000. The app counts each person’s car journeys on claims that were not turned down, and splits a journey that crosses the line.',
+    affects: ['/expenses'],
+    min: 100,
+    max: 100000,
+    dialMax: 20000,
+    dialStep: 500,
+    majorEvery: 5000,
+    unit: 'miles',
+  },
+  {
+    ...column('mileage_car_after_pence'),
+    kind: 'dial',
+    label: 'Mileage after that',
+    summary: 'Pence a mile by car or van, for the rest of the tax year.',
+    help: 'What a car or van journey is paid a mile once somebody has claimed the yearly miles above. HMRC’s approved rate is 25p.',
+    affects: ['/expenses'],
+    min: 1,
+    max: 200,
+    dialMax: 100,
+    majorEvery: 10,
+    unit: 'pence',
+  },
+  {
+    ...column('mileage_passenger_pence'),
+    kind: 'dial',
+    label: 'Each passenger',
+    summary: 'Pence a mile, on top, for each passenger on church business.',
+    help: 'Added to a car or van journey for each passenger who was on church business too. HMRC’s approved rate is 5p a mile. 0 pays nothing for passengers.',
+    affects: ['/expenses'],
+    min: 0,
+    max: 50,
+    dialMax: 20,
+    majorEvery: 5,
+    unit: 'pence',
+  },
+  {
+    ...column('mileage_motorcycle_pence'),
+    kind: 'dial',
+    label: 'Mileage by motorcycle',
+    summary: 'Pence a mile.',
+    help: 'What a journey by motorcycle is paid a mile, whatever the miles in the year. HMRC’s approved rate is 24p.',
+    affects: ['/expenses'],
+    min: 1,
+    max: 200,
+    dialMax: 100,
+    majorEvery: 10,
+    unit: 'pence',
+  },
+  {
+    ...column('mileage_bicycle_pence'),
+    kind: 'dial',
+    label: 'Mileage by bicycle',
+    summary: 'Pence a mile.',
+    help: 'What a journey by bicycle is paid a mile, whatever the miles in the year. HMRC’s approved rate is 20p.',
+    affects: ['/expenses'],
+    min: 1,
+    max: 200,
+    dialMax: 100,
+    majorEvery: 10,
+    unit: 'pence',
   },
   {
     ...column('clock_in_on_my_way'),

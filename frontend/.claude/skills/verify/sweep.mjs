@@ -227,6 +227,22 @@ T.expense_claims.push({ id: 'ec6', number: 17, raised_by: 'u3', raised_by_name: 
   bank_wiped_at: null, status: 'raised', held_status: null, reject_reason: null, created_at: at(0, -1), paid_at: null, files: [], ...filed('cat5'),
   events: [claimEvent('e11', 'raised', 'Paul Pastor', null, -1)] })
 
+// Several items on one claim, and a journey by the mile (0403): one receipt for the first item, a reason for the second, the journey none.
+const claimItem = (id, position, over) => ({ id, position, kind: 'spend', spent_on: day(-4), what_for: '', category_id: null, category: null, department_id: 'd1', team_name: 'Media',
+  amount_pence: 0, no_receipt_reason: null, from_place: null, to_place: null, miles: null, return_trip: false, vehicle: null, passengers: 0, rate_note: null, ...over })
+T.expense_claims.push({ id: 'ec7', number: 18, raised_by: 'u9', raised_by_name: 'Grace Mensah', owed_to: 'u9', owed_to_name: 'Grace Mensah', department_id: 'd1', team_name: 'Media',
+  amount_pence: 19951, spent_on: day(-9), what_for: 'Food for lessons; Pizza for the volunteers’ evening; Mileage, Grace’s house in Bartholomew Road to the church hall and back',
+  account_name: 'G Mensah', sort_code: '223344', account_number: '11112222', account_last4: '2222', bank_wiped_at: null, status: 'raised', held_status: null, reject_reason: null,
+  created_at: at(0, -3), paid_at: null, ...filed('cat2'),
+  files: [{ id: 'f7', path: 'ec7/a.jpg', file_name: 'grubs-receipt.jpg', mime: 'image/jpeg', bytes: 120000, created_at: at(0, -3), item_id: 'it1' }],
+  items: [
+    claimItem('it1', 1, { what_for: 'Food for lessons', amount_pence: 1799, ...filed('cat2') }),
+    claimItem('it2', 2, { what_for: 'Pizza for the volunteers’ evening', amount_pence: 16552, spent_on: day(-9), no_receipt_reason: 'The shop emailed it to the wrong address', ...filed('cat2'), department_id: 'd2', team_name: 'Worship' }),
+    claimItem('it3', 3, { kind: 'journey', what_for: 'Collect the PA from the hire shop', from_place: 'Grace’s house in Bartholomew Road', to_place: 'The church hall', miles: 16, return_trip: true,
+      vehicle: 'car', passengers: 1, amount_pence: 1600, rate_note: '32 miles at 45p, and 1 passenger at 5p a mile', ...filed('cat3') }),
+  ],
+  events: [claimEvent('e12', 'raised', 'Grace Mensah', null, -3)] })
+
 // Call Requests (0353): one urgent and waiting with a long name, one the viewer will call, one called; and the viewer's own, waiting.
 const callEvent = (id, kind, by, note, h) => ({ id, kind, by_name: by, note, at: at(0, h) })
 const call = (o) => ({ best_times: null, taken_by: null, taken_by_name: null, taken_at: null, called: null, close_reason: null, finished_at: null, category: null, assigned_by_name: null, reported_at: null, events: [], ...o })

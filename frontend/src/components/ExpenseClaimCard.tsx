@@ -9,8 +9,14 @@ import {
   RECEIPT_ACCEPT,
   approvedBy,
   categoryOptions,
+  claimItems,
   claimNeedsTaxDeclaration,
+  hasItemList,
+  itemFiles,
+  itemLabel,
+  itemWaitsForReceipt,
   receiptExpected,
+  type ClaimItem,
   taxDeclarationLines,
   taxDeclarationText,
   waitsForReceipt,
@@ -121,6 +127,8 @@ export function ExpenseClaimCard({
   onAnswer,
   onAddReceipts,
   onReason,
+  onItemReason,
+  onItemCategory,
   onDeclare,
   categories = [],
   onCategory,
@@ -136,9 +144,14 @@ export function ExpenseClaimCard({
   sees: boolean
   onStep: (step: Exclude<ClaimStep, 'answer'>, note: string | null) => Promise<void>
   onAnswer: (note: string) => Promise<void>
-  onAddReceipts: (files: File[]) => Promise<void>
+  /** Receipts onto the claim, or onto one of its items (0403). */
+  onAddReceipts: (files: File[], itemId?: string | null) => Promise<void>
   /** Why there is no receipt, said or changed by whoever raised it (0351); null takes it off. */
   onReason: (reason: string | null) => Promise<void>
+  /** The same, for one item of a claim of several (0403). */
+  onItemReason?: (itemId: string, reason: string | null) => Promise<void>
+  /** An item's category, for whoever deals with the claim (0403). */
+  onItemCategory?: (itemId: string, categoryId: string | null) => Promise<void>
   /** Accept the tax declaration on a claim that pays somebody (0355): whoever raised it, before it is approved. */
   onDeclare?: (words: string) => Promise<void>
   /** The church's categories (0352), and putting the claim under one — for whoever deals with it. */
@@ -176,6 +189,10 @@ export function ExpenseClaimCard({
   const own = claim.raised_by === viewer.me || claim.owed_to === viewer.me
   const refiles = !!onCategory && deals && (!own || viewer.isOwner) && claim.status !== 'closed' && claim.status !== 'rejected' && categories.length > 0
   const expectsReceipt = receiptExpected(claim)
+  // Set out item by item (0403): more than one, or a journey. One thing bought reads as the claim itself.
+  const listed = hasItemList(claim)
+  // The receipts that are for no one item: every receipt of a claim of one.
+  const claimFiles = listed ? claim.files.filter((f) => !f.item_id || !claimItems(claim).some((i) => i.id === f.item_id)) : claim.files
   // A claim that pays somebody waits for its raiser to accept the tax declaration (0355).
   const undeclared = !claim.tax_declared_at && claimNeedsTaxDeclaration(claim) && ['raised', 'checked', 'question'].includes(claim.status)
   const [declaring, setDeclaring] = useState(false)
@@ -203,12 +220,12 @@ export function ExpenseClaimCard({
     }
   }
 
-  const add = async (list: File[]) => {
+  const add = async (list: File[], itemId: string | null = null) => {
     if (!list.length) return
     setBusy(true)
     setError(null)
     try {
-      await onAddReceipts(list)
+      await onAddReceipts(list, itemId)
     } catch (err) {
       setError(errorText(err, 'The receipt could not be added.'))
     } finally {
@@ -260,7 +277,7 @@ export function ExpenseClaimCard({
       </div>
 
       <div className="flex flex-col gap-1">
-        <p className="whitespace-pre-line break-words text-body-md text-on-surface">{claim.what_for}</p>
+        {!listed && <p className="whitespace-pre-line break-words text-body-md text-on-surface">{claim.what_for}</p>}
         <p className="text-body-sm text-on-surface-variant">
           {sees || !mine ? claim.raised_by_name : 'You'}
           {forSomebody && (
@@ -270,22 +287,41 @@ export function ExpenseClaimCard({
               {owedToGuest(claim) && ' (a guest)'}
             </>
           )}
-          {claim.category && <> · {claim.category.name}</>}
-          {claim.team_name && <> · {claim.team_name}</>} · spent {date(claim.spent_on)}
+          {!listed && claim.category && <> · {claim.category.name}</>}
+          {claim.team_name && <> · {claim.team_name}</>}
+          {!listed && <> · spent {date(claim.spent_on)}</>}
         </p>
         {owedToGuest(claim) && (mine || deals) && <GuestUpdates claim={claim} canChange={!!onEdit} />}
         {owedToGuest(claim) && (mine || deals) && <GuestConfirmed claim={claim} />}
       </div>
 
-      {claim.files.length > 0 && (
-        <div className="flex flex-wrap gap-2" aria-label="Receipts">
-          {claim.files.map((f) => (
+      {listed && (
+        <ItemList
+          claim={claim}
+          mine={mine}
+          reasonOpen={reasonOpen}
+          canAdd={open && (mine || sees)}
+          refiles={refiles && !!onItemCategory}
+          categories={categories}
+          busy={busy}
+          deals={deals}
+          onAdd={(files, itemId) => void add(files, itemId)}
+          onReason={onItemReason}
+          onCategory={onItemCategory}
+          onError={(err, fallback) => setError(errorText(err, fallback))}
+          setBusy={setBusy}
+        />
+      )}
+
+      {claimFiles.length > 0 && (
+        <div className="flex flex-wrap gap-2" aria-label={listed ? 'Receipts for the whole claim' : 'Receipts'}>
+          {claimFiles.map((f) => (
             <Receipt key={f.id} path={f.path} name={f.file_name} mime={f.mime} />
           ))}
         </div>
       )}
       {(emailed || onEmailMe || onDownloadPdf) && (
-        <div className={`flex flex-wrap items-start gap-x-3 gap-y-1 text-body-sm ${claim.files.length ? '-mt-2' : ''}`}>
+        <div className={`flex flex-wrap items-start gap-x-3 gap-y-1 text-body-sm ${claimFiles.length ? '-mt-2' : ''}`}>
           {emailed && (
             <p className={`flex min-w-0 items-start gap-1.5 ${emailed.complete ? 'text-on-surface-variant' : 'text-on-surface-faint'}`}>
               {emailed.complete ? (
@@ -336,7 +372,8 @@ export function ExpenseClaimCard({
         </div>
       )}
 
-      {claim.files.length === 0 &&
+      {!listed &&
+        claim.files.length === 0 &&
         expectsReceipt &&
         (claim.no_receipt_reason ? (
           <p className="text-body-sm text-on-surface-variant">
@@ -475,8 +512,10 @@ export function ExpenseClaimCard({
           )}
           {((open && (mine || sees)) || onEdit || onDelete || refiles || (reasonOpen && claim.files.length === 0 && expectsReceipt)) && (
             <div className="flex flex-wrap items-center gap-2">
-              {open && (mine || sees) && <FileButton accept={RECEIPT_ACCEPT} multiple onFiles={(f) => void add(f)} label="Add a receipt" disabled={busy} />}
-              {refiles && (
+              {open && (mine || sees) && (
+                <FileButton accept={RECEIPT_ACCEPT} multiple onFiles={(f) => void add(f)} label={listed ? 'Add a receipt for the claim' : 'Add a receipt'} disabled={busy} />
+              )}
+              {refiles && !listed && (
                 <Select
                   value={claim.category_id ?? ''}
                   onChange={(v) => {
@@ -493,7 +532,7 @@ export function ExpenseClaimCard({
                   disabled={busy}
                 />
               )}
-              {reasonOpen && claim.files.length === 0 && expectsReceipt && (
+              {!listed && reasonOpen && claim.files.length === 0 && expectsReceipt && (
                 <ActionButton
                   tone="quiet"
                   size="sm"
@@ -565,6 +604,177 @@ export function ExpenseClaimCard({
       </details>
       {dialog}
     </Tile>
+  )
+}
+
+/**
+ * A claim's items, one row each (0403): what it was, its date, category
+ * and amount; a journey's route and how its amount was reached; and each
+ * item's own receipts — or, for one still wanting it, what its raiser can
+ * do about that, and what whoever deals with it is waiting for.
+ */
+function ItemList({
+  claim,
+  mine,
+  reasonOpen,
+  canAdd,
+  refiles,
+  categories,
+  busy,
+  deals,
+  onAdd,
+  onReason,
+  onCategory,
+  onError,
+  setBusy,
+}: {
+  claim: ExpenseClaim
+  mine: boolean
+  reasonOpen: boolean
+  canAdd: boolean
+  refiles: boolean
+  categories: ClaimCategory[]
+  busy: boolean
+  deals: boolean
+  onAdd: (files: File[], itemId: string) => void
+  onReason?: (itemId: string, reason: string | null) => Promise<void>
+  onCategory?: (itemId: string, categoryId: string | null) => Promise<void>
+  onError: (err: unknown, fallback: string) => void
+  setBusy: (busy: boolean) => void
+}) {
+  const [reasoning, setReasoning] = useState<string | null>(null)
+  const [words, setWords] = useState('')
+  const items = claimItems(claim)
+  const run = (work: Promise<void>, fallback: string, then?: () => void) => {
+    setBusy(true)
+    work
+      .then(() => then?.())
+      .catch((err: unknown) => onError(err, fallback))
+      .finally(() => setBusy(false))
+  }
+  return (
+    <ol aria-label="Items" className="flex flex-col divide-y divide-outline-variant rounded-[var(--radius-row)] border border-outline-variant">
+      {items.map((item: ClaimItem, n) => {
+        const journey = item.kind === 'journey'
+        const files = itemFiles(claim, item)
+        const waits = itemWaitsForReceipt(claim, item)
+        const expects = item.category?.receipt_expected ?? true
+        return (
+          <li key={item.id || n} className="flex flex-col gap-2 px-3.5 py-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="break-words text-body-md text-on-surface">
+                  <span className="font-mono text-label-sm text-on-surface-faint">{n + 1}</span>{' '}
+                  {journey && <span className="text-on-surface-variant">Mileage · </span>}
+                  {itemLabel(item)}
+                </p>
+                <p className="text-body-sm text-on-surface-variant">
+                  {date(item.spent_on)}
+                  {item.category && <> · {item.category.name}</>}
+                  {item.team_name && item.team_name !== claim.team_name && <> · {item.team_name}</>}
+                </p>
+                {journey && (
+                  <p className="text-body-sm text-on-surface-variant">
+                    {item.what_for}
+                    {item.rate_note && <span className="block font-mono text-label-sm text-on-surface-faint">{item.rate_note}</span>}
+                  </p>
+                )}
+              </div>
+              <span className="shrink-0 font-mono text-body-md tabular text-on-surface">{formatPounds(item.amount_pence)}</span>
+            </div>
+            {files.length > 0 && (
+              <div className="flex flex-wrap gap-2" aria-label={`Receipts for item ${n + 1}`}>
+                {files.map((f) => (
+                  <Receipt key={f.id} path={f.path} name={f.file_name} mime={f.mime} />
+                ))}
+              </div>
+            )}
+            {!journey && files.length === 0 && expects && item.no_receipt_reason && (
+              <p className="text-body-sm text-on-surface-variant">
+                <span className="font-medium text-on-surface">No receipt:</span> {item.no_receipt_reason}
+              </p>
+            )}
+            {waits && (reasonOpen || (deals && !mine && (claim.status === 'raised' || claim.status === 'checked'))) && (
+              <p className="rounded-[var(--radius-chip)] bg-accent-orange/10 px-3 py-2 text-body-sm text-on-surface">
+                {reasonOpen ? 'No receipt yet. Add one, or say why there isn’t one.' : `No receipt, and no reason given, for item ${n + 1}.`}
+              </p>
+            )}
+            {reasoning === item.id ? (
+              <div className="flex flex-col gap-2">
+                <textarea
+                  autoFocus
+                  className={`${inputClasses} min-h-16 py-2.5`}
+                  value={words}
+                  maxLength={500}
+                  onChange={(e) => setWords(e.target.value)}
+                  placeholder="Like: paid cash at a market stall"
+                  aria-label={`Why there is no receipt for item ${n + 1}`}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <ActionButton
+                    size="sm"
+                    disabled={busy || !words.trim()}
+                    onClick={() => run(onReason!(item.id, words.trim()), 'The reason could not be saved.', () => setReasoning(null))}
+                  >
+                    Save the reason
+                  </ActionButton>
+                  <ActionButton tone="quiet" size="sm" disabled={busy} onClick={() => setReasoning(null)}>
+                    Cancel
+                  </ActionButton>
+                </div>
+              </div>
+            ) : (
+              (!journey && item.id && ((canAdd && mine) || (reasonOpen && expects && files.length === 0 && onReason) || (refiles && onCategory))) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {canAdd && mine && (
+                    <FileButton accept={RECEIPT_ACCEPT} multiple onFiles={(f) => onAdd(f, item.id)} label={`Add a receipt for item ${n + 1}`} disabled={busy} />
+                  )}
+                  {reasonOpen && expects && files.length === 0 && onReason && (
+                    <ActionButton
+                      tone="quiet"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        setWords(item.no_receipt_reason ?? '')
+                        setReasoning(item.id)
+                      }}
+                    >
+                      {item.no_receipt_reason ? 'Change the reason' : 'Say why there’s no receipt'}
+                    </ActionButton>
+                  )}
+                  {refiles && onCategory && (
+                    <Select
+                      value={item.category_id ?? ''}
+                      onChange={(v) => run(onCategory(item.id, v || null), 'The category could not be changed.')}
+                      options={categoryOptions(categories, item.category_id)}
+                      placeholder="Choose a category"
+                      aria-label={`Category of item ${n + 1}`}
+                      className={selectPillClasses}
+                      disabled={busy}
+                    />
+                  )}
+                </div>
+              )
+            )}
+            {journey && item.id && refiles && onCategory && (
+              <Select
+                value={item.category_id ?? ''}
+                onChange={(v) => run(onCategory(item.id, v || null), 'The category could not be changed.')}
+                options={categoryOptions(categories, item.category_id)}
+                placeholder="Choose a category"
+                aria-label={`Category of item ${n + 1}`}
+                className={`${selectPillClasses} self-start`}
+                disabled={busy}
+              />
+            )}
+          </li>
+        )
+      })}
+      <li className="flex items-baseline justify-between gap-3 px-3.5 py-2.5 text-body-md text-on-surface">
+        <span className="font-medium">Total</span>
+        <span className="font-mono tabular font-medium">{formatPounds(claim.amount_pence)}</span>
+      </li>
+    </ol>
   )
 }
 
