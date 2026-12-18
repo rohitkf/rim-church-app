@@ -479,3 +479,21 @@ describe('a read refused because the session ran out under the page', () => {
   })
 })
 
+
+// 18 December 2026: Firefox on iPhone's own script, and Zod's probe.
+describe('what a browser writes into the page', () => {
+  it('is not this app’s: Firefox on iPhone tripping over its own script', () => {
+    for (const said of [
+      "ReferenceError: Can't find variable: __firefox__",
+      "TypeError: undefined is not an object (evaluating 'window.__firefox__.reader')",
+      "TypeError: undefined is not an object (evaluating 'window.__firefox__.refresh_youtube_quality_C7ACC2B46A1D4C0DAB416AEBB474EE9C')",
+    ])
+      expect(worthReporting('window', new TypeError(said))).toBe(false)
+    expect(worthReporting('window', new TypeError('firefox is not defined'))).toBe(true)
+  })
+
+  it('never lets Zod ask whether it may make a function, so the content policy refuses nothing', async () => {
+    await import('./zodSetup')
+    expect(z.config().jitless).toBe(true)
+  })
+})

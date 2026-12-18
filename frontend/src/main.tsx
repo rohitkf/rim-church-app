@@ -1,3 +1,5 @@
+// First: before any answer is read (lib/zodSetup).
+import './lib/zodSetup'
 import { StrictMode } from 'react'
 import { applyTheme, readThemePreference } from './lib/theme'
 import { applyPageZoom, readPageZoom } from './lib/pageZoom'
