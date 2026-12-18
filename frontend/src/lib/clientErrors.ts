@@ -90,6 +90,9 @@ function isNotOurs(error: unknown, filename?: string | null): boolean {
   // "global code" at the page's own address, as if the page had said it (19 November 2026, the
   // one error App Health had ever been sent). This app has no wallet and touches none of these.
   if (/\bwindow\.(?:ethereum|solana|tronWeb|web3|phantom|trustwallet)\b|\bethereum\.(?:selectedAddress|request|isMetaMask)\b/i.test(said)) return true
+  // Firefox on iPhone does the same with its own (`window.__firefox__.reader`, `…refresh_youtube_quality_…`):
+  // eleven of them in App Health by 17 December 2026, none of them this app's.
+  if (/\b__firefox__\b/.test(said)) return true
   const where = `${filename ?? ''}\n${error instanceof Error ? (error.stack ?? '') : ''}`
   return /(?:chrome|moz|safari-web)-extension:\/\/|webkit-masked-url:\/\//i.test(where)
 }
