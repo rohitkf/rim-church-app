@@ -81,6 +81,12 @@ export interface ServiceSheet {
   /** When the doors open and when it closes, as clocks: "10:00 AM". Either may be unknown. */
   startsAt?: string | null
   endsAt?: string | null
+  /**
+   * The teams' rotas the service shows under its running order (0406), in
+   * their own card under it, when whoever exports says to put them in. A
+   * team with nobody on says so rather than vanishing.
+   */
+  rotas?: SheetTeam[]
 }
 
 /**
@@ -296,6 +302,10 @@ const TEAM_LABEL_SIZE = 10
 const TEAM_ROW_GAP = 4
 /** Between a group's name and its people. */
 const TEAM_LABEL_GAP = 12
+/** Between the running order's card and the rotas' card under it (0406). */
+const ROTA_CARD_GAP = 16
+/** Between one team's rota and the next, a rule halfway. */
+const ROTA_TEAM_GAP = 14
 
 /**
  * People on a line, a dot between them, each kept whole: "Ben Thomas (Keys
@@ -809,6 +819,62 @@ export function serviceSheetPage(
   rects.unshift({ x: 0, y: 0, w: W, h: fit === 'page' ? A4.height : 0, color: BACKDROP })
 
   /*
+   * The teams' rotas (0406), a card of their own under the running order:
+   * each team's name as the session's team is headed, then a line or more
+   * for each of its groups, the group's name at the left and its people
+   * beside it with their roles, as prose. The label column is as wide as
+   * the widest label across every team, so the names line up down the card.
+   */
+  let lastBottom = cardTop + cardH
+  const rotas = sheet.rotas ?? []
+  if (rotas.length > 0) {
+    const innerX = PAGE_PAD + CARD_PAD
+    const innerW = cardW - CARD_PAD * 2
+    const labelsOf = (team: SheetTeam) => team.lines.filter((l) => l.people.length > 0).map((l) => l.group ?? `Also on ${team.team}`)
+    const allLabels = rotas.flatMap(labelsOf)
+    const labelW = allLabels.length
+      ? Math.min(Math.max(...allLabels.map((label) => textWidth(label, TEAM_LABEL_SIZE, true))), innerW / 3) + TEAM_LABEL_GAP
+      : 0
+    const rotaTop = lastBottom + ROTA_CARD_GAP
+    let ry = rotaTop + CARD_PAD
+    texts.push({ x: innerX, y: ry + EYEBROW_SIZE, size: EYEBROW_SIZE, text: 'TEAM ROTAS', bold: true, color: PRIMARY })
+    ry += SUB_LABEL_H + ROTA_TEAM_GAP / 2
+    rotas.forEach((team, index) => {
+      if (index > 0) {
+        lines.push({ x1: innerX, y1: ry, x2: innerX + innerW, y2: ry, color: RAIL, width: 1 })
+        ry += ROTA_TEAM_GAP
+      }
+      for (const line of wrapText(`${team.team} team`.toUpperCase(), EYEBROW_SIZE, innerW, true)) {
+        texts.push({ x: innerX, y: ry + EYEBROW_SIZE, size: EYEBROW_SIZE, text: line, bold: true, color: MUTED })
+        ry += SUB_LABEL_H
+      }
+      const filled = team.lines.filter((l) => l.people.length > 0)
+      if (filled.length === 0) {
+        texts.push({ x: innerX, y: ry + TEAM_SIZE * 0.86, size: TEAM_SIZE, text: 'Nobody on the rota for this service yet.', color: MUTED })
+        ry += TEAM_LINE + ROTA_TEAM_GAP / 2
+        return
+      }
+      const labels = labelsOf(team)
+      filled.forEach((line, i) => {
+        const label = wrapText(labels[i], TEAM_LABEL_SIZE, labelW - TEAM_LABEL_GAP, true)
+        const body = wrapPeople(line.people.map((p) => (p.role.trim() ? `${p.name} (${p.role.trim()})` : p.name)), innerW - labelW)
+        label.forEach((text, k) =>
+          texts.push({ x: innerX, y: ry + TEAM_SIZE * 0.86 + k * TEAM_LINE, size: TEAM_LABEL_SIZE, text, bold: true, color: MUTED }),
+        )
+        body.forEach((text, k) =>
+          texts.push({ x: innerX + labelW, y: ry + TEAM_SIZE * 0.86 + k * TEAM_LINE, size: TEAM_SIZE, text, color: INK }),
+        )
+        ry += Math.max(label.length, body.length) * TEAM_LINE + TEAM_ROW_GAP
+      })
+      ry += ROTA_TEAM_GAP / 2
+    })
+    const rotaH = ry - rotaTop + CARD_PAD - ROTA_TEAM_GAP / 2
+    // Under everything else, over the backdrop (which stays first).
+    rects.splice(1, 0, { x: PAGE_PAD, y: rotaTop, w: cardW, h: rotaH, color: SURFACE, radius: 20 })
+    lastBottom = rotaTop + rotaH
+  }
+
+  /*
    * A4 is a floor, not a ceiling.
    *
    * A printed sheet wants the whole page, so a short service still fills
@@ -818,7 +884,7 @@ export function serviceSheetPage(
    * shorten the service: it loses the end of it, silently, which is the
    * worst way to lose anything.
    */
-  const footerY = cardTop + cardH + 30
+  const footerY = lastBottom + 30
   const footerBaseline = fit === 'page' ? Math.max(A4.height - 30, footerY) : footerY
   texts.push({
     x: PAGE_PAD,

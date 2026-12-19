@@ -510,6 +510,20 @@ T.service_template_sessions = [['Welcome', 5], ['Worship 1', 25], ['Welcome | In
 T.service_template_descriptions = []
 // The people on the teams that service's sessions follow, as service_follow_teams() answers (0377).
 RPC.service_follow_teams = band.map(([uid, first, last, role, roleId], i) => ({ id: `wa${i}`, department_id: 'd2', person: uid, name: `${first} ${last}`, role, role_id: roleId, shadow: false }))
+// The teams' rotas the service shows under its running order, as service_rotas() answers (0406).
+RPC.service_rotas = {
+  chosen: ['d2', 'd1'],
+  teams: [
+    { id: 'd2', name: 'Worship', color: '#ef4444', lines: [
+      { group: 'Worship Leaders', people: [{ name: 'Rose Kurian', role: 'Worship Leader', shadow: false }] },
+      { group: 'Band', people: band.slice(0, 4).map(([, first, last, role]) => ({ name: `${first} ${last}`, role, shadow: false })) },
+    ] },
+    { id: 'd1', name: 'Media', color: '#a855f7', lines: [
+      { group: 'Camera Operators', people: [{ name: 'Rohit Test', role: 'Camera 1', shadow: false }, { name: 'Anu Joseph', role: 'Camera 2', shadow: true }] },
+      { group: null, people: [{ name: 'Sam Paul', role: 'Livestream', shadow: false }] },
+    ] },
+  ],
+}
 RPC.my_team_sessions = [{ rota_id: 'wa9', role: 'Electric guitar 1 (E GTR)', team: 'Worship', session_id: 'x5', session_name: 'Worship 2', starts_at: at(7, -6.4), minutes: 20, note: null,
   service: { id: 'n1', date: day(7), service_type: 'English Service' }, leaders: ['Rose Kurian', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'] }]
 // What PostgREST embeds for `service:services(date, service_type)`.

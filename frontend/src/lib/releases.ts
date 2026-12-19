@@ -55,6 +55,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'service-team-rotas',
+    date: '2026-12-19',
+    title: 'Team rotas at the foot of a running order',
+    lead: 'Choose teams, and their rota for that service shows under its running order.',
+    points: [
+      'Choose teams under Team rotas, for one service or the rest of its repeat.',
+      'Everyone who reads the running order sees them.',
+      'The export asks whether to include them.',
+    ],
+    page: '/service-planner',
+  },
+  {
     key: 'duplicate-a-session',
     date: '2026-12-19',
     title: 'Duplicate a session, and keep notes when saving a template',

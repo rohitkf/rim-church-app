@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Overlay, segmentClasses, segmentTrackClasses } from './Surface'
 import { buildPdf, type PdfPage } from '../lib/pdfDoc'
 import type { SheetTheme } from '../lib/serviceSheet'
@@ -35,6 +35,7 @@ export function ExportSheetDialog({
   stem,
   build,
   onClose,
+  children,
 }: {
   title: string
   blurb: string
@@ -42,6 +43,8 @@ export function ExportSheetDialog({
   stem: string
   build: (theme: SheetTheme, fit: SheetFit) => PdfPage
   onClose: () => void
+  /** What else the caller asks before the file is made, under the colour: what goes on the sheet. */
+  children?: ReactNode
 }) {
   const [busy, setBusy] = useState<'pdf' | 'jpg' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -121,6 +124,8 @@ export function ExportSheetDialog({
               : 'Ink on paper rather than paper made of ink — for printing and pinning up.'}
           </p>
         </div>
+
+        {children}
 
         <div className="mt-4 flex flex-col gap-2">
           <button type="button" className={button} disabled={!!busy} onClick={() => void save('pdf')}>

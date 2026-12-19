@@ -7,6 +7,8 @@ import { supabase } from '../lib/supabaseClient'
 import { usePermissions } from '../lib/usePermissions'
 import { LeadPicker, type LeadOption } from '../components/LeadPicker'
 import { ExportServiceDialog } from '../components/ExportServiceDialog'
+import { ServiceRotasTile } from '../components/ServiceRotasTile'
+import { fetchServiceRotas, SERVICE_ROTAS_KEY, sheetRotas } from '../lib/serviceRotas'
 import type { SheetSession } from '../lib/serviceSheet'
 import { editingLocked, editingLocksAt, serviceStanding } from '../lib/serviceState'
 import { useAppSettings } from '../lib/appSettings'
@@ -182,6 +184,12 @@ export function ServicePlannerPage() {
   const sessionsQuery = useQuery({
     queryKey: ['service-sessions', serviceId],
     queryFn: () => fetchSessions(serviceId!),
+    enabled: !!serviceId,
+  })
+  // The teams' rotas this service shows at the foot of its running order (0406).
+  const rotasQuery = useQuery({
+    queryKey: [...SERVICE_ROTAS_KEY, serviceId],
+    queryFn: () => fetchServiceRotas(serviceId!),
     enabled: !!serviceId,
   })
   const profilesQuery = useQuery({
@@ -951,8 +959,10 @@ export function ServicePlannerPage() {
       printedOn: `exported ${new Date().toLocaleDateString()}`,
       startsAt: sessions.find((s) => !s.skipped_at) ? formatTime(sessions.find((s) => !s.skipped_at)!.start_time) : null,
       endsAt,
+      // The teams' rotas the service shows (0406); the export asks whether they go on.
+      rotas: sheetRotas(rotasQuery.data?.teams ?? []),
     }),
-    [serviceQuery.data, sessions, totalMinutes, endsAt],
+    [serviceQuery.data, sessions, totalMinutes, endsAt, rotasQuery.data],
   )
 
   const [serviceError, setServiceError] = useState<string | null>(null)
@@ -2449,6 +2459,17 @@ export function ServicePlannerPage() {
             </div>
           </div>
         </QueryState>
+
+        {/* The teams' rotas the planner chose for this service (0406): for
+            everyone who reads it, Preview included; chosen by whoever plans it. */}
+        {serviceId && rotasQuery.data && (
+          <ServiceRotasTile
+            serviceId={serviceId}
+            rotas={rotasQuery.data}
+            canChoose={canManage}
+            inRepeat={!!serviceQuery.data?.series_id}
+          />
+        )}
 
         {/* A service with nothing in it yet starts from the list. */}
         {sessionsQuery.isSuccess && sessions.length === 0 && kindTray && <Tile className="mt-4">{kindTray}</Tile>}
