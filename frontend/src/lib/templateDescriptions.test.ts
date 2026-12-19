@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { rpc, from } = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }))
 vi.mock('./supabaseClient', () => ({ supabase: { rpc, from } }))
 
-import { descriptionKey, fetchServiceTemplateDescriptions, fetchTemplateDescriptions } from './templateDescriptions'
+import { descriptionKey, fetchServiceTemplateDescriptions, fetchTemplateDescriptions, saveServiceAsTemplate, templateFromRunningOrder } from './templateDescriptions'
 import { mySessionSchema } from './mySessions'
 import migration from '../../../supabase/migrations/0341_a_description_in_the_template.sql?raw'
 
@@ -92,5 +92,40 @@ describe('the database’s side of it (0341)', () => {
     const planner = fn('service_template_descriptions_for')
     expect(planner).toContain("public.may(auth.uid(), 'svc.sessions', null::uuid, p_service)")
     expect(planner).toContain("else '{}'::jsonb")
+  })
+})
+
+describe('a service saved as a template', () => {
+  const order = [
+    { id: 's2', order_index: 2, session_name: 'Sermon', duration_minutes: 40 },
+    { id: 's1', order_index: 1, session_name: ' Worship ', duration_minutes: 25 },
+    { id: 's3', order_index: 3, session_name: '  ', duration_minutes: 5 },
+    { id: 's4', order_index: 4, session_name: 'Close', duration_minutes: 0 },
+  ]
+
+  it('keeps the running order, its lengths, and what the template said to do in each session', () => {
+    const notes = new Map([['s1', 'Three songs.'], ['s4', '  ']])
+    expect(templateFromRunningOrder(order, notes)).toEqual([
+      { session_name: 'Worship', duration_minutes: 25, description: 'Three songs.' },
+      { session_name: 'Sermon', duration_minutes: 40, description: '' },
+      { session_name: 'Close', duration_minutes: 0, description: '' },
+    ])
+  })
+
+  it('is saved in one call, as a new template that changes no service', async () => {
+    rpc.mockResolvedValue({ data: { id: 't9', updated: 0, kept: 0, untouched: 0, told: 0 }, error: null })
+    await expect(saveServiceAsTemplate(' Sunday ', '10:30', order, new Map())).resolves.toBe('t9')
+    expect(rpc).toHaveBeenCalledWith('save_service_template_described', {
+      p_id: null,
+      p_name: 'Sunday',
+      p_start: '10:30',
+      p_sessions: templateFromRunningOrder(order, new Map()),
+      p_upcoming: 'none',
+    })
+  })
+
+  it('says so plainly when the name is taken', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "service_templates_name_key"' } })
+    await expect(saveServiceAsTemplate('Sunday', '10:30', order, new Map())).rejects.toThrow('A template is already called "Sunday". Give this one another name.')
   })
 })

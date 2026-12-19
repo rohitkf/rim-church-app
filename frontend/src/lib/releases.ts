@@ -55,6 +55,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'duplicate-a-session',
+    date: '2026-12-19',
+    title: 'Duplicate a session, and keep notes when saving a template',
+    lead: 'Two shortcuts for whoever plans a service’s running order.',
+    points: [
+      'Duplicate, on a session’s ⋯, puts a copy straight under it: name, length, team and note.',
+      'Save as template, on the service’s ⋯, now keeps what the template said to do in each session.',
+    ],
+    page: '/service-planner',
+    holds: ['svc.sessions'],
+  },
+  {
     key: 'claim-confirmed-true',
     date: '2026-12-17',
     title: 'A tick that an expense claim is true',

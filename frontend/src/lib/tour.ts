@@ -185,7 +185,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         at: '/events?show=service',
         target: 'services',
         title: 'Planning a service',
-        body: 'Services, on the Calendar, is where services are planned. Open one for its running order: each session, who takes it, who stands in and who translates. Tap or drag a session in from Add a session; one that comes twice is numbered for you. The ⋯ on a session has the rest.',
+        body: 'Services, on the Calendar, is where services are planned. Open one for its running order: each session, who takes it, who stands in and who translates. Tap or drag a session in from Add a session; one that comes twice is numbered. A session’s ⋯ duplicates it; the service’s ⋯ saves the whole order as a template.',
       },
       {
         path: '/updates',

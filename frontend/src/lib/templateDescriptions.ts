@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
+import { tidyPersonNote } from './sessionPersonNotes'
 
 /*
  * What to do in a session, said once in the template (0341).
@@ -44,4 +45,58 @@ export async function fetchServiceTemplateDescriptions(serviceId: string): Promi
   const { data, error } = await supabase.rpc('service_template_descriptions_for', { p_service: serviceId })
   if (error) throw error
   return new Map(Object.entries(z.record(z.string(), z.string()).catch({}).parse(data ?? {})))
+}
+
+/** One session of a running order, as much of it as a template keeps. */
+export interface RunningOrderSession {
+  id: string
+  order_index: number
+  session_name: string
+  duration_minutes: number
+}
+
+/**
+ * A service's running order as a template's sessions: in order, named,
+ * each as long as it was planned (minutes added on the day are the day's),
+ * and with what the service's own template said to do in it, so saving
+ * a service as a template does not lose those words.
+ */
+export function templateFromRunningOrder(
+  sessions: readonly RunningOrderSession[],
+  notesBySession: ReadonlyMap<string, string>,
+): { session_name: string; duration_minutes: number; description: string }[] {
+  return [...sessions]
+    .sort((a, b) => a.order_index - b.order_index)
+    .filter((s) => s.session_name.trim())
+    .map((s) => ({
+      session_name: s.session_name.trim(),
+      duration_minutes: s.duration_minutes,
+      description: tidyPersonNote(notesBySession.get(s.id)) ?? '',
+    }))
+}
+
+/**
+ * Save a service's running order as a new template, in one call: the
+ * template, its sessions and their descriptions all go in, or none does.
+ * A new template has made no services, so nothing else changes and
+ * nobody is told. Answers the new template's id.
+ */
+export async function saveServiceAsTemplate(
+  name: string,
+  startTime: string,
+  sessions: readonly RunningOrderSession[],
+  notesBySession: ReadonlyMap<string, string>,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('save_service_template_described', {
+    p_id: null,
+    p_name: name.trim(),
+    p_start: startTime,
+    p_sessions: templateFromRunningOrder(sessions, notesBySession),
+    p_upcoming: 'none',
+  })
+  if (error) {
+    if (error.code === '23505') throw new Error(`A template is already called "${name.trim()}". Give this one another name.`)
+    throw error
+  }
+  return z.object({ id: z.string() }).parse(data).id
 }
