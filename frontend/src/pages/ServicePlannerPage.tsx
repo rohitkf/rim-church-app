@@ -74,7 +74,7 @@ import { ActionMenu, type MenuAction } from '../components/ActionMenu'
 import { SessionComments } from '../components/SessionComments'
 import { SessionPersonNotes, type NotablePerson } from '../components/SessionPersonNotes'
 import { SESSION_PERSON_NOTES_KEY, fetchSessionPersonNotes, setSessionPersonNote } from '../lib/sessionPersonNotes'
-import { fetchServiceTemplateDescriptions } from '../lib/templateDescriptions'
+import { fetchServiceTemplateDescriptions, saveServiceAsTemplate } from '../lib/templateDescriptions'
 import {
   SESSION_COMMENTS_KEY,
   addSessionComment,
@@ -658,6 +658,48 @@ export function ServicePlannerPage() {
     onError: (err: unknown) => setServiceError(errorText(err, 'Could not add the session.')),
   })
 
+  /*
+   * A copy of a session, straight under it: its name, length, team, role
+   * and note. Not the people on it, its comments or whether it was
+   * skipped: those are the day's. Added at the end and moved, as a session
+   * from the tray is, then the running order is numbered, so a second
+   * Worship becomes Worship 2.
+   */
+  const duplicateSession = useMutation({
+    mutationFn: async (sessionId: string) => {
+      const current = await fetchSessions(serviceId!)
+      const original = current.find((s) => s.id === sessionId)
+      if (!original) throw new Error('That session has gone. Refresh to see the running order as it is now.')
+      const last = current[current.length - 1]
+      const { data: created, error } = await supabase
+        .from('service_sessions')
+        .insert({
+          service_id: serviceId,
+          order_index: last.order_index + 1,
+          start_time: addMinutesIso(last.start_time, last.duration_minutes),
+          duration_minutes: original.duration_minutes,
+          session_name: original.session_name,
+          department_id: original.department_id ?? null,
+          role_label: original.role_label ?? null,
+          note: original.note ?? null,
+        })
+        .select('id')
+        .single()
+      if (error) throw error
+      const order = orderWithInsert(current.map((s) => s.id), sessionId, created.id as string)
+      if (order[order.length - 1] !== created.id) {
+        const { error: moveError } = await supabase.rpc('reorder_service_sessions', { svc: serviceId, ids: order })
+        if (moveError) throw moveError
+      }
+      await numberRunningOrder()
+    },
+    onSuccess: () => {
+      setServiceError(null)
+      return invalidate()
+    },
+    onError: (err: unknown) => setServiceError(errorText(err, 'Could not duplicate the session.')),
+  })
+
   const refreshComments = () => queryClient.invalidateQueries({ queryKey: [...SESSION_COMMENTS_KEY, serviceId] })
   // A refusal is said in the box the comment was typed in, not at the top
   // of the page, which may be a screen away from the session it is about.
@@ -996,23 +1038,12 @@ export function ServicePlannerPage() {
   const [templateMessage, setTemplateMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
   const saveTemplate = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase
-        .from('service_templates')
-        .insert({ name: templateName.trim(), start_time: timeInputValue(sessions[0].start_time) })
-        .select()
-        .single()
-      if (error) throw error
-      const template = z.object({ id: z.string() }).parse(data)
-      const { error: sessionsError } = await supabase.from('service_template_sessions').insert(
-        sessions.map((s) => ({
-          template_id: template.id,
-          order_index: s.order_index,
-          session_name: s.session_name,
-          duration_minutes: s.duration_minutes,
-        })),
-      )
-      if (sessionsError) throw sessionsError
+    // One call, as the Templates page saves (0341): the running order and
+    // what its template said to do in each session go in together, or not at all.
+    mutationFn: () => {
+      // The template starts when the first session in the running order does.
+      const first = sessions.reduce((a, b) => (b.order_index < a.order_index ? b : a))
+      return saveServiceAsTemplate(templateName, timeInputValue(first.start_time), sessions, templateNotes)
     },
     onSuccess: () => {
       setTemplateFormOpen(false)
@@ -1072,6 +1103,8 @@ export function ServicePlannerPage() {
                   hint: 'Reuse this running order for another service',
                   onSelect: () => {
                     setTemplateMessage(null)
+                    // Named as the service is until it is given another name.
+                    if (!templateName.trim()) setTemplateName(serviceQuery.data?.service_type ?? '')
                     setTemplateFormOpen((v) => !v)
                   },
                 },
@@ -1754,6 +1787,19 @@ export function ServicePlannerPage() {
                     // is for whoever plans the running order, and not one of
                     // the buttons somebody can be given. A session that has
                     // one shows it, to be changed where it stands.
+                    // Duplicate, beside "Add a session below": part of the plan,
+                    // for whoever plans the running order, as the note is.
+                    if (canEdit) {
+                      const below = sessionActions.findIndex((a) => a.label === 'Add a session below')
+                      const removes = sessionActions.findIndex((a) => a.tone === 'danger')
+                      const at = below >= 0 ? below + 1 : removes < 0 ? sessionActions.length : removes
+                      sessionActions.splice(at, 0, {
+                        label: 'Duplicate',
+                        hint: 'A copy straight under it: name, length, team and note',
+                        disabled: duplicateSession.isPending,
+                        onSelect: () => duplicateSession.mutate(session.id),
+                      })
+                    }
                     const note = noteOf(session)
                     if (canEdit && !skipped && !note) {
                       const removes = sessionActions.findIndex((a) => a.tone === 'danger')
