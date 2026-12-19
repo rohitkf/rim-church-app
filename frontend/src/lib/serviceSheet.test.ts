@@ -815,3 +815,39 @@ describe('the rest of the team on a session that follows a rota', () => {
     }
   })
 })
+
+describe('the teams’ rotas under the running order (0406)', () => {
+  const rotas = [
+    {
+      team: 'Worship',
+      lines: [
+        { group: 'Band', people: [{ name: 'Ben Thomas', role: 'Keys' }, { name: 'Ann Roy', role: 'Keys, shadowing' }] },
+        { group: null, people: [{ name: 'Sam Paul', role: '' }] },
+      ],
+    },
+    { team: 'Media', lines: [] },
+  ]
+
+  it('draws each team under its own heading, its groups and people as the session teams are', () => {
+    const said = words(serviceSheetPage(sheet({ rotas })))
+    expect(said).toContain('TEAM ROTAS')
+    expect(said).toContain('WORSHIP TEAM')
+    expect(said).toContain('Band')
+    expect(said.join(' ')).toContain('Ben Thomas (Keys)')
+    expect(said.join(' ')).toContain('Ann Roy (Keys, shadowing)')
+    expect(said).toContain('Also on Worship')
+    expect(said).toContain('MEDIA TEAM')
+    expect(said).toContain('Nobody on the rota for this service yet.')
+  })
+
+  it('puts nothing there when the export leaves them out, and the footer under them when it does not', () => {
+    expect(words(serviceSheetPage(sheet()))).not.toContain('TEAM ROTAS')
+    const footer = (page: ReturnType<typeof serviceSheetPage>) => page.texts.find((t) => t.text.startsWith('Rehoboth'))!.y
+    const without = serviceSheetPage(sheet(), 'content')
+    const withRotas = serviceSheetPage(sheet({ rotas }), 'content')
+    expect(footer(withRotas)).toBeGreaterThan(footer(without) + 80)
+    expect(withRotas.height).toBeGreaterThan(without.height)
+    // Every word of it on the page, and none past its edge.
+    for (const t of withRotas.texts) expect(t.y).toBeLessThan(withRotas.height)
+  })
+})

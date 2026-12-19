@@ -153,6 +153,8 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'service_template_descriptions', keys: ['service-templates', 'my-sessions', 'session-person-notes'] },
   // Which of a template's sessions take their leaders from a rota (0376): the template editor, and the planner's own choice.
   { table: 'service_template_follows', keys: ['service-templates'] },
+  // Which teams' rotas a service shows at the foot of its running order (0406).
+  { table: 'service_rota_teams', keys: ['service-rotas'] },
 
   /* ---- who is on, and whether they have done it ------------------- */
   {
@@ -161,6 +163,8 @@ export const LIVE_TABLES: LiveTable[] = [
       'rota',
       // Put on a team's rota, the sessions that team is in are on their Dashboard (0376).
       'my-sessions',
+      // And the rotas a service shows under its running order (0406).
+      'service-rotas',
       'rota-assignments',
       'dashboard-rota',
       'dashboard-rosters',
@@ -298,7 +302,7 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'guest_availability_history', keys: ['availability'] },
   {
     table: 'guest_rota_assignments',
-    keys: ['rota', 'rota-assignments', 'dashboard-rota', 'dashboard-rosters', 'checklist-assignments', 'rota-progress'],
+    keys: ['rota', 'rota-assignments', 'dashboard-rota', 'dashboard-rosters', 'checklist-assignments', 'rota-progress', 'service-rotas'],
   },
   { table: 'availability_history', keys: ['availability'] },
 
