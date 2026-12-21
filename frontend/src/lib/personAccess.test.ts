@@ -189,6 +189,13 @@ describe('the pages they can open', () => {
     expect(openingFor(person({ memberTeams: [WORSHIP] }), '/clock-in', settings())).toMatchObject({ open: false })
   })
 
+  it('opens Checklists to somebody named to give the final approval, on no team (0411)', () => {
+    expect(openingFor(person(), '/checklists', settings())).toMatchObject({ open: false })
+    expect(openingFor(person(), '/checklists', settings(), { finalApprover: true })).toMatchObject({ open: true, via: 'grant' })
+    // And nothing else by it.
+    expect(openingFor(person(), '/rota', settings(), { finalApprover: true })).toMatchObject({ open: false })
+  })
+
   it('opens Registrations to the Owner and to whoever the grid gives reg.manage (0244), never by level', () => {
     expect(openingFor(person({ owner: true }), '/registrations', settings())).toMatchObject({ open: true, via: 'registrations' })
     // An Admin opens every other page by level; this one still wants the cell.

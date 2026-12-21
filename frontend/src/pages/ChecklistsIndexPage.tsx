@@ -36,6 +36,8 @@ import { ServiceSections } from '../components/ServiceSections'
 import { Chevron, useExpanded } from '../components/Collapsible'
 import { serviceAnchor, useServiceFocus } from '../lib/serviceLinks'
 import { PHASES, byPhase } from '../lib/checklistPhase'
+import { approverMaySign } from '../lib/finalApprovers'
+import { useMyFinalApproval } from '../lib/useMyFinalApproval'
 import { carriesPhase, countsTowardReadiness } from '../lib/readiness'
 import { teamWashSoft } from '../lib/teamGradient'
 import { useTeamStyle } from '../lib/useTeamStyle'
@@ -180,6 +182,10 @@ export function ChecklistsIndexPage() {
     assignments.some(
       (a) => a.service_id === serviceId && a.department_id === serviceFlowDept?.id && a.user_id === myId,
     )
+  // Somebody the church named to give the final approval (0410) sees every
+  // team's list as the sign-off team does, and signs the parts they were
+  // named for — which is decided item by item below, by the item's own part.
+  const { approver } = useMyFinalApproval()
 
   /*
    * Check all (0232): every item in one half of a role, up to the furthest
@@ -282,7 +288,7 @@ export function ChecklistsIndexPage() {
           ? 0
           : mayVerify(a.department_id, a.service_id)
             ? 1
-            : onSignOffTeam || isServiceFlowSigner(a.service_id)
+            : onSignOffTeam || isServiceFlowSigner(a.service_id) || approver
               ? 2
               : 3,
     }))
@@ -318,7 +324,7 @@ export function ChecklistsIndexPage() {
     // isServiceFlowSigner reads the same assignments and departments this
     // memo already depends on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assignments, myId, can, serviceFlowDept, onSignOffTeam])
+  }, [assignments, myId, can, serviceFlowDept, onSignOffTeam, approver])
 
   const {
     isFinished: hasEnded,
@@ -624,7 +630,11 @@ export function ChecklistsIndexPage() {
                                   )}
                                   {rank === 2 && (
                                     <span className="rounded-full bg-status-coordinator/15 px-2 py-0.5 font-mono text-label-sm text-accent-green-soft">
-                                      {may.sign ? 'For your sign-off' : 'Sign-off team view'}
+                                      {may.sign || (gate.open && approver)
+                                        ? 'For your sign-off'
+                                        : approver && !onSignOffTeam
+                                          ? 'Final approval view'
+                                          : 'Sign-off team view'}
                                     </span>
                                   )}
                                   <span className="text-body-sm text-on-surface-variant">
@@ -794,7 +804,12 @@ export function ChecklistsIndexPage() {
                                           may={
                                             partShut(phase.value)
                                               ? { member: false, head: false, sign: false }
-                                              : may
+                                              : // Somebody named signs the parts they were named
+                                                // for, once the team is called in; taking one
+                                                // back needs that right as well (0410).
+                                                gate.open && approverMaySign(approver, phase.value, status)
+                                                ? { ...may, sign: true }
+                                                : may
                                           }
                                           busy={setStage.isPending}
                                           onChange={(next) =>

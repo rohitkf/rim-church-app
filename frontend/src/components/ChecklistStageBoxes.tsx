@@ -28,8 +28,9 @@ const STAGES = [
   {
     key: 'sign' as const,
     label: 'Sign-off',
-    title: 'Signed off by Service Flow',
-    who: 'Service Flow gives the final sign-off for every team.',
+    title: 'Signed off by Service Flow, or by somebody the church named',
+    // The team chosen on the Teams page, and anybody named beside it (0410).
+    who: 'Service Flow gives the final sign-off for every team. So can anybody the church named.',
     on: 'coordinator_verified' as ChecklistItemStatus,
     off: 'head_verified' as ChecklistItemStatus,
     colour: 'border-status-coordinator bg-status-coordinator',

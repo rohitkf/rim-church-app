@@ -215,6 +215,8 @@ export function openingFor(
     doorWorker?: boolean
     levels?: PageAccess
     opens?: (cap: CapabilityKey) => boolean
+    /** Named to give the final approval (0410): opens Checklists on no team (0411). */
+    finalApprover?: boolean
   } = {},
 ): PageOpening {
   const led = [...person.headTeams, ...person.assistTeams]
@@ -241,6 +243,7 @@ export function openingFor(
       regManager: !!granted.regManager,
       doorWorker: !!granted.doorWorker,
       opens: granted.opens,
+      finalApprover: granted.finalApprover,
     },
     settings,
     granted.levels ?? {},

@@ -297,6 +297,10 @@ export const LIVE_TABLES: LiveTable[] = [
   // A note under an option that asks for a detail (0409).
   { table: 'team_poll_option_notes', keys: ['polls'] },
 
+  /* ---- people named to give the final approval (0410) ----------- */
+  // Named, changed or taken off: their Checklists page and the Teams page's list follow.
+  { table: 'checklist_final_approvers', keys: ['final-approvers'] },
+
   /* ---- guests on a team, and what they answered (0166, 0167) ------ */
   {
     table: 'department_guests',

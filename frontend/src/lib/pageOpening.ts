@@ -29,6 +29,8 @@ export interface PageWho {
    * included — what opens a page to somebody its level does not.
    */
   opens?: (cap: CapabilityKey) => boolean
+  /** Named to give the final approval on checklists (0410): opens Checklists whatever their standing (0411). */
+  finalApprover?: boolean
 }
 
 /** Why a page opens to somebody, or what it waits for when it does not. */
@@ -129,6 +131,9 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
       ? { open: true, via: 'overwatch', level }
       : { open: false, level }
   }
+  // Checklists (0411): somebody the church named to give the final
+  // approval has the page, on a team or not — can_open_page says the same.
+  if (path === '/checklists' && who.finalApprover) return { open: true, via: 'grant', level }
   // A page in the grid (0215) opens by the grid's own answer — the same
   // may() can_open_page asks — so a cell closed to Heads or to Admins
   // (0274) closes it for them, and a grant by name or through a team opens
