@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Tour } from './Tour'
-import { endTour } from '../lib/tour'
+import { endTour, startTour, type TourChapter } from '../lib/tour'
 
 /*
  * The tour, walked. The pages here are stubs that carry the anchors the
@@ -290,5 +290,52 @@ describe('walking it', () => {
     await waitFor(() => expect(overlay.querySelector('.ring-primary')).not.toBeNull())
     await user.click(screen.getByRole('button', { name: /Next/ }))
     expect(await screen.findByText('Search anything')).toBeInTheDocument()
+  })
+})
+
+describe('a guide to one job (lib/guides)', () => {
+  const guide: TourChapter = {
+    key: 'guide-test',
+    standing: 'church',
+    title: 'How to ask a poll',
+    steps: [
+      { path: '/polls', at: '/polls?guide=ask', target: 'page-title', title: 'Start here', body: 'The first thing.' },
+      { path: '/polls', target: 'page-title', title: 'Then this', body: 'The second thing.' },
+    ],
+  }
+  const seenAll = { user_id: 'me', seen: { welcome: 'x', around: 'x', church: 'x' }, pushed_at: null }
+
+  it('is walked like the tour, goes where its steps say, and is never marked on the account', async () => {
+    db.row = seenAll
+    const user = userEvent.setup()
+    show('/polls')
+    await screen.findByTestId('where')
+    startTour([guide], 'guide')
+    expect(await screen.findByText('Start here')).toBeInTheDocument()
+    expect(within(dialog()).getByText('How to ask a poll')).toBeInTheDocument()
+    expect(within(dialog()).queryByText(/Part 1 of/)).toBeNull()
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/polls?guide=ask'))
+    await user.click(screen.getByRole('button', { name: /Next/ }))
+    expect(await screen.findByText('Then this')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/polls$/))
+    await user.click(screen.getByRole('button', { name: /Next/ }))
+    expect(await screen.findByText('That’s all of it.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(db.marked).toEqual([])
+  })
+
+  it('closes on Close, with nothing to choose between and nothing marked', async () => {
+    db.row = seenAll
+    const user = userEvent.setup()
+    show('/polls')
+    await screen.findByTestId('where')
+    startTour([guide], 'guide')
+    await screen.findByText('Start here')
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByText('Skip what?')).toBeNull()
+    expect(db.marked).toEqual([])
   })
 })

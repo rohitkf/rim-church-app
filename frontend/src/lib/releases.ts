@@ -55,6 +55,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claim-how-it-works',
+    date: '2026-12-21',
+    title: 'How it works, on Expense Claims',
+    lead: 'A button that walks you through raising a claim, on the form itself.',
+    points: [
+      'It points at each part in turn: the item, the receipt, a journey, the bank details, the tick.',
+      'Nothing is sent by being shown round. Press it again whenever you like.',
+    ],
+    page: '/expenses',
+    holds: ['claims.raise'],
+  },
+  {
     key: 'poll-option-notes',
     date: '2026-12-21',
     title: 'A poll option can ask for a detail',

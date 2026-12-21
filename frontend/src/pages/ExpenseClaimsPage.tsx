@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ClaimCategoriesCard } from '../components/ClaimCategoriesCard'
 import { ClaimEmailsCard } from '../components/ClaimEmailsCard'
@@ -50,6 +51,8 @@ import {
   type ExpenseClaim,
 } from '../lib/expenses'
 import { showToast } from '../lib/toast'
+import { EXPENSE_CLAIM_GUIDE } from '../lib/guides'
+import { startTour, subscribeTour } from '../lib/tour'
 import { downloadFile } from '../lib/downloadFile'
 import { useListSearch } from '../lib/useListSearch'
 import { useMyTeams } from '../lib/useMyTeams'
@@ -85,6 +88,33 @@ export function ExpenseClaimsPage() {
 
   const [raising, setRaising] = useState(false)
   const [editing, setEditing] = useState<ExpenseClaim | null>(null)
+  // "How it works" (lib/guides): the guide's address asks for the form, empty, for as long as the
+  // guide is on. When the guide ends, or the form is closed, the address goes back to the page's own.
+  const [params, setParams] = useSearchParams()
+  const guided = params.get('guide') === 'raise'
+  const endGuide = () => {
+    if (!guided) return
+    const next = new URLSearchParams(params)
+    next.delete('guide')
+    setParams(next, { replace: true })
+  }
+  useEffect(
+    () =>
+      subscribeTour((run) => {
+        // Nothing to put back unless the guide's mark is on the address.
+        if (run || !new URLSearchParams(window.location.search).has('guide')) return
+        setParams(
+          (was) => {
+            if (!was.has('guide')) return was
+            const next = new URLSearchParams(was)
+            next.delete('guide')
+            return next
+          },
+          { replace: true },
+        )
+      }),
+    [setParams],
+  )
   // The claim whose PDF is open to look at (0361).
   const [previewing, setPreviewing] = useState<ExpenseClaim | null>(null)
   const [show, setShow] = useState<Show>('todo')
@@ -276,13 +306,20 @@ export function ExpenseClaimsPage() {
             ? 'Every claim for money spent for the church: check it, ask about it, approve it, pay it, close it.'
             : 'Claim back what you spent for the church. The Pastor and the accounts see it, and you are told at each step.'
         }
+        action={
+          raises && (
+            <ActionButton tone="quiet" onClick={() => startTour([EXPENSE_CLAIM_GUIDE], 'guide')}>
+              How it works
+            </ActionButton>
+          )
+        }
       />
 
       <QueryState isLoading={query.isLoading} error={query.error}>
         <div className="flex flex-col gap-8">
           {raises && myId && (
             <section aria-label="Your claims" className="flex flex-col gap-4">
-              {raising || editing ? (
+              {raising || editing || guided ? (
                 <SectionTile title={editing ? `Change claim ${editing.number}` : 'Raise a claim'}>
                   <ExpenseClaimForm
                     key={editing?.id ?? 'new'}
@@ -295,10 +332,12 @@ export function ExpenseClaimsPage() {
                     onDone={() => {
                       setRaising(false)
                       setEditing(null)
+                      endGuide()
                     }}
                     onCancel={() => {
                       setRaising(false)
                       setEditing(null)
+                      endGuide()
                     }}
                   />
                 </SectionTile>
@@ -308,11 +347,13 @@ export function ExpenseClaimsPage() {
                   <ActionButton onClick={() => setRaising(true)}>Raise a claim</ActionButton>
                 </div>
               )}
-              {mine.length > 0 ? (
-                <ul className="flex flex-col gap-3">{mine.map(card)}</ul>
-              ) : (
-                !raising && <p className="text-body-md text-on-surface-variant">Nothing claimed yet.</p>
-              )}
+              <div data-tour="claims-yours">
+                {mine.length > 0 ? (
+                  <ul className="flex flex-col gap-3">{mine.map(card)}</ul>
+                ) : (
+                  !raising && !guided && <p className="text-body-md text-on-surface-variant">Nothing claimed yet.</p>
+                )}
+              </div>
             </section>
           )}
 

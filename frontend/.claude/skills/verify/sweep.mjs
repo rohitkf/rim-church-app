@@ -834,9 +834,24 @@ for (const route of routes) {
   // An option in an open list counts too: CLICK="Raise a claim,Category,Honorarium" chooses one.
   // So does one of a set of choices: CLICK="Add a visit,Ask them".
   // And something in a menu: CLICK="Actions for Message,Take who leads from a rota".
-  for (const name of (process.env.CLICK ?? '').split(',').filter(Boolean)) {
+  for (const asked of (process.env.CLICK ?? '').split(',').filter(Boolean)) {
+    // "=Next" is the button called exactly that: the tour's Next, and not a calendar's "Next month" behind it.
+    if (asked.startsWith('=')) {
+      await p.getByRole('button', { name: asked.slice(1), exact: true }).first().click()
+      await p.waitForTimeout(350)
+      continue
+    }
+    const name = asked
     await p.getByRole('button', { name, exact: false }).or(p.getByRole('tab', { name, exact: true })).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).or(p.getByRole('radio', { name, exact: false })).or(p.getByRole('menuitem', { name, exact: false })).first().click()
     await p.waitForTimeout(350)
+  }
+  // VIEW=1: a picture of the screen as it stands after the clicks, and no more of the page than that: for
+  // something drawn over the page (the tour's card, a guide), which a whole-page picture cannot show.
+  if (process.env.VIEW) {
+    await p.waitForTimeout(900)
+    await p.screenshot({ path: `${S}/view_${route.replace(/[^a-z0-9]+/gi, '_')}_${WIDTH}.png` })
+    console.log('view  ', route)
+    continue
   }
   // SLIDE="Dismiss: Copied:160": hold the control of that name and drag it that many pixels to the right (or
   // left, if negative), in steps, as a hand does: a toast slid off the screen. PROBE then says what is left.

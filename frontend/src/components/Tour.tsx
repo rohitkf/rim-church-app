@@ -128,10 +128,13 @@ function TourRunView({ run, ctx }: { run: TourRun; ctx: TourContext }) {
   // confetti. A run that starts further in (the team's chapters, for
   // somebody just put on a team) opens on its own first step, plainly.
   const welcoming = !finished && current?.chapter.key === 'welcome' && pos.step === 0
+  // A guide to one job (lib/guides): not a chapter of the tour, so nothing about it is kept.
+  const guide = run.mode === 'guide'
 
   /** Marked on the account, once each, and the dashboard's copy refreshed at the end. */
   const markSeen = useCallback(
     (keys: string[]) => {
+      if (guide) return
       const fresh = keys.filter((k) => !seen.current.has(k))
       for (const k of fresh) seen.current.add(k)
       if (fresh.length === 0) return
@@ -141,7 +144,7 @@ function TourRunView({ run, ctx }: { run: TourRun; ctx: TourContext }) {
         })
         .finally(() => queryClient.invalidateQueries({ queryKey: ONBOARDING_KEY }))
     },
-    [queryClient],
+    [queryClient, guide],
   )
 
   const close = useCallback(() => {
@@ -209,6 +212,8 @@ function TourRunView({ run, ctx }: { run: TourRun; ctx: TourContext }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
+        // A guide is one part: there is nothing to choose between, so Escape closes it.
+        if (guide) return close()
         setAsking((a) => !a)
       }
       if (asking) return
@@ -263,13 +268,15 @@ function TourRunView({ run, ctx }: { run: TourRun; ctx: TourContext }) {
           rect={centred ? null : rect}
           titleId={titleId}
           eyebrow={
-            finished
-              ? 'That’s the tour'
-              : `${current.chapter.title} · Part ${pos.chapter + 1} of ${chapters.length}`
+            guide
+              ? current?.chapter.title ?? 'How it works'
+              : finished
+                ? 'That’s the tour'
+                : `${current.chapter.title} · Part ${pos.chapter + 1} of ${chapters.length}`
           }
           counter={finished ? null : `${before + 1}/${total}`}
           wide={welcoming || finished}
-          confetti={(welcoming && run.mode === 'auto') || finished}
+          confetti={(welcoming && run.mode === 'auto') || (finished && !guide)}
           foot={
             <div className="flex flex-wrap items-center justify-between gap-3">
               {asking ? (
@@ -297,8 +304,8 @@ function TourRunView({ run, ctx }: { run: TourRun; ctx: TourContext }) {
                   </button>
                   <span className="flex items-center gap-2">
                     {!finished && (
-                      <button type="button" onClick={() => setAsking(true)} className={QUIET}>
-                        Skip
+                      <button type="button" onClick={guide ? close : () => setAsking(true)} className={QUIET}>
+                        {guide ? 'Close' : 'Skip'}
                       </button>
                     )}
                     <button type="button" autoFocus onClick={finished ? close : next} className={PRIMARY}>
@@ -314,11 +321,12 @@ function TourRunView({ run, ctx }: { run: TourRun; ctx: TourContext }) {
           {finished ? (
             <>
               <h2 id={titleId} className="text-headline-lg leading-tight">
-                That’s the tour.
+                {guide ? 'That’s all of it.' : 'That’s the tour.'}
               </h2>
               <p className="mt-3 text-body-md text-on-surface-variant">
-                You can take it again any time from the menu under your initials. Everything in it is live for
-                you now.
+                {guide
+                  ? 'Press How it works on this page whenever you want to be walked through it again.'
+                  : 'You can take it again any time from the menu under your initials. Everything in it is live for you now.'}
               </p>
             </>
           ) : (

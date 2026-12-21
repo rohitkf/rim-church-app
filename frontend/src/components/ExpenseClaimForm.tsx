@@ -577,7 +577,7 @@ export function ExpenseClaimForm({
         )}
         {!journey && (
           // A group, not a <label>: a label round these buttons would press the first of them.
-          <div ref={at(spot('files'))}>
+          <div ref={at(spot('files'))} data-tour={n === 0 ? 'claim-receipts' : undefined}>
             <FieldGroup label={listed ? `Receipts for item ${n + 1}` : 'Receipts or screenshots'}>
               {(item.kept.length > 0 || item.files.length > 0) && (
                 <ul className="flex flex-wrap gap-2">
@@ -677,7 +677,7 @@ export function ExpenseClaimForm({
       }}
     >
       {!editing && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div data-tour="claim-owed" className="grid gap-4 sm:grid-cols-2">
           <div ref={at('team')} className="flex flex-col gap-2">
             <Field label="Team">
               <Select
@@ -742,12 +742,15 @@ export function ExpenseClaimForm({
         </div>
       )}
 
-      {items.map(itemFields)}
+      {/* One wrapper, spaced as the form is, so the guide can point at the items as a whole. */}
+      <div data-tour="claim-items" className="flex flex-col gap-4">
+        {items.map(itemFields)}
+      </div>
       {fileNote && <p className="text-label-md font-medium text-accent-red-soft">{fileNote}</p>}
 
       {/* More than one thing on one claim, or a journey by the mile (0403). */}
       {items.length < MAX_ITEMS && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div data-tour="claim-add" className="flex flex-wrap items-center gap-2">
           <ActionButton tone="quiet" size="sm" disabled={busy} onClick={() => add('spend')}>
             Add another item
           </ActionButton>
@@ -763,7 +766,7 @@ export function ExpenseClaimForm({
         </p>
       )}
 
-      <fieldset className="flex flex-col gap-4">
+      <fieldset data-tour="claim-bank" className="flex flex-col gap-4">
         <legend className="mb-2 text-label-md text-on-surface">Pay it into</legend>
         <div ref={at('accountName')} className="flex flex-col gap-2">
           <Field label="Name on the account">
@@ -854,7 +857,7 @@ export function ExpenseClaimForm({
         </div>
       )}
       {/* The raiser's word that it is true, as a paper form's claimant signs it (0404). */}
-      <div ref={at('certify')} className="flex flex-col gap-2">
+      <div ref={at('certify')} data-tour="claim-confirm" className="flex flex-col gap-2">
         <label className={`flex items-start gap-3 rounded-[var(--radius-row)] bg-raised p-4 text-body-md text-on-surface ${ring('certify')}`}>
           <input
             type="checkbox"
@@ -892,7 +895,7 @@ export function ExpenseClaimForm({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div data-tour="claim-send" className="flex flex-wrap gap-2">
         <ActionButton type="submit" disabled={busy}>
           {busy ? (editing ? 'Saving…' : 'Sending…') : editing ? 'Save the changes' : 'Send the claim'}
         </ActionButton>
