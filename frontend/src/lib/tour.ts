@@ -197,7 +197,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/polls',
         target: 'page-title',
         title: 'Polls',
-        body: 'When the church asks a question, it lands here. One tap to answer, and Share hands somebody the link to that poll.',
+        body: 'When the church asks a question, it lands here. Tap an option, or write your answer when it asks for your own words. Share hands somebody the link to that poll.',
       },
       {
         path: '/stage',

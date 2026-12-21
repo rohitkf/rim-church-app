@@ -524,6 +524,25 @@ RPC.service_rotas = {
     ] },
   ],
 }
+// Polls answered in the person's own words (0407): one the signed-in person asked, and one asked of them.
+const writtenPoll = (id, by, question, seenBy, anonymous) => ({ id, audience: 'everyone', department_id: null, service_id: null, recipient_ids: [],
+  include_guests: true, guest_ids: null, created_by: by, question, choice_mode: 'single', answer_kind: 'written', answers_seen_by: seenBy,
+  anonymous, closes_at: at(3, 0), clears_at: at(10, 0), created_at: at(-1, 0), department: null, service: null, options: [], votes: [] })
+T.team_polls = [
+  writtenPoll('wp1', 'u1', 'What would make Sunday mornings easier for your team?', 'asker', true),
+  writtenPoll('wp2', 'u2', 'Ideas for the Christmas lunch?', 'everyone', false),
+]
+RPC.poll_written = {
+  wp1: { count: 3, mine: null, answers: [
+    { id: 'a1', answer: 'Earlier coffee, before the sound check, so the band is not rushing.', name: 'Joel Mathew', mine: false, at: at(0, -2) },
+    { id: 'a2', answer: 'A quieter room for the children during the message.', name: null, mine: false, at: at(0, -1) },
+    { id: 'a3', answer: 'Print the running order for the back table.\nAnd a list of who is on.', name: 'Rose Kurian', mine: false, at: at(0, -1) },
+  ] },
+  wp2: { count: 4, mine: 'A bring-and-share table, and a vegetarian main.', answers: [
+    { id: 'b1', answer: 'A bring-and-share table, and a vegetarian main.', name: 'Rohit Test', mine: true, at: at(0, -3) },
+    { id: 'b2', answer: 'Carols after lunch.', name: 'Ben Thomas', mine: false, at: at(0, -2) },
+  ] },
+}
 RPC.my_team_sessions = [{ rota_id: 'wa9', role: 'Electric guitar 1 (E GTR)', team: 'Worship', session_id: 'x5', session_name: 'Worship 2', starts_at: at(7, -6.4), minutes: 20, note: null,
   service: { id: 'n1', date: day(7), service_type: 'English Service' }, leaders: ['Rose Kurian', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'] }]
 // What PostgREST embeds for `service:services(date, service_type)`.
