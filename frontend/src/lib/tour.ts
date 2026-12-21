@@ -283,7 +283,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/checklists',
         target: 'page-title',
         title: 'Checklists',
-        body: 'Your role’s list for the day, grouped by team. It opens at your call time, and a packing-up list opens near the end of the service. Done is yours to tick; your Head or Team Coordinator checks it, and Service Flow signs it off.',
+        body: 'Your role’s list for the day, grouped by team. It opens at your call time, and a packing-up list opens near the end of the service. Done is yours to tick; your Head or Team Coordinator checks it, and Service Flow or somebody the church named signs it off.',
       },
     ],
   },

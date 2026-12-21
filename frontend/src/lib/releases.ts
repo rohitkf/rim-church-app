@@ -55,6 +55,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'final-approvers-named',
+    date: '2026-12-21',
+    title: 'Name people to give the final approval',
+    lead: 'Beside the sign-off team, name people who sign checklists off.',
+    points: [
+      'On Teams, under Team setup: add a person, then open their name to tick what they sign: before, during or after the service.',
+      'Tick May undo an approval for whoever may take one back.',
+      'They see every team’s checklist, on a team or not.',
+    ],
+    link: { to: '/departments', label: 'Open Teams' },
+    page: '/departments',
+    holds: ['team.edit'],
+  },
+  {
     key: 'claim-how-it-works',
     date: '2026-12-21',
     title: 'How it works, on Expense Claims',

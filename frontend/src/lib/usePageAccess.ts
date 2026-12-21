@@ -7,6 +7,7 @@ import { pageOpening } from './pageOpening'
 import { DOOR_RIGHTS, OFFICE_RIGHTS } from './registrationRights'
 import { usePermissions } from './usePermissions'
 import { usePageLevels } from './usePageLevels'
+import { useMyFinalApproval } from './useMyFinalApproval'
 
 /**
  * Whether the person in front of the screen may open a page, under this
@@ -49,6 +50,9 @@ export function usePageAccess(): {
   // Every page's level is the grid's too (0215), and a grant opens a page.
   const levels = usePageLevels()
   const myId = session?.user.id
+  // Somebody named to give the final approval opens Checklists (0411).
+  const { approver, settled: approvalSettled } = useMyFinalApproval()
+  const finalApprover = !!approver
   const canOpen = useCallback(
     (path: string) =>
       pageOpening(
@@ -66,11 +70,12 @@ export function usePageAccess(): {
           regManager,
           doorWorker,
           opens: can,
+          finalApprover,
         },
         settings,
         levels,
       ).open,
-    [myId, standing, isAdmin, isSuperAdmin, isOverwatch, isPastor, teamIds, ledDepartmentIds, settings, levels, clockInViewer, prayerCarer, regManager, doorWorker, can],
+    [myId, standing, isAdmin, isSuperAdmin, isOverwatch, isPastor, teamIds, ledDepartmentIds, settings, levels, clockInViewer, prayerCarer, regManager, doorWorker, can, finalApprover],
   )
-  return { standing, canOpen, settled: teamsSettled && settingsSettled && permissionsSettled }
+  return { standing, canOpen, settled: teamsSettled && settingsSettled && permissionsSettled && approvalSettled }
 }

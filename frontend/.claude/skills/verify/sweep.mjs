@@ -555,6 +555,11 @@ RPC.poll_option_notes = { cp1: { mine: { co1: 'After 2pm' }, notes: [
   { option_id: 'co1', note: '10 till 1, and I can bring the van for the staging', name: 'Joel Mathew', mine: false },
   { option_id: 'co2', note: 'From 8, need a lift from the station', name: 'Rose Kurian', mine: false },
 ] } }
+// People named to give the final approval, on the Teams page (0410).
+T.checklist_final_approvers = [
+  { user_id: 'u7', signs_pre: false, signs_during: false, signs_post: true, may_undo: false, created_at: at(0, -3), profile: { first_name: 'Grace', last_name: 'Mensah' } },
+  { user_id: 'u8', signs_pre: true, signs_during: true, signs_post: true, may_undo: true, created_at: at(0, -2), profile: { first_name: 'Joel', last_name: 'Mathew' } },
+]
 RPC.poll_written = {
   wp1: { count: 3, mine: null, answers: [
     { id: 'a1', answer: 'Earlier coffee, before the sound check, so the band is not rushing.', name: 'Joel Mathew', mine: false, at: at(0, -2) },

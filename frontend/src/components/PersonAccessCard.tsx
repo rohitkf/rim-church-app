@@ -25,6 +25,7 @@ import {
   type Via,
 } from '../lib/personAccess'
 import type { PageOpening } from '../lib/pageOpening'
+import { FINAL_APPROVERS_KEY, fetchFinalApprovers } from '../lib/finalApprovers'
 import { factsOf, type RoleRow, type RosterRow, type RotaRow } from '../lib/peopleFacts'
 import { QueryState } from './QueryState'
 import { Select } from './Select'
@@ -356,6 +357,7 @@ function PagesFor({ facts, name }: { facts: PersonFacts; name: string }) {
   const { overrides, teams, grants = [] } = usePermissions()
   // Clock In and Prayer open by the grid's answer too (0209, 0210), grants included.
   const holder = holderOf(facts, grants)
+  const approvers = useQuery({ queryKey: [...FINAL_APPROVERS_KEY, 'all'], queryFn: fetchFinalApprovers })
   const granted = {
     clockInViewer: decide(overrides, holder, 'clockin.view', {}, teams),
     prayerCarer: decide(overrides, holder, 'prayer.pastoral', {}, teams),
@@ -364,6 +366,8 @@ function PagesFor({ facts, name }: { facts: PersonFacts; name: string }) {
     // Every page's level is the grid's, and a page may be given (0215).
     levels: levelsFrom(overrides),
     opens: (cap: CapabilityKey) => decide(overrides, holder, cap, {}, teams),
+    // Somebody named to give the final approval opens Checklists on no team (0411).
+    finalApprover: (approvers.data ?? []).some((a) => a.user_id === facts.id),
   }
   const pages = pagesWithRules().map(({ item }) => ({ item, opening: openingFor(facts, item.to, settings, granted) }))
   const open = pages.filter((p) => p.opening.open).length

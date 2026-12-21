@@ -7,6 +7,7 @@ import type { Department } from '../lib/types'
 import { ActionButton, Field, Panel, inputClasses } from './Surface'
 import { UsersIcon } from './icons'
 import { Select } from './Select'
+import { FinalApproversCard } from './FinalApproversCard'
 
 interface ManageTeamsCardProps {
   departments: Department[]
@@ -119,6 +120,9 @@ export function ManageTeamsCard({ departments }: ManageTeamsCardProps) {
         </Field>
         )}
       </div>
+
+      {/* Naming people beside that team is the same decision, and the same right (0412). */}
+      {canChooseSignOff && <FinalApproversCard />}
     </Panel>
   )
 }

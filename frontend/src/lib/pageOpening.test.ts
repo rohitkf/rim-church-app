@@ -181,3 +181,35 @@ describe('Guest Pastors, and one pastor’s page under it', () => {
     expect(who('/guest-pastors/3f2b1a90-1c4d-4a7e-9b31-8a2d6e5f0c11', taken)).toEqual(['owner'])
   })
 })
+
+/*
+ * Somebody named to give the final approval (0410) opens Checklists on no
+ * team at all (0411) — and nothing else by it. can_open_page() answered the
+ * same on production for a person on no team: Checklists yes, Team Rota no.
+ */
+describe('somebody named to give the final approval', () => {
+  const church: PageWho = {
+    myId: 'me',
+    standing: 'church',
+    isAdmin: false,
+    isOwner: false,
+    isOverwatch: false,
+    isPastor: false,
+    teamIds: [],
+    clockInViewer: false,
+    prayerCarer: false,
+    opens: (cap: CapabilityKey) => decide({}, base, cap),
+  }
+  const at = (path: string, who: PageWho) => pageOpening(path, who, DEFAULT_SETTINGS, levelsFrom({})).open
+
+  it('opens Checklists, which a Church Member otherwise never does', () => {
+    expect(at('/checklists', church)).toBe(false)
+    expect(at('/checklists', { ...church, finalApprover: true })).toBe(true)
+  })
+
+  it('opens nothing else by it', () => {
+    for (const path of ['/rota', '/availability', '/departments/x', '/service-planner', '/clock-in']) {
+      expect(at(path, { ...church, finalApprover: true })).toBe(at(path, church))
+    }
+  })
+})
