@@ -32,6 +32,7 @@ const state = vi.hoisted(() => ({
   deletes: [] as { table: string; ids: unknown }[],
   places: [] as Record<string, unknown>[],
   written: {} as Record<string, unknown>,
+  optionNotes: {} as Record<string, unknown>,
   calls: [] as { fn: string; args: unknown }[],
 }))
 
@@ -42,6 +43,7 @@ vi.mock('../lib/supabaseClient', () => ({
     rpc: (fn: string, args: Record<string, unknown>) => {
       state.calls.push({ fn, args })
       if (fn === 'poll_written') return Promise.resolve({ data: state.written, error: null })
+      if (fn === 'poll_option_notes') return Promise.resolve({ data: state.optionNotes, error: null })
       return Promise.resolve({ data: fn === 'poll_tallies' ? [] : null, error: null })
     },
     from: (table: string) => {
@@ -128,6 +130,7 @@ beforeEach(() => {
   state.deletes = []
   state.places = []
   state.written = {}
+  state.optionNotes = {}
   state.calls = []
   settings.current = {}
 })
@@ -228,5 +231,88 @@ describe('a poll answered in your own words (0407)', () => {
     const row = state.inserts.find((i) => i.table === 'team_polls')!.row as Record<string, unknown>
     expect(row).toMatchObject({ answer_kind: 'written', answers_seen_by: 'everyone', choice_mode: 'single', question: 'What would make Sunday mornings easier?' })
     expect(state.inserts.some((i) => i.table === 'team_poll_options')).toBe(false)
+  })
+})
+
+const dayPoll = (over: Record<string, unknown> = {}) =>
+  poll({
+    id: 'd1',
+    question: 'Which day can you help?',
+    anonymous: false,
+    options: [
+      { id: 'o1', label: 'Saturday', sort_order: 0, asks_note: true, note_prompt: 'What time are you free?' },
+      { id: 'o2', label: 'Sunday', sort_order: 1, asks_note: false, note_prompt: null },
+    ],
+    votes: [{ option_id: 'o1', user_id: 'me' }],
+    ...over,
+  })
+
+describe('a note under an option (0409)', () => {
+  it('opens a box under the option you picked when it asks for a detail, and saves the note', async () => {
+    state.polls = [dayPoll()]
+    state.optionNotes = { d1: { mine: {}, notes: null } }
+    const user = show()
+    const box = await screen.findByRole('textbox', { name: 'What time are you free? (Saturday)' })
+    await user.type(box, ' after 2pm ')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(state.calls).toContainEqual({ fn: 'poll_option_note_set', args: { p_option: 'o1', p_note: 'after 2pm' } }),
+    )
+  })
+
+  it('shows your saved note in the box, and no box under an option you did not pick or that does not ask', async () => {
+    state.polls = [dayPoll({ votes: [{ option_id: 'o1', user_id: 'me' }, { option_id: 'o2', user_id: 'me' }], choice_mode: 'multiple' })]
+    state.optionNotes = { d1: { mine: { o1: 'after 2pm' }, notes: null } }
+    show()
+    expect(await screen.findByRole('textbox', { name: 'What time are you free? (Saturday)' })).toHaveValue('after 2pm')
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    expect(screen.queryByRole('textbox', { name: /\(Sunday\)/ })).toBeNull()
+  })
+
+  it('offers no box before the option is picked', async () => {
+    state.polls = [dayPoll({ votes: [] })]
+    state.optionNotes = { d1: { mine: {}, notes: null } }
+    show()
+    await screen.findByText('Saturday')
+    expect(screen.queryByRole('textbox', { name: /What time are you free/ })).toBeNull()
+  })
+
+  it('lists the notes under their option for whoever may read them, a name only where one is given', async () => {
+    state.polls = [dayPoll({ created_by: 'me', votes: [] })]
+    state.optionNotes = {
+      d1: {
+        mine: {},
+        notes: [
+          { option_id: 'o1', note: 'after 2pm, need a lift', name: 'Joel Skaria', mine: false },
+          { option_id: 'o1', note: 'mornings only', name: null, mine: false },
+        ],
+      },
+    }
+    show()
+    const notes = await screen.findByRole('list', { name: 'Notes on Saturday' })
+    expect(within(notes).getByText('after 2pm, need a lift')).toBeInTheDocument()
+    expect(within(notes).getByText('Joel Skaria')).toBeInTheDocument()
+    expect(within(notes).getByText('Anonymous')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Notes on Sunday' })).toBeNull()
+  })
+
+  it('is asked by ticking Ask for a detail on an option, with what to ask and who reads the notes', async () => {
+    auth.isAdmin = true
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'New poll' }))
+    await user.type(screen.getByRole('textbox', { name: 'Question' }), 'Which day can you help?')
+    await user.type(screen.getByRole('textbox', { name: 'Option 1' }), 'Saturday')
+    await user.type(screen.getByRole('textbox', { name: 'Option 2' }), 'Sunday')
+    expect(screen.queryByRole('button', { name: 'Whoever asked' })).toBeNull()
+    await user.click(screen.getByRole('checkbox', { name: 'Ask for a detail on option 1' }))
+    await user.type(screen.getByRole('textbox', { name: 'What to ask on option 1' }), 'What time are you free?')
+    expect(screen.getByRole('button', { name: 'Whoever asked' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'Post poll' }))
+    await waitFor(() => expect(state.inserts.some((i) => i.table === 'team_poll_options')).toBe(true))
+    expect(state.inserts.find((i) => i.table === 'team_polls')!.row).toMatchObject({ answer_kind: 'choice', answers_seen_by: 'asker' })
+    expect(state.inserts.find((i) => i.table === 'team_poll_options')!.row).toEqual([
+      { poll_id: 'new-poll', label: 'Saturday', sort_order: 0, asks_note: true, note_prompt: 'What time are you free?' },
+      { poll_id: 'new-poll', label: 'Sunday', sort_order: 1, asks_note: false, note_prompt: null },
+    ])
   })
 })

@@ -532,6 +532,29 @@ T.team_polls = [
   writtenPoll('wp1', 'u1', 'What would make Sunday mornings easier for your team?', 'asker', true),
   writtenPoll('wp2', 'u2', 'Ideas for the Christmas lunch?', 'everyone', false),
 ]
+// And one picked from options, where an option asks for a detail (0409): the signed-in person asked it and picked Saturday.
+T.team_polls.unshift({ id: 'cp1', audience: 'everyone', department_id: null, service_id: null, recipient_ids: [], include_guests: true, guest_ids: null,
+  created_by: 'u1', question: 'Which day can you help set up for the Christmas service?', choice_mode: 'multiple', answer_kind: 'choice', answers_seen_by: 'asker',
+  anonymous: false, closes_at: at(3, 0), clears_at: at(10, 0), created_at: at(0, -1), department: null, service: null,
+  options: [
+    { id: 'co1', label: 'Saturday 26th', sort_order: 0, asks_note: true, note_prompt: 'What time are you free?' },
+    { id: 'co2', label: 'Sunday 27th, before the service', sort_order: 1, asks_note: true, note_prompt: null },
+    { id: 'co3', label: 'I cannot make either', sort_order: 2, asks_note: false, note_prompt: null },
+  ],
+  votes: [
+    { option_id: 'co1', user_id: 'u1', voter: { first_name: 'Rohit', last_name: 'Test', teams: [] } },
+    { option_id: 'co1', user_id: 'u2', voter: { first_name: 'Joel', last_name: 'Mathew', teams: [] } },
+    { option_id: 'co2', user_id: 'u3', voter: { first_name: 'Rose', last_name: 'Kurian', teams: [] } },
+  ] })
+RPC.poll_tallies = [
+  { poll_id: 'cp1', option_id: 'co1', votes: 2, voters: 3 },
+  { poll_id: 'cp1', option_id: 'co2', votes: 1, voters: 3 },
+]
+RPC.poll_option_notes = { cp1: { mine: { co1: 'After 2pm' }, notes: [
+  { option_id: 'co1', note: 'After 2pm', name: 'Rohit Test', mine: true },
+  { option_id: 'co1', note: '10 till 1, and I can bring the van for the staging', name: 'Joel Mathew', mine: false },
+  { option_id: 'co2', note: 'From 8, need a lift from the station', name: 'Rose Kurian', mine: false },
+] } }
 RPC.poll_written = {
   wp1: { count: 3, mine: null, answers: [
     { id: 'a1', answer: 'Earlier coffee, before the sound check, so the band is not rushing.', name: 'Joel Mathew', mine: false, at: at(0, -2) },

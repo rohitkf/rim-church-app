@@ -55,6 +55,17 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'poll-option-notes',
+    date: '2026-12-21',
+    title: 'A poll option can ask for a detail',
+    lead: 'Pick an option, and a box can open under it for a short note.',
+    points: [
+      'When asking, tick Ask for a detail on an option: "What time are you free?"',
+      'The note is optional. Whoever asks says who reads the notes.',
+    ],
+    page: '/polls',
+  },
+  {
     key: 'poll-written-answers',
     date: '2026-12-21',
     title: 'Polls that ask for an answer in your own words',

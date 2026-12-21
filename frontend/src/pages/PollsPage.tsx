@@ -36,7 +36,16 @@ import { useAppSettings } from '../lib/appSettings'
 import { guestCandidates, guestNote, guestPayload, type RotaPlace, type TeamPlace } from '../lib/pollGuests'
 import { PollGuestPicker } from '../components/PollGuestPicker'
 import { REMINDERS_KEY } from '../lib/reminders'
-import { NO_WRITTEN, fetchPollWritten, type PollWritten } from '../lib/pollWritten'
+import {
+  NO_OPTION_NOTES,
+  NO_WRITTEN,
+  POLL_NOTE_PROMPT_MAX,
+  fetchPollOptionNotes,
+  fetchPollWritten,
+  type PollOptionNotes,
+  type PollWritten,
+} from '../lib/pollWritten'
+import { PollOptionNote } from '../components/PollOptionNote'
 import { PollWrittenAnswers } from '../components/PollWrittenAnswers'
 import { defaultPollClear, pollClearProblem, toLocalInput, untilText } from '../lib/expiry'
 
@@ -64,7 +73,16 @@ const pollSchema = z.object({
   created_at: z.string(),
   department: z.object({ name: z.string() }).nullable().default(null),
   service: z.object({ date: z.string(), service_type: z.string() }).nullable().default(null),
-  options: z.array(z.object({ id: z.string(), label: z.string(), sort_order: z.number() })),
+  options: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      sort_order: z.number(),
+      /** Whoever picks it is offered a box for a short note, and what the box asks (0409). */
+      asks_note: z.boolean().catch(false),
+      note_prompt: z.string().nullable().catch(null),
+    }),
+  ),
   /*
    * The answer rows the database lets this person see (0172): their own,
    * and everybody's when the poll is named or they may see the names.
@@ -92,7 +110,7 @@ const pollSchema = z.object({
     }),
   ),
 })
-type Poll = z.infer<typeof pollSchema> & { tally: PollTallyRow[]; written: PollWritten }
+type Poll = z.infer<typeof pollSchema> & { tally: PollTallyRow[]; written: PollWritten; optionNotes: PollOptionNotes }
 
 const tallySchema = z.object({
   poll_id: z.string(),
@@ -108,7 +126,7 @@ async function fetchPolls(): Promise<Poll[]> {
   const { data, error } = await supabase
     .from('team_polls')
     .select(
-      'id, audience, department_id, service_id, recipient_ids, include_guests, guest_ids, created_by, question, choice_mode, answer_kind, answers_seen_by, anonymous, closes_at, clears_at, created_at, department:departments(name), service:services(date, service_type), options:team_poll_options(id, label, sort_order), votes:team_poll_votes(option_id, user_id, voter:profiles(first_name, last_name, teams:department_members(member_type, department:departments(name))))',
+      'id, audience, department_id, service_id, recipient_ids, include_guests, guest_ids, created_by, question, choice_mode, answer_kind, answers_seen_by, anonymous, closes_at, clears_at, created_at, department:departments(name), service:services(date, service_type), options:team_poll_options(id, label, sort_order, asks_note, note_prompt), votes:team_poll_votes(option_id, user_id, voter:profiles(first_name, last_name, teams:department_members(member_type, department:departments(name))))',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -121,7 +139,14 @@ async function fetchPolls(): Promise<Poll[]> {
   const rows = z.array(tallySchema).parse(tallies.data ?? [])
   // A written poll's answers, as far as this person may read them (0407).
   const written = await fetchPollWritten(polls.filter((p) => p.answer_kind === 'written').map((p) => p.id))
-  return polls.map((p) => ({ ...p, tally: rows.filter((r) => r.poll_id === p.id), written: written.get(p.id) ?? NO_WRITTEN }))
+  // The notes under options that ask for a detail, as far as this person may read them (0409).
+  const optionNotes = await fetchPollOptionNotes(polls.filter((p) => p.options.some((o) => o.asks_note)).map((p) => p.id))
+  return polls.map((p) => ({
+    ...p,
+    tally: rows.filter((r) => r.poll_id === p.id),
+    written: written.get(p.id) ?? NO_WRITTEN,
+    optionNotes: optionNotes.get(p.id) ?? NO_OPTION_NOTES,
+  }))
 }
 
 const personSchema = z.object({ id: z.string(), first_name: z.string(), last_name: z.string() })
@@ -406,6 +431,12 @@ export function PollsPage() {
                 .map((v) => `${v.voter!.first_name} ${v.voter!.last_name}`.trim())
             const respondents = showNames ? respondentsFrom(poll.votes) : []
             const isWritten = poll.answer_kind === 'written'
+            // The notes under an option, for whoever may read them (0409). Your own is left out while its
+            // box is on screen just above, so it is not said twice.
+            const notesOn = (option: Poll['options'][number]) =>
+              (poll.optionNotes.notes ?? []).filter(
+                (n) => n.option_id === option.id && !(n.mine && open && option.asks_note && mine.has(option.id)),
+              )
             const answerCount = isWritten ? poll.written.count : voters
 
             return (
@@ -570,6 +601,33 @@ export function PollsPage() {
                               {namesFor(option.id).join(', ')}
                             </p>
                           )}
+                          {/* The detail this option asks for (0409): a box for whoever picked it, while the
+                              poll is open; their saved note after that. */}
+                          {picked && option.asks_note && open && (
+                            <PollOptionNote
+                              optionId={option.id}
+                              label={option.label}
+                              prompt={option.note_prompt}
+                              mine={poll.optionNotes.mine[option.id] ?? null}
+                            />
+                          )}
+                          {picked && !open && poll.optionNotes.mine[option.id] && !poll.optionNotes.notes && (
+                            <p className="mt-1 px-3 text-label-sm text-on-surface-variant">
+                              Your note: {poll.optionNotes.mine[option.id]}
+                            </p>
+                          )}
+                          {/* The notes, for whoever may read them: a name only where the database gave one. */}
+                          {notesOn(option).length > 0 && (
+                            <ul className="mt-1.5 flex flex-col gap-1 px-3" aria-label={`Notes on ${option.label}`}>
+                              {notesOn(option)
+                                .map((n, i) => (
+                                  <li key={i} className="flex flex-wrap items-baseline gap-x-2 text-label-md">
+                                    <span className="break-words text-on-surface">{n.note}</span>
+                                    <span className="text-on-surface-faint">{n.mine ? 'You' : (n.name ?? 'Anonymous')}</span>
+                                  </li>
+                                ))}
+                            </ul>
+                          )}
                         </li>
                       )
                     })}
@@ -660,6 +718,44 @@ export function PollsPage() {
 }
 
 /**
+ * Under an option, when asking: whether whoever picks it is offered a box
+ * for a short note, and what the box asks (0409). "Saturday", and under it
+ * "What time are you free?".
+ */
+function OptionDetail({
+  index,
+  ask,
+  prompt,
+  onAsk,
+  onPrompt,
+}: {
+  index: number
+  ask: boolean
+  prompt: string
+  onAsk: (next: boolean) => void
+  onPrompt: (next: string) => void
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 pl-3">
+      <label className="flex items-center gap-2 text-label-md text-on-surface-variant">
+        <input type="checkbox" checked={ask} onChange={(e) => onAsk(e.target.checked)} aria-label={`Ask for a detail on option ${index + 1}`} />
+        Ask for a detail
+      </label>
+      {ask && (
+        <input
+          value={prompt}
+          onChange={(e) => onPrompt(e.target.value)}
+          maxLength={POLL_NOTE_PROMPT_MAX}
+          placeholder="What time are you free?"
+          aria-label={`What to ask on option ${index + 1}`}
+          className="min-w-0 rounded-full hairline bg-transparent px-3 py-1.5 text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50"
+        />
+      )}
+    </div>
+  )
+}
+
+/**
  * Changing a poll after it is asked: whoever may delete it may edit it
  * (team_polls_change, 0139). Who it is for stays as asked. Once somebody
  * has answered, whether it is pick-one and whether it is anonymous stay
@@ -684,8 +780,8 @@ function PollEditor({
   const errorText = useErrorText()
   const original = useMemo(() => [...poll.options].sort((a, b) => a.sort_order - b.sort_order), [poll.options])
   const [question, setQuestion] = useState(poll.question)
-  const [options, setOptions] = useState<{ id: string | null; label: string }[]>(() =>
-    original.map((o) => ({ id: o.id, label: o.label })),
+  const [options, setOptions] = useState<{ id: string | null; label: string; ask: boolean; prompt: string }[]>(() =>
+    original.map((o) => ({ id: o.id, label: o.label, ask: o.asks_note, prompt: o.note_prompt ?? '' })),
   )
   const [mode, setMode] = useState<ChoiceMode>(poll.choice_mode)
   const [anonymous, setAnonymous] = useState(poll.anonymous)
@@ -699,6 +795,8 @@ function PollEditor({
 
   const kept = options.filter((o) => o.label.trim())
   const ready = question.trim().length > 0 && (written || kept.length >= 2) && !clearProblem
+  // Words to be read: a written poll's answers, or the notes under an option that asks (0409).
+  const hasWords = written || kept.some((o) => o.ask)
 
   const save = useMutation({
     mutationFn: async () => {
@@ -713,7 +811,7 @@ function PollEditor({
           ...(answered ? {} : { choice_mode: mode, anonymous }),
           // Who reads a written poll's answers: closing it up is always allowed; opening it up only
           // while nobody has answered (0408 refuses it after).
-          ...(written && (!answered || seenBy === 'asker') ? { answers_seen_by: seenBy } : {}),
+          ...(hasWords && (!answered || seenBy === 'asker') ? { answers_seen_by: seenBy } : {}),
         })
         .eq('id', poll.id)
       if (error) throw error
@@ -727,11 +825,12 @@ function PollEditor({
       }
       for (const [i, o] of kept.entries()) {
         const label = o.label.trim()
+        const prompt = o.ask && o.prompt.trim() ? o.prompt.trim() : null
         const was = original.find((x) => x.id === o.id)
-        if (o.id && was && (was.label !== label || was.sort_order !== i)) {
+        if (o.id && was && (was.label !== label || was.sort_order !== i || was.asks_note !== o.ask || was.note_prompt !== prompt)) {
           const { error: e } = await supabase
             .from('team_poll_options')
-            .update({ label, sort_order: i })
+            .update({ label, sort_order: i, asks_note: o.ask, note_prompt: prompt })
             .eq('id', o.id)
           if (e) throw e
         }
@@ -739,7 +838,13 @@ function PollEditor({
       const added = kept
         .map((o, i) => ({ o, i }))
         .filter(({ o }) => !o.id)
-        .map(({ o, i }) => ({ poll_id: poll.id, label: o.label.trim(), sort_order: i }))
+        .map(({ o, i }) => ({
+          poll_id: poll.id,
+          label: o.label.trim(),
+          sort_order: i,
+          asks_note: o.ask,
+          note_prompt: o.ask && o.prompt.trim() ? o.prompt.trim() : null,
+        }))
       if (added.length > 0) {
         const { error: e } = await supabase.from('team_poll_options').insert(added)
         if (e) throw e
@@ -774,7 +879,8 @@ function PollEditor({
         {options.map((option, i) => {
           const picked = option.id ? (counts[option.id] ?? 0) : 0
           return (
-            <div key={option.id ?? `new-${i}`} className="flex items-center gap-2">
+            <div key={option.id ?? `new-${i}`} className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
               <input
                 value={option.label}
                 onChange={(e) =>
@@ -802,11 +908,19 @@ function PollEditor({
                 )
               )}
             </div>
+            <OptionDetail
+              index={i}
+              ask={option.ask}
+              prompt={option.prompt}
+              onAsk={(ask) => setOptions((prev) => prev.map((o, j) => (j === i ? { ...o, ask } : o)))}
+              onPrompt={(prompt) => setOptions((prev) => prev.map((o, j) => (j === i ? { ...o, prompt } : o)))}
+            />
+            </div>
           )
         })}
         <button
           type="button"
-          onClick={() => setOptions((prev) => [...prev, { id: null, label: '' }])}
+          onClick={() => setOptions((prev) => [...prev, { id: null, label: '', ask: false, prompt: '' }])}
           className="tap self-start text-label-md text-accent-blue-soft hover:underline"
         >
           + Add option
@@ -815,11 +929,11 @@ function PollEditor({
       )}
 
       <div className="mt-3 flex flex-wrap gap-4">
-        {written && (!answered || poll.answers_seen_by === 'everyone') && (
+        {hasWords && (!answered || poll.answers_seen_by === 'everyone') && (
           <div className="flex flex-col gap-1">
-            <Eyebrow>Who reads the answers</Eyebrow>
+            <Eyebrow>{written ? 'Who reads the answers' : 'Who reads the notes'}</Eyebrow>
             <SegmentedControl
-              label="Who reads the answers"
+              label={written ? 'Who reads the answers' : 'Who reads the notes'}
               kind="pressed"
               value={seenBy}
               onChange={setSeenBy}
@@ -954,6 +1068,11 @@ function PollComposer({
   const [pickedGuests, setPickedGuestsFor] = useState<{ scope: string; ids: Set<string> } | null>(null)
   const [question, setQuestion] = useState('')
   const [labels, setLabels] = useState<string[]>(['', ''])
+  // Beside each option: whether it asks for a detail, and what it asks (0409).
+  const [details, setDetails] = useState<{ ask: boolean; prompt: string }[]>([
+    { ask: false, prompt: '' },
+    { ask: false, prompt: '' },
+  ])
   const [mode, setMode] = useState<ChoiceMode>('single')
   // Options to pick from, or a box to write in (0407); and for the second, who reads what is written.
   const [kind, setKind] = useState<'choice' | 'written'>('choice')
@@ -1017,7 +1136,9 @@ function PollComposer({
 
   const create = useMutation({
     mutationFn: async () => {
-      const kept = labels.map((l) => l.trim()).filter(Boolean)
+      const kept = labels
+        .map((l, i) => ({ label: l.trim(), ask: details[i]?.ask ?? false, prompt: details[i]?.prompt.trim() ?? '' }))
+        .filter((o) => o.label)
       const { data, error } = await supabase
         .from('team_polls')
         .insert({
@@ -1047,7 +1168,13 @@ function PollComposer({
       if (kind === 'written') return
 
       const { error: optionError } = await supabase.from('team_poll_options').insert(
-        kept.map((label, i) => ({ poll_id: (data as { id: string }).id, label, sort_order: i })),
+        kept.map((o, i) => ({
+          poll_id: (data as { id: string }).id,
+          label: o.label,
+          sort_order: i,
+          asks_note: o.ask,
+          note_prompt: o.ask && o.prompt ? o.prompt : null,
+        })),
       )
       if (optionError) throw optionError
     },
@@ -1059,6 +1186,8 @@ function PollComposer({
   })
 
   const kept = labels.map((l) => l.trim()).filter(Boolean)
+  // An option with words in it that asks for a detail (0409): then somebody has to say who reads them.
+  const asksDetail = kind === 'choice' && labels.some((l, i) => l.trim() && details[i]?.ask)
   const audienceReady =
     audience === 'everyone' ||
     (audience === 'team' && !!teamId) ||
@@ -1232,7 +1361,8 @@ function PollComposer({
         <div className="mt-3 flex flex-col gap-2">
           <Eyebrow>Options</Eyebrow>
           {labels.map((label, i) => (
-            <div key={i} className="flex items-center gap-2">
+            <div key={i} className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
               <input
                 value={label}
                 onChange={(e) =>
@@ -1246,7 +1376,10 @@ function PollComposer({
               {labels.length > 2 && (
                 <button
                   type="button"
-                  onClick={() => setLabels((prev) => prev.filter((_, j) => j !== i))}
+                  onClick={() => {
+                    setLabels((prev) => prev.filter((_, j) => j !== i))
+                    setDetails((prev) => prev.filter((_, j) => j !== i))
+                  }}
                   aria-label={`Remove option ${i + 1}`}
                   className="tap-square inline-flex shrink-0 items-center justify-center rounded-full px-2 text-on-surface-faint hover:text-error"
                 >
@@ -1254,10 +1387,21 @@ function PollComposer({
                 </button>
               )}
             </div>
+            <OptionDetail
+              index={i}
+              ask={details[i]?.ask ?? false}
+              prompt={details[i]?.prompt ?? ''}
+              onAsk={(ask) => setDetails((prev) => prev.map((d, j) => (j === i ? { ...d, ask } : d)))}
+              onPrompt={(prompt) => setDetails((prev) => prev.map((d, j) => (j === i ? { ...d, prompt } : d)))}
+            />
+            </div>
           ))}
           <button
             type="button"
-            onClick={() => setLabels((prev) => [...prev, ''])}
+            onClick={() => {
+              setLabels((prev) => [...prev, ''])
+              setDetails((prev) => [...prev, { ask: false, prompt: '' }])
+            }}
             className="tap self-start text-label-md text-accent-blue-soft hover:underline"
           >
             + Add option
@@ -1280,11 +1424,12 @@ function PollComposer({
               ]}
             />
           </div>
-          ) : (
+          ) : null}
+          {(kind === 'written' || asksDetail) && (
           <div className="flex flex-col gap-1">
-            <Eyebrow>Who reads the answers</Eyebrow>
+            <Eyebrow>{kind === 'written' ? 'Who reads the answers' : 'Who reads the notes'}</Eyebrow>
             <SegmentedControl
-              label="Who reads the answers"
+              label={kind === 'written' ? 'Who reads the answers' : 'Who reads the notes'}
               kind="pressed"
               value={seenBy}
               onChange={setSeenBy}
@@ -1349,6 +1494,12 @@ function PollComposer({
               ? 'Everybody sees the counts and their own answer. The names stay with the Owner, and whoever Settings › Polls lets see them.'
               : 'Everybody it is for sees who picked what.'}
         </p>
+        {asksDetail && (
+          <p className="mt-1 text-label-sm text-on-surface-faint">
+            A box opens under an option that asks for a detail, for whoever picks it. The note is optional.{' '}
+            {seenBy === 'asker' ? 'You read the notes.' : 'Everybody it is for reads the notes.'}
+          </p>
+        )}
         <p className="mt-1 text-label-sm text-on-surface-faint">
           Everyone it is for is told — their bell and their phone. After the deadline nobody can
           add, change or withdraw an answer.
