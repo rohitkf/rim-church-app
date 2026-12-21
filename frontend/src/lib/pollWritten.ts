@@ -60,3 +60,57 @@ export function answerProblem(answer: string): string | null {
   }
   return null
 }
+
+/*
+ * A note under an option (0409).
+ *
+ * An option can ask for a detail: "Saturday", and under it "What time are
+ * you free?". Whoever picks it may add a short note, optional, changed or
+ * cleared while the poll is open; taking the pick back takes the note with
+ * it. Who reads the notes is the poll's answers_seen_by, and whose they are
+ * follows Anonymous / Named, both applied by the database.
+ */
+
+/** As the database holds it: char_length(note) between 1 and 200. */
+export const POLL_NOTE_MAX = 200
+/** And an option's own prompt for it: 120. */
+export const POLL_NOTE_PROMPT_MAX = 120
+
+const optionNoteSchema = z.object({
+  option_id: z.string(),
+  note: z.string(),
+  /** Null where this reader may not see whose it is. */
+  name: z.string().nullable(),
+  mine: z.boolean(),
+})
+export type OptionNote = z.infer<typeof optionNoteSchema>
+
+const optionNotesSchema = z.object({
+  /** This person's own notes, by option id. */
+  mine: z.record(z.string(), z.string()).catch({}),
+  /** Every note, for whoever may read them; null for anybody else. */
+  notes: z.array(optionNoteSchema).nullable(),
+})
+export type PollOptionNotes = z.infer<typeof optionNotesSchema>
+
+export const NO_OPTION_NOTES: PollOptionNotes = { mine: {}, notes: null }
+
+/** What this person may see of the notes on each poll's options, by poll id. Only polls with something to say come back. */
+export async function fetchPollOptionNotes(pollIds: string[]): Promise<Map<string, PollOptionNotes>> {
+  if (pollIds.length === 0) return new Map()
+  const { data, error } = await supabase.rpc('poll_option_notes', { p_polls: pollIds })
+  if (error) throw error
+  return new Map(Object.entries(z.record(z.string(), optionNotesSchema).catch({}).parse(data ?? {})))
+}
+
+/** Add, change, or (with nothing) clear this person's note on an option they picked. */
+export async function setPollOptionNote(optionId: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('poll_option_note_set', { p_option: optionId, p_note: note.trim() })
+  if (error) throw error
+}
+
+/** Why a note cannot be saved as it is, or null. An empty one is fine: it clears the note. */
+export function noteProblem(note: string): string | null {
+  const words = note.trim()
+  return words.length > POLL_NOTE_MAX ? `Keep a note to ${POLL_NOTE_MAX} characters; this is ${words.length}.` : null
+}

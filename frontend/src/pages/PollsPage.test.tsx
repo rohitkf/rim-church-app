@@ -489,10 +489,11 @@ describe('the Polls page', () => {
       table: 'team_polls',
       row: { question: 'Picnic on Sunday?', anonymous: false, choice_mode: 'single' },
     })
-    expect(state.updates).toContainEqual({ table: 'team_poll_options', row: { label: '18 October', sort_order: 1 } })
+    // An option also says whether it asks for a detail, and what it asks (0409): unchanged here.
+    expect(state.updates).toContainEqual({ table: 'team_poll_options', row: { label: '18 October', sort_order: 1, asks_note: false, note_prompt: null } })
     expect(state.inserts[0]).toEqual({
       table: 'team_poll_options',
-      row: [{ poll_id: 'mine', label: '25 October', sort_order: 2 }],
+      row: [{ poll_id: 'mine', label: '25 October', sort_order: 2, asks_note: false, note_prompt: null }],
     })
     expect(state.deletes).toHaveLength(0)
   })
