@@ -673,8 +673,12 @@ export interface TourRun {
   /** Increments each time one starts, so the engine starts afresh. */
   id: number
   chapters: TourChapter[]
-  /** Started by the app because it was due, or by the person asking. */
-  mode: 'auto' | 'manual'
+  /**
+   * Started by the app because it was due, or by the person asking; or a
+   * guide to one job, from a page's own "How it works" button (lib/guides):
+   * walked the same way, never marked on the account, and there every time.
+   */
+  mode: 'auto' | 'manual' | 'guide'
 }
 
 let run: TourRun | null = null
