@@ -55,6 +55,17 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'poll-written-answers',
+    date: '2026-12-21',
+    title: 'Polls that ask for an answer in your own words',
+    lead: 'A poll can now ask a question with a box to write in, instead of options.',
+    points: [
+      'Change or take back your answer until the deadline.',
+      'Whoever asks says who reads the answers: only them, or everyone it is for.',
+    ],
+    page: '/polls',
+  },
+  {
     key: 'service-team-rotas',
     date: '2026-12-19',
     title: 'Team rotas at the foot of a running order',

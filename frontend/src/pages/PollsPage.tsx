@@ -36,6 +36,8 @@ import { useAppSettings } from '../lib/appSettings'
 import { guestCandidates, guestNote, guestPayload, type RotaPlace, type TeamPlace } from '../lib/pollGuests'
 import { PollGuestPicker } from '../components/PollGuestPicker'
 import { REMINDERS_KEY } from '../lib/reminders'
+import { NO_WRITTEN, fetchPollWritten, type PollWritten } from '../lib/pollWritten'
+import { PollWrittenAnswers } from '../components/PollWrittenAnswers'
 import { defaultPollClear, pollClearProblem, toLocalInput, untilText } from '../lib/expiry'
 
 const pollSchema = z.object({
@@ -47,6 +49,10 @@ const pollSchema = z.object({
   created_by: z.string(),
   question: z.string(),
   choice_mode: z.enum(['single', 'multiple']),
+  /** Picked from options, or answered in the person's own words (0407). */
+  answer_kind: z.enum(['choice', 'written']).catch('choice'),
+  /** For a written poll: who reads the answers (0407). */
+  answers_seen_by: z.enum(['asker', 'everyone']).catch('asker'),
   /** Whether the names stay with the Owner (0172). */
   anonymous: z.boolean().default(true),
   /** Whether guests are asked, and which: null is every one (0177). */
@@ -86,7 +92,7 @@ const pollSchema = z.object({
     }),
   ),
 })
-type Poll = z.infer<typeof pollSchema> & { tally: PollTallyRow[] }
+type Poll = z.infer<typeof pollSchema> & { tally: PollTallyRow[]; written: PollWritten }
 
 const tallySchema = z.object({
   poll_id: z.string(),
@@ -102,7 +108,7 @@ async function fetchPolls(): Promise<Poll[]> {
   const { data, error } = await supabase
     .from('team_polls')
     .select(
-      'id, audience, department_id, service_id, recipient_ids, include_guests, guest_ids, created_by, question, choice_mode, anonymous, closes_at, clears_at, created_at, department:departments(name), service:services(date, service_type), options:team_poll_options(id, label, sort_order), votes:team_poll_votes(option_id, user_id, voter:profiles(first_name, last_name, teams:department_members(member_type, department:departments(name))))',
+      'id, audience, department_id, service_id, recipient_ids, include_guests, guest_ids, created_by, question, choice_mode, answer_kind, answers_seen_by, anonymous, closes_at, clears_at, created_at, department:departments(name), service:services(date, service_type), options:team_poll_options(id, label, sort_order), votes:team_poll_votes(option_id, user_id, voter:profiles(first_name, last_name, teams:department_members(member_type, department:departments(name))))',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -113,7 +119,9 @@ async function fetchPolls(): Promise<Poll[]> {
   const tallies = await supabase.rpc('poll_tallies', { p_polls: polls.map((p) => p.id) })
   if (tallies.error) throw tallies.error
   const rows = z.array(tallySchema).parse(tallies.data ?? [])
-  return polls.map((p) => ({ ...p, tally: rows.filter((r) => r.poll_id === p.id) }))
+  // A written poll's answers, as far as this person may read them (0407).
+  const written = await fetchPollWritten(polls.filter((p) => p.answer_kind === 'written').map((p) => p.id))
+  return polls.map((p) => ({ ...p, tally: rows.filter((r) => r.poll_id === p.id), written: written.get(p.id) ?? NO_WRITTEN }))
 }
 
 const personSchema = z.object({ id: z.string(), first_name: z.string(), last_name: z.string() })
@@ -397,6 +405,8 @@ export function PollsPage() {
                 .filter((v) => v.option_id === optionId)
                 .map((v) => `${v.voter!.first_name} ${v.voter!.last_name}`.trim())
             const respondents = showNames ? respondentsFrom(poll.votes) : []
+            const isWritten = poll.answer_kind === 'written'
+            const answerCount = isWritten ? poll.written.count : voters
 
             return (
               <li key={poll.id} id={`poll-${poll.id}`}>
@@ -450,7 +460,7 @@ export function PollsPage() {
                     <PollEditor
                       poll={poll}
                       counts={counts}
-                      answered={voters > 0}
+                      answered={answerCount > 0}
                       onDone={() => {
                         setEditingId(null)
                         invalidate()
@@ -461,12 +471,12 @@ export function PollsPage() {
                   ) : (
                   <>
                   <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-label-sm text-on-surface-faint">
-                    <span>{poll.choice_mode === 'single' ? 'Pick one' : 'Pick any'}</span>
+                    <span>{isWritten ? 'Written answers' : poll.choice_mode === 'single' ? 'Pick one' : 'Pick any'}</span>
                     <span aria-hidden="true">·</span>
                     <span>{poll.anonymous ? 'Anonymous' : 'Named'}</span>
                     <span aria-hidden="true">·</span>
                     <span>
-                      {voters} {voters === 1 ? 'answer' : 'answers'}
+                      {answerCount} {answerCount === 1 ? 'answer' : 'answers'}
                     </span>
                     {poll.closes_at && !open && (
                       <>
@@ -499,6 +509,18 @@ export function PollsPage() {
                     </div>
                   )}
 
+                  {isWritten ? (
+                    <PollWrittenAnswers
+                      pollId={poll.id}
+                      question={poll.question}
+                      written={poll.written}
+                      open={open}
+                      seenBy={poll.answers_seen_by}
+                      anonymous={poll.anonymous}
+                      asker={poll.created_by === myId}
+                    />
+                  ) : (
+                  <>
                   <ul className="mt-3 flex flex-col gap-2">
                     {options.map((option) => {
                       const picked = mine.has(option.id)
@@ -578,6 +600,9 @@ export function PollsPage() {
                     <p className="mt-2 text-label-sm text-on-surface-faint">
                       Anonymous to everybody else — the names are shown to you as a leader.
                     </p>
+                  )}
+
+                  </>
                   )}
 
                   {!open && (
@@ -664,13 +689,16 @@ function PollEditor({
   )
   const [mode, setMode] = useState<ChoiceMode>(poll.choice_mode)
   const [anonymous, setAnonymous] = useState(poll.anonymous)
+  // A written poll (0407): no options, and who reads its answers.
+  const written = poll.answer_kind === 'written'
+  const [seenBy, setSeenBy] = useState(poll.answers_seen_by)
   const [closesAt, setClosesAt] = useState(poll.closes_at ? toLocalInput(new Date(poll.closes_at)) : '')
   const [clearsAt, setClearsAt] = useState(toLocalInput(new Date(poll.clears_at)))
   const now = useNow(true)
   const clearProblem = pollClearProblem(closesAt, clearsAt, now)
 
   const kept = options.filter((o) => o.label.trim())
-  const ready = question.trim().length > 0 && kept.length >= 2 && !clearProblem
+  const ready = question.trim().length > 0 && (written || kept.length >= 2) && !clearProblem
 
   const save = useMutation({
     mutationFn: async () => {
@@ -683,9 +711,13 @@ function PollEditor({
           // Sent only while nobody has answered: the database refuses a
           // change of anonymity after the first answer (0173).
           ...(answered ? {} : { choice_mode: mode, anonymous }),
+          // Who reads a written poll's answers: closing it up is always allowed; opening it up only
+          // while nobody has answered (0408 refuses it after).
+          ...(written && (!answered || seenBy === 'asker') ? { answers_seen_by: seenBy } : {}),
         })
         .eq('id', poll.id)
       if (error) throw error
+      if (written) return
 
       const keptIds = new Set(kept.filter((o) => o.id).map((o) => o.id!))
       const removed = original.filter((o) => !keptIds.has(o.id)).map((o) => o.id)
@@ -736,6 +768,7 @@ function PollEditor({
         />
       </Field>
 
+      {!written && (
       <div className="mt-3 flex flex-col gap-2">
         <Eyebrow>Options</Eyebrow>
         {options.map((option, i) => {
@@ -779,10 +812,28 @@ function PollEditor({
           + Add option
         </button>
       </div>
+      )}
 
       <div className="mt-3 flex flex-wrap gap-4">
+        {written && (!answered || poll.answers_seen_by === 'everyone') && (
+          <div className="flex flex-col gap-1">
+            <Eyebrow>Who reads the answers</Eyebrow>
+            <SegmentedControl
+              label="Who reads the answers"
+              kind="pressed"
+              value={seenBy}
+              onChange={setSeenBy}
+              options={[
+                { value: 'asker', label: 'Whoever asked' },
+                // Once somebody has answered for the asker alone, it is not offered at all.
+                { value: 'everyone', label: 'Everyone it is for' },
+              ]}
+            />
+          </div>
+        )}
         {!answered && (
           <>
+            {!written && (
             <div className="flex flex-col gap-1">
               <Eyebrow>Answers</Eyebrow>
               <SegmentedControl
@@ -796,6 +847,7 @@ function PollEditor({
                 ]}
               />
             </div>
+            )}
             <div className="flex flex-col gap-1">
               <Eyebrow>Names</Eyebrow>
               <SegmentedControl
@@ -835,8 +887,9 @@ function PollEditor({
       {clearProblem && <p className="mt-2 text-label-sm text-error">{clearProblem}</p>}
       {answered && (
         <p className="mt-2 text-label-sm text-on-surface-faint">
-          Somebody has answered, so pick-one or pick-any and anonymous or named stay as they are, and an
-          option somebody picked can be renamed but not removed.
+          {written
+            ? 'Somebody has answered, so anonymous or named stays as it is, and answers written for whoever asked stay theirs.'
+            : 'Somebody has answered, so pick-one or pick-any and anonymous or named stay as they are, and an option somebody picked can be renamed but not removed.'}
         </p>
       )}
 
@@ -902,6 +955,9 @@ function PollComposer({
   const [question, setQuestion] = useState('')
   const [labels, setLabels] = useState<string[]>(['', ''])
   const [mode, setMode] = useState<ChoiceMode>('single')
+  // Options to pick from, or a box to write in (0407); and for the second, who reads what is written.
+  const [kind, setKind] = useState<'choice' | 'written'>('choice')
+  const [seenBy, setSeenBy] = useState<'asker' | 'everyone'>('asker')
   // Anonymous unless the asker says otherwise: the names stay with the
   // Owner, and whoever Settings › Polls lets see them (0172).
   const [anonymous, setAnonymous] = useState(true)
@@ -975,7 +1031,10 @@ function PollComposer({
             : guestPayload(includeGuests, picked, guests)),
           created_by: session!.user.id,
           question: question.trim(),
-          choice_mode: mode,
+          // A written poll keeps choice_mode 'single' for the app already in people's hands (0407).
+          choice_mode: kind === 'written' ? 'single' : mode,
+          answer_kind: kind,
+          answers_seen_by: seenBy,
           anonymous,
           // A local datetime-local value carries no zone; treating it as
           // local time is what the person typing it meant.
@@ -985,6 +1044,7 @@ function PollComposer({
         .select('id')
         .single()
       if (error) throw error
+      if (kind === 'written') return
 
       const { error: optionError } = await supabase.from('team_poll_options').insert(
         kept.map((label, i) => ({ poll_id: (data as { id: string }).id, label, sort_order: i })),
@@ -1005,7 +1065,7 @@ function PollComposer({
     (audience === 'people' && personIds.length > 0) ||
     // A Head's service poll is for their own team's people on it.
     (audience === 'service' && !!serviceId && (everywhere || !!teamId))
-  const ready = audienceReady && question.trim().length > 0 && kept.length >= 2 && !clearProblem
+  const ready = audienceReady && question.trim().length > 0 && (kind === 'written' || kept.length >= 2) && !clearProblem
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -1148,12 +1208,27 @@ function PollComposer({
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               maxLength={300}
-              placeholder="Which Sunday suits the picnic?"
+              placeholder={kind === 'written' ? 'What would make Sunday mornings easier for you?' : 'Which Sunday suits the picnic?'}
               className={inputClasses}
             />
           </Field>
         </div>
 
+        <div className="mt-3 flex flex-col gap-1">
+          <Eyebrow>How they answer</Eyebrow>
+          <SegmentedControl
+            label="How they answer"
+            kind="pressed"
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: 'choice', label: 'Pick from options' },
+              { value: 'written', label: 'In their own words' },
+            ]}
+          />
+        </div>
+
+        {kind === 'choice' && (
         <div className="mt-3 flex flex-col gap-2">
           <Eyebrow>Options</Eyebrow>
           {labels.map((label, i) => (
@@ -1188,8 +1263,10 @@ function PollComposer({
             + Add option
           </button>
         </div>
+        )}
 
         <div className="mt-3 flex flex-wrap gap-4">
+          {kind === 'choice' ? (
           <div className="flex flex-col gap-1">
             <Eyebrow>Answers</Eyebrow>
             <SegmentedControl
@@ -1203,6 +1280,21 @@ function PollComposer({
               ]}
             />
           </div>
+          ) : (
+          <div className="flex flex-col gap-1">
+            <Eyebrow>Who reads the answers</Eyebrow>
+            <SegmentedControl
+              label="Who reads the answers"
+              kind="pressed"
+              value={seenBy}
+              onChange={setSeenBy}
+              options={[
+                { value: 'asker', label: 'Whoever asked' },
+                { value: 'everyone', label: 'Everyone it is for' },
+              ]}
+            />
+          </div>
+          )}
 
           <div className="flex flex-col gap-1">
             <Eyebrow>Names</Eyebrow>
@@ -1249,9 +1341,13 @@ function PollComposer({
             }.`}
         </p>
         <p className="mt-1 text-label-sm text-on-surface-faint">
-          {anonymous
-            ? 'Everybody sees the counts and their own answer. The names stay with the Owner, and whoever Settings › Polls lets see them.'
-            : 'Everybody it is for sees who picked what.'}
+          {kind === 'written'
+            ? `${seenBy === 'asker' ? 'You read the answers; everybody else sees how many there are and their own.' : 'Everybody it is for reads the answers.'} ${
+                anonymous ? 'Whose each one is stays with the Owner, and whoever Settings › Polls lets see the names.' : 'Each one shows whose it is.'
+              }`
+            : anonymous
+              ? 'Everybody sees the counts and their own answer. The names stay with the Owner, and whoever Settings › Polls lets see them.'
+              : 'Everybody it is for sees who picked what.'}
         </p>
         <p className="mt-1 text-label-sm text-on-surface-faint">
           Everyone it is for is told — their bell and their phone. After the deadline nobody can

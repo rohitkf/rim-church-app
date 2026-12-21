@@ -292,6 +292,8 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'team_polls', keys: ['polls', 'my-requests'] },
   { table: 'team_poll_options', keys: ['polls'] },
   { table: 'team_poll_votes', keys: ['polls', 'my-requests'] },
+  // A poll answered in the person's own words (0407).
+  { table: 'team_poll_answers', keys: ['polls', 'my-requests'] },
 
   /* ---- guests on a team, and what they answered (0166, 0167) ------ */
   {
