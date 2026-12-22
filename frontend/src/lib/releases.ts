@@ -55,6 +55,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claim-church-card',
+    date: '2026-12-22',
+    title: 'Expense claims for the church card',
+    lead: 'Paid with the church card? Send the receipt without any bank details.',
+    points: [
+      'Under Who is owed, choose Church card. The form stops asking where to pay it.',
+      'It is checked and approved like any claim, then closed: there is nothing to pay back.',
+      'Sent one with your bank details by mistake? Press Change and switch it, while it is waiting.',
+    ],
+    page: '/expenses',
+    holds: ['claims.raise', 'claims.handle', 'claims.decide'],
+  },
+  {
     key: 'final-approvers-named',
     date: '2026-12-21',
     title: 'Name people to give the final approval',

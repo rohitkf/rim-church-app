@@ -396,7 +396,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/expenses',
         target: 'page-title',
         title: 'Expense Claims',
-        body: 'Money spent for the church, claimed back. A Team Head, Assisting Head, Admin or Pastor presses Raise a claim: each item with its receipt, or a journey by the mile, the bank details, and a tick that it is true. It is checked, approved and paid, and you are told at each step. Deleted claims can be put back.',
+        body: 'Money spent for the church, claimed back. A Team Head, Assisting Head, Admin or Pastor presses Raise a claim: each item with its receipt, or a journey by the mile, and where to pay it, unless the church card paid. It is checked, approved and paid, and you are told at each step. Deleted claims can be put back.',
       },
       {
         path: '/diary',

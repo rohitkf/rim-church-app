@@ -33,7 +33,7 @@ export const EXPENSE_CLAIM_GUIDE: TourChapter = {
       at: CLAIM_GUIDE_FORM,
       target: 'claim-owed',
       title: 'Whose claim it is',
-      body: 'Start with the team the spending was for, and who the money goes back to. That is you, unless you choose somebody on your team or a guest.',
+      body: 'Start with the team the spending was for, and who the money goes back to. That is you, unless you choose somebody on your team or a guest. If the church card paid, choose Church card: nobody is owed.',
     },
     {
       path: '/expenses',
@@ -61,7 +61,7 @@ export const EXPENSE_CLAIM_GUIDE: TourChapter = {
       at: CLAIM_GUIDE_FORM,
       target: 'claim-bank',
       title: 'Where to pay it',
-      body: 'The account the money is paid into. Only you and whoever deals with claims see it, and the sort code and account number are wiped 30 days after it is paid.',
+      body: 'The account the money is paid into. It is not asked for when the church card paid. Only you and whoever deals with claims see it, and the sort code and account number are wiped 30 days after it is paid.',
     },
     {
       path: '/expenses',

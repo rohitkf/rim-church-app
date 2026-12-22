@@ -221,3 +221,17 @@ describe('a claim confirmed true', () => {
     expect(screen.queryByText(/^Confirmed true by/)).not.toBeInTheDocument()
   })
 })
+
+describe('a claim the church card paid (0413)', () => {
+  const card = { church_card: true, owed_to: null, owed_to_name: 'Church card', account_name: '', account_last4: '', sort_code: null, account_number: null, no_receipt_reason: 'Lost' } as const
+
+  it('says so, with no account and no payment to make', () => {
+    show(claim({ ...card, status: 'approved', decided_by: PAUL }), pastor)
+    expect(screen.getByText('Paid with the church card: nothing to pay back.')).toBeInTheDocument()
+    expect(screen.queryByText(/Pay into/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/for Church card/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/somebody else marks it paid/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mark paid' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
+  })
+})

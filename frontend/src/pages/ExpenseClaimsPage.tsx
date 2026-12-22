@@ -150,7 +150,7 @@ export function ExpenseClaimsPage() {
     { text: c.what_for, weight: 2 },
     { text: `${c.team_name ?? ''} ${c.category?.name ?? ''} claim ${c.number}`, weight: 1 },
   ])
-  const owedToday = todo.filter((c) => c.status === 'approved').reduce((sum, c) => sum + c.amount_pence, 0)
+  const owedToday = todo.filter((c) => c.status === 'approved' && !c.church_card).reduce((sum, c) => sum + c.amount_pence, 0)
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: EXPENSE_CLAIMS_KEY })
   const myTeams = useMemo(() => [...new Set([...(ledDepartmentIds ?? []), ...(teamIds ?? [])])], [ledDepartmentIds, teamIds])
