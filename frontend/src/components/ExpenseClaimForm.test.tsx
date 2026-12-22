@@ -70,6 +70,10 @@ describe('raising a claim', () => {
     for (const words of ['Choose what kind of claim it is.', 'The amount is missing.', 'Say what it was for.', 'The name on the account to pay into is missing.', 'The sort code is missing.', 'The account number is missing.', 'There is no receipt: add one, or say why there isn’t one.'])
       expect(within(box).getByRole('button', { name: words })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveAttribute('aria-invalid', 'true')
+    // The dropdown is ringed as a box is, and says why (the Owner, 22 December 2026).
+    const category = screen.getByRole('combobox', { name: 'Category' })
+    expect(category).toHaveClass('field-error')
+    expect(category).toHaveAccessibleDescription('Choose what kind of claim it is.')
     // The first problem is the category: it is where the form goes.
     expect(screen.getByRole('combobox', { name: 'Category' })).toHaveFocus()
     expect(submit).not.toHaveBeenCalled()

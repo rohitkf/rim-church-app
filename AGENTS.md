@@ -942,7 +942,9 @@ are separate and neither is automatic — is [SETUP.md](./SETUP.md).
   field's `<label>`: `Field` is a label, and words inside it become part of
   the field's name. `pages/JoiningPage.tsx` and `pages/RegisterPage.tsx`
   are the two to copy. Grey a button out only for what pressing cannot
-  mend: a save in flight, registration closed, sold out.
+  mend: a save in flight, registration closed, sold out. A `Select` is
+  given `aria-invalid` and `aria-describedby` as an input is, and rings
+  itself.
 - **A box a form will not go without wears a red \*** (the Owner, 22
   December 2026: "mark \* for all required fields so that the user knows
   it's required ... any pages that has such required fields"). `required` on
