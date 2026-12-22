@@ -137,7 +137,7 @@ export function SecondStepCard() {
                 </p>
               </div>
             </div>
-            <Field label="The six digits it shows">
+            <Field required label="The six digits it shows">
               <input
                 type="text"
                 name="one-time-code"

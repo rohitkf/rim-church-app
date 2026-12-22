@@ -1327,7 +1327,7 @@ export function EventsPage() {
             </p>
 
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="What is it" className="sm:col-span-2">
+              <Field required label="What is it" className="sm:col-span-2">
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -1339,7 +1339,7 @@ export function EventsPage() {
               {/* Adding, the first step asked. Editing, it can be put
                   right here: which list it is found under (0262). */}
               {editing && (
-                <FieldGroup label="Event or regular meeting" className="sm:col-span-2">
+                <FieldGroup required label="Event or regular meeting" className="sm:col-span-2">
                   <SegmentedControl
                     label="Event or regular meeting"
                     value={category}
@@ -1355,7 +1355,7 @@ export function EventsPage() {
                 <>
                   {/* A regular meeting is one day at a time: when the
                       first one is, and how often after it. */}
-                  <Field label="The first one is on" className="sm:col-span-2">
+                  <Field required label="The first one is on" className="sm:col-span-2">
                     <DateField
                       value={date || today}
                       onChange={(v) => {
@@ -1383,7 +1383,7 @@ export function EventsPage() {
                   {/* The app's own calendar rather than the browser's wheel:
                       a church diary is full of things that run over several
                       days, and the native field cannot say so. */}
-                  <Field label="When" className="sm:col-span-2">
+                  <Field required label="When" className="sm:col-span-2">
                     <DateRangePicker
                       from={date || today}
                       to={endDate}
@@ -1531,7 +1531,7 @@ export function EventsPage() {
                   </p>
                 )}
               </FieldGroup>
-              <FieldGroup label="Who is it for" className="sm:col-span-2">
+              <FieldGroup required={!everywhere} label="Who is it for" className="sm:col-span-2">
                 <TeamChecklist
                   teams={myTeams}
                   // The teams it already has that this person can't change stay on it.

@@ -33,6 +33,7 @@ export function PhoneField({
   eyebrow = false,
   autoComplete = 'tel-national',
   countryLabel = 'Country code',
+  required = false,
 }: {
   value: string
   onChange: (e164: string) => void
@@ -52,6 +53,8 @@ export function PhoneField({
   autoComplete?: string
   /** What the country picker is called, where a form has two numbers. */
   countryLabel?: string
+  /** The form will not go without it: the * after the label, and the same said to a screen reader. */
+  required?: boolean
 }) {
   const id = useId()
   const [start] = useState(() => splitPhone(value))
@@ -109,7 +112,7 @@ export function PhoneField({
   return (
     <div className="flex flex-col gap-1.5 text-body-sm text-on-surface-variant">
       <label htmlFor={id} className={eyebrow ? 'font-mono text-label-sm text-on-surface-faint' : undefined}>
-        {label}
+        <span className={required ? 'required-mark' : undefined}>{label}</span>
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="sm:w-64 sm:shrink-0">
@@ -129,6 +132,7 @@ export function PhoneField({
           onChange={(e) => typed(e.target.value)}
           onBlur={() => setTouched(true)}
           placeholder="Phone number"
+          aria-required={required || undefined}
           aria-invalid={problem ? true : undefined}
           aria-describedby={`${id}-note`}
           className={`${inputClasses} min-w-0 ${problem ? 'field-error' : ''} ${inputClassName ?? ''}`}

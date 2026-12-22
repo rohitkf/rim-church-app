@@ -126,7 +126,7 @@ export function AdminResetCard() {
 
             {needsPhrase && (
               <label className="mt-4 flex flex-col gap-2">
-                <span className="text-body-sm text-on-surface-variant">
+                <span className="required-mark text-body-sm text-on-surface-variant">
                   Type <span className="font-mono text-on-surface">{CONFIRM_PHRASE}</span> to confirm
                 </span>
                 <input

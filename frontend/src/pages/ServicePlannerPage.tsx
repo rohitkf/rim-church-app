@@ -1544,7 +1544,7 @@ export function ServicePlannerPage() {
             className="mt-4 flex max-w-md flex-wrap items-end gap-3 rounded-[var(--radius-card)] bg-surface-lowest hairline p-4"
           >
             <label className="flex flex-1 flex-col gap-1 text-body-sm text-on-surface-variant">
-              Template name
+              <span className="required-mark">Template name</span>
               <input
                 value={templateName}
                 onChange={(e) => setTemplateName(e.target.value)}

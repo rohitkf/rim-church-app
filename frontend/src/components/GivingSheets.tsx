@@ -4,7 +4,7 @@ import { FormSheet as Sheet } from './FormSheet'
 import { useSaving } from '../lib/useSaving'
 import { DateField } from './DateTimeFields'
 import { Select } from './Select'
-import { Switch } from './SettingRows'
+import { SwitchLine } from './SettingRows'
 import { useConfirmAction } from './ConfirmAction'
 import { CopyButton } from './CopyButton'
 import { showToast } from '../lib/toast'
@@ -115,10 +115,10 @@ export function GiftSheet({ gift, givers, funds, onClose, onSaved }: { gift: Gif
         <Select aria-label="From" value={giver} onChange={setGiver} options={giverOptions(givers)} search disabled={claimed} />
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Amount (£)">
+        <Field required label="Amount (£)">
           <input className={inputClasses} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="20.00" disabled={claimed} />
         </Field>
-        <Field label="Given on">
+        <Field required label="Given on">
           <DateField value={on} onChange={setOn} max={today()} aria-label="Given on" disabled={claimed} />
         </Field>
       </div>
@@ -133,8 +133,12 @@ export function GiftSheet({ gift, givers, funds, onClose, onSaved }: { gift: Gif
           ))}
         </datalist>
       </Field>
-      <Switch checked={aidable} onChange={claimed ? () => undefined : setAidable} label="Gift Aid may be claimed on it" />
-      <p className="-mt-2 text-label-sm text-on-surface-faint">Off for a ticket, a raffle, a company’s money, or money collected for somebody else.</p>
+      <SwitchLine
+        checked={aidable}
+        onChange={claimed ? () => undefined : setAidable}
+        label="Gift Aid may be claimed on it"
+        hint="Off for a ticket, a raffle, a company’s money, or money collected for somebody else."
+      />
       <Field label="Note">
         <input className={inputClasses} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
       </Field>
@@ -277,11 +281,11 @@ export function GiverSheet({
         <Field label="Title">
           <input className={inputClasses} value={d.title} maxLength={20} onChange={set('title')} placeholder="Mrs" />
         </Field>
-        <Field label="First name">
+        <Field required label="First name">
           <input className={inputClasses} value={d.first} maxLength={60} onChange={set('first')} autoComplete="off" />
         </Field>
       </div>
-      <Field label="Last name">
+      <Field required label="Last name">
         <input className={inputClasses} value={d.last} maxLength={60} onChange={set('last')} autoComplete="off" />
       </Field>
       {/* 0390. Somebody living outside the UK can Gift Aid if they pay UK tax: HMRC then wants the address in full. */}
@@ -379,7 +383,7 @@ export function GiverSheet({
                     Download it
                   </ActionButton>
                 </div>
-                <Field label="Sent on">
+                <Field required label="Sent on">
                   <DateField value={sentOn} onChange={setSentOn} min={declaration.made_on} max={today()} aria-label="Written record sent on" />
                 </Field>
                 <ActionButton size="sm" disabled={busy || !sentOn} onClick={() => void run(() => writtenSent(declaration.id, sentOn), onSaved)}>
@@ -431,10 +435,10 @@ export function GiverSheet({
         ) : declaring ? (
           <>
             <SegmentedControl label="How it was made" value={how} onChange={setHow} options={DECLARATION_HOWS.filter((h) => h !== 'app').map((h) => ({ value: h, label: HOW_LABEL[h] }))} />
-            <Field label="Made on">
+            <Field required label="Made on">
               <DateField value={madeOn} onChange={setMadeOn} max={today()} aria-label="Made on" />
             </Field>
-            <Switch checked={past} onChange={setPast} label="Covers the past four years too" />
+            <SwitchLine checked={past} onChange={setPast} label="Covers the past four years too" />
             <p className="text-label-sm text-on-surface-faint">
               {how === 'spoken'
                 ? 'HMRC does not count a declaration made out loud until a written record of it has been sent to the giver. After saving, open the giver again: the record to send is there.'
@@ -501,7 +505,7 @@ export function StatementSheet({ givers, onClose, onDone }: { givers: Giver[]; o
         Download the statement from online banking as a CSV file and choose it here. Each line of money in becomes a gift. A line with a giver’s reference on it (RIM-GRACEF-0042) is put
         with that giver; the rest wait to be matched by hand. A line brought in before is left out, so statements that overlap can be brought in whole.
       </p>
-      <Field label="Statement file (CSV)">
+      <Field required label="Statement file (CSV)">
         <input
           type="file"
           accept=".csv,text/csv"
@@ -518,10 +522,10 @@ export function StatementSheet({ givers, onClose, onDone }: { givers: Giver[]; o
             {fileName}: {rows.length - 1} lines.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="The date">
+            <Field required label="The date">
               <Select aria-label="The date" value={cols.date} onChange={(v) => setCols({ ...cols, date: v })} options={choose} placeholder="Choose a column" />
             </Field>
-            <Field label="Money paid in">
+            <Field required label="Money paid in">
               <Select aria-label="Money paid in" value={cols.amount} onChange={(v) => setCols({ ...cols, amount: v })} options={choose} placeholder="Choose a column" />
             </Field>
           </div>
@@ -571,7 +575,7 @@ export function ClaimSentSheet({ number, onClose, onSave }: { number: number; on
   return (
     <Sheet title={`Claim ${number} sent to HMRC`} onClose={onClose} onSubmit={() => void run(() => onSave(on, reference), onClose)} busy={busy} submitLabel="Mark it sent" error={error}>
       <p className="text-body-sm text-on-surface-variant">Once it is marked sent it stays: its gifts cannot be changed or claimed again.</p>
-      <Field label="Sent on">
+      <Field required label="Sent on">
         <DateField value={on} onChange={setOn} max={today()} aria-label="Sent on" />
       </Field>
       <Field label="HMRC’s reference" hint="The submission reference Charities Online gave, if you have it.">

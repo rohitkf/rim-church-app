@@ -1073,7 +1073,7 @@ export function TeamRotaPage() {
                               className="mt-3 flex flex-wrap items-end gap-2 rounded-[var(--radius-chip)] bg-surface-low p-3"
                             >
                               <label className="flex min-w-40 flex-1 flex-col gap-1 text-label-sm text-on-surface-variant">
-                                Role
+                                <span className="required-mark">Role</span>
                                 <Select
                                   value={draftRole[key] ?? ''}
                                   onChange={(role) => {
@@ -1125,7 +1125,7 @@ export function TeamRotaPage() {
                                 />
                               </label>
                               <label className="flex min-w-40 flex-1 flex-col gap-1 text-label-sm text-on-surface-variant">
-                                Person · available only
+                                <span className="required-mark">Person · available only</span>
                                 <Select
                                   value={chosenPerson}
                                   onChange={(person) =>

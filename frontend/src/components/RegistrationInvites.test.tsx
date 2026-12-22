@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RegistrationInvites } from './RegistrationInvites'
 import type { Invite, InviteDraft } from '../lib/registrationInvites'
 import type { OrderRow, TicketType } from '../lib/registrations'
+import { unmarked } from '../test/required'
 
 /*
  * An event's invitation links (0295), as the office sees them: what each
@@ -297,6 +298,8 @@ describe('making an invite link', () => {
     await user.click(make)
 
     const alert = within(form).getByRole('alert', { name: 'What to put right' })
+    // Everything it insists on said so with a * beforehand.
+    expect(unmarked()).toEqual([])
     expect(within(alert).getByRole('button', { name: 'Say who it is for.' })).toBeInTheDocument()
     expect(within(alert).getByRole('button', { name: 'Enter their email address: only that address can use the link.' })).toBeInTheDocument()
     expect(within(form).getByRole('textbox', { name: 'Who it is for' })).toHaveAttribute('aria-invalid', 'true')

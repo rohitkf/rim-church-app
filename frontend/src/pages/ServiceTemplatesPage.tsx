@@ -293,7 +293,7 @@ export function ServiceTemplatesPage() {
         <h2 className="text-headline-md">{editingId ? 'Edit template' : 'Create template'}</h2>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <label className="flex flex-1 flex-col gap-1 text-body-sm text-on-surface-variant">
-            Template name
+            <span className="required-mark">Template name</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}

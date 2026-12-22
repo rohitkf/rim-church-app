@@ -542,7 +542,7 @@ function RequestFields({
         />
       </Field>
 
-      <Field label="What is needed">
+      <Field required label="What is needed">
         <input
           value={draft.itemName}
           onChange={(e) => set('itemName', e.target.value)}

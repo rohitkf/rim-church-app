@@ -110,6 +110,7 @@ function TextField({
   mono,
   format,
   inputMode,
+  required = false,
 }: {
   label: string
   value: string
@@ -121,11 +122,13 @@ function TextField({
   /** Shape what is typed or pasted, from what the field held: a sort code's dashes. */
   format?: (prev: string, raw: string) => string
   inputMode?: 'numeric' | 'text'
+  required?: boolean
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-body-sm font-medium text-on-surface">{label}</span>
+      <span className={`text-body-sm font-medium text-on-surface ${required ? 'required-mark' : ''}`}>{label}</span>
       <input
+        aria-required={required || undefined}
         value={value}
         inputMode={inputMode}
         onChange={(e) => onChange(format ? format(value, e.target.value) : e.target.value)}
@@ -299,8 +302,9 @@ function LinkEditor({
       }}
       className="flex flex-col gap-4 rounded-[var(--radius-chip)] bg-surface-container p-4"
     >
-      <TextField label="Button label" value={draft.label} onChange={(label) => onChange({ ...draft, label })} placeholder="Give by card" maxLength={60} />
+      <TextField required label="Button label" value={draft.label} onChange={(label) => onChange({ ...draft, label })} placeholder="Give by card" maxLength={60} />
       <TextField
+        required
         label="Link"
         value={draft.url}
         onChange={(url) => onChange({ ...draft, url })}
@@ -552,8 +556,8 @@ function AccountEditor({
       className="flex flex-col gap-4 rounded-[var(--radius-chip)] bg-surface-container p-4"
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="What it is for" value={draft.label} onChange={set('label')} placeholder="Tithes and offerings" maxLength={60} />
-        <TextField label="Account name" value={draft.account_name} onChange={set('account_name')} placeholder="Rehoboth International Ministries" maxLength={100} />
+        <TextField required label="What it is for" value={draft.label} onChange={set('label')} placeholder="Tithes and offerings" maxLength={60} />
+        <TextField required label="Account name" value={draft.account_name} onChange={set('account_name')} placeholder="Rehoboth International Ministries" maxLength={100} />
         <TextField label="Bank (optional)" value={draft.bank_name} onChange={set('bank_name')} placeholder="Barclays" maxLength={100} />
         <TextField label="Payment reference (optional)" value={draft.reference} onChange={set('reference')} placeholder="Your name + TITHE" maxLength={100} />
         <TextField label="Sort code" value={draft.sort_code} onChange={set('sort_code')} format={nextSortCode} inputMode="numeric" placeholder="40-11-62" mono />

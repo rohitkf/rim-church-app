@@ -696,7 +696,7 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
       }}
     >
       <div ref={at('urgency')} className="flex flex-col gap-2">
-        <span className="text-label-md text-on-surface-variant" id={`${ids}-urgency`}>
+        <span className="required-mark text-label-md text-on-surface-variant" id={`${ids}-urgency`}>
           How soon
         </span>
         <SegmentedControl
@@ -709,7 +709,7 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
       </div>
       {categories.length > 0 && (
         <div ref={at('category')} className="flex flex-col gap-2">
-          <Field label="What kind of call">
+          <Field required label="What kind of call">
             <Select
               value={category}
               onChange={setCategory}
@@ -722,7 +722,7 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
         </div>
       )}
       <div ref={at('phone')} className="flex flex-col gap-2">
-        <Field label="Number to call you on">
+        <Field required label="Number to call you on">
           <input
             className={`${inputClasses} ${of('phone') ? 'field-error' : ''}`}
             type="tel"
@@ -740,7 +740,7 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
         {under('phone')}
       </div>
       <div ref={at('about')} className="flex flex-col gap-2">
-        <Field label="What it is about" hint="Only the Pastor, and whoever takes calls with him, sees this.">
+        <Field required label="What it is about" hint="Only the Pastor, and whoever takes calls with him, sees this.">
           <textarea
             className={`${inputClasses} min-h-24 py-2.5 ${of('about') ? 'field-error' : ''}`}
             value={about}

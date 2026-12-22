@@ -72,7 +72,7 @@ export function ForgotPasswordPage() {
           </p>
           <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-3.5">
             <label className="flex flex-col gap-2">
-              <AuthLabel>Email</AuthLabel>
+              <AuthLabel required>Email</AuthLabel>
               <input
                 type="email"
                 required

@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ContactOrganisers } from './ContactOrganisers'
+import { unmarked } from '../test/required'
 
 /*
  * "Need help?" on an event's public page and on a ticket (0287): a way to
@@ -97,6 +98,8 @@ describe('a message to the organisers', () => {
     const name = within(dialog).getByRole('textbox', { name: 'Your name' })
     expect(name).toHaveAttribute('aria-invalid', 'true')
     expect(name).toHaveClass('field-error')
+    // Everything it insists on said so with a * beforehand.
+    expect(unmarked()).toEqual([])
     expect(document.getElementById(name.getAttribute('aria-describedby')!)).toHaveTextContent('Your name is missing.')
     // The first of them is where the cursor goes, and each line goes to its box.
     expect(name).toHaveFocus()

@@ -409,7 +409,7 @@ export function DepartmentChecklistPanel({
               className="mt-6 flex flex-wrap items-end gap-2 border-t border-border-subtle pt-4"
             >
               <label className="flex flex-1 flex-col gap-1 text-body-sm text-on-surface-variant">
-                Task
+                <span className="required-mark">Task</span>
                 <input
                   value={newLabel}
                   onChange={(e) => setNewLabel(e.target.value)}

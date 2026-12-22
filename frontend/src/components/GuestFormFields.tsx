@@ -41,10 +41,10 @@ export function Block({ title, hint, children }: { title: string; hint?: string;
   )
 }
 
-export function Ask({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) {
+export function Ask({ id, label, hint, children, required = false }: { id: string; label: string; hint?: string; children: ReactNode; required?: boolean }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-body-sm font-medium text-on-surface">
+      <label htmlFor={id} className={`text-body-sm font-medium text-on-surface ${required ? 'required-mark' : ''}`}>
         {label}
       </label>
       {children}
@@ -120,11 +120,12 @@ export function GuestFormFields({
   return (
     <>
       <Block title="Personal Information">
-        <Ask id="gf-full_name" label="Full Name">
+        <Ask required={theirs} id="gf-full_name" label="Full Name">
           <input {...text('full_name')} autoComplete={theirs ? 'name' : 'off'} />
           {problem('full_name')}
         </Ask>
         <Sub>Contact Information</Sub>
+        {theirs && <p className="-mt-2 text-label-sm text-on-surface-faint">A phone number or an email is needed, so the church can reach you. Either will do.</p>}
         <div id="gf-phone" tabIndex={-1} className="flex flex-col gap-1.5 outline-none">
           <PhoneField
             value={phoneStart}
@@ -171,7 +172,7 @@ export function GuestFormFields({
         {/* A day, and a time where it is known: somebody asked when they are coming often knows the day and not yet the train.
             One under the other on a phone: side by side, the time box cut "07:00 PM" short. */}
         <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Ask id="gf-arrival" label="Arrival Date">
+          <Ask required={theirs && asksDays} id="gf-arrival" label="Arrival Date">
             <input id="gf-arrival" type="date" className={inputClasses} value={arrival.day} onChange={(e) => set('arrival', joinDayAndTime(e.target.value, arrival.time))} />
           </Ask>
           <Ask id="gf-arrival-time" label="Arrival time">
@@ -183,7 +184,7 @@ export function GuestFormFields({
           <input {...text('arrival_from')} />
         </Ask>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Ask id="gf-departure" label="Departure Date">
+          <Ask required={theirs && asksDays} id="gf-departure" label="Departure Date">
             <input id="gf-departure" type="date" className={inputClasses} value={departure.day} min={arrival.day || undefined} onChange={(e) => set('departure', joinDayAndTime(e.target.value, departure.time))} />
           </Ask>
           <Ask id="gf-departure-time" label="Departure time">

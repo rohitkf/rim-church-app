@@ -271,7 +271,7 @@ function TagEditor({
       aria-label={draft.id ? 'Edit tag' : 'New tag'}
     >
       <label className="flex flex-col gap-1.5">
-        <span className="text-body-sm font-medium text-on-surface">Name</span>
+        <span className="required-mark text-body-sm font-medium text-on-surface">Name</span>
         <input
           value={draft.name}
           onChange={(e) => onChange({ ...draft, name: e.target.value.slice(0, 24) })}

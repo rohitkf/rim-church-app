@@ -167,7 +167,7 @@ export function DiaryRequestSheet({
           )}
           <SegmentedControl label="How" value={how} onChange={setHow} options={MEETING_HOWS.map((h) => ({ value: h, label: HOW_LABEL[h] }))} />
           <div className="flex flex-col gap-2">
-            <Field label="What it is about">
+            <Field required label="What it is about">
               <textarea
                 className={`${inputClasses} min-h-20 py-2.5 ${tried && aboutProblem ? 'field-error' : ''}`}
                 value={about}

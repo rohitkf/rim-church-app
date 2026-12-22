@@ -864,7 +864,7 @@ function PollEditor({
 
   return (
     <form onSubmit={handleSubmit} aria-label="Edit poll" className="mt-3">
-      <Field label="Question">
+      <Field required label="Question">
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
@@ -875,7 +875,7 @@ function PollEditor({
 
       {!written && (
       <div className="mt-3 flex flex-col gap-2">
-        <Eyebrow>Options</Eyebrow>
+        <Eyebrow required>Options</Eyebrow>
         {options.map((option, i) => {
           const picked = option.id ? (counts[option.id] ?? 0) : 0
           return (
@@ -1221,7 +1221,7 @@ function PollComposer({
 
         {audience === 'team' && (
           <div className="mt-3">
-            <Field label="Team">
+            <Field required label="Team">
               <Select
                 aria-label="Team"
                 value={teamId}
@@ -1235,7 +1235,7 @@ function PollComposer({
 
         {audience === 'service' && (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Field label="Service">
+            <Field required label="Service">
               <Select
                 aria-label="Service"
                 value={serviceId}
@@ -1247,7 +1247,7 @@ function PollComposer({
                 placeholder={servicesQuery.isLoading ? 'Loading…' : 'Choose a service…'}
               />
             </Field>
-            <Field label="Who on it">
+            <Field required={!everywhere} label="Who on it">
               <Select
                 aria-label="Who on it"
                 value={teamId}
@@ -1332,7 +1332,7 @@ function PollComposer({
         )}
 
         <div className="mt-4">
-          <Field label="Question">
+          <Field required label="Question">
             <input
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
@@ -1359,7 +1359,7 @@ function PollComposer({
 
         {kind === 'choice' && (
         <div className="mt-3 flex flex-col gap-2">
-          <Eyebrow>Options</Eyebrow>
+          <Eyebrow required>Options</Eyebrow>
           {labels.map((label, i) => (
             <div key={i} className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
@@ -1467,7 +1467,7 @@ function PollComposer({
             </div>
 
             <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
-              Clears
+              <span className="required-mark">Clears</span>
               <DateTimeField
                 value={clearsAt}
                 onChange={(next) => setChosenClear(next || null)}

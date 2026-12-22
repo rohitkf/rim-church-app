@@ -274,7 +274,7 @@ export function SendAlertCard() {
       )}
 
       <div className="mt-5">
-        <Field label="What it says">
+        <Field required label="What it says">
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value.slice(0, MAX))}

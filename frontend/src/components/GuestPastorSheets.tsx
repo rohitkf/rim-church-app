@@ -119,7 +119,7 @@ export function PastorSheet({
         <Field label="Title">
           <input className={inputClasses} value={d.title} maxLength={30} onChange={set('title')} placeholder="Pastor" />
         </Field>
-        <Field label="Name">
+        <Field required label="Name">
           <input className={inputClasses} value={d.name} maxLength={120} onChange={set('name')} autoComplete="off" />
         </Field>
       </div>
@@ -215,7 +215,7 @@ export function VisitSheet({ pastor, visit, onClose, onSaved }: { pastor: GuestP
         </p>
       )}
       <div className={asking ? 'hidden' : 'grid gap-3 sm:grid-cols-2'}>
-        <Field label="First day">
+        <Field required label="First day">
           <DateField
             value={from}
             onChange={(next) => {
@@ -285,10 +285,10 @@ export function TalkSheet({ visit, talk, onRemove, onClose, onSaved }: { visit: 
       )}
       {!service && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Day">
+          <Field required label="Day">
             <DateField value={on} onChange={setOn} aria-label="Day" />
           </Field>
-          <Field label="Service">
+          <Field required label="Service">
             <input className={inputClasses} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Sunday Service" />
           </Field>
         </div>
@@ -329,7 +329,7 @@ export function MoneySheet({ visit, money, onRemove, onClose, onSaved }: { visit
         <Field label="What it was">
           <Select aria-label="What it was" value={kind} onChange={(k) => setKind(k as MoneyKind)} options={MONEY_KINDS.map((k) => ({ value: k, label: MONEY_LABEL[k] }))} />
         </Field>
-        <Field label="Amount (£)">
+        <Field required label="Amount (£)">
           <input className={inputClasses} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="150.00" />
         </Field>
       </div>

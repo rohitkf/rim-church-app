@@ -180,7 +180,7 @@ function NameEditor({
       }}
     >
       <label className="flex flex-col gap-2">
-        <span className="text-label-md text-on-surface-variant">Name</span>
+        <span className="required-mark text-label-md text-on-surface-variant">Name</span>
         <input
           className={`${inputClasses} ${problem ? 'field-error' : ''}`}
           value={name}

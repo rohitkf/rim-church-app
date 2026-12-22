@@ -827,19 +827,19 @@ function RefundSection({ order, onSent }: { order: OrderView; onSent: () => void
         {wanted ? `You paid ${amount} at reception. Where should the church send it back?` : `Where should the church send ${amount} instead?`}
       </p>
       <p className="-mt-1 text-label-md text-on-surface-faint">Only whoever runs refunds can see these, and they are deleted once the refund is sent.</p>
-      <Field label="Name on the account">
+      <Field required label="Name on the account">
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="name" className={inputClasses} />
       </Field>
       {abroad ? (
-        <Field label="IBAN">
+        <Field required label="IBAN">
           <input value={iban} onChange={(e) => setIban(e.target.value.toUpperCase())} maxLength={40} autoCapitalize="characters" autoCorrect="off" className={`${inputClasses} font-mono`} />
         </Field>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Sort code">
+          <Field required label="Sort code">
             <input value={sortCode} onChange={(e) => setSortCode(e.target.value)} inputMode="numeric" placeholder="20-00-00" maxLength={8} className={`${inputClasses} font-mono`} />
           </Field>
-          <Field label="Account number">
+          <Field required label="Account number">
             <input value={account} onChange={(e) => setAccount(e.target.value)} inputMode="numeric" placeholder="12345678" maxLength={8} className={`${inputClasses} font-mono`} />
           </Field>
         </div>

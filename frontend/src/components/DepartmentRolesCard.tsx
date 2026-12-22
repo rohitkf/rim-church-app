@@ -584,7 +584,7 @@ function CopyChecklistFrom({
             </p>
 
             <div className="mt-4">
-              <Field label="Role to copy from">
+              <Field required label="Role to copy from">
                 <Select
                   value={from}
                   onChange={pickRole}
@@ -818,7 +818,7 @@ function RoleRow({
         }}
         className="flex w-full flex-col gap-3"
       >
-        <Field label="Name">
+        <Field required label="Name">
           <input
             value={editingName}
             onChange={(e) => setEditingName(e.target.value)}
@@ -1467,7 +1467,7 @@ export function DepartmentRolesCard({
         <div className="mt-5 flex flex-col gap-3 border-t border-border-subtle pt-5">
           {canManage && (
           <form onSubmit={handleAdd} className="flex flex-wrap items-end gap-2">
-            <Field label="New role" className="min-w-48 flex-1">
+            <Field required label="New role" className="min-w-48 flex-1">
               <input
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -1515,7 +1515,7 @@ export function DepartmentRolesCard({
               }}
               className="flex flex-wrap items-end gap-2"
             >
-              <Field label="New group" className="min-w-48 flex-1">
+              <Field required label="New group" className="min-w-48 flex-1">
                 <input
                   value={newGroup}
                   onChange={(e) => setNewGroup(e.target.value)}

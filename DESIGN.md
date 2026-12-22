@@ -248,10 +248,12 @@ isn't here, add it here rather than inline — that is the whole mechanism.
 | `ActionButton` | every button. `tone`: `primary` \| `quiet` \| `success` \| `danger` \| `ghost` |
 | `SegmentedControl` | a choice between two and five answers, one at a time. `kind`: `radio` \| `tab` \| `pressed` (what it means to a screen reader; the look is the same). `segmentTrackClasses` / `segmentClasses` for one whose segments are links |
 | `Switch` (`SettingRows`) | on or off: the system's 51×31 switch, green when on, a real checkbox underneath |
+| `SwitchLine` (`SettingRows`) | a switch in a form, with its words beside it. `Switch` alone draws none: its `label` is only spoken |
 | `Statistic` | a headline figure with its unit |
 | `StackedBar` | parts of a whole, in the order they happen |
 | `LiveDot` | the pulsing green dot: this is happening now |
-| `Field` / `inputClasses` | a labelled control |
+| `Field` / `inputClasses` | a labelled control. `required` draws the red `*` after its label, for a box the form will not go without |
+| `RequiredKey` | one line saying what the `*` means, at the top of a long form or a stranger's |
 | `Overlay` | anything covering the page: a sheet, a confirmation, a picker. `align`: `center` \| `sheet` |
 | `SectionTile` | one titled block of a settings room: a heading, one line, the controls |
 | `IconBadge` | a glyph on a small tinted square, for a list of places. `tone` keeps its usual meaning — `red` destroys |

@@ -294,7 +294,7 @@ function SongForm({
   return (
     <form onSubmit={submit} className="mb-4 rounded-[var(--radius-panel)] bg-raised p-4 sm:p-5">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Song" className="min-w-48 flex-1">
+        <Field required label="Song" className="min-w-48 flex-1">
           <input
             value={draft.title}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}

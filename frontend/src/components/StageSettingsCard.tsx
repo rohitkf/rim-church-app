@@ -368,7 +368,7 @@ function AreaRow({
     draft.bottom_label !== area.bottom_label
   const field = (key: keyof AreaDraft, label: string, extra: Record<string, unknown> = {}) => (
     <label className="flex flex-col gap-1 text-label-md text-on-surface-variant">
-      {label}
+      <span className={key === 'name' ? 'required-mark' : undefined}>{label}</span>
       <input
         value={draft[key]}
         onChange={(e) => setDraft({ ...draft, [key]: typeof draft[key] === 'number' ? Number(e.target.value) || 0 : e.target.value })}

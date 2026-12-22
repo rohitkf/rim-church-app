@@ -1075,7 +1075,7 @@ function AddItemForm({
           />
         </Field>
 
-        <Field label="Name">
+        <Field required label="Name">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Wireless mic pack" className={inputClasses} />
         </Field>
 
@@ -1249,7 +1249,7 @@ function EditItemDialog({
         <h2 className="mt-1 text-headline-md">Edit {item.name}</h2>
 
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Name">
+          <Field required label="Name">
             <input value={name} onChange={(e) => setName(e.target.value)} className={inputClasses} />
           </Field>
           <Field label="Where it lives">

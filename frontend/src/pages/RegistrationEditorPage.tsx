@@ -150,7 +150,7 @@ function Editor({ existing }: { existing: RegistrationEventFull | null }) {
 
         <SectionTile title="What it is">
           <div className="flex flex-col gap-4">
-            <Field label="Title">
+            <Field required label="Title">
               <input
                 value={draft.title}
                 onChange={(e) => set({ title: e.target.value, slug: draft.slugTouched || linkOut ? draft.slug : slugify(e.target.value) })}
@@ -160,6 +160,7 @@ function Editor({ existing }: { existing: RegistrationEventFull | null }) {
               />
             </Field>
             <Field
+              required
               label="Link"
               hint={
                 <span className="break-all font-mono text-label-sm text-on-surface-faint">
@@ -264,10 +265,10 @@ function Editor({ existing }: { existing: RegistrationEventFull | null }) {
                 <TimeField value={draft.closesAt.time} onChange={(time) => set({ closesAt: { ...draft.closesAt, time } })} label="Registration closes at" clearable />
               </div>
             </FieldGroup>
-            <Field label="Fewest tickets per order">
+            <Field required label="Fewest tickets per order">
               <input value={draft.minPerOrder} onChange={(e) => set({ minPerOrder: e.target.value })} inputMode="numeric" className={inputClasses} />
             </Field>
-            <Field label="Most tickets per order">
+            <Field required label="Most tickets per order">
               <input value={draft.maxPerOrder} onChange={(e) => set({ maxPerOrder: e.target.value })} inputMode="numeric" className={inputClasses} />
             </Field>
           </div>
@@ -423,7 +424,7 @@ function DatesEditor({ draft, set }: { draft: EventDraft; set: (patch: Partial<E
       </label>
       {draft.sameTimes && (
         <div className="flex flex-wrap gap-3">
-          <Field label="Starts">
+          <Field required label="Starts">
             <TimeField value={draft.start} onChange={(start) => set({ start })} label="Start time" />
           </Field>
           <Field label="Ends (optional)">
@@ -436,12 +437,12 @@ function DatesEditor({ draft, set }: { draft: EventDraft; set: (patch: Partial<E
           <li key={i}>
           <div role="group" aria-label={`Date ${i + 1}`} className="flex flex-col gap-2 rounded-[var(--radius-row)] p-3 hairline">
             <div className="flex flex-wrap items-end gap-3">
-              <Field label={`Date ${i + 1}`}>
+              <Field required label={`Date ${i + 1}`}>
                 <DateField value={d.date} onChange={(date) => setDate(i, { date })} label={`Date ${i + 1}`} />
               </Field>
               {!draft.sameTimes && (
                 <>
-                  <Field label="Starts">
+                  <Field required label="Starts">
                     <TimeField value={d.start} onChange={(start) => setDate(i, { start })} label={`Date ${i + 1} starts`} />
                   </Field>
                   <Field label="Ends (optional)">
@@ -630,7 +631,7 @@ function AgendaItemEditor({
     <li>
     <div role="group" aria-label={`Agenda item ${n}`} className="flex flex-col gap-3 rounded-[var(--radius-row)] p-3 hairline">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label={`Item ${n}`} className="min-w-48 flex-[2]">
+        <Field required label={`Item ${n}`} className="min-w-48 flex-[2]">
           <input
             value={item.title}
             onChange={(e) => onChange({ title: e.target.value })}
@@ -693,7 +694,7 @@ function TicketTypesEditor({ types, onChange }: { types: TicketTypeDraft[]; onCh
           <li key={t.id}>
           <div role="group" aria-label={`Ticket ${i + 1}`} className="flex flex-col gap-3 rounded-[var(--radius-row)] p-3 hairline">
             <div className="flex flex-wrap items-end gap-3">
-              <Field label="Name" className="min-w-40 flex-1">
+              <Field required label="Name" className="min-w-40 flex-1">
                 <input value={t.name} onChange={(e) => setType(i, { name: e.target.value })} placeholder="General admission" maxLength={100} className={inputClasses} />
               </Field>
               <Field label="Quantity">
@@ -711,7 +712,7 @@ function TicketTypesEditor({ types, onChange }: { types: TicketTypeDraft[]; onCh
               ]}
             />
             {t.kind === 'paid' && (
-              <Field label="Price (£)">
+              <Field required label="Price (£)">
                 <input value={t.price} onChange={(e) => setType(i, { price: e.target.value })} inputMode="decimal" placeholder="20.00" className={`${inputClasses} w-32`} />
               </Field>
             )}
@@ -749,7 +750,7 @@ function PromoCodesEditor({ promos, types, onChange }: { promos: PromoDraft[]; t
           <li key={i}>
           <div role="group" aria-label={`Promo code ${i + 1}`} className="flex flex-col gap-3 rounded-[var(--radius-row)] p-3 hairline">
             <div className="flex flex-wrap items-end gap-3">
-              <Field label="Code">
+              <Field required label="Code">
                 <input
                   value={p.code}
                   onChange={(e) => setPromo(i, { code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') })}
@@ -759,7 +760,7 @@ function PromoCodesEditor({ promos, types, onChange }: { promos: PromoDraft[]; t
                   className={`${inputClasses} w-44`}
                 />
               </Field>
-              <Field label={p.kind === 'percent' ? 'Percent off' : 'Pounds off'}>
+              <Field required label={p.kind === 'percent' ? 'Percent off' : 'Pounds off'}>
                 <input value={p.value} onChange={(e) => setPromo(i, { value: e.target.value })} inputMode="decimal" placeholder={p.kind === 'percent' ? '10' : '5.00'} className={`${inputClasses} w-32`} />
               </Field>
               <Field label="Uses (optional)">
@@ -1028,7 +1029,7 @@ function PaymentEditor({ draft, set }: { draft: EventDraft; set: (patch: Partial
               <Field label="Button says" className="min-w-36">
                 <input value={l.label} onChange={(e) => setLink(i, { label: e.target.value })} placeholder="Pay with PayPal" maxLength={60} className={inputClasses} />
               </Field>
-              <Field label="Link" className="min-w-48 flex-1">
+              <Field required label="Link" className="min-w-48 flex-1">
                 <input value={l.url} onChange={(e) => setLink(i, { url: e.target.value })} placeholder="https://paypal.me/…" inputMode="url" autoCapitalize="off" className={inputClasses} />
               </Field>
               <button type="button" onClick={() => set({ paymentLinks: draft.paymentLinks.filter((_, j) => j !== i) })} className="tap pb-3 text-label-md text-on-surface-faint hover:text-error hover:underline">

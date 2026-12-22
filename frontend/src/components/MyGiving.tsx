@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 import { MyGiftReports } from './GiftReports'
 import { ActionButton, Field, Panel, inputClasses } from './Surface'
 import { Select } from './Select'
-import { Switch } from './SettingRows'
+import { SwitchLine } from './SettingRows'
 import { useConfirmAction } from './ConfirmAction'
 import { QueryState } from './QueryState'
 import { CopyButton } from './CopyButton'
@@ -172,11 +172,11 @@ function GiftAid({ mine, onChanged }: { mine: Mine; onChanged: () => void }) {
         <Field label="Title">
           <input className={inputClasses} value={a.title} maxLength={20} onChange={set('title')} placeholder="Mr" autoComplete="honorific-prefix" />
         </Field>
-        <Field label="First name">
+        <Field required label="First name">
           <input className={inputClasses} value={a.first} maxLength={60} onChange={set('first')} autoComplete="given-name" />
         </Field>
       </div>
-      <Field label="Last name" className="sm:max-w-lg">
+      <Field required label="Last name" className="sm:max-w-lg">
         <input className={inputClasses} value={a.last} maxLength={60} onChange={set('last')} autoComplete="family-name" />
       </Field>
       <Field
@@ -193,19 +193,19 @@ function GiftAid({ mine, onChanged }: { mine: Mine; onChanged: () => void }) {
       </Field>
       {a.residence === 'uk' ? (
         <div className="grid gap-3 sm:max-w-lg sm:grid-cols-2">
-          <Field label="House name or number">
+          <Field required label="House name or number">
             <input className={inputClasses} value={a.house} maxLength={60} onChange={set('house')} autoComplete="address-line1" />
           </Field>
-          <Field label="Postcode">
+          <Field required label="Postcode">
             <input className={inputClasses} value={a.postcode} maxLength={10} onChange={set('postcode')} autoComplete="postal-code" autoCapitalize="characters" />
           </Field>
         </div>
       ) : (
         <>
-          <Field label="House name or number" className="sm:max-w-lg">
+          <Field required label="House name or number" className="sm:max-w-lg">
             <input className={inputClasses} value={a.house} maxLength={60} onChange={set('house')} autoComplete="address-line1" />
           </Field>
-          <Field label="Rest of your address" className="sm:max-w-lg" hint="Street, town or city, and region. HMRC asks for it in full for a home outside the UK.">
+          <Field required label="Rest of your address" className="sm:max-w-lg" hint="Street, town or city, and region. HMRC asks for it in full for a home outside the UK.">
             <input className={inputClasses} value={a.address} maxLength={300} onChange={set('address')} autoComplete="street-address" />
           </Field>
           {a.residence === 'abroad' ? (
@@ -213,7 +213,7 @@ function GiftAid({ mine, onChanged }: { mine: Mine; onChanged: () => void }) {
               <Field label="Postal or ZIP code">
                 <input className={inputClasses} value={a.postcode} maxLength={10} onChange={set('postcode')} autoComplete="postal-code" />
               </Field>
-              <Field label="Country">
+              <Field required label="Country">
                 <input className={inputClasses} value={a.country} maxLength={60} onChange={set('country')} autoComplete="country-name" />
               </Field>
             </div>
@@ -229,7 +229,7 @@ function GiftAid({ mine, onChanged }: { mine: Mine; onChanged: () => void }) {
               Your home has moved {a.residence === 'uk' ? 'into' : 'out of'} the UK, so a new declaration is made from today. The one you have still covers what you gave before today.
             </p>
           ) : (
-            <Switch checked={past} onChange={setPast} label="Include what I gave in the past four years" />
+            <SwitchLine checked={past} onChange={setPast} label="Include what I gave in the past four years" />
           )}
           <blockquote className="rounded-[var(--radius-chip)] bg-raised px-4 py-3 text-body-sm text-on-surface">{wording.data ?? '…'}</blockquote>
           <p className="text-label-md text-on-surface-variant">{NOTIFY_NOTE}</p>

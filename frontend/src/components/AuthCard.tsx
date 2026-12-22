@@ -55,9 +55,9 @@ export function AuthCard({
 }
 
 /** The label above an auth field: mono, spaced, quiet. */
-export function AuthLabel({ children }: { children: ReactNode }) {
+export function AuthLabel({ children, required = false }: { children: ReactNode; required?: boolean }) {
   return (
-    <span className="font-mono text-eyebrow leading-none text-on-surface-faint">
+    <span className={`font-mono text-eyebrow leading-none text-on-surface-faint ${required ? 'required-mark' : ''}`}>
       {children}
     </span>
   )

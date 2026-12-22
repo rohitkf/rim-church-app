@@ -74,7 +74,7 @@ export function OrderEmailDialog({
           </p>
         )}
 
-        <Field label="Email address" className="mt-4">
+        <Field required label="Email address" className="mt-4">
           <input
             value={email}
             onChange={(e) => setEmail(e.target.value)}

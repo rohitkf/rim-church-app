@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { Link, MemoryRouter } from 'react-router-dom'
-import { ActionButton, ActionLink, IconBadge, SectionTile, SegmentedControl, FitFigure } from './Surface'
+import { ActionButton, ActionLink, Field, IconBadge, SectionTile, SegmentedControl, FitFigure } from './Surface'
+import { PhoneField } from './PhoneField'
+import { Select } from './Select'
 import { ShieldIcon } from './icons'
 
 describe('the settings primitives', () => {
@@ -29,6 +31,50 @@ describe('the settings primitives', () => {
     const { container } = render(<IconBadge icon={ShieldIcon} tone="red" />)
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
     expect(container.querySelector('svg')).not.toBeNull()
+  })
+})
+
+describe('a box a form will not go without', () => {
+  it('is marked, says so itself, and is still called what it was', () => {
+    render(
+      <>
+        <Field label="Amount" required>
+          <input />
+        </Field>
+        <Field label="Why" required>
+          <textarea />
+        </Field>
+        <Field label="Team" required>
+          <Select aria-label="Team" value="" onChange={() => undefined} options={[]} />
+        </Field>
+        <PhoneField label="Phone" value="" onChange={() => undefined} required />
+      </>,
+    )
+    for (const box of [screen.getByRole('textbox', { name: 'Amount' }), screen.getByRole('textbox', { name: 'Why' }), screen.getByRole('combobox', { name: 'Team' }), screen.getByRole('textbox', { name: 'Phone' })]) expect(box).toBeRequired()
+    expect(screen.getByText('Amount')).toHaveClass('required-mark')
+    expect(screen.getByText('Phone')).toHaveClass('required-mark')
+  })
+
+  it('leaves every other box alone', () => {
+    render(
+      <Field label="Note">
+        <input />
+      </Field>,
+    )
+    expect(screen.getByRole('textbox', { name: 'Note' })).not.toBeRequired()
+    expect(screen.getByText('Note')).not.toHaveClass('required-mark')
+  })
+
+  it('stays the same box when it becomes required as somebody types', () => {
+    const one = (required: boolean) => (
+      <Field label="Uses" required={required}>
+        <input />
+      </Field>
+    )
+    const { rerender } = render(one(false))
+    const box = screen.getByRole('textbox', { name: 'Uses' })
+    rerender(one(true))
+    expect(screen.getByRole('textbox', { name: 'Uses' })).toBe(box)
   })
 })
 
