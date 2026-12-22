@@ -73,6 +73,13 @@ backend is fixtures.
    to measure what a check flagged (where a row's words start, say).
    `TYPE="Find somebody=godlee"` types into the box with that label first,
    so a page is measured as it is while something is being looked for.
+   `CLICK="Add,type:Name=Grace,Save"` types part way through the presses,
+   so a whole job can be done as a person does it.
+   `EMPTY=1` is a church with nothing in it yet: you, your role and the
+   settings, and no other rows, to see what each page says with nothing
+   to show. `OFFLINE=1` opens the page and then takes the connection
+   away, before `CLICK` and `TYPE`, to see what a button says when
+   nothing answers it.
    `FONT=android FONT_DIR=<absolute dir of Roboto and Roboto Mono woff2>`
    draws in an Android phone's fonts, which run wider than this
    machine's: a label that fits here can be cut short there. Give

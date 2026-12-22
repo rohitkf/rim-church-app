@@ -106,7 +106,7 @@ export function ManageTeamsCard({ departments }: ManageTeamsCardProps) {
         {canChooseSignOff && (
         <Field
           label="Team that signs checklists off"
-          hint="The Service Flow Coordinator team: after a member ticks an item and their head verifies it, this team gives the last signature. Nothing can be signed off until one is chosen."
+          hint="The Service Flow Coordinator team: after a member ticks an item and their head verifies it, this team gives the last signature. Until one is chosen, only Admins and the people named below can."
         >
           <Select
             value={signOffTeam?.id ?? ''}
