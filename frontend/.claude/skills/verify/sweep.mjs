@@ -676,6 +676,8 @@ if (process.env.CSP === '1') {
     return route.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': policy.replace("connect-src 'self'", "connect-src 'self' http://supabase.test") } })
   })
 }
+// Paid with the church card (0413): owed to nobody, no account, and closed once approved.
+T.expense_claims.push({ ...T.expense_claims[0], id: 'ec-card', number: 21, status: 'approved', held_status: null, church_card: true, owed_to: null, owed_guest: null, owed_to_name: 'Church card', account_name: '', sort_code: null, account_number: null, account_last4: '', what_for: 'Flowers for the front', payee_email: null, events: [] })
 // EMPTY=1: a church with nothing in it yet. Who is signed in, their role, the tour they have seen and the settings stay; every other
 // table has no rows, and every list inside an RPC's answer is an empty one.
 if (process.env.EMPTY === '1') {

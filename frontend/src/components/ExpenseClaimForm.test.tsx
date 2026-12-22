@@ -348,3 +348,82 @@ describe('confirming the claim is true', () => {
     expect(screen.getByRole('checkbox', { name: /^I confirm this claim is true/ })).not.toBeChecked()
   })
 })
+
+/*
+ * What the church's own card paid is owed to nobody (0413): chosen under
+ * "Who is owed", it takes the bank details off the form and the claim.
+ */
+describe('a claim the church card paid', () => {
+  const owe = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    await user.click(screen.getByRole('combobox', { name: 'Who is owed' }))
+    await user.click(await screen.findByRole('option', { name }))
+  }
+
+  it('asks for no bank details, and sends none', async () => {
+    const { user, submit } = show()
+    expect(screen.getByRole('textbox', { name: 'Sort code' })).toBeInTheDocument()
+    // Typed before the change of mind: it does not go with the claim.
+    await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
+    await owe(user, 'Church card')
+    for (const name of ['Name on the account', 'Sort code', 'Account number']) expect(screen.queryByRole('textbox', { name })).not.toBeInTheDocument()
+    expect(screen.getByText('The church has paid already, so nobody is owed and no bank details are needed.')).toBeInTheDocument()
+    await pickCategory(user, 'Gifts')
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '20')
+    await user.type(screen.getByRole('textbox', { name: 'What it was for' }), 'Flowers')
+    await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt' }), 'Lost it')
+    await user.click(screen.getByRole('checkbox', { name: /the money was spent on the church card/ }))
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ churchCard: true, owedTo: null, owedGuest: null, accountName: '', sortCode: '', accountNumber: '' }), [[]])
+  })
+
+  it('asks for them again when it was somebody’s own money after all', async () => {
+    const { user, submit } = show()
+    await owe(user, 'Church card')
+    await owe(user, 'Me')
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(within(screen.getByRole('alert', { name: 'What to put right' })).getByRole('button', { name: 'The sort code is missing.' })).toBeInTheDocument()
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('takes no journey: that is paid back by the mile', async () => {
+    const { user, submit } = show()
+    await user.click(screen.getByRole('button', { name: 'Add a journey' }))
+    await owe(user, 'Church card')
+    expect(screen.queryByRole('button', { name: 'Add a journey' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(within(screen.getByRole('alert', { name: 'What to put right' })).getByRole('button', { name: /can’t go on a church card claim/ })).toBeInTheDocument()
+    // It has to come off, so its missing miles are not asked for as well.
+    expect(within(screen.getByRole('alert', { name: 'What to put right' })).queryByRole('button', { name: /miles are missing/ })).not.toBeInTheDocument()
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('has whoever was paid for their time accept the declaration, by no name', async () => {
+    const { user } = show()
+    await owe(user, 'Church card')
+    await pickCategory(user, 'Honorarium')
+    expect(screen.getByText('I have shown these words to whoever was paid, and they have agreed that:')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Whoever was paid agrees, and I accept this declaration' })).toBeInTheDocument()
+  })
+
+  it('can be switched while changing a claim, either way, but not on a guest’s', async () => {
+    const { user, submit } = show({ editing: existing() })
+    await owe(user, 'Church card')
+    await user.click(screen.getByRole('checkbox', { name: /the money was spent on the church card/ }))
+    await screen.findByRole('combobox', { name: 'Category' })
+    await pickCategory(user, 'Gifts')
+    await user.click(screen.getByRole('button', { name: 'Save the changes' }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ churchCard: true, accountNumber: '' }), [[]])
+  })
+
+  it('opens a church card claim as one', () => {
+    show({ editing: existing({ church_card: true, owed_to: null, owed_to_name: 'Church card', account_name: '', account_last4: '', sort_code: null, account_number: null }) })
+    expect(screen.getByRole('combobox', { name: 'Who is owed' })).toHaveTextContent('Church card')
+    expect(screen.queryByRole('textbox', { name: 'Sort code' })).not.toBeInTheDocument()
+  })
+
+  it('does not offer it on a guest’s claim', () => {
+    show({ editing: existing({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian' }) })
+    expect(screen.queryByRole('combobox', { name: 'Who is owed' })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Sort code' })).toBeInTheDocument()
+  })
+})

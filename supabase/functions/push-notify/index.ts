@@ -303,6 +303,8 @@ interface ClaimDetails {
   owed_to: string
   owed_is_guest: boolean
   for_somebody: boolean
+  /** The church's own card paid (0413): nobody is owed it. */
+  church_card?: boolean
   team: string | null
   spent_on: string
   what_for: string
@@ -341,13 +343,16 @@ function longDate(iso: string): string {
 function claimEmail(row: ClaimEmail, link: string, about: string): { subject: string; text: string; html: string } {
   const words = row.body || 'Something about an expense claim needs you.'
   const c = row.claim
+  // What the church card paid is approved and done with: there is nothing to pay.
+  const stands = c ? (c.church_card && c.status === 'approved' ? 'approved' : (CLAIM_STANDS[c.status] ?? c.status)) : ''
   const why = 'You are sent this because you asked for expense claim emails in the app. Change the addresses on the Expense Claims page.'
   const lines: [string, string][] = c
     ? [
         ['Claim', `${c.number}`],
         ['Amount', c.amount],
-        ['Status', (CLAIM_STANDS[c.status] ?? c.status).replace(/^./, (l) => l.toUpperCase())],
+        ['Status', stands.replace(/^./, (l) => l.toUpperCase())],
         ['Raised by', `${c.raised_by} on ${longDate(c.raised_on)}`],
+        ...(c.church_card ? ([['Paid with', 'The church card: nothing to pay back']] as [string, string][]) : []),
         ...(c.for_somebody ? ([['Owed to', `${c.owed_to}${c.owed_is_guest ? ' (a guest)' : ''}`]] as [string, string][]) : []),
         ...(c.team ? ([['Team', c.team]] as [string, string][]) : []),
         // A claim of several things, or a journey, is set out item by item (0403).
@@ -379,9 +384,9 @@ function claimEmail(row: ClaimEmail, link: string, about: string): { subject: st
     : []
   // What the email leaves out, said plainly, so nobody goes looking for it here.
   const full = !!(c?.bank?.sort_code && c.bank.account_number)
-  const kept = full ? '' : c?.bank ? 'The sort code and full account number are on the claim in the app.' : 'Bank details are not sent by email; they are on the claim in the app.'
+  const kept = full || c?.church_card ? '' : c?.bank ? 'The sort code and full account number are on the claim in the app.' : 'Bank details are not sent by email; they are on the claim in the app.'
   const subject = c
-    ? `Expense claim ${c.number}: ${c.amount} from ${c.raised_by} — ${CLAIM_STANDS[c.status] ?? c.status}`
+    ? `Expense claim ${c.number}: ${c.amount} from ${c.raised_by} — ${stands}`
     : `Expense claims · ${CHURCH_NAME}`
   const text = [
     words,

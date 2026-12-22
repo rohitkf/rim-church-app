@@ -9,6 +9,7 @@ import { guestLabel, pickable, useGuests } from '../lib/guests'
 import { useAppSettings } from '../lib/appSettings'
 import {
   RECEIPTS_ON_RAISE,
+  PAID_BY_CARD,
   CLAIM_CATEGORIES_KEY,
   RECEIPT_ACCEPT,
   VEHICLES,
@@ -45,6 +46,8 @@ import { useErrorText } from '../lib/useErrorText'
 const today = () => new Date().toLocaleDateString('en-CA')
 /** How a guest is told from an account in the one list of who can be owed. */
 const GUEST = 'guest:'
+/** The choice in "Who is owed" for what the church's own card paid (0413). */
+const CARD = 'church-card'
 /** As many items as the database takes on one claim (0403). */
 const MAX_ITEMS = 20
 /** Receipts sent with one claim, all its items together: the database keeps room for the accounts' own (0403). */
@@ -142,7 +145,8 @@ function itemsOf(editing: ExpenseClaim | undefined): ItemState[] {
  * person is told at each step. With no receipt, it asks why (0351): each
  * thing bought needs one or the other before it is approved. A claim that
  * pays somebody — a guest, or an honorarium — is not sent until the tax
- * declaration is accepted (0355).
+ * declaration is accepted (0355). What the church's own card paid is owed to
+ * nobody (0413): chosen under "Who is owed", and then no account is asked for.
  *
  * Pressed with something missing, it says every problem by name, rings
  * each field with its reason under it, and goes to the first (AGENTS §5).
@@ -174,7 +178,10 @@ export function ExpenseClaimForm({
   const ids = useId()
   const rates = mileageRates(useAppSettings())
   const [team, setTeam] = useState(editing?.department_id ?? (myTeamIds.length === 1 ? myTeamIds[0] : ''))
-  const [owed, setOwed] = useState(editing?.owed_to && editing.owed_to !== myId ? editing.owed_to : 'me')
+  // Whose it is as kept, for changing a claim: its raiser's, unless it is owed to somebody else.
+  const owedAsKept = editing?.owed_to && editing.owed_to !== myId ? editing.owed_to : 'me'
+  const [owed, setOwed] = useState(editing?.church_card ? CARD : owedAsKept)
+  const card = owed === CARD
   const [items, setItems] = useState<ItemState[]>(() => itemsOf(editing))
   const [accountName, setAccountName] = useState(editing?.account_name ?? '')
   const [sortCode, setSortCode] = useState(editing?.sort_code ? showSortCode(editing.sort_code) : '')
@@ -220,6 +227,7 @@ export function ExpenseClaimForm({
       .sort((a, b) => a.label.localeCompare(b.label))
     return [
       { value: 'me', label: 'Me' },
+      { value: CARD, label: 'Church card' },
       ...(team.length ? [{ label: 'On the team', options: team }] : []),
       ...(guests.length ? [{ label: 'Guests', options: guests }] : []),
     ]
@@ -228,19 +236,25 @@ export function ExpenseClaimForm({
   const owedCount = (members.data?.length ?? 0) + (guestRoll.data?.length ?? 0)
   // Who is paid, by name, for the declaration's words: null when it is the raiser.
   const owedGuestRow = owedGuest ? (guestRoll.data ?? []).find((g) => g.id === owedGuest) : undefined
-  const owedMember = !owedGuest && owed !== 'me' ? (members.data ?? []).find((m) => m.user_id === owed)?.profiles : undefined
-  const payee = editing
-    ? (editing.owed_guest || (editing.owed_to && editing.owed_to !== myId) ? editing.owed_to_name : null)
-    : owedGuestRow
-      ? guestLabel(owedGuestRow)
-      : owedMember
-        ? `${owedMember.first_name} ${owedMember.last_name}`.trim()
+  const owedMember = !owedGuest && !card && owed !== 'me' ? (members.data ?? []).find((m) => m.user_id === owed)?.profiles : undefined
+  const payee = card
+    ? null
+    : editing
+      ? editing.owed_guest || (editing.owed_to && editing.owed_to !== myId)
+        ? editing.owed_to_name
         : null
+      : owedGuestRow
+        ? guestLabel(owedGuestRow)
+        : owedMember
+          ? `${owedMember.first_name} ${owedMember.last_name}`.trim()
+          : null
   const forGuest = editing ? !!editing.owed_guest : !!owedGuest
   // A guest is paid, or an item's category pays for somebody's time (0355); once accepted on a claim, it is not asked again.
   const payingCategory = items.map((i) => categoryOf(i.categoryId)).find((k) => k?.tax_declaration)
   const declaring = needsTaxDeclaration({ owedGuest: forGuest ? 'guest' : null, category: payingCategory }) && !editing?.tax_declared_at
-  const declaration = taxDeclarationLines(payee)
+  // Paid by card, whoever was paid for their time has no name on the claim.
+  const declares = card ? PAID_BY_CARD : payee
+  const declaration = taxDeclarationLines(declares)
 
   // What each item reads as, and what it comes to.
   const read = items.map((item) => {
@@ -265,10 +279,15 @@ export function ExpenseClaimForm({
   const say = (n: number, words: string) => (listed ? `Item ${n + 1}: ${words.charAt(0).toLowerCase()}${words.slice(1)}` : words)
 
   const problems: { spot: Spot; text: string }[] = []
-  if (!editing && owed !== 'me' && !owedGuest && !team) problems.push({ spot: 'team', text: 'Choose the team, to claim for somebody on it.' })
+  if (!editing && owed !== 'me' && !card && !owedGuest && !team) problems.push({ spot: 'team', text: 'Choose the team, to claim for somebody on it.' })
   items.forEach((item, n) => {
     const r = read[n]
     const at = (field: string) => `${item.key}:${field}`
+    // Nothing else about it matters: it has to come off (0413).
+    if (card && item.kind === 'journey') {
+      problems.push({ spot: at('from'), text: say(n, 'A journey is paid back by the mile, so it can’t go on a church card claim. Take it off, and send it as a claim of its own.') })
+      return
+    }
     if (hasCategories && !item.categoryId) problems.push({ spot: at('category'), text: say(n, 'Choose what kind of claim it is.') })
     if (item.kind === 'spend') {
       if (!r.pence) problems.push({ spot: at('amount'), text: say(n, item.amount.trim() ? 'That is not an amount the app can read: write it like 12.50, up to £100,000.' : 'The amount is missing.') })
@@ -284,9 +303,12 @@ export function ExpenseClaimForm({
   })
   if (total > 10_000_000) problems.push({ spot: `${items[items.length - 1].key}:amount`, text: 'A claim comes to £100,000 at most: send the rest as another claim.' })
   if (fileCount > MAX_FILES) problems.push({ spot: `${items[0].key}:files`, text: `Send up to ${MAX_FILES} receipts with one claim: add the rest from the claim once it is sent.` })
-  if (!accountName.trim()) problems.push({ spot: 'accountName', text: 'The name on the account to pay into is missing.' })
-  if (!sort) problems.push({ spot: 'sortCode', text: sortCode.trim() ? 'A sort code is six digits, like 12-34-56.' : 'The sort code is missing.' })
-  if (!account) problems.push({ spot: 'accountNumber', text: accountNumber.trim() ? 'An account number is eight digits.' : 'The account number is missing.' })
+  // Where to pay it, only when somebody is owed it (0413).
+  if (!card) {
+    if (!accountName.trim()) problems.push({ spot: 'accountName', text: 'The name on the account to pay into is missing.' })
+    if (!sort) problems.push({ spot: 'sortCode', text: sortCode.trim() ? 'A sort code is six digits, like 12-34-56.' : 'The sort code is missing.' })
+    if (!account) problems.push({ spot: 'accountNumber', text: accountNumber.trim() ? 'An account number is eight digits.' : 'The account number is missing.' })
+  }
   if (forGuest && payeeEmail.trim() && !looksLikeEmail(payeeEmail)) problems.push({ spot: 'payeeEmail', text: 'That email address doesn’t look right: like name@example.com.' })
   if (declaring && !declared) problems.push({ spot: 'declaration', text: 'Accept the tax declaration: whoever is paid looks after their own tax.' })
   if (!certified) problems.push({ spot: 'certify', text: 'Tick to confirm the claim is true.' })
@@ -356,15 +378,16 @@ export function ExpenseClaimForm({
       await submit(
         {
           departmentId: team || null,
-          owedTo: owed === 'me' || owedGuest ? null : owed,
+          owedTo: owed === 'me' || card || owedGuest ? null : owed,
           owedGuest,
+          churchCard: card,
           items: drafts,
-          accountName: accountName.trim(),
-          sortCode: sort!,
-          accountNumber: account!,
-          taxDeclaration: declaring ? taxDeclarationText(payee) : null,
+          accountName: card ? '' : accountName.trim(),
+          sortCode: card ? '' : sort!,
+          accountNumber: card ? '' : account!,
+          taxDeclaration: declaring ? taxDeclarationText(declares) : null,
           payeeEmail: forGuest ? payeeEmail.trim() || null : null,
-          certification: certificationText(payee),
+          certification: certificationText(payee, undefined, card),
         },
         items.map((i) => i.files),
       )
@@ -685,7 +708,7 @@ export function ExpenseClaimForm({
                 onChange={(v) => {
                   setTeam(v)
                   // Somebody on the last team is not on this one; a guest is on neither, and stays.
-                  if (!owedGuest) setOwed('me')
+                  if (!owedGuest && !card) setOwed('me')
                 }}
                 options={teamOptions}
                 placeholder={teamOptions.length ? 'Choose the team' : 'No team'}
@@ -698,10 +721,12 @@ export function ExpenseClaimForm({
             label="Who is owed"
             hint={
               owed === 'me'
-                ? 'You spent it. Or choose somebody on the team, or a guest.'
-                : owedGuest
-                  ? 'A guest has no account: you are told at each step, to pass it on.'
-                  : 'They are told at each step.'
+                ? 'You spent it. Or choose the church card, somebody on the team, or a guest.'
+                : card
+                  ? 'The church has paid already, so nobody is owed and no bank details are needed.'
+                  : owedGuest
+                    ? 'A guest has no account: you are told at each step, to pass it on.'
+                    : 'They are told at each step.'
             }
           >
             <Select
@@ -718,6 +743,17 @@ export function ExpenseClaimForm({
             />
           </Field>
         </div>
+      )}
+      {/* Changing one: whether it was the church card after all, or somebody's own money. A guest's stays theirs. */}
+      {editing && !editing.owed_guest && (
+        <Field label="Who is owed" hint={card ? 'The church has paid already, so nobody is owed and no bank details are needed.' : undefined}>
+          <Select
+            value={owed}
+            onChange={setOwed}
+            options={[{ value: owedAsKept, label: owedAsKept === 'me' ? 'Me' : editing.owed_to_name }, { value: CARD, label: 'Church card' }]}
+            aria-label="Who is owed"
+          />
+        </Field>
       )}
       {forGuest && (
         <div ref={at('payeeEmail')} className="flex flex-col gap-2">
@@ -754,9 +790,11 @@ export function ExpenseClaimForm({
           <ActionButton tone="quiet" size="sm" disabled={busy} onClick={() => add('spend')}>
             Add another item
           </ActionButton>
-          <ActionButton tone="quiet" size="sm" disabled={busy} onClick={() => add('journey')}>
-            Add a journey
-          </ActionButton>
+          {!card && (
+            <ActionButton tone="quiet" size="sm" disabled={busy} onClick={() => add('journey')}>
+              Add a journey
+            </ActionButton>
+          )}
         </div>
       )}
       {listed && (
@@ -766,63 +804,65 @@ export function ExpenseClaimForm({
         </p>
       )}
 
-      <fieldset data-tour="claim-bank" className="flex flex-col gap-4">
-        <legend className="mb-2 text-label-md text-on-surface">Pay it into</legend>
-        <div ref={at('accountName')} className="flex flex-col gap-2">
-          <Field label="Name on the account">
-            <input
-              className={`${inputClasses} ${ring('accountName')}`}
-              autoComplete="name"
-              value={accountName}
-              maxLength={70}
-              onChange={(e) => setAccountName(e.target.value)}
-              aria-label="Name on the account"
-              {...marked('accountName')}
-            />
-          </Field>
-          {under('accountName')}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div ref={at('sortCode')} className="flex flex-col gap-2">
-            <Field label="Sort code">
+      {!card && (
+        <fieldset data-tour="claim-bank" className="flex flex-col gap-4">
+          <legend className="mb-2 text-label-md text-on-surface">Pay it into</legend>
+          <div ref={at('accountName')} className="flex flex-col gap-2">
+            <Field label="Name on the account">
               <input
-                className={`${inputClasses} ${ring('sortCode')}`}
-                inputMode="numeric"
-                autoComplete="off"
-                value={sortCode}
-                onChange={(e) => {
-                  const raw = e.target.value
-                  setSortCode((prev) => nextSortCode(prev, raw))
-                }}
-                placeholder="12-34-56"
-                aria-label="Sort code"
-                {...marked('sortCode')}
+                className={`${inputClasses} ${ring('accountName')}`}
+                autoComplete="name"
+                value={accountName}
+                maxLength={70}
+                onChange={(e) => setAccountName(e.target.value)}
+                aria-label="Name on the account"
+                {...marked('accountName')}
               />
             </Field>
-            {under('sortCode')}
+            {under('accountName')}
           </div>
-          <div ref={at('accountNumber')} className="flex flex-col gap-2">
-            <Field label="Account number">
-              <input
-                className={`${inputClasses} ${ring('accountNumber')}`}
-                inputMode="numeric"
-                autoComplete="off"
-                value={accountNumber}
-                maxLength={9}
-                onChange={(e) => setAccountNumber(e.target.value)}
-                onBlur={() => account && setAccountNumber(account)}
-                placeholder="12345678"
-                aria-label="Account number"
-                {...marked('accountNumber')}
-              />
-            </Field>
-            {under('accountNumber')}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div ref={at('sortCode')} className="flex flex-col gap-2">
+              <Field label="Sort code">
+                <input
+                  className={`${inputClasses} ${ring('sortCode')}`}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={sortCode}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    setSortCode((prev) => nextSortCode(prev, raw))
+                  }}
+                  placeholder="12-34-56"
+                  aria-label="Sort code"
+                  {...marked('sortCode')}
+                />
+              </Field>
+              {under('sortCode')}
+            </div>
+            <div ref={at('accountNumber')} className="flex flex-col gap-2">
+              <Field label="Account number">
+                <input
+                  className={`${inputClasses} ${ring('accountNumber')}`}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={accountNumber}
+                  maxLength={9}
+                  onChange={(e) => setAccountNumber(e.target.value)}
+                  onBlur={() => account && setAccountNumber(account)}
+                  placeholder="12345678"
+                  aria-label="Account number"
+                  {...marked('accountNumber')}
+                />
+              </Field>
+              {under('accountNumber')}
+            </div>
           </div>
-        </div>
-        <p className="text-body-sm text-on-surface-variant">
-          Seen only by you and whoever deals with claims. The sort code and account number are wiped 30 days after it is paid.
-        </p>
-      </fieldset>
+          <p className="text-body-sm text-on-surface-variant">
+            Seen only by you and whoever deals with claims. The sort code and account number are wiped 30 days after it is paid.
+          </p>
+        </fieldset>
+      )}
       {declaring && (
         <div ref={at('declaration')} className="flex flex-col gap-2">
           <section aria-labelledby={`${ids}-tax`} className={`rounded-[var(--radius-row)] bg-raised p-4 ${ring('declaration')}`}>
@@ -832,9 +872,11 @@ export function ExpenseClaimForm({
             <p className="mt-1 text-body-sm text-on-surface-variant">
               {forGuest
                 ? 'A guest is being paid, so they look after their own tax. They have no account here: show them these words, and tick once they agree.'
-                : payee
-                  ? `${payingCategory?.name ?? 'This'} pays for somebody’s time, so they look after their own tax. Show ${payee} these words, and tick once they agree.`
-                  : `${payingCategory?.name ?? 'This'} pays for your time, so you look after your own tax.`}
+                : card
+                  ? `${payingCategory?.name ?? 'This'} pays for somebody’s time, so they look after their own tax. Show whoever was paid these words, and tick once they agree.`
+                  : payee
+                    ? `${payingCategory?.name ?? 'This'} pays for somebody’s time, so they look after their own tax. Show ${payee} these words, and tick once they agree.`
+                    : `${payingCategory?.name ?? 'This'} pays for your time, so you look after your own tax.`}
             </p>
             <p className="mt-3 text-body-sm text-on-surface">{declaration.opening}</p>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-body-sm text-on-surface">
@@ -850,7 +892,7 @@ export function ExpenseClaimForm({
                 className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
                 {...marked('declaration')}
               />
-              <span>{payee ? `${payee} agrees, and I accept this declaration` : 'I accept this declaration'}</span>
+              <span>{declares ? `${declares} agrees, and I accept this declaration` : 'I accept this declaration'}</span>
             </label>
           </section>
           {under('declaration')}
@@ -866,7 +908,7 @@ export function ExpenseClaimForm({
             className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
             {...marked('certify')}
           />
-          <span>{certificationText(payee)}</span>
+          <span>{certificationText(payee, undefined, card)}</span>
         </label>
         {under('certify')}
       </div>

@@ -31,6 +31,8 @@ export interface PdfFacts {
   owed_to: string
   guest: boolean
   for_somebody: boolean
+  /** The church's own card paid (0413): nobody is owed it, and there is nothing to pay. Absent from facts older than that. */
+  church_card?: boolean
   team: string | null
   category: string | null
   amount: string
@@ -130,7 +132,7 @@ export function signOff(f: PdfFacts, reader: PdfReader): [string, string][] {
   if (!guest) rows.push(['Checked', reached(['checked', 'approved', 'paid', 'closed']) && last('checked') ? said('checked') : 'Not yet'])
   rows.push(['Approved', reached(['approved', 'paid', 'closed']) ? said('approved') : 'Not yet'])
   const paidAt = at === 'paid' || (at === 'closed' && f.paid_at !== null)
-  rows.push(['Paid', paidAt ? said('paid', true) : 'Not yet'])
+  rows.push(['Paid', f.church_card ? 'With the church card' : paidAt ? said('paid', true) : 'Not yet'])
   if (!guest && at === 'closed') rows.push(['Closed', said('closed')])
   return rows
 }
@@ -348,7 +350,9 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
   text(f.amount, W - M - amountWidth, y - 32, amountSize, bold, ink)
   const stands = paid(f) && f.paid_at
     ? `Paid on ${longDay(f.paid_at)}`
-    : (guest ? STANDS_FOR_GUEST : STANDS)[f.status === 'question' && !guest ? 'question' : f.status] ?? f.status
+    : f.church_card && f.status === 'approved'
+      ? 'Approved'
+      : (guest ? STANDS_FOR_GUEST : STANDS)[f.status === 'question' && !guest ? 'question' : f.status] ?? f.status
   const standsWidth = regular.widthOfTextAtSize(winAnsi(stands), 10)
   text(stands, W - M - standsWidth, y - 48, 10, regular, f.status === 'rejected' ? muted : accent)
   const titleLines = wrap(title, bold, 20, W - 2 * M - Math.max(amountWidth, standsWidth) - 24)
@@ -381,7 +385,7 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
     if (f.category) row('Category', f.category)
     row('Spent on', longDay(f.spent_on))
   }
-  row('Owed to', `${f.owed_to}${f.guest ? ' (a guest)' : ''}`)
+  row('Owed to', f.church_card ? 'Nobody: the church card paid' : `${f.owed_to}${f.guest ? ' (a guest)' : ''}`)
   if (f.team) row('Team', f.team)
   if (f.status === 'rejected' && f.reject_reason) row('Why not approved', f.reject_reason)
 
@@ -413,8 +417,9 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
   for (const [step, said] of signOff(f, o.reader)) row(step, said, said === 'Not yet' ? muted : ink)
 
   // -- the account -----------------------------------------------------------------------------
-  heading(confirmation ? 'Paid into' : 'Pay into')
-  if (f.bank_wiped) para('The bank details were removed once it was paid: the church keeps them no longer than it needs to.', 10.5, muted)
+  heading(f.church_card ? 'Paid with' : confirmation ? 'Paid into' : 'Pay into')
+  if (f.church_card) para('The church card. There is nothing to pay back.')
+  else if (f.bank_wiped) para('The bank details were removed once it was paid: the church keeps them no longer than it needs to.', 10.5, muted)
   else if (!f.bank) para('Not shown here. The bank details are on the claim in the app.', 10.5, muted)
   else {
     row('Name on account', f.bank.name ?? '-')

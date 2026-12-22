@@ -27,6 +27,7 @@ import {
   receiptsEmailed,
   formatPounds,
   owedToGuest,
+  PAID_BY_CARD,
   claimStatusUrl,
   receiptUrl,
   showSortCode,
@@ -178,7 +179,8 @@ export function ExpenseClaimCard({
   const [reasoning, setReasoning] = useState(false)
   const steps = stepsFor(claim, viewer)
   const question = claim.status === 'question' ? [...claim.events].reverse().find((e) => e.kind === 'asked') : undefined
-  const forSomebody = claim.owed_to !== claim.raised_by
+  // Nobody is owed what the church card paid (0413).
+  const forSomebody = !claim.church_card && claim.owed_to !== claim.raised_by
   const mine = claim.raised_by === viewer.me
   const open = !['rejected', 'closed'].includes(claim.status)
   // Before it is decided, whoever raised it can still say why there is no receipt (0351).
@@ -287,6 +289,7 @@ export function ExpenseClaimCard({
               {owedToGuest(claim) && ' (a guest)'}
             </>
           )}
+          {claim.church_card && <> · church card</>}
           {!listed && claim.category && <> · {claim.category.name}</>}
           {claim.team_name && <> · {claim.team_name}</>}
           {!listed && <> · spent {date(claim.spent_on)}</>}
@@ -410,7 +413,7 @@ export function ExpenseClaimCard({
         undeclared &&
         (mine || deals) &&
         (declaring && mine && onDeclare ? (
-          <DeclarePanel payee={forSomebody ? claim.owed_to_name : null} busy={busy} onAccept={(words) => void declare(words)} onCancel={() => setDeclaring(false)} />
+          <DeclarePanel payee={claim.church_card ? PAID_BY_CARD : forSomebody ? claim.owed_to_name : null} busy={busy} onAccept={(words) => void declare(words)} onCancel={() => setDeclaring(false)} />
         ) : (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-chip)] bg-accent-orange/10 px-3 py-2 text-body-sm text-on-surface">
             <p className="min-w-0 flex-1 basis-60">
@@ -428,17 +431,21 @@ export function ExpenseClaimCard({
       )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
-        <span>
-          Pay into {claim.account_name}
-          {bankShown && claim.sort_code && claim.account_number ? (
-            <span className="font-mono text-on-surface">
-              {' '}
-              · {showSortCode(claim.sort_code)} · {claim.account_number}
-            </span>
-          ) : (
-            <span className="font-mono"> ••••{claim.account_last4}</span>
-          )}
-        </span>
+        {claim.church_card ? (
+          <span>Paid with the church card: nothing to pay back.</span>
+        ) : (
+          <span>
+            Pay into {claim.account_name}
+            {bankShown && claim.sort_code && claim.account_number ? (
+              <span className="font-mono text-on-surface">
+                {' '}
+                · {showSortCode(claim.sort_code)} · {claim.account_number}
+              </span>
+            ) : (
+              <span className="font-mono"> ••••{claim.account_last4}</span>
+            )}
+          </span>
+        )}
         {claim.sort_code && (sees || mine) && (
           <button type="button" className="tap text-label-md text-accent-blue-soft hover:underline" onClick={() => setBankShown((s) => !s)}>
             {bankShown ? 'Hide' : 'Show the bank details'}
@@ -457,7 +464,7 @@ export function ExpenseClaimCard({
           <span className="font-medium">{question.by_name ?? 'Somebody'} asks:</span> {question.note}
         </p>
       )}
-      {claim.status === 'approved' && deals && approvedBy(claim, viewer) && (
+      {claim.status === 'approved' && !claim.church_card && deals && approvedBy(claim, viewer) && (
         <p className="text-body-sm text-on-surface-variant">You approved it, so somebody else marks it paid: two people see every payment.</p>
       )}
 

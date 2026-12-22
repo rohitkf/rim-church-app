@@ -129,6 +129,8 @@ const claimSchema = z.object({
   sort_code: z.string().nullable(),
   account_number: z.string().nullable(),
   account_last4: z.string(),
+  // The church's own card paid (0413): nobody is owed it, and the account's fields are ''. Absent from an answer older than that.
+  church_card: z.boolean().optional(),
   bank_wiped_at: z.string().nullable(),
   status: z.enum(CLAIM_STATUSES),
   held_status: z.enum(['raised', 'checked', 'approved']).nullable(),
@@ -170,7 +172,7 @@ export async function fetchExpenseClaims(): Promise<ExpenseClaim[]> {
   const { data, error } = await supabase
     .from('expense_claims')
     .select(
-      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, payee_confirmed_at, certification, certified_by_name, certified_at, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at, item_id), events:expense_claim_events(id, kind, by_id, by_name, note, at), items:expense_claim_items(id, position, kind, spent_on, what_for, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), department_id, team_name, amount_pence, no_receipt_reason, from_place, to_place, miles, return_trip, vehicle, passengers, rate_note)',
+      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, church_card, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, payee_confirmed_at, certification, certified_by_name, certified_at, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at, item_id), events:expense_claim_events(id, kind, by_id, by_name, note, at), items:expense_claim_items(id, position, kind, spent_on, what_for, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), department_id, team_name, amount_pence, no_receipt_reason, from_place, to_place, miles, return_trip, vehicle, passengers, rate_note)',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -395,7 +397,8 @@ const BUTTON: Record<ClaimStep, Omit<StepButton, 'step'>> = {
  * first. The same rules as expense_claim_step(): the accounts check, ask
  * and pay; the Pastor does all of that and approves, rejects and closes;
  * nobody deals with a claim they raised or are owed, bar the Owner; and
- * whoever raised it answers a question.
+ * whoever raised it answers a question. What the church card paid has
+ * nothing to pay back (0413): once approved, it is closed.
  */
 export function stepsFor(claim: ExpenseClaim, viewer: ClaimViewer): StepButton[] {
   const out: ClaimStep[] = []
@@ -406,8 +409,8 @@ export function stepsFor(claim: ExpenseClaim, viewer: ClaimViewer): StepButton[]
     const s = claim.status
     if (viewer.decides && (s === 'raised' || s === 'checked') && !waitsForReceipt(claim) && !waitsForTaxDeclaration(claim)) out.push('approve')
     if (s === 'raised') out.push('check')
-    if (s === 'approved' && !approvedBy(claim, viewer)) out.push('pay')
-    if (viewer.decides && s === 'paid') out.push('close')
+    if (s === 'approved' && !claim.church_card && !approvedBy(claim, viewer)) out.push('pay')
+    if (viewer.decides && s === (claim.church_card ? 'approved' : 'paid')) out.push('close')
     if (s === 'raised' || s === 'checked' || s === 'approved') out.push('ask')
     if (viewer.decides && (s === 'raised' || s === 'checked' || s === 'approved' || s === 'question')) out.push('reject')
   }
@@ -464,6 +467,8 @@ export function mayDeleteClaim(claim: ExpenseClaim, viewer: ClaimViewer): boolea
   if (viewer.isOwner) return true
   if (claim.raised_by === viewer.me) return claim.status === 'raised' || claim.status === 'checked' || claim.status === 'question'
   // A paid or closed claim is the church's record of money paid out, and is kept (0351).
+  // What the church card paid has gone out already, so it is kept from its approval (0413).
+  if (claim.church_card && claim.status === 'approved') return false
   return viewer.decides && claim.owed_to !== viewer.me && claim.status !== 'paid' && claim.status !== 'closed'
 }
 
@@ -498,6 +503,8 @@ export interface ClaimDraft {
   owedTo: string | null
   /** A guest on the roll, when the money is theirs: then `owedTo` is null. */
   owedGuest?: string | null
+  /** The church's own card paid (0413): nobody is owed it, and the account is left ''. */
+  churchCard?: boolean
   /** What it is for, item by item (0403), in order. */
   items: ItemDraft[]
   accountName: string
@@ -517,7 +524,8 @@ export interface ClaimDraft {
  * guest's or a teammate's — as far as they know. Kept on the claim as
  * ticked, so a change here never rewrites an old one.
  */
-export function certificationText(payee: string | null, church: string = CHURCH_NAME): string {
+export function certificationText(payee: string | null, church: string = CHURCH_NAME, churchCard = false): string {
+  if (churchCard) return `I confirm this claim is true: the money was spent on the church card, for ${church} on church business, and none of it is being claimed back by anybody.`
   return payee
     ? `I confirm this claim is true, as far as I know: the money was spent, and any journey made, by ${payee} for ${church} on church business, and none of it has been paid back or claimed anywhere else.`
     : `I confirm this claim is true: the money was spent, and any journey made, by me for ${church} on church business, and none of it has been paid back to me or claimed anywhere else.`
@@ -554,6 +562,7 @@ export async function raiseClaim(d: ClaimDraft): Promise<{ id: string; itemIds: 
     // Held (0347): nobody is told until its receipts are on it, so the first email carries them. See announceClaim.
     p_hold: true,
     p_certification: d.certification ?? null,
+    p_church_card: !!d.churchCard,
   })
   if (error) throw error
   const raised = raisedSchema.parse(data)
@@ -580,6 +589,7 @@ export async function editClaim(claimId: string, d: ClaimDraft): Promise<string[
     p_sort_code: d.sortCode,
     p_account_number: d.accountNumber,
     p_certification: d.certification ?? null,
+    p_church_card: !!d.churchCard,
   })
   if (error) throw error
   return z.object({ items: z.array(z.string()) }).parse(data).items
@@ -643,6 +653,9 @@ export function claimNeedsTaxDeclaration(claim: Pick<ExpenseClaim, 'owed_guest' 
   return needsTaxDeclaration({ owedGuest: claim.owed_guest, category: claim.category }) || (claim.items ?? []).some((i) => !!i.category?.tax_declaration)
 }
 
+/** Who is paid, when the church card paid somebody for their time (0413): the claim owes nobody, so it has no name for them. */
+export const PAID_BY_CARD = 'Whoever was paid'
+
 /**
  * The declaration, in the words its raiser accepts — for themselves, or for
  * whoever is paid (a guest has no account, so the raiser shows them these
@@ -655,7 +668,7 @@ export function taxDeclarationLines(payee: string | null, church: string = CHURC
   const self = payee === null
   const who = self ? 'I' : payee
   return {
-    opening: self ? 'I confirm that:' : `I have shown these words to ${payee}, and ${payee} has agreed that:`,
+    opening: self ? 'I confirm that:' : payee === PAID_BY_CARD ? 'I have shown these words to whoever was paid, and they have agreed that:' : `I have shown these words to ${payee}, and ${payee} has agreed that:`,
     points: [
       `${who} ${self ? 'am' : 'is'} not employed by ${church}, and this payment is not a wage.`,
       `${church} will not take Income Tax or National Insurance off this payment.`,
@@ -1065,7 +1078,7 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
         paid?.by_name ?? '',
         day(c.paid_at),
         paid?.note ?? '',
-        `${c.account_name} ••••${c.account_last4}`,
+        c.church_card ? '' : `${c.account_name} ••••${c.account_last4}`,
         c.files.length,
         c.files.length || !receiptExpected(c) ? '' : (c.no_receipt_reason ?? ''),
         c.reject_reason ?? '',
@@ -1079,20 +1092,21 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
 }
 
 /**
- * What was claimed under each category (0352), for the accounts: paid,
- * approved and still to pay, waiting on a decision, and not approved. One
+ * What was claimed under each category (0352), for the accounts: paid (what
+ * the church card paid counts from its approval, 0413), approved and still to pay, waiting on a decision, and not approved. One
  * row a category in the church's order, then the claims with none.
  */
 export function claimsByCategorySheet(claims: ExpenseClaim[], categories: ClaimCategory[]): ExportSheet {
   // Item by item (0403): a claim of several may be under several categories.
   const pairs = claims.flatMap((c) => claimItems(c).map((item) => ({ c, item })))
   type Pair = (typeof pairs)[number]
+  const approved = (c: ExpenseClaim) => c.status === 'approved' || (c.status === 'question' && c.held_status === 'approved')
   const pounds = (list: Pair[]) => list.reduce((sum, p) => sum + p.item.amount_pence, 0) / 100
   const rowFor = (name: string, list: Pair[]) => [
     name,
     new Set(list.map((p) => p.c.id)).size,
-    pounds(list.filter(({ c }) => c.status === 'paid' || c.status === 'closed')),
-    pounds(list.filter(({ c }) => c.status === 'approved' || (c.status === 'question' && c.held_status === 'approved'))),
+    pounds(list.filter(({ c }) => c.status === 'paid' || c.status === 'closed' || (c.church_card && approved(c)))),
+    pounds(list.filter(({ c }) => !c.church_card && approved(c))),
     pounds(list.filter(({ c }) => c.status === 'raised' || c.status === 'checked' || (c.status === 'question' && c.held_status !== 'approved'))),
     pounds(list.filter(({ c }) => c.status === 'rejected')),
   ]

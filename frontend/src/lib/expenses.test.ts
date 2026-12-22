@@ -667,3 +667,28 @@ describe('the confirmation that a claim is true (0404)', () => {
     expect(sheet.rows[1][21]).toBe('')
   })
 })
+
+describe('what the church card paid (0413)', () => {
+  const card = (over: Partial<ExpenseClaim> = {}) => claim({ church_card: true, owed_to: null, owed_to_name: 'Church card', account_name: '', account_last4: '', sort_code: null, account_number: null, no_receipt_reason: 'Lost', ...over })
+
+  it('is approved, then closed: never paid', () => {
+    expect(stepsFor(card({ status: 'approved' }), accounts).map((s) => s.step)).toEqual(['ask'])
+    expect(stepsFor(card({ status: 'approved' }), pastor).map((s) => s.step)).toEqual(['close', 'ask', 'reject'])
+    // Somebody's own money, as before.
+    expect(stepsFor(claim({ status: 'approved' }), pastor).map((s) => s.step)).not.toContain('close')
+  })
+
+  it('is kept from its approval, bar the Owner', () => {
+    expect(mayDeleteClaim(card(), pastor)).toBe(true)
+    expect(mayDeleteClaim(card({ status: 'approved' }), pastor)).toBe(false)
+    expect(mayDeleteClaim(card({ status: 'approved' }), { ...pastor, isOwner: true })).toBe(true)
+  })
+
+  it('counts as spent once approved, not as still to pay, and shows no account', () => {
+    const rows = claimsByCategorySheet([card({ status: 'approved', amount_pence: 2000 }), claim({ id: 'c2', status: 'approved', amount_pence: 500 })], []).rows
+    expect(rows).toEqual([['No category', 2, 20, 5, 0, 0]])
+    const sheet = claimsSheet([card()])
+    expect(sheet.rows[0][sheet.columns.findIndex((c) => c.label === 'Account')]).toBe('')
+    expect(sheet.rows[0][sheet.columns.findIndex((c) => c.label === 'Owed to')]).toBe('Church card')
+  })
+})
