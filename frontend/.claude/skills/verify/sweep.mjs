@@ -555,6 +555,8 @@ RPC.poll_option_notes = { cp1: { mine: { co1: 'After 2pm' }, notes: [
   { option_id: 'co1', note: '10 till 1, and I can bring the van for the staging', name: 'Joel Mathew', mine: false },
   { option_id: 'co2', note: 'From 8, need a lift from the station', name: 'Rose Kurian', mine: false },
 ] } }
+// A first name saved with a title in front of it, as real ones are: typing "samuel" has to find him.
+T.profiles.push({ ...T.profiles[0], id: 'u-titled', first_name: 'Ps Samuel', last_name: 'Varghese', email: 'samuel@example.test' })
 // People named to give the final approval, on the Teams page (0410).
 T.checklist_final_approvers = [
   { user_id: 'u7', signs_pre: false, signs_during: false, signs_post: true, may_undo: false, created_at: at(0, -3), profile: { first_name: 'Grace', last_name: 'Mensah' } },
@@ -674,8 +676,22 @@ if (process.env.CSP === '1') {
     return route.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': policy.replace("connect-src 'self'", "connect-src 'self' http://supabase.test") } })
   })
 }
+// EMPTY=1: a church with nothing in it yet. Who is signed in, their role, the tour they have seen and the settings stay; every other
+// table has no rows, and every list inside an RPC's answer is an empty one.
+if (process.env.EMPTY === '1') {
+  const keep = ['app_settings', 'user_roles', 'profiles', 'onboarding']
+  for (const t of Object.keys(T)) if (!keep.includes(t)) T[t] = []
+  T.profiles = T.profiles.filter((x) => x.id === user.id)
+  T.user_roles = T.user_roles.filter((x) => x.user_id === user.id)
+  const bare = (v) => (Array.isArray(v) ? [] : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, bare(x)])) : v)
+  for (const fn of Object.keys(RPC)) RPC[fn] = bare(RPC[fn])
+}
+// OFFLINE=1: the page opens, then the connection goes, before CLICK and TYPE. Nothing after that is answered.
+let offline = false
+
 await ctx.route('http://supabase.test/**', async (route) => {
   const req = route.request(); const url = req.url()
+  if (offline) return route.abort('internetdisconnected')
   if (url.includes('/auth/v1/')) return route.fulfill({ json: user })
   // FN_PDF=<a .pdf file>: push-notify answers a claim's Download / Preview PDF with it (0361).
   if (url.includes('/functions/v1/push-notify') && process.env.FN_PDF) {
@@ -832,14 +848,32 @@ const routes = only ? ROUTES.filter((r) => only.includes(r)) : ROUTES
 let found = 0
 for (const route of routes) {
   errors = []
+  if (offline) {
+    offline = false
+    await ctx.setOffline(false)
+  }
   if (route.includes('#')) await p.goto('about:blank')
   await p.goto(BASE + route)
   await p.waitForTimeout(2200)
+  if (process.env.OFFLINE === '1') {
+    offline = true
+    await ctx.setOffline(true)
+    await p.waitForTimeout(300)
+  }
   // CLICK="Raise a claim,Who is owed": press each button of that name, in turn, before anything is measured.
   // An option in an open list counts too: CLICK="Raise a claim,Category,Honorarium" chooses one.
   // So does one of a set of choices: CLICK="Add a visit,Ask them".
   // And something in a menu: CLICK="Actions for Message,Take who leads from a rota".
   for (const asked of (process.env.CLICK ?? '').split(',').filter(Boolean)) {
+    // "type:Find somebody=godlee" types into the box of that name in the middle of the presses, a key at a time.
+    if (asked.startsWith('type:')) {
+      const [label, ...words] = asked.slice(5).split('=')
+      const box = p.getByLabel(label, { exact: true }).first()
+      await box.fill('')
+      await box.pressSequentially(words.join('='), { delay: 40 })
+      await p.waitForTimeout(700)
+      continue
+    }
     // "=Next" is the button called exactly that: the tour's Next, and not a calendar's "Next month" behind it.
     if (asked.startsWith('=')) {
       await p.getByRole('button', { name: asked.slice(1), exact: true }).first().click()

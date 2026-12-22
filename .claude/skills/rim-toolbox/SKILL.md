@@ -47,7 +47,7 @@ messages, PR bodies, migrations, `AGENTS.md`.
 | A screen that looks machine-made | `unslop:unslop` for its list of signs (`references/signs.md`), in polish mode; then `impeccable`'s detector (`scripts/impeccable detect --json <files>`) on what changed |
 | A new public page (registration, ticket) | `hallmark:hallmark` in its audit or redesign verb as a second opinion; the app's tokens still decide |
 | A database rule (policy, `may()`, a grant) | AGENTS §6 route, a per-role behaviour script, then `security-audit` on what changed |
-| Before saying it is done | `superpowers:verification-before-completion`, which here means AGENTS §2's four commands, `frontend:verify`, and for a migration the local run and the dry run |
+| Before saying it is done | `verify-work` (the Owner's own rule), then `superpowers:verification-before-completion`, which here means AGENTS §2's four commands, `frontend:verify`, and for a migration the local run and the dry run |
 | Review before pushing | `ponytail:ponytail-review` (is every line needed, is the risky part tested), then `/code-review`. `superpowers:receiving-code-review` when a reviewer answers |
 | Adding or updating a skill, a skill set or a plugin | `skillspector:skill-inspector` first: `skillspector scan <dir> --no-llm`, then read every HIGH or CRITICAL finding in its source. APPROVE, CAUTION or REJECT before it goes into `.claude/skills/` |
 | Whole-repo health | `ponytail:ponytail-audit`; `security-audit` for a security pass; `mattpocock-skills:improve-codebase-architecture` when the Owner wants the structure looked at |
@@ -62,7 +62,7 @@ messages, PR bodies, migrations, `AGENTS.md`.
 2. Design it (`superpowers:brainstorming`), asking only for real choices. More than a few steps: a plan in the task list (`superpowers:writing-plans`).
 3. Build it small (`ponytail:ponytail`), logic test-first.
 4. If it has a screen: AGENTS §5, then `impeccable:impeccable polish` on what changed.
-5. Verify (`superpowers:verification-before-completion` with this repo's gates). Say what was not verified.
+5. Verify (`verify-work`, with this repo's gates). Show the output; say what was skipped.
 6. Review (`ponytail:ponytail-review`, `/code-review`; `security-audit` if rules or sign-in changed).
 7. Commit with the why, push `develop`, and follow AGENTS §1 and §7 for the PR and the deploy.
 

@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { findPeople, type Suggestion } from '../lib/family'
 import { nameMatches } from '../lib/families'
 import { guestLabel, type Guest } from '../lib/guests'
+import { usePwa } from '../lib/usePwa'
 import { inputClasses } from './Surface'
 
 /**
@@ -41,10 +42,16 @@ export function PersonPicker({
   const [found, setFound] = useState<Suggestion[]>([])
   // What was last looked up, and whether it could be: "nobody" is only said once it is known.
   const [looked, setLooked] = useState<{ typed: string; failed: boolean } | null>(null)
+  // Still asking after a moment: the client tries again for some seconds before it gives up, and silence reads as "no such person".
+  const [slowFor, setSlowFor] = useState<string | null>(null)
+  const { offline } = usePwa()
   const listId = useId()
 
   useEffect(() => {
+    // Offline there is nothing to ask; coming back runs this again.
+    if (offline) return
     let live = true
+    const slow = window.setTimeout(() => setSlowFor(typed), 900)
     const timer = window.setTimeout(() => {
       findPeople(typed, myId)
         .then((people) => {
@@ -57,18 +64,31 @@ export function PersonPicker({
           setFound([])
           setLooked({ typed, failed: true })
         })
+        .finally(() => window.clearTimeout(slow))
     }, 200)
     return () => {
       live = false
       window.clearTimeout(timer)
+      window.clearTimeout(slow)
     }
-  }, [typed, myId])
+  }, [typed, myId, offline])
 
-  const shown = typed.trim().length >= 2 ? found : []
+  const asked = typed.trim().length >= 2
+  const shown = asked && !offline ? found : []
   const onTheRoll =
     guests && onPickGuest && typed.trim().length >= 2
       ? guests.filter((g) => !g.became_member && nameMatches(guestLabel(g), typed)).slice(0, 6)
       : []
+
+  const answered = looked?.typed === typed
+  const note = offline
+    ? 'You are offline, so names cannot be looked up.'
+    : !answered
+      ? slowFor === typed && 'Looking…'
+      : looked.failed
+        ? 'Could not look that name up. Try again in a moment.'
+        : // Where writing somebody in is offered, that line says nobody was found already.
+          !onWriteIn && shown.length === 0 && onTheRoll.length === 0 && `Nobody ${myId ? 'else ' : ''}on the app matches “${typed.trim()}”.`
 
   return (
     <div className="flex flex-col gap-2">
@@ -117,12 +137,9 @@ export function PersonPicker({
           ))}
         </ul>
       )}
-      {/* Where writing somebody in is offered, that line says it already. */}
-      {!onWriteIn && typed.trim().length >= 2 && looked?.typed === typed && shown.length === 0 && onTheRoll.length === 0 && (
+      {asked && note && (
         <p role="status" className="text-label-md text-on-surface-variant">
-          {looked.failed
-            ? 'Could not look that name up. Try again in a moment.'
-            : `Nobody ${myId ? 'else ' : ''}on the app matches “${typed.trim()}”.`}
+          {note}
         </p>
       )}
       {onWriteIn && typed.trim().length >= 2 && (
