@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import { fetchBirthDates, fullDate } from './birthDates'
 import { ageFrom } from './celebrations'
+import { searchList, tokensOf } from './searchMatch'
 
 /*
  * A family is a household (0149): one address, up to two adults, any
@@ -247,25 +248,21 @@ const suggestionSchema = z.object({
 })
 export type Suggestion = z.infer<typeof suggestionSchema>
 
-/** Characters PostgREST's filter syntax would read as its own. */
-const clean = (s: string) => s.replace(/[,()%*\\:."']/g, '').trim()
-
 /**
- * Accounts whose name starts like what has been typed: "gr" finds Grace,
- * "grace me" finds Grace Mensah. Names are readable by everybody signed
- * in (0127), so this is no wider than the app already is.
+ * Accounts whose name matches what has been typed, best first: any word of
+ * it, in any order, a slip forgiven in a longer one, by the app's one
+ * matcher (lib/searchMatch). Names are readable by everybody signed in
+ * (0127), so this is no wider than the app already is.
+ *
+ * It used to ask the database for names that *start* with what was typed,
+ * and so "Godlee" never found "Ps Godlee Cherian" (the Owner, 22 December
+ * 2026: "nothing comes up when i type his name"): a title, or a second
+ * first name, hid everybody who has one.
  */
 export async function findPeople(typed: string, excludeId?: string): Promise<Suggestion[]> {
-  const words = clean(typed).split(/\s+/).filter(Boolean)
-  if (words.length === 0 || words.join('').length < 2) return []
-  let query = supabase.from('profiles').select('id, first_name, last_name, avatar_url').limit(6)
-  if (words.length === 1) {
-    query = query.or(`first_name.ilike.${words[0]}%,last_name.ilike.${words[0]}%`)
-  } else {
-    query = query.ilike('first_name', `${words[0]}%`).ilike('last_name', `${words.slice(1).join(' ')}%`)
-  }
-  if (excludeId) query = query.neq('id', excludeId)
-  const { data, error } = await query
+  if (typed.replace(/\s/g, '').length < 2 || tokensOf(typed).length === 0) return []
+  const { data, error } = await supabase.from('profiles').select('id, first_name, last_name, avatar_url').order('first_name')
   if (error) throw error
-  return z.array(suggestionSchema).parse(data ?? [])
+  const people = z.array(suggestionSchema).parse(data ?? []).filter((p) => p.id !== excludeId)
+  return searchList(typed, people, (p) => [{ text: `${p.first_name} ${p.last_name}` }]).slice(0, 6)
 }

@@ -39,14 +39,24 @@ export function PersonPicker({
 }) {
   const [typed, setTyped] = useState('')
   const [found, setFound] = useState<Suggestion[]>([])
+  // What was last looked up, and whether it could be: "nobody" is only said once it is known.
+  const [looked, setLooked] = useState<{ typed: string; failed: boolean } | null>(null)
   const listId = useId()
 
   useEffect(() => {
     let live = true
     const timer = window.setTimeout(() => {
       findPeople(typed, myId)
-        .then((people) => live && setFound(people))
-        .catch(() => live && setFound([]))
+        .then((people) => {
+          if (!live) return
+          setFound(people)
+          setLooked({ typed, failed: false })
+        })
+        .catch(() => {
+          if (!live) return
+          setFound([])
+          setLooked({ typed, failed: true })
+        })
     }, 200)
     return () => {
       live = false
@@ -106,6 +116,14 @@ export function PersonPicker({
             </li>
           ))}
         </ul>
+      )}
+      {/* Where writing somebody in is offered, that line says it already. */}
+      {!onWriteIn && typed.trim().length >= 2 && looked?.typed === typed && shown.length === 0 && onTheRoll.length === 0 && (
+        <p role="status" className="text-label-md text-on-surface-variant">
+          {looked.failed
+            ? 'Could not look that name up. Try again in a moment.'
+            : `Nobody ${myId ? 'else ' : ''}on the app matches “${typed.trim()}”.`}
+        </p>
       )}
       {onWriteIn && typed.trim().length >= 2 && (
         <button
