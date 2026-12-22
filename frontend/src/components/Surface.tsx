@@ -1,10 +1,11 @@
-import { useEffect, useId, useState } from 'react'
+import { Children, cloneElement, isValidElement, useEffect, useId, useState } from 'react'
 import { defaultNavLabel, useNavNames } from '../lib/navNames'
 import { usePageTitle } from '../lib/pageTitle'
 import { Chevron } from './Collapsible'
 import { createPortal } from 'react-dom'
 import type { ComponentPropsWithoutRef, ComponentType, ElementType, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { CheckIcon, ChevronLeftIcon } from './icons'
+import { Select } from './Select'
 import { Link } from 'react-router-dom'
 
 /**
@@ -101,9 +102,9 @@ export function Card(props: Parameters<typeof Tile>[0]) {
  * ------------------------------------------------------------------ */
 
 /** The mono micro-label above a heading or a number. */
-export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Eyebrow({ children, className = '', required = false }: { children: ReactNode; className?: string; required?: boolean }) {
   return (
-    <span className={`font-mono text-eyebrow text-on-surface-faint ${className}`}>
+    <span className={`font-mono text-eyebrow text-on-surface-faint ${required ? 'required-mark' : ''} ${className}`}>
       {children}
     </span>
   )
@@ -1146,23 +1147,49 @@ export function Overlay({
  * Forms
  * ------------------------------------------------------------------ */
 
+/**
+ * `required` is for a box its form will not go without: it draws the red *
+ * after the label (`.required-mark` in index.css, which every other label
+ * in the app wears too) and tells a screen reader the same on the box. It
+ * marks and nothing more; what stops the form is still the form's own rule,
+ * so the two have to be changed together.
+ */
 export function Field({
   label,
   hint,
   children,
   className = '',
+  required = false,
 }: {
   label: string
   hint?: ReactNode
   children: ReactNode
   className?: string
+  required?: boolean
 }) {
   return (
     <label className={`flex flex-col gap-2 ${className}`}>
-      <Eyebrow>{label}</Eyebrow>
-      {children}
+      <Eyebrow required={required}>{label}</Eyebrow>
+      {/* Mapped either way: a box that becomes required as somebody types must stay the same box. */}
+      {Children.map(children, (child) => (required ? sayRequired(child) : child))}
       {hint && <span className="text-label-sm text-on-surface-faint">{hint}</span>}
     </label>
+  )
+}
+
+/** The box itself, told it is required. Only a kind of control that may say so: a date is a button, and a button may not. */
+function sayRequired(child: ReactNode): ReactNode {
+  if (!isValidElement<{ 'aria-required'?: boolean }>(child)) return child
+  return child.type === 'input' || child.type === 'textarea' || child.type === Select ? cloneElement(child, { 'aria-required': true }) : child
+}
+
+/** What the * means, once, at the top of a form that a stranger or a first-timer fills in. */
+export function RequiredKey({ className = '' }: { className?: string }) {
+  return (
+    <p className={`text-label-md text-on-surface-variant ${className}`}>
+      Anything marked <span aria-hidden="true" className="text-error">*</span>
+      <span className="sr-only">as required</span> has to be filled in.
+    </p>
   )
 }
 
@@ -1171,10 +1198,10 @@ export function Field({
  * is a <label>, and one wrapped round them would toggle the first of them
  * whenever its heading was tapped.
  */
-export function FieldGroup({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
+export function FieldGroup({ label, className = '', children, required = false }: { label: string; className?: string; children: ReactNode; required?: boolean }) {
   return (
     <div role="group" aria-label={label} className={`flex flex-col gap-2 ${className}`}>
-      <Eyebrow>{label}</Eyebrow>
+      <Eyebrow required={required}>{label}</Eyebrow>
       {children}
     </div>
   )

@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { pickDate } from '../test/pickers'
 import { JoiningPage } from './JoiningPage'
+import { unmarked } from '../test/required'
 
 /*
  * The form somebody fills in on their way in. What matters is that it
@@ -129,6 +130,8 @@ describe('joining', () => {
     // Named, each a way back to its question, not just a count.
     const list = screen.getByRole('alert')
     expect(list).toHaveTextContent(/things still need your attention/)
+    // Everything it insists on said so with a * beforehand.
+    expect(unmarked()).toEqual([])
     expect(within(list).getByRole('button', { name: 'Phone number' })).toBeInTheDocument()
     expect(within(list).getByRole('button', { name: 'DBS check' })).toBeInTheDocument()
     // And said under the question itself, in words.
@@ -184,6 +187,7 @@ describe('joining', () => {
     await userEvent.click(within(dbs).getByRole('button', { name: 'Yes' }))
     // A yes is the certificate's details and permission to check it (0324).
     await userEvent.click(screen.getByRole('radio', { name: 'Basic' }))
+    expect(unmarked()).toEqual([])
     await userEvent.type(screen.getByLabelText(/Share code/), 'ab12 cd34')
     await pickDate(userEvent.setup(), within(document.getElementById('joining-dbsIssued')!).getByRole('button'), '2024-06-01')
     await userEvent.click(screen.getByRole('checkbox', { name: /I give the church permission/ }))

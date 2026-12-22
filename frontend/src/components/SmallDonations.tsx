@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ActionButton, Field, Panel, SegmentedControl, inputClasses } from './Surface'
 import { FormSheet as Sheet } from './FormSheet'
 import { DateField } from './DateTimeFields'
-import { Switch } from './SettingRows'
+import { SwitchLine } from './SettingRows'
 import { QueryState } from './QueryState'
 import { useConfirmAction } from './ConfirmAction'
 import { ClaimSentSheet } from './GivingSheets'
@@ -348,10 +348,10 @@ function CollectionSheet({ collection, year, onClose, onSaved }: { collection: C
         options={COLLECTION_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
       />
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Total (£)" hint={kind === 'cash' ? 'Only the gifts of £30 or less.' : 'Only the taps of £30 or less: the card reader’s report has them.'}>
+        <Field required label="Total (£)" hint={kind === 'cash' ? 'Only the gifts of £30 or less.' : 'Only the taps of £30 or less: the card reader’s report has them.'}>
           <input className={inputClasses} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="125.00" disabled={claimed} />
         </Field>
-        <Field label="Collected on">
+        <Field required label="Collected on">
           <DateField value={on} onChange={setOn} max={today()} aria-label="Collected on" disabled={claimed} />
         </Field>
       </div>
@@ -414,7 +414,8 @@ function CollectionSheet({ collection, year, onClose, onSaved }: { collection: C
       <Field label="Note">
         <input className={inputClasses} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} disabled={claimed} />
       </Field>
-      <Switch
+      <SwitchLine
+        required
         checked={smallOnly}
         onChange={claimed ? () => undefined : setSmallOnly}
         label="Every gift in it was £30 or less, and none came with a Gift Aid declaration"

@@ -217,6 +217,24 @@ export function Switch({
 }
 
 /**
+ * A switch in a form, with its words beside it. `Switch` alone draws no
+ * words: its `label` is only what a screen reader says, and four of them
+ * stood in sheets as a green switch with nothing to say what it was for
+ * (22 December 2026).
+ */
+export function SwitchLine({ label, hint, required = false, ...rest }: { label: string; hint?: string; required?: boolean; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0 flex-1">
+        <p className={`text-body-md text-on-surface ${required ? 'required-mark' : ''}`}>{label}</p>
+        {hint && <p className="mt-0.5 text-label-sm text-on-surface-faint">{hint}</p>}
+      </div>
+      <Switch {...rest} label={label} />
+    </div>
+  )
+}
+
+/**
  * Save follows you down the page.
  *
  * Every control in a room edits a draft, and the only way to keep it was

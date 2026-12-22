@@ -381,7 +381,7 @@ function InviteForm({
         </div>
 
         <div id="invite-label" className="flex flex-col gap-1.5">
-          <Field label={personal ? 'Who it is for' : 'Name of the group'}>
+          <Field required label={personal ? 'Who it is for' : 'Name of the group'}>
             <input
               value={draft.label}
               onChange={(e) => set({ label: e.target.value })}
@@ -397,7 +397,7 @@ function InviteForm({
 
         {personal && (
           <div id="invite-email" className="flex flex-col gap-1.5">
-            <Field label="Their email">
+            <Field required label="Their email">
               <input
                 value={draft.email}
                 onChange={(e) => set({ email: e.target.value })}
@@ -434,7 +434,7 @@ function InviteForm({
             {discounted && (
               <div className="grid grid-cols-2 gap-3">
                 <div id="invite-value" className="flex flex-col gap-1.5">
-                  <Field label={draft.discount === 'percent' ? 'Percent off' : 'Pounds off'}>
+                  <Field required label={draft.discount === 'percent' ? 'Percent off' : 'Pounds off'}>
                     <input
                       value={draft.value}
                       onChange={(e) => set({ value: e.target.value })}
@@ -447,7 +447,7 @@ function InviteForm({
                   {say('value')}
                 </div>
                 <div id="invite-covered" className="flex flex-col gap-1.5">
-                  <Field label="Tickets covered">
+                  <Field required label="Tickets covered">
                     <input
                       value={draft.ticketsCovered}
                       onChange={(e) => set({ ticketsCovered: e.target.value })}
@@ -499,7 +499,7 @@ function InviteForm({
 
         {!personal && (
           <div id="invite-uses" className="flex flex-col gap-1.5">
-            <Field label={discounted ? 'How many times it can be used' : 'How many times it can be used (optional)'}>
+            <Field required={discounted} label={discounted ? 'How many times it can be used' : 'How many times it can be used (optional)'}>
               <input
                 value={draft.maxUses}
                 onChange={(e) => set({ maxUses: e.target.value })}

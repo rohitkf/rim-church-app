@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ActionButton, Field, FieldGroup, inputClasses } from './Surface'
+import { ActionButton, Field, FieldGroup, RequiredKey, inputClasses } from './Surface'
 import { FileButton } from './FileButton'
 import { Select } from './Select'
 import { DateField } from './DateTimeFields'
@@ -410,6 +410,7 @@ export function ExpenseClaimForm({
         {hasCategories && (
           <div ref={at(spot('category'))} className="flex flex-col gap-2">
             <Field
+              required
               label="Category"
               hint={
                 category && !category.receipt_expected && !journey
@@ -434,7 +435,7 @@ export function ExpenseClaimForm({
           <>
             <div className="grid gap-4 sm:grid-cols-2">
               <div ref={at(spot('from'))} className="flex flex-col gap-2">
-                <Field label="From">
+                <Field required label="From">
                   <input
                     className={`${inputClasses} ${ring(spot('from'))}`}
                     value={item.fromPlace}
@@ -448,7 +449,7 @@ export function ExpenseClaimForm({
                 {under(spot('from'))}
               </div>
               <div ref={at(spot('to'))} className="flex flex-col gap-2">
-                <Field label="To">
+                <Field required label="To">
                   <input
                     className={`${inputClasses} ${ring(spot('to'))}`}
                     value={item.toPlace}
@@ -464,7 +465,7 @@ export function ExpenseClaimForm({
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div ref={at(spot('miles'))} className="flex flex-col gap-2">
-                <Field label="Miles, one way">
+                <Field required label="Miles, one way">
                   <input
                     className={`${inputClasses} ${ring(spot('miles'))}`}
                     inputMode="decimal"
@@ -488,7 +489,7 @@ export function ExpenseClaimForm({
                 {under(spot('miles'))}
               </div>
               <div ref={at(spot('spentOn'))} className="flex flex-col gap-2">
-                <Field label="Date">
+                <Field required label="Date">
                   <DateField value={item.spentOn} onChange={(v) => change(item.key, { spentOn: v })} max={today()} clearable={false} aria-label={named('Date', n)} />
                 </Field>
                 {under(spot('spentOn'))}
@@ -515,7 +516,7 @@ export function ExpenseClaimForm({
               )}
             </div>
             <div ref={at(spot('whatFor'))} className="flex flex-col gap-2">
-              <Field label="What it was for">
+              <Field required label="What it was for">
                 <textarea
                   className={`${inputClasses} min-h-16 py-2.5 ${ring(spot('whatFor'))}`}
                   value={item.whatFor}
@@ -550,7 +551,7 @@ export function ExpenseClaimForm({
           <>
             <div className="grid gap-4 sm:grid-cols-2">
               <div ref={at(spot('amount'))} className="flex flex-col gap-2">
-                <Field label="Amount" hint={r.pence ? formatPounds(r.pence) : 'In pounds, like 12.50'}>
+                <Field required label="Amount" hint={r.pence ? formatPounds(r.pence) : 'In pounds, like 12.50'}>
                   <input
                     className={`${inputClasses} ${ring(spot('amount'))}`}
                     inputMode="decimal"
@@ -566,14 +567,14 @@ export function ExpenseClaimForm({
                 {under(spot('amount'))}
               </div>
               <div ref={at(spot('spentOn'))} className="flex flex-col gap-2">
-                <Field label="Spent on">
+                <Field required label="Spent on">
                   <DateField value={item.spentOn} onChange={(v) => change(item.key, { spentOn: v })} max={today()} clearable={false} aria-label={named('Spent on', n)} />
                 </Field>
                 {under(spot('spentOn'))}
               </div>
             </div>
             <div ref={at(spot('whatFor'))} className="flex flex-col gap-2">
-              <Field label="What it was for">
+              <Field required label="What it was for">
                 <textarea
                   className={`${inputClasses} ${listed ? 'min-h-16' : 'min-h-20'} py-2.5 ${ring(spot('whatFor'))}`}
                   value={item.whatFor}
@@ -644,6 +645,7 @@ export function ExpenseClaimForm({
         {r.noReceipt && (
           <div ref={at(spot('reason'))} className="flex flex-col gap-2">
             <Field
+              required
               label="Why there is no receipt"
               hint={listed ? 'Like: paid cash at a market stall.' : 'A claim needs a receipt, or a reason there isn’t one, before it can be approved. Like: paid cash at a market stall.'}
             >
@@ -699,10 +701,11 @@ export function ExpenseClaimForm({
         void send()
       }}
     >
+      <RequiredKey />
       {!editing && (
         <div data-tour="claim-owed" className="grid gap-4 sm:grid-cols-2">
           <div ref={at('team')} className="flex flex-col gap-2">
-            <Field label="Team">
+            <Field required={owed !== 'me' && !card && !owedGuest} label="Team">
               <Select
                 value={team}
                 onChange={(v) => {
@@ -808,7 +811,7 @@ export function ExpenseClaimForm({
         <fieldset data-tour="claim-bank" className="flex flex-col gap-4">
           <legend className="mb-2 text-label-md text-on-surface">Pay it into</legend>
           <div ref={at('accountName')} className="flex flex-col gap-2">
-            <Field label="Name on the account">
+            <Field required label="Name on the account">
               <input
                 className={`${inputClasses} ${ring('accountName')}`}
                 autoComplete="name"
@@ -823,7 +826,7 @@ export function ExpenseClaimForm({
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div ref={at('sortCode')} className="flex flex-col gap-2">
-              <Field label="Sort code">
+              <Field required label="Sort code">
                 <input
                   className={`${inputClasses} ${ring('sortCode')}`}
                   inputMode="numeric"
@@ -841,7 +844,7 @@ export function ExpenseClaimForm({
               {under('sortCode')}
             </div>
             <div ref={at('accountNumber')} className="flex flex-col gap-2">
-              <Field label="Account number">
+              <Field required label="Account number">
                 <input
                   className={`${inputClasses} ${ring('accountNumber')}`}
                   inputMode="numeric"
@@ -892,7 +895,7 @@ export function ExpenseClaimForm({
                 className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
                 {...marked('declaration')}
               />
-              <span>{declares ? `${declares} agrees, and I accept this declaration` : 'I accept this declaration'}</span>
+              <span className="required-mark">{declares ? `${declares} agrees, and I accept this declaration` : 'I accept this declaration'}</span>
             </label>
           </section>
           {under('declaration')}
@@ -908,7 +911,7 @@ export function ExpenseClaimForm({
             className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
             {...marked('certify')}
           />
-          <span>{certificationText(payee, undefined, card)}</span>
+          <span className="required-mark">{certificationText(payee, undefined, card)}</span>
         </label>
         {under('certify')}
       </div>

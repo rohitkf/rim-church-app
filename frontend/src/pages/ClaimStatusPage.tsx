@@ -119,7 +119,7 @@ function CheckDetails({ token, v }: { token: string; v: ClaimStatusView }) {
       </div>
       <label className="flex items-start gap-3 text-body-md text-on-surface">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]" />
-        <span>These details are right, and I agree to the declaration</span>
+        <span className="required-mark">These details are right, and I agree to the declaration</span>
       </label>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <ActionButton
@@ -136,7 +136,7 @@ function CheckDetails({ token, v }: { token: string; v: ClaimStatusView }) {
       </div>
       {flagging && (
         <div className="flex flex-col gap-2">
-          <label htmlFor="flag-note" className="text-body-sm font-medium text-on-surface">
+          <label htmlFor="flag-note" className="required-mark text-body-sm font-medium text-on-surface">
             What isn’t right?
           </label>
           <textarea

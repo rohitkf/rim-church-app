@@ -17,6 +17,7 @@ import { sameEmail } from '../lib/emailDelivery'
 import { ConfirmEmailDialog } from '../components/ConfirmEmailDialog'
 import { passwordChecks, passwordScore, strengthColorClass, strengthLabel } from '../lib/passwordStrength'
 import { CheckIcon } from '../components/icons'
+import { RequiredKey } from '../components/Surface'
 
 function CheckHint({ ok, children }: { ok: boolean; children: string }) {
   return (
@@ -178,9 +179,10 @@ export function SignupPage() {
       }
     >
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <RequiredKey />
           <div className="flex gap-3">
             <label className="flex min-w-0 flex-1 flex-col gap-2">
-              <AuthLabel>First name</AuthLabel>
+              <AuthLabel required>First name</AuthLabel>
               <input
                 required
                 value={firstName}
@@ -196,7 +198,7 @@ export function SignupPage() {
               />
             </label>
             <label className="flex min-w-0 flex-1 flex-col gap-2">
-              <AuthLabel>Last name</AuthLabel>
+              <AuthLabel required={!singleName}>Last name</AuthLabel>
               <input
                 required={!singleName}
                 disabled={singleName}
@@ -230,7 +232,7 @@ export function SignupPage() {
             </div>
           )}
           <label className="flex flex-col gap-2">
-            <AuthLabel>Email</AuthLabel>
+            <AuthLabel required>Email</AuthLabel>
             <input
               type="email"
               inputMode="email"
@@ -278,7 +280,7 @@ export function SignupPage() {
             </div>
           )}
           <label className="flex flex-col gap-2">
-            <AuthLabel>Confirm email</AuthLabel>
+            <AuthLabel required>Confirm email</AuthLabel>
             <input
               type="email"
               inputMode="email"
@@ -306,7 +308,7 @@ export function SignupPage() {
             <p className="-mt-2 text-label-md text-on-surface-faint">Type it again, so a slip in either shows.</p>
           )}
           <label className="flex flex-col gap-2">
-            <AuthLabel>Password</AuthLabel>
+            <AuthLabel required>Password</AuthLabel>
             <PasswordInput value={password} onChange={setPassword} required minLength={8} autoComplete="new-password" />
           </label>
 
@@ -333,7 +335,7 @@ export function SignupPage() {
           )}
 
           <label className="flex flex-col gap-2">
-            <AuthLabel>Re-enter password</AuthLabel>
+            <AuthLabel required>Re-enter password</AuthLabel>
             <PasswordInput value={confirmPassword} onChange={setConfirmPassword} required autoComplete="new-password" />
           </label>
           {confirmPassword.length > 0 && (

@@ -230,7 +230,7 @@ export function ProfilePage() {
             page sideways. */}
         <div className="flex flex-col gap-4 sm:flex-row sm:gap-3">
           <label className={`min-w-0 flex-1 ${labelClasses}`}>
-            First name
+            <span className="required-mark">First name</span>
             <input
               required
               value={firstName}
@@ -243,7 +243,7 @@ export function ProfilePage() {
             />
           </label>
           <label className={`min-w-0 flex-1 ${labelClasses}`}>
-            Last name
+            <span className={!singleName ? 'required-mark' : undefined}>Last name</span>
             <input
               required={!singleName}
               disabled={singleName}
@@ -294,7 +294,7 @@ export function ProfilePage() {
       >
         <div className="flex flex-col gap-4">
           <label className={labelClasses}>
-            Their name
+            <span className="required-mark">Their name</span>
             <input
               value={emergencyName}
               onChange={(e) => setEmergencyName(e.target.value)}
@@ -307,7 +307,7 @@ export function ProfilePage() {
             />
           </label>
           <label className={labelClasses}>
-            Who they are to you
+            <span className="required-mark">Who they are to you</span>
             <Select
               value={emergencyRelation}
               onChange={setEmergencyRelation}
@@ -317,6 +317,7 @@ export function ProfilePage() {
             />
           </label>
           <PhoneField
+            required
             label="Their phone number"
             countryLabel="Country code of their number"
             autoComplete="off"

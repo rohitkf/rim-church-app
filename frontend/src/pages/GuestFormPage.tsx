@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PublicNothing, PublicShell } from '../components/PublicShell'
-import { ActionButton, inputClasses } from '../components/Surface'
+import { ActionButton, RequiredKey, inputClasses } from '../components/Surface'
 import { Ask, Block, GuestFormFields } from '../components/GuestFormFields'
 import { SignaturePad } from '../components/SignaturePad'
 import { FileButton } from '../components/FileButton'
@@ -228,6 +228,7 @@ function TheForm({ token, view, open = false }: { token: string; view: OpenForm;
         )}
       </div>
 
+      <RequiredKey />
       <GuestFormFields
         a={a}
         change={setA}
@@ -251,13 +252,13 @@ function TheForm({ token, view, open = false }: { token: string; view: OpenForm;
       <Block title="Confirmation" hint="Please confirm the accuracy of the information:">
         <label className="flex items-start gap-3 text-body-md text-on-surface">
           <input id="gf-confirmed" type="checkbox" className="mt-1" checked={!!a.confirmed} onChange={(e) => setA((was) => ({ ...was, confirmed: e.target.checked }))} />
-          {CONFIRMATION}
+          <span className="required-mark">{CONFIRMATION}</span>
         </label>
         {problem('confirmed')}
         <p className="text-body-md text-on-surface">
           <span className="font-medium">Date:</span> {today}
         </p>
-        <Ask id="gf-signed_name" label="Signature: your full name, typed">
+        <Ask required id="gf-signed_name" label="Signature: your full name, typed">
           <input
             id="gf-signed_name"
             className={inputClasses}

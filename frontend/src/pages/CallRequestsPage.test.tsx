@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CallRequestsPage } from './CallRequestsPage'
 import type { CallRequest } from '../lib/callRequests'
+import { markedLabels, unmarked } from '../test/required'
 
 /*
  * Call Requests since 0383: a request has a category; whoever oversees
@@ -178,6 +179,9 @@ describe('asking for a call', () => {
     await user.click(screen.getByRole('button', { name: 'Send the request' }))
     const problems = screen.getByRole('alert', { name: 'What to put right' })
     expect(within(problems).getByText('Choose what kind of call it is.')).toBeInTheDocument()
+    expect(markedLabels()).toEqual(['How soon', 'What kind of call', 'Number to call you on', 'What it is about'])
+    // Everything it insists on said so with a * beforehand.
+    expect(unmarked()).toEqual([])
     expect(state.calls).toEqual([])
     await user.click(screen.getByRole('combobox', { name: 'What kind of call' }))
     // A hidden category is not offered.

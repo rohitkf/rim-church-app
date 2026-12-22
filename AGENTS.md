@@ -943,6 +943,19 @@ are separate and neither is automatic — is [SETUP.md](./SETUP.md).
   the field's name. `pages/JoiningPage.tsx` and `pages/RegisterPage.tsx`
   are the two to copy. Grey a button out only for what pressing cannot
   mend: a save in flight, registration closed, sold out.
+- **A box a form will not go without wears a red \*** (the Owner, 22
+  December 2026: "mark \* for all required fields so that the user knows
+  it's required ... any pages that has such required fields"). `required` on
+  `Field`, `FieldGroup`, `Eyebrow`, `AuthLabel` or `PhoneField`; the
+  `required-mark` class on a label written by hand. It only marks: the
+  form's own rule still does the stopping, so change the two together, and
+  where the rule depends on another answer so does the mark
+  (`required={discounted}`). Mark a date that is filled in for them if it
+  cannot be emptied; not a choice that always holds an answer, and not one
+  of two where either will do (say that in words). The \* is drawn by CSS,
+  never typed into a label. `test/required.ts` checks it: press the button
+  on an empty form, then `expect(unmarked()).toEqual([])`. A long form, or
+  one a stranger fills in, opens with `RequiredKey`.
 - **A box for the name of somebody in the church uses
   `lib/personName.ts`** (0306; not the register page, the door or the
   message to the organisers, where a visitor's name is kept as typed). On

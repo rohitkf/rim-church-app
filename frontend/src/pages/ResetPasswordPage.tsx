@@ -230,7 +230,7 @@ export function ResetPasswordPage() {
               {welcoming && (
                 <>
                   <label className="flex flex-col gap-2">
-                    <AuthLabel>First name</AuthLabel>
+                    <AuthLabel required>First name</AuthLabel>
                     <input
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
@@ -259,7 +259,7 @@ export function ResetPasswordPage() {
               )}
 
               <label className="flex flex-col gap-2">
-                <AuthLabel>{welcoming ? 'Choose a password' : 'New password'}</AuthLabel>
+                <AuthLabel required>{welcoming ? 'Choose a password' : 'New password'}</AuthLabel>
                 <PasswordInput value={password} onChange={setPassword} required minLength={8} autoComplete="new-password" />
               </label>
 
@@ -286,7 +286,7 @@ export function ResetPasswordPage() {
               )}
 
               <label className="flex flex-col gap-2">
-                <AuthLabel>{welcoming ? 'Re-enter password' : 'Re-enter new password'}</AuthLabel>
+                <AuthLabel required>{welcoming ? 'Re-enter password' : 'Re-enter new password'}</AuthLabel>
                 <PasswordInput value={confirmPassword} onChange={setConfirmPassword} required autoComplete="new-password" />
               </label>
               {confirmPassword.length > 0 && (

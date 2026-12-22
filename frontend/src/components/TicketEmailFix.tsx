@@ -56,7 +56,7 @@ export function TicketEmailFix({ order, noun, onFixed }: { order: OrderView; nou
         >
           <p className="text-body-sm text-on-surface-variant">Check it for a slip and put it right. Your {noun} will be sent to the address you give.</p>
           <div className="flex flex-wrap items-end gap-2">
-            <Field label="Your email address" className="min-w-0 flex-1 basis-56">
+            <Field required label="Your email address" className="min-w-0 flex-1 basis-56">
               <input
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

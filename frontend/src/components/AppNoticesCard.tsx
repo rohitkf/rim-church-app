@@ -161,7 +161,7 @@ export function AppNoticesCard() {
             <span className="text-label-sm text-on-surface-faint">{NOTICE_KINDS.find((k) => k.value === draft.kind)?.hint}</span>
           </FieldGroup>
 
-          <Field label="Title" hint={`${draft.title.trim().length}/${TITLE_MAX}`}>
+          <Field required label="Title" hint={`${draft.title.trim().length}/${TITLE_MAX}`}>
             <input
               value={draft.title}
               onChange={(e) => set({ title: e.target.value.slice(0, TITLE_MAX) })}
@@ -227,10 +227,10 @@ export function AppNoticesCard() {
               </label>
               {draft.closesApp && (
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <FieldGroup label="The app closes">
+                  <FieldGroup required label="The app closes">
                     <DateTimeField value={draft.closedFrom} onChange={(closedFrom) => set({ closedFrom })} label="The app closes" clearable={false} />
                   </FieldGroup>
-                  <FieldGroup label="And opens again">
+                  <FieldGroup required label="And opens again">
                     <DateTimeField
                       value={draft.closedUntil}
                       onChange={(closedUntil) => set({ closedUntil })}

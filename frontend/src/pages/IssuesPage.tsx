@@ -645,7 +645,7 @@ function RaiseIssue({
       {(opensNote ?? aside) && <p className="-mt-2 text-body-sm text-on-surface-variant">{opensNote ?? aside}</p>}
       <fieldset disabled={shut} className="flex min-w-0 flex-col gap-4 disabled:opacity-60">
       <div className="flex min-w-0 flex-col gap-2">
-        <span className="font-mono text-label-sm text-on-surface-variant">Which team it is for</span>
+        <span className="required-mark font-mono text-label-sm text-on-surface-variant">Which team it is for</span>
         <Select
           aria-label="Team it is for"
           disabled={shut}
@@ -655,7 +655,7 @@ function RaiseIssue({
           options={departments.map((d) => ({ value: d.id, label: d.name }))}
         />
       </div>
-      <Field label="What is wrong">
+      <Field required label="What is wrong">
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value.slice(0, 200))}

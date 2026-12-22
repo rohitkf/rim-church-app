@@ -183,7 +183,7 @@ export function LoginPage() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
         <label className="flex flex-col gap-2">
-          <AuthLabel>Email</AuthLabel>
+          <AuthLabel required>Email</AuthLabel>
           <input
             type="email"
             required
@@ -196,7 +196,7 @@ export function LoginPage() {
 
         <label className="flex flex-col gap-2">
           <span className="flex items-baseline justify-between gap-2">
-            <AuthLabel>Password</AuthLabel>
+            <AuthLabel required>Password</AuthLabel>
             <Link to="/forgot-password" state={{ email: email.trim() }} className="text-label-sm font-medium text-accent-blue-soft">
               Forgot?
             </Link>

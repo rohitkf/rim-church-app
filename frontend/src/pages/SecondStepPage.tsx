@@ -66,8 +66,9 @@ export function SecondStepPage({ factorId, email }: { factorId: string; email: s
           account{email ? <> (<span className="[overflow-wrap:anywhere]">{email}</span>)</> : null}.
         </p>
         <label className="mt-6 flex flex-col gap-2 text-left">
-          <span className="font-mono text-eyebrow text-on-surface-faint">Six-digit code</span>
+          <span className="required-mark font-mono text-eyebrow text-on-surface-faint">Six-digit code</span>
           <input
+            aria-required="true"
             type="text"
             name="one-time-code"
             inputMode="numeric"

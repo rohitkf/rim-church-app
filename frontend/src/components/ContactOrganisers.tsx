@@ -146,7 +146,7 @@ function ContactForm({
         {/* The reason sits outside the <label>: inside it, a screen reader reads it as part of the box's name. */}
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-2">
-            <Eyebrow>Your name</Eyebrow>
+            <Eyebrow required>Your name</Eyebrow>
             <input
               ref={(el) => void (boxes.current.name = el)}
               value={name}
@@ -154,6 +154,7 @@ function ContactForm({
               autoComplete="name"
               maxLength={120}
               className={`${inputClasses} ${of('name') ? 'field-error' : ''}`}
+              aria-required="true"
               {...marked('name')}
             />
           </label>
@@ -162,7 +163,7 @@ function ContactForm({
 
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-2">
-            <Eyebrow>Your email</Eyebrow>
+            <Eyebrow required>Your email</Eyebrow>
             <input
               ref={(el) => void (boxes.current.email = el)}
               type="email"
@@ -175,6 +176,7 @@ function ContactForm({
               spellCheck={false}
               maxLength={254}
               className={`${inputClasses} ${of('email') ? 'field-error' : ''}`}
+              aria-required="true"
               {...marked('email')}
             />
           </label>
@@ -183,13 +185,14 @@ function ContactForm({
 
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-2">
-            <Eyebrow>Your message</Eyebrow>
+            <Eyebrow required>Your message</Eyebrow>
             <textarea
               ref={(el) => void (boxes.current.message = el)}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={5}
               className={`${inputClasses} resize-y ${of('message') ? 'field-error' : ''}`}
+              aria-required="true"
               {...marked('message')}
             />
           </label>

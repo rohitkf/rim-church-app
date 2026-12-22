@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RegisterPage } from './RegisterPage'
 import type { PublicEvent } from '../lib/registrations'
 import { setConfirmEmailWaitForTests } from '../lib/emailDelivery'
+import { unmarked } from '../test/required'
 
 /*
  * An event's public page (0244): what it is and when, the tickets with how
@@ -500,6 +501,8 @@ describe('the public register page', () => {
       const user = await open()
       await user.click(screen.getByRole('button', { name: 'Register' }))
       expect(within(summary()).getByText('5 things to put right before you can register')).toBeInTheDocument()
+      // Everything it insists on said so with a * beforehand.
+      expect(unmarked()).toEqual([])
       expect(said()).toEqual([
         'Choose at least one ticket.',
         'Enter your name.',

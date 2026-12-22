@@ -55,6 +55,17 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'required-marked',
+    date: '2026-12-22',
+    title: 'A red * on what a form needs',
+    lead: 'See what has to be filled in before you press send.',
+    points: [
+      'Every form marks its required boxes with a red * after the name.',
+      'The marks follow your answers: choose the church card on a claim, and the bank boxes go.',
+      'No * means you can leave it empty.',
+    ],
+  },
+  {
     key: 'claim-church-card',
     date: '2026-12-22',
     title: 'Expense claims for the church card',

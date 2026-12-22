@@ -147,6 +147,7 @@ export function Select({
   name,
   search = false,
   'aria-label': ariaLabel,
+  'aria-required': ariaRequired,
 }: {
   value: string
   onChange: (value: string) => void
@@ -161,6 +162,7 @@ export function Select({
   /** A box to type in at the top of the menu, for a list too long to scroll. */
   search?: boolean
   'aria-label'?: string
+  'aria-required'?: boolean
 }) {
   const [query, setQuery] = useState('')
   // What the menu shows: everything, or with `search` what matches.
@@ -384,6 +386,7 @@ export function Select({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-label={ariaLabel}
+        aria-required={ariaRequired}
         disabled={disabled}
         onClick={() => (open ? close(false) : openMenu())}
         onKeyDown={onKeyDown}

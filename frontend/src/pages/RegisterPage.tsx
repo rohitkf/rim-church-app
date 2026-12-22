@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { PublicNothing, PublicShell } from '../components/PublicShell'
 import { StaffBackBar } from '../components/StaffBackBar'
-import { ActionButton, Field, FieldGroup, Pill, Steps, Tile, inputClasses } from '../components/Surface'
+import { ActionButton, Field, FieldGroup, Pill, RequiredKey, Steps, Tile, inputClasses } from '../components/Surface'
 import { registerFormSteps } from '../lib/registrationSteps'
 import { LinkedText } from '../components/LinkedText'
 import { PlaceMap } from '../components/PlaceMap'
@@ -532,8 +532,9 @@ function EventPage({ event, onRegistered }: { event: PublicEvent; onRegistered: 
             </Tile>
           )}
 
+          <RequiredKey />
           {event.date_mode === 'choose' && (
-            <FieldGroup label="Which date">
+            <FieldGroup required label="Which date">
               {say('date')}
               <div id={spotId('date')} role="radiogroup" aria-label="Which date" className="flex flex-col gap-1.5" {...marked('date')}>
                 {event.dates.map((d) => (
@@ -555,7 +556,7 @@ function EventPage({ event, onRegistered }: { event: PublicEvent; onRegistered: 
             </FieldGroup>
           )}
 
-          <FieldGroup label="Tickets">
+          <FieldGroup required label="Tickets">
             {say('tickets')}
             <ul id={spotId('tickets')} className="flex flex-col gap-3">
               {event.ticket_types.map((t) => {
@@ -602,7 +603,7 @@ function EventPage({ event, onRegistered }: { event: PublicEvent; onRegistered: 
                     </div>
                     {w.quantity > 0 && t.kind === 'donation' && (
                       <div className="mt-3 flex flex-col gap-1.5">
-                        <Field label={`How much for ${t.name}, each`}>
+                        <Field required label={`How much for ${t.name}, each`}>
                           <input
                             value={w.donation}
                             onChange={(e) => setWanted((all) => ({ ...all, [t.id]: { ...w, donation: e.target.value } }))}
@@ -652,7 +653,7 @@ function EventPage({ event, onRegistered }: { event: PublicEvent; onRegistered: 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Each reason sits outside its field's <label>: inside, it would become part of the field's name. */}
             <div id={spotId('name')} className="flex flex-col gap-1.5 sm:col-span-2">
-              <Field label="Your name">
+              <Field required label="Your name">
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -665,7 +666,7 @@ function EventPage({ event, onRegistered }: { event: PublicEvent; onRegistered: 
               {say('name')}
             </div>
             <div id={spotId('email')} className="flex flex-col gap-1.5">
-              <Field label="Email">
+              <Field required label="Email">
                 <input
                   ref={emailField}
                   value={email}
@@ -686,7 +687,7 @@ function EventPage({ event, onRegistered }: { event: PublicEvent; onRegistered: 
               )}
             </div>
             <div id={spotId('emailAgain')} className="flex flex-col gap-1.5">
-              <Field label="Confirm email">
+              <Field required label="Confirm email">
                 {/* Typed, not filled in for them: the point is a second go at it. Pasting is left alone —
                     stopping it only annoys, and the address is shown back once more before anything is sent. */}
                 <input
@@ -713,6 +714,7 @@ function EventPage({ event, onRegistered }: { event: PublicEvent; onRegistered: 
             </div>
             <div id={spotId('phone')} className="flex flex-col gap-1.5 sm:col-span-2">
               <PhoneField
+                required
                 value={phone}
                 onChange={setPhone}
                 onStatus={setPhoneStatus}
@@ -910,7 +912,7 @@ function TicketAgain({ slug }: { slug: string }) {
       <h2 className="text-headline-sm text-on-surface">Get your ticket again</h2>
       <p className="mt-1 text-body-sm text-on-surface-variant">The email address you registered with. Your ticket link goes there and nowhere else.</p>
       <div className="mt-3 flex flex-wrap items-end gap-2">
-        <Field label="Email" className="min-w-0 flex-1">
+        <Field required label="Email" className="min-w-0 flex-1">
           <input
             value={email}
             onChange={(e) => {

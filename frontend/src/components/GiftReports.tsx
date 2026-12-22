@@ -86,17 +86,17 @@ export function TellTheChurchSheet({ via, onClose, onSaved }: { via: string | nu
         Say what you gave and it is matched to you. It shows as yours once whoever keeps the giving records has seen the money and confirmed it.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="How much (£)">
+        <Field required label="How much (£)">
           <input className={inputClasses} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="20.00" autoFocus />
         </Field>
-        <Field label="Given on">
+        <Field required label="Given on">
           <DateField value={on} onChange={setOn} max={today} aria-label="Given on" />
         </Field>
       </div>
       <Field label="How you gave it">
         <Select aria-label="How you gave it" value={method} onChange={(m) => setMethod(m as GiftMethod)} options={methodOptions} />
       </Field>
-      <Field label="What it was for">
+      <Field required label="What it was for">
         <input className={inputClasses} list="report-funds" value={fund} maxLength={40} onChange={(e) => setFund(e.target.value)} />
         <datalist id="report-funds">
           {COMMON_FUNDS.map((f) => (
@@ -274,10 +274,10 @@ function ReportRow({ report: r, giver, likely, now, onDone }: { report: GiftRepo
         <div className="flex flex-col gap-3 rounded-[var(--radius-row)] bg-raised px-3 py-3">
           <p className="text-body-sm text-on-surface-variant">Put right anything that differs from what came in. This makes the gift.</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Amount (£)">
+            <Field required label="Amount (£)">
               <input className={inputClasses} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </Field>
-            <Field label="Given on">
+            <Field required label="Given on">
               <DateField value={on} onChange={setOn} max={today} aria-label="Given on" />
             </Field>
             <Field label="How it came">
@@ -299,7 +299,7 @@ function ReportRow({ report: r, giver, likely, now, onDone }: { report: GiftRepo
       )}
       {mode === 'decline' && (
         <div className="flex flex-col gap-3 rounded-[var(--radius-row)] bg-raised px-3 py-3">
-          <Field label="Why it was not found">
+          <Field required label="Why it was not found">
             <input className={inputClasses} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} placeholder="Nothing came in on that day. Could it have been a different amount?" autoFocus />
           </Field>
           <p className="-mt-1 text-label-md text-on-surface-variant">{name} reads this on their Giving page.</p>

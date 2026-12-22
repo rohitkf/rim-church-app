@@ -389,7 +389,7 @@ function SongInputs({
           border on focus, which is the one thing here that looked like a
           different product. */}
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Song" className="min-w-48 flex-1">
+        <Field required label="Song" className="min-w-48 flex-1">
           {library && onPick ? (
             <SongTitleWithSuggestions
               value={value.title}

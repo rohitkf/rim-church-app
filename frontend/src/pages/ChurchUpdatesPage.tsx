@@ -297,7 +297,7 @@ function UpdateComposer({
   return (
     <Tile as="section">
       <form onSubmit={handleSubmit} aria-label="Post a church update" className="flex flex-col gap-4">
-        <Field label="Title">
+        <Field required label="Title">
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value.slice(0, TITLE_MAX))}
@@ -305,7 +305,7 @@ function UpdateComposer({
             className={inputClasses}
           />
         </Field>
-        <Field label="What it says">
+        <Field required label="What it says">
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value.slice(0, BODY_MAX))}
@@ -370,14 +370,14 @@ function UpdateEditor({
       }}
       className="flex flex-col gap-4"
     >
-      <Field label="Title">
+      <Field required label="Title">
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value.slice(0, TITLE_MAX))}
           className={inputClasses}
         />
       </Field>
-      <Field label="What it says">
+      <Field required label="What it says">
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value.slice(0, BODY_MAX))}
@@ -424,7 +424,7 @@ function EndsField({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <Eyebrow>Ends</Eyebrow>
+      <Eyebrow required>Ends</Eyebrow>
       <DateTimeField
         value={value}
         onChange={onChange}

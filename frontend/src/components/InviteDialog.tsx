@@ -112,7 +112,7 @@ export function InviteDialog({
         </p>
 
         <div className="mt-5 flex flex-col gap-4">
-          <Field label="Their email">
+          <Field required label="Their email">
             <input
               type="email"
               value={email}

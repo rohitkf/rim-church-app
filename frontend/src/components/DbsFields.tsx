@@ -74,7 +74,7 @@ export function DbsFields({
   return (
     <div className="flex flex-col gap-4">
       <div id={idFor('kind')} className={labelClasses}>
-        <span>Which DBS check is it?</span>
+        <span className="required-mark">Which DBS check is it?</span>
         <div className={`rounded-full ${ring('kind')}`}>
           <SegmentedControl<DbsKind>
             label="Which DBS check is it?"
@@ -90,7 +90,7 @@ export function DbsFields({
       {value.kind && (
         <>
           <label id={idFor('certificate')} className={labelClasses}>
-            {basic ? 'Certificate number (if you have the certificate)' : 'Certificate number'}
+            <span className={basic ? undefined : 'required-mark'}>{basic ? 'Certificate number (if you have the certificate)' : 'Certificate number'}</span>
             <input
               value={value.certificate}
               onChange={(e) => onChange({ certificate: e.target.value })}
@@ -126,7 +126,7 @@ export function DbsFields({
           )}
 
           <label id={idFor('surname')} className={labelClasses}>
-            Surname on the certificate
+            <span className="required-mark">Surname on the certificate</span>
             <input
               value={value.surname}
               onChange={(e) => onChange({ surname: e.target.value })}
@@ -140,7 +140,7 @@ export function DbsFields({
           </label>
 
           <label id={idFor('issued')} className={labelClasses}>
-            Date it was issued
+            <span className="required-mark">Date it was issued</span>
             <DateField
               value={value.issued}
               onChange={(issued) => onChange({ issued })}
@@ -156,7 +156,7 @@ export function DbsFields({
           {!basic && (
             <>
               <div id={idFor('workforce')} className={labelClasses}>
-                <span>Which workforce is it for?</span>
+                <span className="required-mark">Which workforce is it for?</span>
                 <div className={`rounded-[var(--radius-chip)] ${ring('workforce')}`}>
                   <SegmentedControl<DbsWorkforce>
                     label="Which workforce is the certificate for?"
@@ -171,7 +171,7 @@ export function DbsFields({
               </div>
 
               <div id={idFor('updateService')} className={labelClasses}>
-                <span>Is it on the DBS Update Service?</span>
+                <span className="required-mark">Is it on the DBS Update Service?</span>
                 <div className={`max-w-xs rounded-full ${ring('updateService')}`}>
                   <YesNoSwitch
                     label="Is it on the DBS Update Service?"
@@ -205,7 +205,7 @@ export function DbsFields({
                 {...described('consent')}
                 className="mt-0.5 h-4 w-4 shrink-0"
               />
-              <span className="text-body-sm text-on-surface">{DBS_CONSENT_WORDING}</span>
+              <span className="required-mark text-body-sm text-on-surface">{DBS_CONSENT_WORDING}</span>
             </label>
             {problem('consent')}
           </div>

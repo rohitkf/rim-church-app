@@ -180,7 +180,7 @@ export function DiaryEntrySheet({
           {/* Two days sit side by side; a day and its two times do not: beside the day, "07:00 AM" was cut short. */}
           <div className={`grid gap-4 ${d.allDay ? 'sm:grid-cols-2' : ''}`}>
             <div ref={at('date')} className="flex flex-col gap-2">
-              <Field label={d.allDay ? 'From' : 'Day'}>
+              <Field required label={d.allDay ? 'From' : 'Day'}>
                 <DateField
                   value={d.date}
                   onChange={(v) => setD((now) => ({ ...now, date: v, endDate: now.endDate < v ? v : now.endDate }))}
@@ -192,7 +192,7 @@ export function DiaryEntrySheet({
             </div>
             {d.allDay ? (
               <div ref={at('times')} className="flex flex-col gap-2">
-                <Field label="To">
+                <Field required label="To">
                   <DateField value={d.endDate} onChange={(v) => set('endDate', v)} clearable={false} aria-label="To" />
                 </Field>
                 {under('times')}
@@ -200,10 +200,10 @@ export function DiaryEntrySheet({
             ) : (
               <div ref={at('times')} className="flex flex-col gap-2">
                 <div className="grid grid-cols-2 gap-2">
-                  <Field label="Starts">
+                  <Field required label="Starts">
                     <TimeField value={d.startTime} onChange={(v) => set('startTime', v)} aria-label="Starts" />
                   </Field>
-                  <Field label="Ends">
+                  <Field required label="Ends">
                     <TimeField value={d.endTime} onChange={(v) => set('endTime', v)} aria-label="Ends" />
                   </Field>
                 </div>
@@ -237,7 +237,7 @@ export function DiaryEntrySheet({
               </Field>
             )}
             {d.repeat !== 'none' && !d.repeatForever && (
-              <Field label="Until">
+              <Field required label="Until">
                 <DateField value={d.repeatUntil} onChange={(v) => set('repeatUntil', v)} clearable={false} aria-label="Until" />
               </Field>
             )}
@@ -245,7 +245,7 @@ export function DiaryEntrySheet({
           </div>
           )}
           <div ref={at('title')} className="flex flex-col gap-2">
-            <Field label={d.kind === 'appointment' ? 'What' : 'What (if you like)'}>
+            <Field required={d.kind === 'appointment'} label={d.kind === 'appointment' ? 'What' : 'What (if you like)'}>
               <input
                 className={`${inputClasses} ${of('title') ? 'field-error' : ''}`}
                 value={d.title}

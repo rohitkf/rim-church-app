@@ -820,7 +820,7 @@ export function DepartmentDetailPage() {
               <form onSubmit={handleAdd} className="mt-6 flex flex-wrap items-end gap-2 border-t border-border-subtle pt-4">
                 <div className="relative flex flex-1 flex-col gap-1 text-body-sm text-on-surface-variant">
                   <label className="flex flex-col gap-1">
-                    Add by name, or their full email
+                    <span className="required-mark">Add by name, or their full email</span>
                     <input
                       type="text"
                       autoComplete="off"

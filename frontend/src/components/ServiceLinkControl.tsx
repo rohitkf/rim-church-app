@@ -104,7 +104,7 @@ export function ServiceLinkControl({
             </p>
 
             <label className="mt-4 block">
-              <span className="text-label-md text-on-surface-variant">Web address</span>
+              <span className="required-mark text-label-md text-on-surface-variant">Web address</span>
               <input
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}

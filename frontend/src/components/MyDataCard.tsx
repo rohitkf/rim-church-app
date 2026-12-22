@@ -140,7 +140,7 @@ export function CloseAccountCard() {
             A line you wrote for a team, such as a debrief note, stays without your name. If you only want a break
             from the rota, speak to your team&rsquo;s head instead: nothing needs removing for that.
           </p>
-          <Field label="Type your email address to confirm" hint={email ? `This account is ${email}.` : undefined}>
+          <Field required label="Type your email address to confirm" hint={email ? `This account is ${email}.` : undefined}>
             <input
               type="email"
               autoComplete="off"

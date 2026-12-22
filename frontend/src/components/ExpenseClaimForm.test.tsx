@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ExpenseClaimForm } from './ExpenseClaimForm'
+import { markedLabels, unmarked } from '../test/required'
 import type { ExpenseClaim } from '../lib/expenses'
 
 /*
@@ -72,6 +73,22 @@ describe('raising a claim', () => {
     // The first problem is the category: it is where the form goes.
     expect(screen.getByRole('combobox', { name: 'Category' })).toHaveFocus()
     expect(submit).not.toHaveBeenCalled()
+  })
+
+  // The Owner, 22 December 2026: "mark * for all required fields so that the user knows it's required".
+  it('marks with a * every box it insists on, before anything is pressed, and no other', async () => {
+    const { user } = show()
+    await screen.findByRole('combobox', { name: 'Category' })
+    expect(markedLabels()).toEqual([
+      'Category', 'Amount', 'Spent on', 'What it was for', 'Why there is no receipt', 'Name on the account', 'Sort code', 'Account number',
+      expect.stringMatching(/^I confirm this claim is true/),
+    ])
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(unmarked()).toEqual([])
+    // With the church card nobody is paid back, so the bank details and their marks go.
+    await user.click(screen.getByRole('combobox', { name: 'Who is owed' }))
+    await user.click(await screen.findByRole('option', { name: /Church card/ }))
+    expect(markedLabels()).not.toContain('Sort code')
   })
 
   it('sends the reason there is no receipt, and tidies what was typed', async () => {

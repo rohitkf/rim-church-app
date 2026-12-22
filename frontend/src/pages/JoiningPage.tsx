@@ -15,6 +15,7 @@ import { useErrorText } from '../lib/useErrorText'
 import { tidyName } from '../lib/personName'
 import { fetchHouseholds, myFamily, saveAddress, type Household } from '../lib/family'
 import { DbsFields } from '../components/DbsFields'
+import { RequiredKey } from '../components/Surface'
 import { dbsAsked, fetchDbs, saveMyDbs, type DbsAnswers, type DbsDetails, type DbsField } from '../lib/dbs'
 import {
   ADDRESS_LIMITS,
@@ -435,9 +436,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
           ? 'The church now asks everybody for these, your address and somebody to ring in an emergency among them. What you gave before is filled in — add what is marked below and you are straight back in.'
           : 'A few things before you start — they go straight onto your profile, and you can change any of them later.'}
       </p>
-      <p className="mt-2 text-body-sm text-on-surface-variant">
-        Every question needs an answer unless it says optional.
-      </p>
+      <RequiredKey className="mt-2" />
 
       <form onSubmit={finish} className="mt-6 flex flex-col gap-5">
         <section className="rounded-[var(--radius-card)] bg-surface-lowest p-5 hairline">
@@ -447,7 +446,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
           <div className="mt-4 flex flex-col gap-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:gap-3">
               <label id={joiningFieldId('firstName')} className={`min-w-0 flex-1 ${labelClasses}`}>
-                First name
+                <span className="required-mark">First name</span>
                 <input
                   value={answers.firstName}
                   onChange={(e) => set('firstName', e.target.value)}
@@ -459,7 +458,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
                 {problem('firstName')}
               </label>
               <label id={joiningFieldId('lastName')} className={`min-w-0 flex-1 ${labelClasses}`}>
-                Last name
+                <span className={!answers.singleName ? 'required-mark' : undefined}>Last name</span>
                 <input
                   value={answers.lastName}
                   onChange={(e) => set('lastName', e.target.value)}
@@ -490,7 +489,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
               {problem('phone')}
             </div>
             <label id={joiningFieldId('dob')} className={labelClasses}>
-              Date of birth
+              <span className="required-mark">Date of birth</span>
               <DateField
                 value={answers.dob}
                 onChange={(d) => set('dob', d)}
@@ -510,7 +509,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
           </h2>
           <div className="mt-4 flex flex-col gap-4">
             <label id={joiningFieldId('maritalStatus')} className={labelClasses}>
-              Marital status
+              <span className="required-mark">Marital status</span>
               <Select
                 value={answers.maritalStatus}
                 onChange={(value) => set('maritalStatus', value as JoiningAnswers['maritalStatus'])}
@@ -525,7 +524,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
                 anniversary on a single person is not missing information. */}
             {answers.maritalStatus === 'married' && (
               <label id={joiningFieldId('anniversary')} className={labelClasses}>
-                Wedding anniversary
+                <span className="required-mark">Wedding anniversary</span>
                 <DateField
                   value={answers.anniversary}
                   onChange={(d) => set('anniversary', d)}
@@ -554,7 +553,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
           </p>
           <div className="mt-4 flex flex-col gap-4">
             <label id={joiningFieldId('visaType')} className={labelClasses}>
-              Your status in the UK
+              <span className="required-mark">Your status in the UK</span>
               <Select
                 value={answers.visaType}
                 onChange={(value) => set('visaType', value)}
@@ -570,7 +569,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
                 status does not run out, and asking implies it does. */}
             {answers.visaType && !settled && (
               <div id={joiningFieldId('visaHasExpiry')} className={labelClasses}>
-                <span>Does it have an expiry date?</span>
+                <span className="required-mark">Does it have an expiry date?</span>
                 <YesNo
                   label="Does your visa have an expiry date?"
                   invalid={wants('visaHasExpiry')}
@@ -583,7 +582,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
 
             {answers.visaType && !settled && answers.visaHasExpiry === true && (
               <label id={joiningFieldId('visaExpiry')} className={labelClasses}>
-                Expiry date
+                <span className="required-mark">Expiry date</span>
                 <DateField
                   value={answers.visaExpiry}
                   onChange={(d) => set('visaExpiry', d)}
@@ -603,7 +602,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
             )}
 
             <div id={joiningFieldId('hasDbs')} className={labelClasses}>
-              <span>Do you have a valid DBS check?</span>
+              <span className="required-mark">Do you have a valid DBS check?</span>
               <YesNo
                 label="Do you have a valid DBS check?"
                 invalid={wants('hasDbs')}
@@ -645,7 +644,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
           ) : (
             <div className="mt-4 flex flex-col gap-4">
               <label id={joiningFieldId('addressLine1')} className={labelClasses}>
-                Address line 1
+                <span className="required-mark">Address line 1</span>
                 <input
                   value={answers.addressLine1}
                   onChange={(e) => set('addressLine1', e.target.value)}
@@ -670,7 +669,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
               </label>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_10rem] sm:gap-3">
                 <label id={joiningFieldId('town')} className={`min-w-0 ${labelClasses}`}>
-                  Town or city
+                  <span className="required-mark">Town or city</span>
                   <input
                     value={answers.town}
                     onChange={(e) => set('town', e.target.value)}
@@ -682,7 +681,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
                   {problem('town')}
                 </label>
                 <label id={joiningFieldId('postcode')} className={`min-w-0 ${labelClasses}`}>
-                  Postcode
+                  <span className="required-mark">Postcode</span>
                   <input
                     value={answers.postcode}
                     onChange={(e) => set('postcode', e.target.value)}
@@ -707,7 +706,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
           </p>
           <div className="mt-4 flex flex-col gap-4">
             <label id={joiningFieldId('emergencyName')} className={labelClasses}>
-              Their name
+              <span className="required-mark">Their name</span>
               <input
                 value={answers.emergencyName}
                 onChange={(e) => set('emergencyName', e.target.value)}
@@ -720,7 +719,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
               {problem('emergencyName')}
             </label>
             <label id={joiningFieldId('emergencyRelation')} className={labelClasses}>
-              Who they are to you
+              <span className="required-mark">Who they are to you</span>
               <Select
                 value={answers.emergencyRelation}
                 onChange={(value) => set('emergencyRelation', value as JoiningAnswers['emergencyRelation'])}
@@ -733,6 +732,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
             </label>
             <div id={joiningFieldId('emergencyPhone')} className="flex flex-col gap-1.5">
               <PhoneField
+                required
                 label="Their phone number"
                 countryLabel="Country code of their number"
                 autoComplete="off"

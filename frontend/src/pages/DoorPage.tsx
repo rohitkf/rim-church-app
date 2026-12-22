@@ -691,7 +691,7 @@ function WalkIn({
   return (
     <form onSubmit={submit} noValidate aria-label="Walk-in" className="flex flex-col gap-4">
       <p className="text-body-sm text-on-surface-variant">Somebody at the door who did nothing online. An email address gets them their ticket; a phone number is for the church.</p>
-      <Field label="Name">
+      <Field required label="Name">
         <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" maxLength={120} className={inputClasses} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -702,7 +702,7 @@ function WalkIn({
       </div>
 
       {dateMode === 'choose' && (
-        <FieldGroup label="Which date">
+        <FieldGroup required label="Which date">
           <div role="radiogroup" aria-label="Which date" className="flex flex-col gap-1.5">
             {dates.map((d) => (
               <label key={d.id} className="flex items-center gap-2 text-body-sm text-on-surface">
@@ -715,7 +715,7 @@ function WalkIn({
         </FieldGroup>
       )}
 
-      <FieldGroup label="Tickets">
+      <FieldGroup required label="Tickets">
         <ul className="flex flex-col gap-2">
           {ticketTypes.map((t) => {
             const w = wanted[t.id] ?? { quantity: 0, donation: '' }
@@ -758,7 +758,7 @@ function WalkIn({
                   </div>
                 </div>
                 {w.quantity > 0 && t.kind === 'donation' && (
-                  <Field label={`How much for ${t.name}, each`} className="mt-3">
+                  <Field required label={`How much for ${t.name}, each`} className="mt-3">
                     <input
                       value={w.donation}
                       onChange={(e) => setWanted((all) => ({ ...all, [t.id]: { ...w, donation: e.target.value } }))}

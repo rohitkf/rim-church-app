@@ -184,7 +184,7 @@ export function RolePermanentsPanel({
 
       {canEdit && (
         <form onSubmit={add} aria-label={`Make somebody permanent on ${roleName}`} className="mt-3 flex flex-wrap items-end gap-2">
-          <Field label="Person" className="min-w-48 flex-1">
+          <Field required label="Person" className="min-w-48 flex-1">
             <Select
               aria-label={`Person to make permanent on ${roleName}`}
               value={person}
