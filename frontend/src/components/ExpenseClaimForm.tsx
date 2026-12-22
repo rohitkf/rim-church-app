@@ -426,6 +426,7 @@ export function ExpenseClaimForm({
                 options={categoryList(item.categoryId)}
                 placeholder="Choose the category"
                 aria-label={named('Category', n)}
+                {...marked(spot('category'))}
               />
             </Field>
             {under(spot('category'))}
@@ -716,6 +717,7 @@ export function ExpenseClaimForm({
                 options={teamOptions}
                 placeholder={teamOptions.length ? 'Choose the team' : 'No team'}
                 aria-label="Team"
+                {...marked('team')}
               />
             </Field>
             {under('team')}

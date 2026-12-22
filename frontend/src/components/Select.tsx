@@ -148,6 +148,8 @@ export function Select({
   search = false,
   'aria-label': ariaLabel,
   'aria-required': ariaRequired,
+  'aria-invalid': ariaInvalid,
+  'aria-describedby': ariaDescribedBy,
 }: {
   value: string
   onChange: (value: string) => void
@@ -163,6 +165,9 @@ export function Select({
   search?: boolean
   'aria-label'?: string
   'aria-required'?: boolean
+  /** A form's complaint: rings the box in red, as an input's is, and is said with it. */
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
 }) {
   const [query, setQuery] = useState('')
   // What the menu shows: everything, or with `search` what matches.
@@ -387,13 +392,15 @@ export function Select({
         aria-controls={open ? listId : undefined}
         aria-label={ariaLabel}
         aria-required={ariaRequired}
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
         disabled={disabled}
         onClick={() => (open ? close(false) : openMenu())}
         onKeyDown={onKeyDown}
         // `max-w-full`: never wider than its place. A long choice ("Whoever asked,
         // Admins and the team's Heads") ran off a phone's screen while its label
         // was held to one line; now it goes on to a second, between words.
-        className={`${className || triggerClasses} inline-flex max-w-full items-center justify-between gap-2 text-left disabled:opacity-50`}
+        className={`${className || triggerClasses} ${ariaInvalid ? 'field-error' : ''} inline-flex max-w-full items-center justify-between gap-2 text-left disabled:opacity-50`}
       >
         {/* Two lines before an ellipsis: a long choice is read in full on a phone
             rather than cut to half of it. Broken between words and never inside

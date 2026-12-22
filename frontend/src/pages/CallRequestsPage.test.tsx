@@ -179,6 +179,7 @@ describe('asking for a call', () => {
     await user.click(screen.getByRole('button', { name: 'Send the request' }))
     const problems = screen.getByRole('alert', { name: 'What to put right' })
     expect(within(problems).getByText('Choose what kind of call it is.')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'What kind of call' })).toHaveClass('field-error')
     expect(markedLabels()).toEqual(['How soon', 'What kind of call', 'Number to call you on', 'What it is about'])
     // Everything it insists on said so with a * beforehand.
     expect(unmarked()).toEqual([])

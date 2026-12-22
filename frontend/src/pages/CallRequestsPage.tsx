@@ -699,12 +699,14 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
         <span className="required-mark text-label-md text-on-surface-variant" id={`${ids}-urgency`}>
           How soon
         </span>
-        <SegmentedControl
-          label="How soon"
-          value={urgency}
-          onChange={setUrgency}
-          options={URGENCIES.map((u) => ({ value: u, label: URGENCY_LABEL[u] }))}
-        />
+        <div className={`rounded-[var(--radius-chip)] ${of('urgency') ? 'field-error' : ''}`}>
+          <SegmentedControl
+            label="How soon"
+            value={urgency}
+            onChange={setUrgency}
+            options={URGENCIES.map((u) => ({ value: u, label: URGENCY_LABEL[u] }))}
+          />
+        </div>
         {under('urgency')}
       </div>
       {categories.length > 0 && (
@@ -716,6 +718,7 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
               placeholder="Choose one"
               options={categories.map((c) => ({ value: c.id, label: c.name }))}
               aria-label="What kind of call"
+              {...marked('category')}
             />
           </Field>
           {under('category')}
