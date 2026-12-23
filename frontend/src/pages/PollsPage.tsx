@@ -48,6 +48,8 @@ import {
 import { PollOptionNote } from '../components/PollOptionNote'
 import { PollWrittenAnswers } from '../components/PollWrittenAnswers'
 import { defaultPollClear, pollClearProblem, toLocalInput, untilText } from '../lib/expiry'
+import { PutRight, Reason } from '../components/PutRight'
+import { usePutRight, type Fault } from '../lib/usePutRight'
 
 const pollSchema = z.object({
   id: z.string(),
@@ -755,6 +757,14 @@ function OptionDetail({
   )
 }
 
+type PollSpot = 'team' | 'service' | 'people' | 'question' | 'options' | 'clears'
+const TWO_OPTIONS = 'Write at least two options to pick from.'
+/** The empty option boxes still to be filled for there to be two: which to ring. */
+const stillBlank = (labels: string[]) => {
+  const short = 2 - labels.filter((l) => l.trim()).length
+  return labels.flatMap((l, i) => (l.trim() ? [] : [i])).slice(0, Math.max(0, short))
+}
+
 /**
  * Changing a poll after it is asked: whoever may delete it may edit it
  * (team_polls_change, 0139). Who it is for stays as asked. Once somebody
@@ -794,7 +804,12 @@ function PollEditor({
   const clearProblem = pollClearProblem(closesAt, clearsAt, now)
 
   const kept = options.filter((o) => o.label.trim())
-  const ready = question.trim().length > 0 && (written || kept.length >= 2) && !clearProblem
+  const wrong: Fault<PollSpot>[] = []
+  if (!question.trim()) wrong.push({ spot: 'question', text: 'Write the question.' })
+  if (!written && kept.length < 2) wrong.push({ spot: 'options', text: TWO_OPTIONS })
+  if (clearProblem) wrong.push({ spot: 'clears', text: clearProblem })
+  const form = usePutRight(wrong)
+  const blanks = form.of('options') ? stillBlank(options.map((o) => o.label)) : []
   // Words to be read: a written poll's answers, or the notes under an option that asks (0409).
   const hasWords = written || kept.some((o) => o.ask)
 
@@ -859,22 +874,26 @@ function PollEditor({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (ready) save.mutate()
+    if (form.check()) save.mutate()
   }
 
   return (
-    <form onSubmit={handleSubmit} aria-label="Edit poll" className="mt-3">
-      <Field required label="Question">
-        <input
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          maxLength={300}
-          className={inputClasses}
-        />
-      </Field>
+    <form onSubmit={handleSubmit} aria-label="Edit poll" noValidate className="mt-3">
+      <div ref={form.at('question')} className="flex flex-col gap-2">
+        <Field required label="Question">
+          <input
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            maxLength={300}
+            className={`${inputClasses} ${form.of('question') ? 'field-error' : ''}`}
+            {...form.marked('question')}
+          />
+        </Field>
+        <Reason id={form.reasonId('question')} text={form.of('question')} />
+      </div>
 
       {!written && (
-      <div className="mt-3 flex flex-col gap-2">
+      <div ref={form.at('options')} className="mt-3 flex flex-col gap-2">
         <Eyebrow required>Options</Eyebrow>
         {options.map((option, i) => {
           const picked = option.id ? (counts[option.id] ?? 0) : 0
@@ -889,7 +908,8 @@ function PollEditor({
                 maxLength={120}
                 placeholder={`Option ${i + 1}`}
                 aria-label={`Option ${i + 1}`}
-                className="min-w-0 flex-1 rounded-full hairline bg-transparent px-3 py-2 text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50"
+                {...(blanks.includes(i) ? form.marked('options') : {})}
+                className={`min-w-0 flex-1 rounded-full hairline bg-transparent px-3 py-2 text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50 ${blanks.includes(i) ? 'field-error' : ''}`}
               />
               {picked > 0 ? (
                 <span className="shrink-0 px-2 font-mono text-label-sm text-on-surface-faint" title="Answered, so it stays">
@@ -918,6 +938,7 @@ function PollEditor({
             </div>
           )
         })}
+        <Reason id={form.reasonId('options')} text={form.of('options')} />
         <button
           type="button"
           onClick={() => setOptions((prev) => [...prev, { id: null, label: '', ask: false, prompt: '' }])}
@@ -985,8 +1006,8 @@ function PollEditor({
             Deadline (optional)
             <DateTimeField value={closesAt} onChange={setClosesAt} label="Poll deadline" min={todayIso()} />
           </div>
-          <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
-            Clears
+          <div ref={form.at('clears')} className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
+            <span className="required-mark">Clears</span>
             <DateTimeField
               value={clearsAt}
               onChange={(next) => next && setClearsAt(next)}
@@ -1007,6 +1028,7 @@ function PollEditor({
         </p>
       )}
 
+      <PutRight title="Not saved yet:" faults={form.faults} onGo={form.goTo} className="mt-4" />
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
@@ -1017,7 +1039,7 @@ function PollEditor({
         </button>
         <button
           type="submit"
-          disabled={!ready || save.isPending}
+          disabled={save.isPending}
           className="tap rounded-full bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary hover:opacity-90 disabled:opacity-50"
         >
           {save.isPending ? 'Saving…' : 'Save'}
@@ -1188,24 +1210,30 @@ function PollComposer({
   const kept = labels.map((l) => l.trim()).filter(Boolean)
   // An option with words in it that asks for a detail (0409): then somebody has to say who reads them.
   const asksDetail = kind === 'choice' && labels.some((l, i) => l.trim() && details[i]?.ask)
-  const audienceReady =
-    audience === 'everyone' ||
-    (audience === 'team' && !!teamId) ||
-    (audience === 'people' && personIds.length > 0) ||
-    // A Head's service poll is for their own team's people on it.
-    (audience === 'service' && !!serviceId && (everywhere || !!teamId))
-  const ready = audienceReady && question.trim().length > 0 && (kind === 'written' || kept.length >= 2) && !clearProblem
+  // What stops it being posted, in the order it stands on the page. The
+  // button is never greyed out for it: pressed, it says.
+  const wrong: Fault<PollSpot>[] = []
+  if (audience === 'team' && !teamId) wrong.push({ spot: 'team', text: 'Choose the team it is for.' })
+  if (audience === 'service' && !serviceId) wrong.push({ spot: 'service', text: 'Choose the service it is for.' })
+  // A Head's service poll is for their own team's people on it.
+  if (audience === 'service' && !everywhere && !teamId) wrong.push({ spot: 'team', text: 'Choose which team on it.' })
+  if (audience === 'people' && personIds.length === 0) wrong.push({ spot: 'people', text: 'Tick at least one person to ask.' })
+  if (!question.trim()) wrong.push({ spot: 'question', text: 'Write the question.' })
+  if (kind === 'choice' && kept.length < 2) wrong.push({ spot: 'options', text: TWO_OPTIONS })
+  if (clearProblem) wrong.push({ spot: 'clears', text: clearProblem })
+  const form = usePutRight(wrong)
+  const blanks = form.of('options') ? stillBlank(labels) : []
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (ready) create.mutate()
+    if (form.check()) create.mutate()
   }
 
   const teamOptions = teams.map((d) => ({ value: d.id, label: d.name }))
 
   return (
     <Tile as="section" className="mb-4">
-      <form onSubmit={handleSubmit} aria-label="New poll">
+      <form onSubmit={handleSubmit} noValidate aria-label="New poll">
         <Eyebrow>Who it is for</Eyebrow>
         <SegmentedControl
           label="Who it is for"
@@ -1220,7 +1248,7 @@ function PollComposer({
         </p>
 
         {audience === 'team' && (
-          <div className="mt-3">
+          <div ref={form.at('team')} className="mt-3 flex flex-col gap-2">
             <Field required label="Team">
               <Select
                 aria-label="Team"
@@ -1228,13 +1256,16 @@ function PollComposer({
                 onChange={setTeamId}
                 options={teamOptions}
                 placeholder="Choose a team…"
+                {...form.marked('team')}
               />
             </Field>
+            <Reason id={form.reasonId('team')} text={form.of('team')} />
           </div>
         )}
 
         {audience === 'service' && (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div ref={form.at('service')} className="flex flex-col gap-2">
             <Field required label="Service">
               <Select
                 aria-label="Service"
@@ -1245,8 +1276,12 @@ function PollComposer({
                   label: `${s.service_type} · ${formatServiceDay(s.date)}`,
                 }))}
                 placeholder={servicesQuery.isLoading ? 'Loading…' : 'Choose a service…'}
+                {...form.marked('service')}
               />
             </Field>
+            <Reason id={form.reasonId('service')} text={form.of('service')} />
+            </div>
+            <div ref={form.at('team')} className="flex flex-col gap-2">
             <Field required={!everywhere} label="Who on it">
               <Select
                 aria-label="Who on it"
@@ -1258,21 +1293,26 @@ function PollComposer({
                     : teamOptions
                 }
                 placeholder="Choose a team…"
+                {...form.marked('team')}
               />
             </Field>
+            <Reason id={form.reasonId('team')} text={form.of('team')} />
+            </div>
           </div>
         )}
 
         {audience === 'people' && (
-          <div className="mt-3">
+          <div ref={form.at('people')} className="mt-3">
             <Field label="Find somebody">
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Start typing a name…"
-                className={inputClasses}
+                className={`${inputClasses} ${form.of('people') ? 'field-error' : ''}`}
+                {...form.marked('people')}
               />
             </Field>
+            <Reason id={form.reasonId('people')} text={form.of('people')} className="mt-2" />
             {chosenPeople.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {chosenPeople.map((p) => (
@@ -1331,16 +1371,18 @@ function PollComposer({
           />
         )}
 
-        <div className="mt-4">
+        <div ref={form.at('question')} className="mt-4 flex flex-col gap-2">
           <Field required label="Question">
             <input
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               maxLength={300}
               placeholder={kind === 'written' ? 'What would make Sunday mornings easier for you?' : 'Which Sunday suits the picnic?'}
-              className={inputClasses}
+              className={`${inputClasses} ${form.of('question') ? 'field-error' : ''}`}
+              {...form.marked('question')}
             />
           </Field>
+          <Reason id={form.reasonId('question')} text={form.of('question')} />
         </div>
 
         <div className="mt-3 flex flex-col gap-1">
@@ -1358,7 +1400,7 @@ function PollComposer({
         </div>
 
         {kind === 'choice' && (
-        <div className="mt-3 flex flex-col gap-2">
+        <div ref={form.at('options')} className="mt-3 flex flex-col gap-2">
           <Eyebrow required>Options</Eyebrow>
           {labels.map((label, i) => (
             <div key={i} className="flex flex-col gap-1.5">
@@ -1371,7 +1413,8 @@ function PollComposer({
                 maxLength={120}
                 placeholder={`Option ${i + 1}`}
                 aria-label={`Option ${i + 1}`}
-                className="min-w-0 flex-1 rounded-full hairline bg-transparent px-3 py-2 text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50"
+                {...(blanks.includes(i) ? form.marked('options') : {})}
+                className={`min-w-0 flex-1 rounded-full hairline bg-transparent px-3 py-2 text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50 ${blanks.includes(i) ? 'field-error' : ''}`}
               />
               {labels.length > 2 && (
                 <button
@@ -1396,6 +1439,7 @@ function PollComposer({
             />
             </div>
           ))}
+          <Reason id={form.reasonId('options')} text={form.of('options')} />
           <button
             type="button"
             onClick={() => {
@@ -1466,7 +1510,7 @@ function PollComposer({
               />
             </div>
 
-            <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
+            <div ref={form.at('clears')} className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
               <span className="required-mark">Clears</span>
               <DateTimeField
                 value={clearsAt}
@@ -1505,6 +1549,7 @@ function PollComposer({
           add, change or withdraw an answer.
         </p>
 
+        <PutRight title="Not posted yet:" faults={form.faults} onGo={form.goTo} className="mt-4" />
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
@@ -1515,7 +1560,7 @@ function PollComposer({
           </button>
           <button
             type="submit"
-            disabled={!ready || create.isPending}
+            disabled={create.isPending}
             className="tap rounded-full bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary hover:opacity-90 disabled:opacity-50"
           >
             {create.isPending ? 'Posting…' : 'Post poll'}

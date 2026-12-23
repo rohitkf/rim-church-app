@@ -9,6 +9,9 @@ interface PasswordInputProps {
   minLength?: number
   /** Auth screens use the taller, rounder field; the app uses its own. */
   className?: string
+  /** A form's complaint: rings the box, and is read out with it. */
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
 }
 
 /** Password field with an in-field show/hide toggle. */
@@ -19,6 +22,8 @@ export function PasswordInput({
   required,
   minLength,
   className,
+  'aria-invalid': invalid,
+  'aria-describedby': describedBy,
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false)
 
@@ -31,7 +36,9 @@ export function PasswordInput({
         autoComplete={autoComplete}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={className ?? `${authInputClasses} pr-11`}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
+        className={`${className ?? `${authInputClasses} pr-11`} ${invalid ? 'field-error' : ''}`}
       />
       <button
         type="button"
