@@ -251,6 +251,14 @@ describe('signing up', () => {
     expect(screen.queryByRole('dialog', { name: 'Check your email' })).toBeNull()
   })
 
+  it('says there was no signal in words, not “Failed to fetch”, and keeps what was typed', async () => {
+    auth.error = { message: 'Failed to fetch' }
+    await fillIn()
+    expect(await screen.findByText('Could not reach the server. Check your connection and try again.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Check your email' })).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'First name' })).toHaveValue('Ada')
+  })
+
   it('says so when the address already has an account, instead of "check your email"', async () => {
     // The service answers as if it had made the account, and sends nothing.
     auth.user = { identities: [] }

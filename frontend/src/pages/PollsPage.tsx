@@ -757,6 +757,15 @@ function OptionDetail({
   )
 }
 
+/** Why it was not saved, by the button that was pressed: at the top of the page it was out of sight. */
+function Refused({ text }: { text: string | null }) {
+  return text ? (
+    <p role="alert" className="mt-4 rounded-[var(--radius-chip)] bg-error-container px-3.5 py-3 text-body-sm text-on-error-container">
+      {text}
+    </p>
+  ) : null
+}
+
 type PollSpot = 'team' | 'service' | 'people' | 'question' | 'options' | 'clears'
 const TWO_OPTIONS = 'Write at least two options to pick from.'
 /** The empty option boxes still to be filled for there to be two: which to ring. */
@@ -814,6 +823,7 @@ function PollEditor({
   const hasWords = written || kept.some((o) => o.ask)
 
   const save = useMutation({
+    networkMode: 'always',
     mutationFn: async () => {
       const { error } = await supabase
         .from('team_polls')
@@ -869,12 +879,12 @@ function PollEditor({
       onError(null)
       onDone()
     },
-    onError: (err: unknown) => onError(errorText(err, 'Could not save that poll.')),
   })
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (form.check()) save.mutate()
+    else save.reset()
   }
 
   return (
@@ -1029,6 +1039,7 @@ function PollEditor({
       )}
 
       <PutRight title="Not saved yet:" faults={form.faults} onGo={form.goTo} className="mt-4" />
+      <Refused text={save.error ? errorText(save.error, 'Could not save that poll.') : null} />
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
@@ -1157,6 +1168,9 @@ function PollComposer({
   const chosenPeople = people.filter((p) => personIds.includes(p.id))
 
   const create = useMutation({
+    // With no signal it is tried and refused at once. Left to itself a save made offline is held back with
+    // nothing said, and the button reads "Posting…" until the signal returns.
+    networkMode: 'always',
     mutationFn: async () => {
       const kept = labels
         .map((l, i) => ({ label: l.trim(), ask: details[i]?.ask ?? false, prompt: details[i]?.prompt.trim() ?? '' }))
@@ -1204,7 +1218,6 @@ function PollComposer({
       onError(null)
       onDone()
     },
-    onError: (err: unknown) => onError(errorText(err, 'Could not create that poll.')),
   })
 
   const kept = labels.map((l) => l.trim()).filter(Boolean)
@@ -1227,6 +1240,7 @@ function PollComposer({
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (form.check()) create.mutate()
+    else create.reset()
   }
 
   const teamOptions = teams.map((d) => ({ value: d.id, label: d.name }))
@@ -1550,6 +1564,7 @@ function PollComposer({
         </p>
 
         <PutRight title="Not posted yet:" faults={form.faults} onGo={form.goTo} className="mt-4" />
+        <Refused text={create.error ? errorText(create.error, 'Could not create that poll.') : null} />
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"

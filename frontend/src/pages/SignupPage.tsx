@@ -158,7 +158,7 @@ export function SignupPage() {
         options: { emailRedirectTo: confirmationLanding(), data: { first_name: first, last_name: last, ...(singleName ? { single_name: true } : {}) } },
       })
       if (error) {
-        setError(error.message)
+        setError(errorMessage(error, "Couldn't reach the server. Check your connection and try again."))
         return
       }
       // No account was made and no email sent: say so, rather than "check your email".

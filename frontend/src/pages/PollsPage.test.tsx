@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { PollsPage } from './PollsPage'
 import { audienceLabel } from '../lib/pollAudience'
 
@@ -32,6 +32,8 @@ const state = vi.hoisted(() => ({
   polls: [] as Record<string, unknown>[],
   inserts: [] as { table: string; row: unknown }[],
   updates: [] as { table: string; row: unknown }[],
+  /** No signal: what the client gets from a write that never left the phone. */
+  noSignal: false,
   deletes: [] as { table: string; ids: unknown }[],
   places: [] as Record<string, unknown>[],
 }))
@@ -85,8 +87,17 @@ vi.mock('../lib/supabaseClient', () => ({
         state.inserts.push({ table, row })
         return builder
       }
-      builder.single = () => Promise.resolve({ data: { id: 'new-poll' }, error: null })
-      builder.then = (resolve: (v: unknown) => void) => resolve({ data: rows, error: null })
+      const lost = { data: null, error: { message: 'TypeError: Failed to fetch' } }
+      let writing = false
+      for (const verb of ['insert', 'update'] as const) {
+        const real = builder[verb] as (row: unknown) => unknown
+        builder[verb] = (row: unknown) => {
+          writing = true
+          return real(row)
+        }
+      }
+      builder.single = () => Promise.resolve(state.noSignal ? lost : { data: { id: 'new-poll' }, error: null })
+      builder.then = (resolve: (v: unknown) => void) => resolve(writing && state.noSignal ? lost : { data: rows, error: null })
       return builder
     },
   },
@@ -133,6 +144,8 @@ beforeEach(() => {
   state.polls = []
   state.inserts = []
   state.updates = []
+  state.noSignal = false
+  onlineManager.setOnline(true)
   state.deletes = []
   state.places = []
   settings.current = {}
@@ -242,6 +255,41 @@ describe('the Polls page', () => {
     expect(screen.getByLabelText('Option 2')).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'In their own words' }))
     expect(toPutRight()).toEqual(['Choose the team it is for.', 'Write the question.'])
+  })
+
+  // It said "Posting…" until the signal came back, and then why at the top of the page, out of sight (23 December 2026).
+  it('with no signal, says at once by the button that it was not posted, and keeps what was typed', async () => {
+    auth.isAdmin = true
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'New poll' }))
+    await user.type(screen.getByLabelText('Question'), 'Can you bring a dish?')
+    await user.type(screen.getByLabelText('Option 1'), 'Yes')
+    await user.type(screen.getByLabelText('Option 2'), 'No')
+    state.noSignal = true
+    onlineManager.setOnline(false)
+    await user.click(screen.getByRole('button', { name: 'Post poll' }))
+    const form = within(screen.getByRole('form', { name: 'New poll' }))
+    expect(await form.findByRole('alert')).toHaveTextContent('Could not reach the server. Check your connection and try again.')
+    expect(form.getByRole('button', { name: 'Post poll' })).toBeEnabled()
+    expect(form.getByLabelText('Question')).toHaveValue('Can you bring a dish?')
+
+    state.noSignal = false
+    onlineManager.setOnline(true)
+    await user.click(form.getByRole('button', { name: 'Post poll' }))
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'New poll' })).toBeNull())
+  })
+
+  it('with no signal, says at once that a change to a poll was not saved', async () => {
+    state.polls = [poll({ id: 'mine', question: 'Picnic?', created_by: 'me', votes: [] })]
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit poll: Picnic?' }))
+    const form = within(screen.getByRole('form', { name: 'Edit poll' }))
+    await user.type(form.getByLabelText('Question'), ' On Sunday?')
+    state.noSignal = true
+    onlineManager.setOnline(false)
+    await user.click(form.getByRole('button', { name: 'Save' }))
+    expect(await form.findByRole('alert')).toHaveTextContent('Could not reach the server.')
+    expect(form.getByLabelText('Question')).toHaveValue('Picnic? On Sunday?')
   })
 
   it('will not post a people poll with nobody picked', async () => {
