@@ -561,6 +561,9 @@ export function SegmentedControl<T extends string>({
   wraps = false,
   threeAcross = false,
   className = '',
+  'aria-required': required,
+  'aria-invalid': invalid,
+  'aria-describedby': describedBy,
 }: {
   label: string
   value: T | null
@@ -581,6 +584,15 @@ export function SegmentedControl<T extends string>({
    */
   threeAcross?: boolean
   className?: string
+  /**
+   * What a form says about an answer it needs, said with the group's name:
+   * without it the reason under the control was only for whoever could see
+   * it. Required and wrong are a radio group's to say; a row of toggles or
+   * tabs may only be described.
+   */
+  'aria-required'?: boolean
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
 }) {
   const groupRole = kind === 'radio' ? 'radiogroup' : kind === 'tab' ? 'tablist' : 'group'
   // Four or five segments share a phone's width: the labels keep their size
@@ -593,7 +605,13 @@ export function SegmentedControl<T extends string>({
       ? 'flex-none px-3'
       : `flex-[1_1_0%] min-w-max max-w-full ${options.length >= 4 ? 'px-1.5' : 'px-3'}`
   return (
-    <div role={groupRole} aria-label={label} className={`${threeAcross ? segmentThreeAcrossTrackClasses : wraps ? segmentWrapTrackClasses : segmentFlexTrackClasses} ${className}`}>
+    <div
+      role={groupRole}
+      aria-label={label}
+      aria-describedby={describedBy}
+      {...(kind === 'radio' && { 'aria-required': required, 'aria-invalid': invalid })}
+      className={`${threeAcross ? segmentThreeAcrossTrackClasses : wraps ? segmentWrapTrackClasses : segmentFlexTrackClasses} ${className}`}
+    >
       {options.map((o) => {
         const on = o.value === value
         const state =

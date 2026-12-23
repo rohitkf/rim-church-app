@@ -25,6 +25,7 @@
  *   ONLY=/,/rota     these pages only
  *   SHOTS=0          no screenshots (faster)
  *   NEAR=<words>     also a screen-sized shot centred on those words
+ *   HEAR=<name>      what a screen reader is told about the control of that name
  *   SLIDE=<name>:<px> drag the control of that name sideways (a toast, by its Dismiss button)
  *   LOGO=1           the church has a logo, drawn on the pages opened from a link
  *   TOUR=1           walk the tour instead: every step's card has to be whole on
@@ -912,6 +913,15 @@ for (const route of routes) {
   }
   // PROBE="<expression>": evaluate it in the page and print what it gives, to measure something a check flagged.
   if (process.env.PROBE) console.log('probe', JSON.stringify(await p.evaluate(process.env.PROBE)))
+  // HEAR="How soon,Category": what the browser tells a screen reader about the control of that name: what it is,
+  // whether it is required or refused, and the reason read out with it. A picture cannot show any of that.
+  for (const name of (process.env.HEAR ?? '').split(',').filter(Boolean)) {
+    const { nodes } = await (await ctx.newCDPSession(p)).send('Accessibility.getFullAXTree')
+    for (const n of nodes.filter((x) => !x.ignored && x.name?.value === name && /radiogroup|combobox|textbox|group/.test(x.role?.value ?? ''))) {
+      const is = (k) => n.properties?.find((x) => x.name === k)?.value?.value
+      console.log('hear ', JSON.stringify({ name, role: n.role.value, required: is('required'), invalid: is('invalid'), description: n.description?.value ?? '' }))
+    }
+  }
   // DRAG="Reorder Conclusion:-260": hold the grip of that name and drag it that many pixels down (or up,
   // if negative), in steps, as a hand does. The shot then shows where the row landed.
   if (process.env.DRAG) {

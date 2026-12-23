@@ -130,6 +130,9 @@ describe('joining', () => {
     // Named, each a way back to its question, not just a count.
     const list = screen.getByRole('alert')
     expect(list).toHaveTextContent(/things still need your attention/)
+    // Each says why with its own name, yes-or-no questions and pickers among them.
+    expect(screen.getByRole('group', { name: 'Do you have a valid DBS check?' })).toHaveAccessibleDescription(/.+/)
+    expect(screen.getByRole('combobox', { name: 'Marital status' })).toHaveAccessibleDescription(/.+/)
     // Everything it insists on said so with a * beforehand.
     expect(unmarked()).toEqual([])
     expect(within(list).getByRole('button', { name: 'Phone number' })).toBeInTheDocument()

@@ -641,11 +641,12 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
 
   const tidy = tidyPhone(phone)
   const problems: { spot: Spot; text: string }[] = []
-  if (!tidy) problems.push({ spot: 'phone', text: phone.trim() ? 'That is not a number that can be called: write it like 07700 900123.' : 'The number to call you on is missing.' })
-  if (!about.trim()) problems.push({ spot: 'about', text: 'Say what it is about, even in a few words.' })
+  // In the order they stand on the page: the first is where the form goes, and what is read out.
   if (!urgency) problems.push({ spot: 'urgency', text: 'Say how soon.' })
   // The church's list (0383). Where it offers nothing, nothing is asked.
   if (categories.length > 0 && !category) problems.push({ spot: 'category', text: 'Choose what kind of call it is.' })
+  if (!tidy) problems.push({ spot: 'phone', text: phone.trim() ? 'That is not a number that can be called: write it like 07700 900123.' : 'The number to call you on is missing.' })
+  if (!about.trim()) problems.push({ spot: 'about', text: 'Say what it is about, even in a few words.' })
   // A time added and left half said (0386): finished or taken off before it is sent.
   const unfinished = times.findIndex((t) => slotProblem(t, today) !== null)
   if (unfinished >= 0) problems.push({ spot: 'times', text: `Time ${unfinished + 1} to call is not finished: finish it, or take it off.` })
@@ -705,6 +706,8 @@ function AskForm({ categories, onSent, onCancel }: { categories: CallCategory[];
             value={urgency}
             onChange={setUrgency}
             options={URGENCIES.map((u) => ({ value: u, label: URGENCY_LABEL[u] }))}
+            aria-required
+            {...marked('urgency')}
           />
         </div>
         {under('urgency')}
