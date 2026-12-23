@@ -941,7 +941,9 @@ are separate and neither is automatic — is [SETUP.md](./SETUP.md).
   differ, once the second box is left. The reason sits **outside** the
   field's `<label>`: `Field` is a label, and words inside it become part of
   the field's name. `pages/JoiningPage.tsx` and `pages/RegisterPage.tsx`
-  are the two to copy. Grey a button out only for what pressing cannot
+  are the two to copy, and
+  `lib/usePutRight.ts` with `components/PutRight.tsx` does all of it from a
+  list of what is wrong (`pages/SignupPage.tsx`, the poll forms). Grey a button out only for what pressing cannot
   mend: a save in flight, registration closed, sold out. A `Select` and a
   `SegmentedControl` are given `aria-invalid` and `aria-describedby` as an
   input is, so the reason is read out too (a `Select` rings itself; the

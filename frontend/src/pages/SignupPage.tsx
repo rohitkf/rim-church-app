@@ -18,6 +18,10 @@ import { ConfirmEmailDialog } from '../components/ConfirmEmailDialog'
 import { passwordChecks, passwordScore, strengthColorClass, strengthLabel } from '../lib/passwordStrength'
 import { CheckIcon } from '../components/icons'
 import { RequiredKey } from '../components/Surface'
+import { PutRight, Reason } from '../components/PutRight'
+import { usePutRight, type Fault } from '../lib/usePutRight'
+
+type Spot = 'first' | 'last' | 'email' | 'emailAgain' | 'password' | 'passwordAgain'
 
 function CheckHint({ ok, children }: { ok: boolean; children: string }) {
   return (
@@ -65,8 +69,6 @@ export function SignupPage() {
   // A name is called wrong once its box has been left, or the form sent.
   const [left, setLeft] = useState<{ first?: boolean; last?: boolean }>({})
 
-  const firstProblem = left.first ? nameProblem(firstName, 'First name') : null
-  const lastProblem = left.last && !singleName ? nameProblem(lastName, 'Last name') : null
 
   // Whether the address can be one at all, and whether the two boxes say the same.
   const emailWrong = email.trim() ? emailProblem(email) : null
@@ -85,13 +87,30 @@ export function SignupPage() {
   const checks = passwordChecks(password)
   const score = passwordScore(password)
   const passwordsMatch = password === confirmPassword
-  const canSubmit = checks.minLength && confirmPassword.length > 0 && passwordsMatch
+
+  // Everything that stops an account being made, in the order it stands on
+  // the page. The button is never greyed out for any of it: pressed, it says.
+  const wrong: Fault<Spot>[] = []
+  const say = (spot: Spot, text: string | null | undefined) => void (text && wrong.push({ spot, text }))
+  say('first', firstName.trim() ? nameProblem(firstName, 'First name') : 'Enter your first name.')
+  if (!singleName) say('last', lastName.trim() ? nameProblem(lastName, 'Last name') : 'Enter your last name, or tick that you only have one name.')
+  say('email', email.trim() ? emailWrong?.text : 'Enter your email address.')
+  say('emailAgain', !emailAgain.trim() ? 'Enter your email address a second time.' : emailsDiffer ? 'The two email addresses are different. They have to be the same.' : null)
+  say('password', !password ? 'Choose a password.' : !checks.minLength ? 'The password needs at least 8 characters.' : null)
+  say('passwordAgain', !confirmPassword ? 'Enter the password a second time.' : !passwordsMatch ? 'The two passwords are different. They have to be the same.' : null)
+  const form = usePutRight(wrong)
+  // A slip is said as its box is left; a box left empty, only once they have tried.
+  const firstProblem = form.of('first') ?? (left.first ? nameProblem(firstName, 'First name') : null)
+  const lastProblem = form.of('last') ?? (left.last && !singleName ? nameProblem(lastName, 'Last name') : null)
+  const emailSaid = form.of('email') ?? (emailLeft.first ? (emailWrong?.text ?? null) : null)
+  const againSaid = form.of('emailAgain') ?? (emailLeft.again && emailsDiffer ? 'The two email addresses are different. They have to be the same.' : null)
+  // Once they have tried, the list by the button is what is announced, all of it at once.
+  const slipRole = form.tried ? undefined : 'alert'
 
   if (session) return <Navigate to="/" replace />
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!canSubmit) return
     setError(null)
     setTaken(null)
     // Saved as a name is written, and refused here with the reason when it
@@ -100,13 +119,10 @@ export function SignupPage() {
     const last = singleName ? '' : tidyName(lastName)
     setFirstName(first)
     setLastName(last)
-    setLeft({ first: true, last: true })
-    if (nameProblem(first) || nameProblem(last)) return
     // An address that cannot be one gets no confirmation email, and an
     // account nobody can confirm; nor one typed two ways. Said under the
-    // boxes, where they are put right.
-    setEmailLeft({ first: true, again: true })
-    if (emailProblem(email) || !sameEmail(email, emailAgain)) return
+    // boxes, where they are put right, and listed by the button.
+    if (!form.check()) return
     // It can be an address. Whether mail can reach its domain at all is
     // asked next: an account at a domain nobody owns can never be
     // confirmed. Only a definite no stops here; not being able to ask
@@ -178,10 +194,10 @@ export function SignupPage() {
         </>
       }
     >
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <RequiredKey />
           <div className="flex gap-3">
-            <label className="flex min-w-0 flex-1 flex-col gap-2">
+            <label ref={form.at('first')} className="flex min-w-0 flex-1 flex-col gap-2">
               <AuthLabel required>First name</AuthLabel>
               <input
                 required
@@ -194,10 +210,10 @@ export function SignupPage() {
                 autoComplete="given-name"
                 aria-invalid={firstProblem ? true : undefined}
                 aria-describedby={firstProblem ? 'signup-first-problem' : undefined}
-                className={authInputClasses}
+                className={`${authInputClasses} ${firstProblem ? 'field-error' : ''}`}
               />
             </label>
-            <label className="flex min-w-0 flex-1 flex-col gap-2">
+            <label ref={form.at('last')} className="flex min-w-0 flex-1 flex-col gap-2">
               <AuthLabel required={!singleName}>Last name</AuthLabel>
               <input
                 required={!singleName}
@@ -211,7 +227,7 @@ export function SignupPage() {
                 autoComplete="family-name"
                 aria-invalid={lastProblem ? true : undefined}
                 aria-describedby={lastProblem ? 'signup-last-problem' : undefined}
-                className={`${authInputClasses} disabled:opacity-50`}
+                className={`${authInputClasses} ${lastProblem ? 'field-error' : ''} disabled:opacity-50`}
               />
             </label>
           </div>
@@ -226,12 +242,12 @@ export function SignupPage() {
             }}
           />
           {(firstProblem || lastProblem) && (
-            <div role="alert" className="-mt-2 flex flex-col gap-1 text-body-sm text-error">
+            <div role={slipRole} className="-mt-2 flex flex-col gap-1 text-body-sm text-error">
               {firstProblem && <p id="signup-first-problem">{firstProblem}</p>}
               {lastProblem && <p id="signup-last-problem">{lastProblem}</p>}
             </div>
           )}
-          <label className="flex flex-col gap-2">
+          <label ref={form.at('email')} className="flex flex-col gap-2">
             <AuthLabel required>Email</AuthLabel>
             <input
               type="email"
@@ -243,9 +259,9 @@ export function SignupPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onBlur={() => setEmailLeft((was) => ({ ...was, first: true }))}
-              aria-invalid={(emailLeft.first && emailWrong) || domainDead ? true : undefined}
-              aria-describedby={emailLeft.first && emailWrong ? 'signup-email-problem' : domainDead ? 'signup-email-domain' : undefined}
-              className={authInputClasses}
+              aria-invalid={emailSaid || domainDead ? true : undefined}
+              aria-describedby={emailSaid ? 'signup-email-problem' : domainDead ? 'signup-email-domain' : undefined}
+              className={`${authInputClasses} ${emailSaid || domainDead ? 'field-error' : ''}`}
             />
           </label>
           {/* The address is shaped like one, and nothing receives mail at its
@@ -265,10 +281,10 @@ export function SignupPage() {
             </div>
           )}
           {/* Outside the label, like the names': why it cannot be an address, and the one they meant. */}
-          {emailLeft.first && emailWrong && (
-            <div role="alert" id="signup-email-problem" className="-mt-2 flex flex-col gap-1 text-body-sm">
-              <p className="text-error">{emailWrong.text}</p>
-              {emailWrong.meant && (
+          {emailSaid && (
+            <div role={slipRole} id="signup-email-problem" className="-mt-2 flex flex-col gap-1 text-body-sm">
+              <p className="text-error">{emailSaid}</p>
+              {emailWrong?.meant && (
                 <p className="text-on-surface [overflow-wrap:anywhere]">
                   Did you mean{' '}
                   <button type="button" onClick={() => takeMeant(emailWrong.meant!)} className="tap font-semibold text-accent-blue-soft underline underline-offset-2">
@@ -279,7 +295,7 @@ export function SignupPage() {
               )}
             </div>
           )}
-          <label className="flex flex-col gap-2">
+          <label ref={form.at('emailAgain')} className="flex flex-col gap-2">
             <AuthLabel required>Confirm email</AuthLabel>
             <input
               type="email"
@@ -293,24 +309,25 @@ export function SignupPage() {
               value={emailAgain}
               onChange={(e) => setEmailAgain(e.target.value)}
               onBlur={() => setEmailLeft((was) => ({ ...was, again: true }))}
-              aria-invalid={emailLeft.again && emailsDiffer ? true : undefined}
-              aria-describedby={emailLeft.again && emailsDiffer ? 'signup-email-again-problem' : undefined}
-              className={authInputClasses}
+              aria-invalid={againSaid ? true : undefined}
+              aria-describedby={againSaid ? 'signup-email-again-problem' : undefined}
+              className={`${authInputClasses} ${againSaid ? 'field-error' : ''}`}
             />
           </label>
-          {emailLeft.again && emailsDiffer ? (
-            <p role="alert" id="signup-email-again-problem" className="-mt-2 text-body-sm text-error">
-              The two email addresses are different. They have to be the same.
+          {againSaid ? (
+            <p role={slipRole} id="signup-email-again-problem" className="-mt-2 text-body-sm text-error">
+              {againSaid}
             </p>
           ) : emailsAgree ? (
             <p className="-mt-2 text-label-md text-accent-green-soft">The same as the one above.</p>
           ) : (
             <p className="-mt-2 text-label-md text-on-surface-faint">Type it again, so a slip in either shows.</p>
           )}
-          <label className="flex flex-col gap-2">
+          <label ref={form.at('password')} className="flex flex-col gap-2">
             <AuthLabel required>Password</AuthLabel>
-            <PasswordInput value={password} onChange={setPassword} required minLength={8} autoComplete="new-password" />
+            <PasswordInput value={password} onChange={setPassword} required minLength={8} autoComplete="new-password" {...form.marked('password')} />
           </label>
+          <Reason id={form.reasonId('password')} text={form.of('password')} className="-mt-2" />
 
           {password.length > 0 && (
             <div>
@@ -334,16 +351,18 @@ export function SignupPage() {
             </div>
           )}
 
-          <label className="flex flex-col gap-2">
+          <label ref={form.at('passwordAgain')} className="flex flex-col gap-2">
             <AuthLabel required>Re-enter password</AuthLabel>
-            <PasswordInput value={confirmPassword} onChange={setConfirmPassword} required autoComplete="new-password" />
+            <PasswordInput value={confirmPassword} onChange={setConfirmPassword} required autoComplete="new-password" {...form.marked('passwordAgain')} />
           </label>
-          {confirmPassword.length > 0 && (
+          <Reason id={form.reasonId('passwordAgain')} text={form.of('passwordAgain')} className="-mt-2" />
+          {confirmPassword.length > 0 && !form.of('passwordAgain') && (
             <p className={`-mt-2 font-mono text-label-sm ${passwordsMatch ? 'text-success' : 'text-error'}`}>
               {passwordsMatch ? 'Passwords match' : 'Passwords don’t match'}
             </p>
           )}
 
+          <PutRight title="No account made yet:" faults={form.faults} onGo={form.goTo} />
           {error && <p className="rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">{error}</p>}
           {taken && (
             <div role="alert" className="rounded-[var(--radius-chip)] bg-error-container px-4 py-3 text-body-sm text-on-error-container">
@@ -361,7 +380,7 @@ export function SignupPage() {
           )}
           <button
             type="submit"
-            disabled={submitting || checking || !canSubmit}
+            disabled={submitting || checking}
             className={`mt-1.5 ${authSubmitClasses}`}
           >
             {submitting ? 'Creating account…' : checking ? 'Checking the address…' : 'Sign up'}

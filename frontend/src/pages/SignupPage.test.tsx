@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { SignupPage } from './SignupPage'
 import { setConfirmEmailWaitForTests } from '../lib/emailDelivery'
+import { unmarked } from '../test/required'
 
 const auth = vi.hoisted(() => ({
   calls: [] as { email: string; data: unknown; landing?: string }[],
@@ -113,17 +114,60 @@ describe('signing up', () => {
 
   it('will not make an account for a name that is not one, and says what to take out', async () => {
     await fillIn(undefined, ['y@cht_234', 'Grace'])
-    expect(screen.getByText('First name can only have letters in it. Take out @, _, 2, 3 and 4.')).toBeInTheDocument()
+    expect(screen.getByText('First name can only have letters in it. Take out @, _, 2, 3 and 4.', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^First name can only have letters in it/ })).toBeInTheDocument()
     expect(screen.getAllByRole('textbox')[0]).toHaveAttribute('aria-invalid', 'true')
     expect(auth.calls).toHaveLength(0)
     expect(screen.queryByRole('dialog', { name: 'Check your email' })).toBeNull()
+  })
+
+  // The button was grey until both passwords agreed, and never said what it was waiting for (23 December 2026).
+  it('may be pressed with nothing filled in, and says everything it needs, top to bottom', async () => {
+    render(
+      <MemoryRouter>
+        <SignupPage />
+      </MemoryRouter>,
+    )
+    const user = userEvent.setup()
+    expect(screen.queryByRole('alert')).toBeNull()
+    const button = screen.getByRole('button', { name: 'Sign up' })
+    expect(button).toBeEnabled()
+    await user.click(button)
+    const list = () => within(screen.getByRole('alert', { name: 'What to put right' })).getAllByRole('listitem').map((li) => li.textContent)
+    expect(list()).toEqual([
+      'Enter your first name.',
+      'Enter your last name, or tick that you only have one name.',
+      'Enter your email address.',
+      'Enter your email address a second time.',
+      'Choose a password.',
+      'Enter the password a second time.',
+    ])
+    expect(unmarked()).toEqual([])
+    const first = screen.getByRole('textbox', { name: 'First name' })
+    expect(first).toHaveFocus()
+    expect(first).toHaveAccessibleDescription('Enter your first name.')
+    expect(domain.asked).toEqual([])
+    expect(auth.calls).toEqual([])
+
+    // Each line goes to its box, and goes once it is put right.
+    await user.click(screen.getByRole('button', { name: 'Choose a password.' }))
+    const [password, again] = [...document.querySelectorAll<HTMLInputElement>('input[type="password"]')]
+    expect(password).toHaveFocus()
+    await user.type(password, 'short')
+    expect(password).toHaveAccessibleDescription('The password needs at least 8 characters.')
+    await user.type(password, '-Rota-9')
+    expect(password).not.toHaveAttribute('aria-invalid')
+    await user.type(again, 'something else')
+    expect(again).toHaveAccessibleDescription('The two passwords are different. They have to be the same.')
+    await user.click(screen.getByRole('checkbox', { name: /I only have one name/ }))
+    expect(list()).toEqual(['Enter your first name.', 'Enter your email address.', 'Enter your email address a second time.', 'The two passwords are different. They have to be the same.'])
   })
 
   // There is no .con: the confirmation could never arrive, and the account could never be confirmed.
   it('makes no account for an address that cannot be one, and says the one that was meant', async () => {
     const user = await fillIn('ada@gmail.con')
     expect(auth.calls).toEqual([])
-    expect(screen.getByText('Email addresses do not end in “.con”. Check the end of yours.')).toBeInTheDocument()
+    expect(screen.getByText('Email addresses do not end in “.con”. Check the end of yours.', { selector: 'p' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).toBeNull()
     // One press puts both boxes right.
     await user.click(screen.getByRole('button', { name: 'ada@gmail.com' }))
@@ -142,7 +186,7 @@ describe('signing up', () => {
     it('wants it typed twice, the same', async () => {
       await fillIn('ada@gmail.com', undefined, { again: 'ada@gmial.com' })
       expect(auth.calls).toEqual([])
-      expect(screen.getByText('The two email addresses are different. They have to be the same.')).toBeInTheDocument()
+      expect(screen.getByText('The two email addresses are different. They have to be the same.', { selector: 'p' })).toBeInTheDocument()
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 

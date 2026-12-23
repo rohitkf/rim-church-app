@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PollsPage } from './PollsPage'
 import { audienceLabel } from '../lib/pollAudience'
 
+const toPutRight = () => within(screen.getByRole('alert', { name: 'What to put right' })).getAllByRole('listitem').map((li) => li.textContent)
+
 const auth = {
   session: { user: { id: 'me' } },
   isAdmin: false,
@@ -218,6 +220,30 @@ describe('the Polls page', () => {
     expect(Math.round((clears - Date.now()) / 86_400_000)).toBe(7)
   })
 
+  // The button was grey and did not say why (23 December 2026).
+  it('says what a poll still needs when it is posted too soon, and rings only what is short', async () => {
+    auth.isAdmin = true
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'New poll' }))
+    await user.click(screen.getByRole('button', { name: 'A team' }))
+    const post = screen.getByRole('button', { name: 'Post poll' })
+    expect(post).toBeEnabled()
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(post)
+    expect(toPutRight()).toEqual(['Choose the team it is for.', 'Write the question.', 'Write at least two options to pick from.'])
+    expect(screen.getByRole('combobox', { name: 'Team' })).toHaveFocus()
+    expect(state.inserts).toHaveLength(0)
+
+    await user.type(screen.getByLabelText('Option 1'), 'Yes')
+    expect(screen.getByLabelText('Option 1')).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByLabelText('Option 2')).toHaveAccessibleDescription('Write at least two options to pick from.')
+    // The line goes to the option still empty, not back to the one already written.
+    await user.click(screen.getByRole('button', { name: 'Write at least two options to pick from.' }))
+    expect(screen.getByLabelText('Option 2')).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'In their own words' }))
+    expect(toPutRight()).toEqual(['Choose the team it is for.', 'Write the question.'])
+  })
+
   it('will not post a people poll with nobody picked', async () => {
     auth.isAdmin = true
     const user = show()
@@ -226,9 +252,11 @@ describe('the Polls page', () => {
     await user.type(screen.getByLabelText('Question'), 'Can you drive?')
     await user.type(screen.getByLabelText('Option 1'), 'Yes')
     await user.type(screen.getByLabelText('Option 2'), 'No')
-    expect(screen.getByRole('button', { name: 'Post poll' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Post poll' }))
+    expect(toPutRight()).toEqual(['Tick at least one person to ask.'])
+    expect(state.inserts).toHaveLength(0)
     await user.click(await screen.findByLabelText('Grace Mensah'))
-    expect(screen.getByRole('button', { name: 'Post poll' })).toBeEnabled()
+    expect(screen.queryByRole('alert', { name: 'What to put right' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Post poll' }))
     await waitFor(() => expect(state.inserts).toHaveLength(2))
     expect(state.inserts[0].row).toMatchObject({ audience: 'people', recipient_ids: ['p1'] })
@@ -477,8 +505,12 @@ describe('the Polls page', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit poll: Picnic?' }))
     const form = within(screen.getByRole('form', { name: 'Edit poll' }))
     await user.clear(form.getByLabelText('Question'))
-    await user.type(form.getByLabelText('Question'), 'Picnic on Sunday?')
     await user.clear(form.getByLabelText('Option 2'))
+    // Emptied and saved: it says what is missing, and nothing is written.
+    await user.click(form.getByRole('button', { name: 'Save' }))
+    expect(toPutRight()).toEqual(['Write the question.', 'Write at least two options to pick from.'])
+    expect(state.updates).toHaveLength(0)
+    await user.type(form.getByLabelText('Question'), 'Picnic on Sunday?')
     await user.type(form.getByLabelText('Option 2'), '18 October')
     await user.click(form.getByRole('button', { name: '+ Add option' }))
     await user.type(form.getByLabelText('Option 3'), '25 October')
