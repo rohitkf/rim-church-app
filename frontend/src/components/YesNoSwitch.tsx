@@ -11,18 +11,22 @@ export function YesNoSwitch({
   onChange,
   label,
   disabled,
+  'aria-describedby': describedBy,
 }: {
   value: boolean | null
   onChange: (next: boolean) => void
   /** Read out as the group's name: "Has a valid DBS check". */
   label: string
   disabled?: boolean
+  /** Where the reason it is not accepted is written, to be read out with it. */
+  'aria-describedby'?: string
 }) {
   return (
     <SegmentedControl
       label={label}
       kind="pressed"
       disabled={disabled}
+      aria-describedby={describedBy}
       value={value === null ? null : value ? 'yes' : 'no'}
       onChange={(next) => onChange(next === 'yes')}
       options={[

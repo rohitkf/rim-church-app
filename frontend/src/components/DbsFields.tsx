@@ -81,6 +81,8 @@ export function DbsFields({
             value={value.kind || null}
             onChange={(kind) => onChange({ kind })}
             options={DBS_KINDS}
+            aria-required
+            {...described('kind')}
           />
         </div>
         {problem('kind')}
@@ -163,6 +165,8 @@ export function DbsFields({
                     value={value.workforce || null}
                     onChange={(workforce) => onChange({ workforce })}
                     options={DBS_WORKFORCES}
+                    aria-required
+                    {...described('workforce')}
                     wraps
                   />
                 </div>
@@ -177,6 +181,7 @@ export function DbsFields({
                     label="Is it on the DBS Update Service?"
                     value={value.updateService}
                     onChange={(updateService) => onChange({ updateService })}
+                    aria-describedby={described('updateService')['aria-describedby']}
                   />
                 </div>
                 {problem('updateService')}

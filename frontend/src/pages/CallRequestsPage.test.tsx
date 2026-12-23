@@ -180,6 +180,8 @@ describe('asking for a call', () => {
     const problems = screen.getByRole('alert', { name: 'What to put right' })
     expect(within(problems).getByText('Choose what kind of call it is.')).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'What kind of call' })).toHaveClass('field-error')
+    // Answered, so nothing is said against it.
+    expect(screen.getByRole('radiogroup', { name: 'How soon' })).not.toHaveAccessibleDescription()
     expect(markedLabels()).toEqual(['How soon', 'What kind of call', 'Number to call you on', 'What it is about'])
     // Everything it insists on said so with a * beforehand.
     expect(unmarked()).toEqual([])
@@ -222,6 +224,26 @@ describe('asking for a call', () => {
         }],
       ]),
     )
+  })
+
+  // The Owner, 23 December 2026: "fix the How soon screen reader gap too".
+  it('says with How soon itself that it is needed and why it was refused', async () => {
+    state.me = 'mia'
+    state.rights = new Set(['calls.ask'])
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Ask for a call' }))
+    const soon = screen.getByRole('radiogroup', { name: 'How soon' })
+    expect(soon).toBeRequired()
+    expect(soon).not.toHaveAttribute('aria-invalid')
+    await user.click(screen.getByRole('button', { name: 'Send the request' }))
+    expect(soon).toBeInvalid()
+    expect(soon).toHaveAccessibleDescription('Say how soon.')
+    // The first thing wrong is where the form goes, so it is what is read out.
+    expect(within(soon).getByRole('radio', { name: 'As soon as possible' })).toHaveFocus()
+    expect(unmarked()).toEqual([])
+    await user.click(within(soon).getByRole('radio', { name: 'Today' }))
+    expect(soon).not.toHaveAttribute('aria-invalid')
+    expect(soon).not.toHaveAccessibleDescription()
   })
 
   it('does not send a time left half said, and sends once it is taken off', async () => {

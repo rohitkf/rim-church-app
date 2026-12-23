@@ -76,6 +76,7 @@ function YesNo({
   yes = 'Yes',
   no = 'No',
   invalid = false,
+  'aria-describedby': describedBy,
 }: {
   value: boolean | null
   onChange: (next: boolean) => void
@@ -84,11 +85,13 @@ function YesNo({
   no?: string
   /** Not answered yet, and they have tried to go on. */
   invalid?: boolean
+  'aria-describedby'?: string
 }) {
   return (
     <div
       role="group"
       aria-label={label}
+      aria-describedby={describedBy}
       className={`flex gap-2 rounded-full ${invalid ? 'field-error' : ''}`}
     >
       {[
@@ -515,7 +518,8 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
                 onChange={(value) => set('maritalStatus', value as JoiningAnswers['maritalStatus'])}
                 placeholder="Choose one"
                 aria-label="Marital status"
-                className={`${triggerClasses} ${redRing('maritalStatus')}`}
+                className={triggerClasses}
+                {...described('maritalStatus')}
                 options={MARITAL_STATUSES.map((m) => ({ value: m.value, label: m.label }))}
               />
               {problem('maritalStatus')}
@@ -559,7 +563,8 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
                 onChange={(value) => set('visaType', value)}
                 placeholder="Choose one"
                 aria-label="Your status in the UK"
-                className={`${triggerClasses} ${redRing('visaType')}`}
+                className={triggerClasses}
+                {...described('visaType')}
                 options={VISA_TYPES.map((v) => ({ value: v.value, label: v.label }))}
               />
               {problem('visaType')}
@@ -573,6 +578,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
                 <YesNo
                   label="Does your visa have an expiry date?"
                   invalid={wants('visaHasExpiry')}
+                  aria-describedby={described('visaHasExpiry')['aria-describedby']}
                   value={answers.visaHasExpiry}
                   onChange={(next) => set('visaHasExpiry', next)}
                 />
@@ -606,6 +612,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
               <YesNo
                 label="Do you have a valid DBS check?"
                 invalid={wants('hasDbs')}
+                aria-describedby={described('hasDbs')['aria-describedby']}
                 value={answers.hasDbs}
                 onChange={(next) => set('hasDbs', next)}
               />
@@ -725,7 +732,8 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
                 onChange={(value) => set('emergencyRelation', value as JoiningAnswers['emergencyRelation'])}
                 placeholder="Choose one"
                 aria-label="Who they are to you"
-                className={`${triggerClasses} ${redRing('emergencyRelation')}`}
+                className={triggerClasses}
+                {...described('emergencyRelation')}
                 options={emergencyRelationOptions(answers.emergencyRelation)}
               />
               {problem('emergencyRelation')}
