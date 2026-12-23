@@ -154,14 +154,14 @@ export function ResetPasswordPage() {
           .update({ first_name: tidyName(firstName), last_name: tidyName(lastName) })
           .eq('id', id)
         if (nameError) {
-          setError(nameError.message)
+          setError(errorMessage(nameError, 'Could not save your name.'))
           return
         }
       }
 
       const { error } = await supabase.auth.updateUser({ password })
       if (error) {
-        setError(error.message)
+        setError(errorMessage(error, "Couldn't reach the server. Check your connection and try again."))
         return
       }
       setDone(true)

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { AuthCard, AuthLabel, authInputClasses, authSubmitClasses } from '../components/AuthCard'
 import { errorMessage } from '../lib/errorMessage'
+import { noAnswerText } from '../lib/networkFailure'
 import { emailProblem, emailProblemWords } from '../lib/emailAddress'
 
 export function ForgotPasswordPage() {
@@ -37,6 +38,13 @@ export function ForgotPasswordPage() {
       return
     }
     setSubmitting(false)
+    // No signal, a dropped connection: the client hands it back as an error like any other. Nothing was
+    // asked for, so nobody is told to wait for it, and it says nothing about whether the address is known.
+    const noAnswer = noAnswerText(error)
+    if (noAnswer) {
+      setError(noAnswer)
+      return
+    }
     // Deliberately the same outcome whether or not the address is
     // registered: telling a stranger which emails have accounts here is
     // not something a church directory should do.

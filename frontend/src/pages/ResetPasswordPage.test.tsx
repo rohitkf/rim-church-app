@@ -117,6 +117,16 @@ describe('ResetPasswordPage', () => {
       expect(screen.getByText(/You’re all set/)).toBeInTheDocument()
     })
 
+    it('says there was no signal in words when the password could not be sent', async () => {
+      updateUser.mockResolvedValue({ error: { message: 'Failed to fetch' } })
+      const user = show()
+      await user.type(await screen.findByLabelText('First name'), 'Grace')
+      await password(user)
+      await user.click(screen.getByRole('button', { name: /Set password and continue/ }))
+      expect(await screen.findByText('Could not reach the server. Check your connection and try again.')).toBeInTheDocument()
+      expect(screen.queryByText(/You’re all set/)).toBeNull()
+    })
+
     it('leaves the password alone when the name could not be saved', async () => {
       profileUpdate.mockResolvedValue({ error: { message: 'Could not save your name.' } })
       const user = show()
