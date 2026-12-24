@@ -48,7 +48,7 @@ import {
 import { PollOptionNote } from '../components/PollOptionNote'
 import { PollWrittenAnswers } from '../components/PollWrittenAnswers'
 import { defaultPollClear, pollClearProblem, toLocalInput, untilText } from '../lib/expiry'
-import { PutRight, Reason } from '../components/PutRight'
+import { PutRight, Reason, Refused } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
 
 const pollSchema = z.object({
@@ -757,15 +757,6 @@ function OptionDetail({
   )
 }
 
-/** Why it was not saved, by the button that was pressed: at the top of the page it was out of sight. */
-function Refused({ text }: { text: string | null }) {
-  return text ? (
-    <p role="alert" className="mt-4 rounded-[var(--radius-chip)] bg-error-container px-3.5 py-3 text-body-sm text-on-error-container">
-      {text}
-    </p>
-  ) : null
-}
-
 type PollSpot = 'team' | 'service' | 'people' | 'question' | 'options' | 'clears'
 const TWO_OPTIONS = 'Write at least two options to pick from.'
 /** The empty option boxes still to be filled for there to be two: which to ring. */
@@ -1039,7 +1030,7 @@ function PollEditor({
       )}
 
       <PutRight title="Not saved yet:" faults={form.faults} onGo={form.goTo} className="mt-4" />
-      <Refused text={save.error ? errorText(save.error, 'Could not save that poll.') : null} />
+      <Refused className="mt-4" text={save.error ? errorText(save.error, 'Could not save that poll.') : null} />
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
@@ -1564,7 +1555,7 @@ function PollComposer({
         </p>
 
         <PutRight title="Not posted yet:" faults={form.faults} onGo={form.goTo} className="mt-4" />
-        <Refused text={create.error ? errorText(create.error, 'Could not create that poll.') : null} />
+        <Refused className="mt-4" text={create.error ? errorText(create.error, 'Could not create that poll.') : null} />
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"

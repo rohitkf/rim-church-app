@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { FeedbackPage } from './FeedbackPage'
+import { toPutRight } from '../test/putRight'
+import { markedLabels } from '../test/required'
 
 const state = {
   admin: false,
@@ -81,8 +83,13 @@ describe('sending feedback', () => {
       'Other',
     ])
     await user.type(screen.getByRole('textbox', { name: 'Your feedback' }), 'Something')
-    expect(screen.getByRole('button', { name: 'Send feedback' })).toBeDisabled()
-    expect(screen.getByText('Pick what kind it is first.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Send feedback' }))
+    expect(toPutRight()).toEqual(['Pick what kind it is.'])
+    expect(kinds).toHaveAttribute('aria-invalid', 'true')
+    expect(markedLabels()).toEqual(['Kind', 'Your feedback'])
+    await user.clear(screen.getByRole('textbox', { name: 'Your feedback' }))
+    expect(toPutRight()).toEqual(['Pick what kind it is.', 'Write your feedback.'])
+    expect(state.rpc).toHaveLength(0)
   })
 
   it('sends the kind and the words through the database’s own function, then says thank you', async () => {

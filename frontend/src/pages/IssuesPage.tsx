@@ -45,6 +45,8 @@ import { serviceAnchor, useServiceFocus } from '../lib/serviceLinks'
 import { ServiceSections } from '../components/ServiceSections'
 import { ServiceCountdown } from '../components/ServiceCountdown'
 import { useConfirmAction } from '../components/ConfirmAction'
+import { PutRight, Reason, Refused } from '../components/PutRight'
+import { usePutRight, type Fault } from '../lib/usePutRight'
 
 const OUTCOME_TONE: Record<IssueOutcome, PillTone> = {
   resolved: 'green',
@@ -595,6 +597,8 @@ function RaiseIssue({
   const [title, setTitle] = useState('')
   const [details, setDetails] = useState('')
   const [note, setNote] = useState<string | null>(null)
+  // Why it did not go, by the button: at the top of the page it was out of sight.
+  const [refused, setRefused] = useState<string | null>(null)
 
   // Somebody on one team raises as that team without being asked, and
   // Overwatch on none as Overwatch.
@@ -622,21 +626,26 @@ function RaiseIssue({
       setDetails('')
       setTeamId('')
       onError(null)
+      setRefused(null)
       const team = departments.find((d) => d.id === teamId)?.name ?? 'the team'
       setNote(`Raised — ${team} has been told.`)
       onRaised()
     },
     onError: (err: unknown) => {
       setNote(null)
-      onError(errorText(err, 'That issue did not go through.'))
+      setRefused(errorText(err, 'That issue did not go through.'))
     },
   })
 
-  const ready = !shut && !!teamId && title.trim().length > 0 && !raise.isPending
+  const wrong: Fault<'team' | 'title'>[] = []
+  if (!teamId) wrong.push({ spot: 'team', text: 'Choose which team it is for.' })
+  if (!title.trim()) wrong.push({ spot: 'title', text: 'Say what is wrong.' })
+  const form = usePutRight(wrong)
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    if (ready) raise.mutate()
+    setRefused(null)
+    if (form.check()) raise.mutate()
   }
 
   return (
@@ -644,7 +653,7 @@ function RaiseIssue({
       <h3 className="font-mono text-label-md text-on-surface">Raise an issue</h3>
       {(opensNote ?? aside) && <p className="-mt-2 text-body-sm text-on-surface-variant">{opensNote ?? aside}</p>}
       <fieldset disabled={shut} className="flex min-w-0 flex-col gap-4 disabled:opacity-60">
-      <div className="flex min-w-0 flex-col gap-2">
+      <div ref={form.at('team')} className="flex min-w-0 flex-col gap-2">
         <span className="required-mark font-mono text-label-sm text-on-surface-variant">Which team it is for</span>
         <Select
           aria-label="Team it is for"
@@ -653,16 +662,23 @@ function RaiseIssue({
           onChange={setTeamId}
           placeholder="Choose a team…"
           options={departments.map((d) => ({ value: d.id, label: d.name }))}
+          aria-required
+          {...form.marked('team')}
         />
+        <Reason id={form.reasonId('team')} text={form.of('team')} />
       </div>
+      <div ref={form.at('title')} className="flex flex-col gap-2">
       <Field required label="What is wrong">
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value.slice(0, 200))}
           placeholder="Mic 2 crackles when it moves"
-          className={inputClasses}
+          className={`${inputClasses} ${form.of('title') ? 'field-error' : ''}`}
+          {...form.marked('title')}
         />
       </Field>
+      <Reason id={form.reasonId('title')} text={form.of('title')} />
+      </div>
       <Field label="More detail (optional)">
         <textarea
           value={details}
@@ -692,8 +708,10 @@ function RaiseIssue({
         Your name{chosenAsOverwatch ? ' and Overwatch' : chosenAsTeam ? ' and team' : ''} go on it, and the team it is for is told — bell and phone.
       </p>
       </fieldset>
+      <PutRight title="Not raised yet:" faults={form.faults} onGo={form.goTo} />
+      <Refused text={refused} />
       <div className="flex flex-wrap items-center gap-3">
-        <ActionButton type="submit" size="sm" disabled={!ready}>
+        <ActionButton type="submit" size="sm" disabled={shut || raise.isPending}>
           {raise.isPending ? 'Raising…' : 'Raise issue'}
         </ActionButton>
         {note && <p className="text-body-sm text-accent-green-soft">{note}</p>}

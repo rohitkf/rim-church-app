@@ -13,6 +13,8 @@ import { ActionButton, Eyebrow, Field, Pill, Row, SegmentedControl, inputClasses
 import { TeamMark } from './TeamMark'
 import { QueryState } from './QueryState'
 import { CloseIcon } from './icons'
+import { PutRight, Reason } from './PutRight'
+import { usePutRight, type Fault } from '../lib/usePutRight'
 
 const MAX = 500
 
@@ -120,6 +122,8 @@ export function SendAlertCard() {
   }, [people, search])
 
   const send = useMutation({
+    // It interrupts people about now: refused at once with no signal, never held back to go out hours later.
+    networkMode: 'always',
     mutationFn: async () => {
       const { data, error: rpcError } = await supabase.rpc('send_announcement', {
         message: body.trim(),
@@ -152,6 +156,13 @@ export function SendAlertCard() {
     },
   })
 
+  // What stops it going, in the order it stands on the page: said when the button is pressed, never by greying it.
+  const wrong: Fault<'teams' | 'people' | 'body'>[] = []
+  if (audience === 'teams' && teamIds.length === 0) wrong.push({ spot: 'teams', text: 'Tick at least one team to send it to.' })
+  if (audience === 'people' && personIds.length === 0) wrong.push({ spot: 'people', text: 'Tick at least one person to send it to.' })
+  if (!body.trim()) wrong.push({ spot: 'body', text: 'Write what it says.' })
+  const form = usePutRight(wrong)
+
   if (!isAdmin) return null
 
   const toggle = (list: string[], id: string) =>
@@ -159,12 +170,6 @@ export function SendAlertCard() {
 
   const chosenTeams = departments.filter((d) => teamIds.includes(d.id))
   const chosenPeople = people.filter((p) => personIds.includes(p.id))
-  const audienceChosen =
-    audience === 'everyone' ||
-    (audience === 'teams' && teamIds.length > 0) ||
-    (audience === 'people' && personIds.length > 0)
-  const ready = audienceChosen && body.trim().length > 0 && !send.isPending
-
   /** What the button is about to do, in the words it will do it in. */
   const aimedAt =
     audience === 'everyone'
@@ -201,7 +206,8 @@ export function SendAlertCard() {
 
       {audience === 'teams' && (
         <QueryState isLoading={departmentsQuery.isLoading} error={departmentsQuery.error}>
-          <ul className="mt-4 flex flex-col gap-2">
+          <Reason id={form.reasonId('teams')} text={form.of('teams')} className="mt-3" />
+          <ul ref={form.at('teams')} className="mt-4 flex flex-col gap-2">
             {departments.map((dept) => (
               <li key={dept.id}>
                 <label className="flex cursor-pointer items-center gap-3 rounded-[var(--radius-row)] bg-raised px-4 py-3">
@@ -223,15 +229,17 @@ export function SendAlertCard() {
       )}
 
       {audience === 'people' && (
-        <div className="mt-4">
+        <div ref={form.at('people')} className="mt-4">
           <Field label="Find somebody">
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Start typing a name…"
-              className={inputClasses}
+              className={`${inputClasses} ${form.of('people') ? 'field-error' : ''}`}
+              {...form.marked('people')}
             />
           </Field>
+          <Reason id={form.reasonId('people')} text={form.of('people')} className="mt-2" />
           {chosenPeople.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {chosenPeople.map((p) => (
@@ -273,25 +281,28 @@ export function SendAlertCard() {
         </div>
       )}
 
-      <div className="mt-5">
+      <div ref={form.at('body')} className="mt-5">
         <Field required label="What it says">
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value.slice(0, MAX))}
             rows={3}
             placeholder="The hall is locked until 9 — come to the side door."
-            className={inputClasses}
+            className={`${inputClasses} ${form.of('body') ? 'field-error' : ''}`}
+            {...form.marked('body')}
           />
         </Field>
+        <Reason id={form.reasonId('body')} text={form.of('body')} className="mt-2" />
         <p className="mt-1 text-right font-mono text-label-sm tabular text-on-surface-faint">
           {body.trim().length}/{MAX}
         </p>
       </div>
 
+      <PutRight title="Not sent:" faults={form.faults} onGo={form.goTo} className="mt-4" />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {confirming ? (
           <>
-            <ActionButton onClick={() => send.mutate()} disabled={!ready}>
+            <ActionButton onClick={() => form.check() && send.mutate()} disabled={send.isPending}>
               {send.isPending ? 'Sending…' : 'Yes, send it'}
             </ActionButton>
             <ActionButton tone="ghost" onClick={() => setConfirming(false)}>
@@ -299,7 +310,7 @@ export function SendAlertCard() {
             </ActionButton>
           </>
         ) : (
-          <ActionButton onClick={() => setConfirming(true)} disabled={!ready}>
+          <ActionButton onClick={() => form.check() && setConfirming(true)}>
             Send this alert
           </ActionButton>
         )}

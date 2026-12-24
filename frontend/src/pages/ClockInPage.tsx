@@ -37,6 +37,8 @@ import { teamWash } from '../lib/teamGradient'
 import { useTeamStyle } from '../lib/useTeamStyle'
 import { formatServiceDay } from '../lib/sunday'
 import { formatRelativeTime } from '../lib/relativeTime'
+import { PutRight as ToPutRight, Reason } from '../components/PutRight'
+import { usePutRight, type Fault } from '../lib/usePutRight'
 
 const METHOD_LABEL: Record<ClockIn['method'], string> = {
   location: 'Phone at church',
@@ -506,6 +508,10 @@ function AddClockIn({
   })
   const options = (peopleQuery.data ?? []).map((p) => ({ value: p.id, label: fullName(p) }))
   // Already in that day: saving moves their time, and the history keeps both (0229).
+  const wrong: Fault<'who' | 'when'>[] = []
+  if (!person) wrong.push({ spot: 'who', text: 'Choose who arrived.' })
+  if (!time) wrong.push({ spot: 'when', text: 'Say when they arrived.' })
+  const form = usePutRight(wrong)
   const already = person ? rows.find((r) => r.user_id === person) ?? null : null
 
   return (
@@ -514,27 +520,34 @@ function AddClockIn({
       className="mt-3 flex flex-col gap-3 rounded-[var(--radius-row)] bg-raised px-4 py-3"
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate()
+        if (form.check()) save.mutate()
       }}
     >
       <p className="text-body-sm text-on-surface">
         For somebody whose phone would not clock them in. They are marked Present on their teams that day.
       </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 basis-full sm:basis-64">
-          <Select search value={person} onChange={setPerson} options={options} placeholder="Who" aria-label="Who arrived" />
+      <div className="flex flex-wrap items-start gap-2">
+        <div ref={form.at('who')} className="flex min-w-0 basis-full flex-col gap-1 sm:basis-64">
+          <span className="required-mark text-label-md text-on-surface-variant">Who</span>
+          <Select search value={person} onChange={setPerson} options={options} placeholder="Choose somebody" aria-label="Who arrived" aria-required {...form.marked('who')} />
+          <Reason id={form.reasonId('who')} text={form.of('who')} />
         </div>
-        <div className="w-full sm:w-44">
-            <TimeField value={time} onChange={setTime} minuteStep={1} label="Arrived at" aria-label="Arrived at" />
-          </div>
-        <input
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          maxLength={500}
-          placeholder="Why (kept in the history)"
-          aria-label="Why"
-          className={`${inputClasses} min-w-0 basis-full sm:basis-0 sm:flex-1`}
-        />
+        <div ref={form.at('when')} className="flex w-full flex-col gap-1 sm:w-44">
+          <span className="required-mark text-label-md text-on-surface-variant">Arrived at</span>
+          <TimeField value={time} onChange={setTime} minuteStep={1} label="Arrived at" aria-label="Arrived at" {...form.marked('when')} />
+          <Reason id={form.reasonId('when')} text={form.of('when')} />
+        </div>
+        <div className="flex min-w-0 basis-full flex-col gap-1 sm:flex-1 sm:basis-0">
+          <span className="text-label-md text-on-surface-variant">Why</span>
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={500}
+            placeholder="Kept in the history"
+            aria-label="Why"
+            className={inputClasses}
+          />
+        </div>
       </div>
       {already && (
         <p role="note" className="text-body-sm text-on-surface-variant">
@@ -543,13 +556,14 @@ function AddClockIn({
           {METHOD_LABEL[already.method].toLowerCase()}. Saving changes it to the time above, and the history keeps both.
         </p>
       )}
+      <ToPutRight title="Not added yet:" faults={form.faults} onGo={form.goTo} />
       {save.error && (
         <p role="alert" className="text-body-sm text-accent-red-soft">
           {errorText(save.error, 'Could not add that.')}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <ActionButton type="submit" size="sm" disabled={save.isPending || !person || !time}>
+        <ActionButton type="submit" size="sm" disabled={save.isPending}>
           {already ? (save.isPending ? 'Changing…' : 'Change the time') : save.isPending ? 'Adding…' : 'Add'}
         </ActionButton>
         <ActionButton tone="quiet" size="sm" onClick={onCancel} disabled={save.isPending}>

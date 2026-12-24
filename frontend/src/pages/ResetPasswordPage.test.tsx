@@ -3,6 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { ResetPasswordPage } from './ResetPasswordPage'
+import { toPutRight } from '../test/putRight'
+import { unmarked } from '../test/required'
 
 const session = { user: { id: 'u1' } }
 const updateUser = vi.fn()
@@ -69,10 +71,16 @@ describe('ResetPasswordPage', () => {
     it('asks for a name, and will not continue without a first one', async () => {
       const user = show()
       await screen.findByLabelText('First name')
+      const go = screen.getByRole('button', { name: /Set password and continue/ })
+      await user.click(go)
+      expect(toPutRight()).toEqual(['Enter your first name.', 'Choose a password.', 'Enter the password a second time.'])
+      expect(unmarked()).toEqual([])
       await password(user)
-      expect(screen.getByRole('button', { name: /Set password and continue/ })).toBeDisabled()
+      expect(toPutRight()).toEqual(['Enter your first name.'])
+      await user.click(go)
+      expect(updateUser).not.toHaveBeenCalled()
       await user.type(screen.getByLabelText('First name'), 'Grace')
-      expect(screen.getByRole('button', { name: /Set password and continue/ })).toBeEnabled()
+      expect(screen.queryByRole('alert', { name: 'What to put right' })).toBeNull()
     })
 
     it('saves the name and the password, name first', async () => {

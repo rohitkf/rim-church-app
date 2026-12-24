@@ -32,6 +32,8 @@ import { ListSearch } from '../components/ListSearch'
 import { useListSearch } from '../lib/useListSearch'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { ActionButton, IconBadge, PageHeader, Pill, SectionTile, SegmentedControl, Tile, inputClasses } from '../components/Surface'
+import { PutRight, Reason } from '../components/PutRight'
+import { usePutRight, type Fault } from '../lib/usePutRight'
 
 /**
  * Feedback about the app, from the people who use it every Sunday.
@@ -127,15 +129,29 @@ function Composer() {
     onError: (err: unknown) => setError(errorText(err, 'Could not send your feedback.')),
   })
 
+  const wrong: Fault<'kind' | 'body'>[] = []
+  if (!kind) wrong.push({ spot: 'kind', text: 'Pick what kind it is.' })
+  if (!body.trim()) wrong.push({ spot: 'body', text: 'Write your feedback.' })
+  const form = usePutRight(wrong)
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (kind && body.trim()) send.mutate()
+    if (form.check()) send.mutate()
   }
 
   return (
     <SectionTile title="Send feedback" hint="Pick what kind it is, then say it in your own words.">
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
-        <div role="radiogroup" aria-label="Kind of feedback" className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:grid-cols-3">
+        <div ref={form.at('kind')} className="flex flex-col gap-2">
+        <span aria-hidden="true" className="required-mark text-label-md text-on-surface-variant">Kind</span>
+        <div
+          role="radiogroup"
+          aria-label="Kind of feedback"
+          aria-required="true"
+          {...form.marked('kind')}
+          // Round the buttons rather than on them: any one of them would put it right.
+          className={`rounded-[var(--radius-row)] ${form.of('kind') ? 'outline-2 outline-offset-4 outline-error' : ''} grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:grid-cols-3`}
+        >
           {FEEDBACK_KINDS.map((k) => {
             const on = kind === k.value
             return (
@@ -163,9 +179,12 @@ function Composer() {
             )
           })}
         </div>
+        <Reason id={form.reasonId('kind')} text={form.of('kind')} className="mt-1" />
+        </div>
 
+        <div ref={form.at('body')} className="flex flex-col gap-2">
         <label className="flex flex-col gap-2">
-          <span className="sr-only">Your feedback</span>
+          <span className="required-mark text-label-md text-on-surface-variant">Your feedback</span>
           <textarea
             value={body}
             onChange={(e) => {
@@ -175,12 +194,18 @@ function Composer() {
             rows={4}
             aria-label="Your feedback"
             placeholder={chosen?.prompt ?? 'Choose a kind above, then tell us about it.'}
-            className={inputClasses}
+            aria-required="true"
+            className={`${inputClasses} ${form.of('body') ? 'field-error' : ''}`}
+            {...form.marked('body')}
           />
           <span className="self-end font-mono text-label-sm text-on-surface-faint">
             {body.length}/{MAX_BODY}
           </span>
         </label>
+        <Reason id={form.reasonId('body')} text={form.of('body')} />
+        </div>
+
+        <PutRight title="Not sent yet:" faults={form.faults} onGo={form.goTo} />
 
         {error && (
           <p className="rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
@@ -189,12 +214,9 @@ function Composer() {
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          <ActionButton type="submit" disabled={!kind || !body.trim() || send.isPending}>
+          <ActionButton type="submit" disabled={send.isPending}>
             {send.isPending ? 'Sending…' : 'Send feedback'}
           </ActionButton>
-          {!kind && body.trim() && (
-            <span className="text-body-sm text-accent-orange-soft">Pick what kind it is first.</span>
-          )}
           {sent && (
             <span role="status" className="text-body-sm text-accent-green-soft">
               Thank you — it’s with the Owner. You’ll hear back here.

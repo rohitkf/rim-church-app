@@ -55,6 +55,17 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'saves-waiting-for-signal',
+    date: '2026-12-24',
+    title: 'No signal? Your change waits',
+    lead: 'Save something with no signal and the app tells you it is waiting.',
+    points: [
+      'It saves by itself when the signal is back, and says so. Keep the app open until then.',
+      'Alerts, church updates and polls do not wait: they say at once that they did not go.',
+      'More forms now tell you what is missing when you press the button, instead of a grey button.',
+    ],
+  },
+  {
     key: 'required-marked',
     date: '2026-12-22',
     title: 'A red * on what a form needs',

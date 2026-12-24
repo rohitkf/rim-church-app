@@ -6,6 +6,8 @@ import { RouterProvider, createMemoryRouter, useLocation } from 'react-router-do
 import { ServicePlannerIndexPage, ServicesView } from './ServicePlannerIndexPage'
 import { chooseOption } from '../test/select'
 import { pickDate } from '../test/pickers'
+import { toPutRight } from '../test/putRight'
+import { unmarked } from '../test/required'
 
 const auth = { isAdmin: true, session: { user: { id: 'u1' } } }
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => auth }))
@@ -140,6 +142,18 @@ describe('a service that repeats', () => {
     const dialog = await screen.findByRole('dialog')
     return { user, dialog }
   }
+
+  it('says what is missing when pressed too soon, and has forgotten it next time', async () => {
+    const { user, dialog } = await openForm()
+    await user.click(within(dialog).getByRole('button', { name: /^\W*Create service$/ }))
+    expect(toPutRight()).toEqual(['Choose the date.', 'Say which service it is, like English or Malayalam.'])
+    expect(unmarked(dialog)).toEqual([])
+    expect(db.inserted).toHaveLength(0)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await user.click(await screen.findByRole('button', { name: 'New service' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 
   it('makes one service when it is left not repeating, as it always did', async () => {
     const { user, dialog } = await openForm()

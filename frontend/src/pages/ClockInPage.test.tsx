@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ClockInPage } from './ClockInPage'
 import { pickTime } from '../test/pickers'
+import { toPutRight } from '../test/putRight'
+import { unmarked } from '../test/required'
 
 /*
  * The Clock In page: who arrived, when and where; the Owner and Admins
@@ -187,6 +189,17 @@ describe('the Clock In page', () => {
     expect(screen.queryByText('Where the church is')).toBeNull()
     expect(screen.queryByRole('button', { name: /Fix Joel/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Add a clock-in' })).toBeNull()
+  })
+
+  it('says what is missing when somebody is added too soon', async () => {
+    state.admin = true
+    const user = show()
+    await open(user, /^Clock-ins/)
+    await user.click(await screen.findByRole('button', { name: 'Add a clock-in' }))
+    const form = screen.getByRole('form', { name: 'Add a clock-in' })
+    await user.click(within(form).getByRole('button', { name: 'Add' }))
+    expect(toPutRight()).toEqual(['Choose who arrived.'])
+    expect(unmarked(form)).toEqual([])
   })
 
   it('lets an Admin change a time, with a reason', async () => {

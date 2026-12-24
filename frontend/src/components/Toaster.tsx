@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { dismissToast, holdToast, releaseToast, setToastSeconds, subscribeToasts, toastLeft, type Toast } from '../lib/toast'
 import { useAppSettings } from '../lib/appSettings'
 import { CheckIcon, WarningIcon } from './icons'
@@ -25,7 +26,9 @@ export function Toaster() {
   // How long a message stays is the church's (Settings › General, 0399).
   const { toast_seconds: seconds } = useAppSettings()
   useEffect(() => setToastSeconds(seconds), [seconds])
-  return (
+  // On the body, as a sheet is: inside the shell it was drawn under every sheet, whatever its z-index said,
+  // so "No signal" and "Saved" were behind the form they were about.
+  return createPortal(
     <div
       role="status"
       aria-live="polite"
@@ -34,7 +37,8 @@ export function Toaster() {
       {list.map((t) => (
         <ToastPill key={t.id} toast={t} />
       ))}
-    </div>
+    </div>,
+    document.body,
   )
 }
 

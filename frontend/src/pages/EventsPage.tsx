@@ -44,6 +44,8 @@ import { ServicesView } from './ServicePlannerIndexPage'
 import { usePageAccess } from '../lib/usePageAccess'
 import { ShowMore } from '../components/ShowMore'
 import { FIRST_PAGE, NEXT_PAGE, firstDays, moreWords } from '../lib/showMore'
+import { PutRight, Reason, Refused } from '../components/PutRight'
+import { usePutRight, type Fault } from '../lib/usePutRight'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -760,8 +762,6 @@ export function EventsPage() {
       setError(null)
       queryClient.invalidateQueries({ queryKey: ['church-events'] })
     },
-    onError: (err: unknown) =>
-      setError(errorText(err, editing ? 'Could not save that change.' : 'Could not add that event.')),
   })
 
   const removeEvent = useMutation({
@@ -823,6 +823,8 @@ export function EventsPage() {
   }
 
   function closeForm() {
+    form.clear()
+    if (saveEvent.isError) saveEvent.reset()
     setAdding(false)
     setEditing(null)
     setTitle(''); setCategory(null); setDate(''); setEndDate(null); setStartTime(''); setEndTime('')
@@ -909,10 +911,19 @@ export function EventsPage() {
     setEndTime(day === editing.ends_on ? hhmm(editing.end_time) : '')
   }
 
+  const wrong: Fault<'title' | 'category' | 'when' | 'times' | 'links' | 'teams'>[] = []
+  if (!title.trim()) wrong.push({ spot: 'title', text: 'Say what it is.' })
+  if (!category) wrong.push({ spot: 'category', text: 'Choose whether it is an event or a regular meeting.' })
+  if (!date) wrong.push({ spot: 'when', text: 'Choose the day.' })
+  if (endsBeforeItStarts) wrong.push({ spot: 'times', text: 'It ends before it starts. Change one of the times.' })
+  if (badLink) wrong.push({ spot: 'links', text: 'One of the links isn’t a web address. It should start with https://' })
+  if (noTeamChosen) wrong.push({ spot: 'teams', text: 'Tick at least one team it is for.' })
+  const form = usePutRight(wrong)
+
   function handleAdd(e: FormEvent) {
     e.preventDefault()
-    if (!title.trim() || !category || !date || noTeamChosen || badLink) return
-    saveEvent.mutate()
+    if (form.check()) saveEvent.mutate()
+    else saveEvent.reset()
   }
 
   /**
@@ -1327,15 +1338,19 @@ export function EventsPage() {
             </p>
 
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field required label="What is it" className="sm:col-span-2">
+              <div ref={form.at('title')} className="flex flex-col gap-2 sm:col-span-2">
+              <Field required label="What is it">
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={category === 'meeting' ? 'Bible study, choir practice, prayer meeting…' : 'Conference, baptism, workday…'}
                   autoFocus
-                  className={inputClasses}
+                  className={`${inputClasses} ${form.of('title') ? 'field-error' : ''}`}
+                  {...form.marked('title')}
                 />
               </Field>
+              <Reason id={form.reasonId('title')} text={form.of('title')} />
+              </div>
               {/* Adding, the first step asked. Editing, it can be put
                   right here: which list it is found under (0262). */}
               {editing && (
@@ -1504,14 +1519,16 @@ export function EventsPage() {
                   )}
                 </FieldGroup>
               )}
+              <div ref={form.at('times')}>
               <Field label="Start time (optional)">
-                <TimeField value={startTime} onChange={setStartTime} label="Start time" clearable />
+                <TimeField value={startTime} onChange={setStartTime} label="Start time" clearable aria-invalid={!!form.of('times')} />
               </Field>
+              </div>
               <Field label={endDate && endDate > date ? 'End time on the last day (optional)' : 'End time (optional)'}>
-                <TimeField value={endTime} onChange={setEndTime} label="End time" clearable />
+                <TimeField value={endTime} onChange={setEndTime} label="End time" clearable aria-invalid={!!form.of('times')} />
               </Field>
               {endsBeforeItStarts && (
-                <p role="alert" className="text-body-sm text-accent-red-soft sm:col-span-2">
+                <p role={form.tried ? undefined : 'alert'} className="text-body-sm text-accent-red-soft sm:col-span-2">
                   It ends before it starts. Change one of the times.
                 </p>
               )}
@@ -1524,14 +1541,17 @@ export function EventsPage() {
                 />
               </Field>
               <FieldGroup label="Links (optional)" className="sm:col-span-2">
-                <LinkList links={links} onChange={setLinks} />
+                <div ref={form.at('links')}>
+                  <LinkList links={links} onChange={setLinks} />
+                </div>
                 {badLink && (
-                  <p role="alert" className="text-body-sm text-accent-red-soft">
+                  <p role={form.tried ? undefined : 'alert'} className="text-body-sm text-accent-red-soft">
                     One of those isn’t a web address. It should start with https://
                   </p>
                 )}
               </FieldGroup>
               <FieldGroup required={!everywhere} label="Who is it for" className="sm:col-span-2">
+                <div ref={form.at('teams')}>
                 <TeamChecklist
                   teams={myTeams}
                   // The teams it already has that this person can't change stay on it.
@@ -1541,8 +1561,9 @@ export function EventsPage() {
                   onChange={setDepartmentIds}
                   allTeams={everywhere}
                 />
+                </div>
                 {/* Who sees it, too (0238). */}
-                <p className="text-label-md text-on-surface-variant">
+                <p className={`text-label-md ${form.of('teams') ? 'font-medium text-accent-red-soft' : 'text-on-surface-variant'}`}>
                   {noTeamChosen
                     ? 'Tick at least one team.'
                     : departmentIds.length === 0
@@ -1560,6 +1581,9 @@ export function EventsPage() {
               </Field>
             </div>
 
+            <PutRight title={editing ? 'Not saved yet:' : 'Not added yet:'} faults={form.faults} onGo={form.goTo} className="mt-5" />
+            {/* On the page it was behind this sheet, where nobody could see it. */}
+            <Refused className="mt-5" text={saveEvent.error ? errorText(saveEvent.error, editing ? 'Could not save that change.' : 'Could not add that event.') : null} />
             <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
               <button
                 type="button"
@@ -1570,7 +1594,7 @@ export function EventsPage() {
               </button>
               <ActionButton
                 type="submit"
-                disabled={saveEvent.isPending || !title.trim() || !category || !date || endsBeforeItStarts || noTeamChosen || badLink}
+                disabled={saveEvent.isPending}
                 glyph={editing ? undefined : '+'}
               >
                 {saveEvent.isPending

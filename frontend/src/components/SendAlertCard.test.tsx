@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { SendAlertCard } from './SendAlertCard'
+import { toPutRight } from '../test/putRight'
+import { unmarked } from '../test/required'
 
 const auth = { isAdmin: true, session: { user: { id: 'u1' } } }
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => auth }))
 
 const state = vi.hoisted(() => ({
   rpc: [] as { name: string; args: Record<string, unknown> }[],
+  noSignal: false,
 }))
 
 vi.mock('../lib/queries', () => ({
@@ -22,6 +25,7 @@ vi.mock('../lib/queries', () => ({
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     rpc: (name: string, args: Record<string, unknown>) => {
+      if (state.noSignal) return Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' } })
       state.rpc.push({ name, args })
       return Promise.resolve({ data: 3, error: null })
     },
@@ -77,6 +81,8 @@ async function sendIt(user: ReturnType<typeof show>) {
 }
 
 beforeEach(() => {
+  state.noSignal = false
+  onlineManager.setOnline(true)
   auth.isAdmin = true
 })
 
@@ -92,9 +98,28 @@ describe('SendAlertCard', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('will not send until there is something to say', async () => {
-    show()
-    expect(screen.getByRole('button', { name: 'Send this alert' })).toBeDisabled()
+  it('will not send until there is something to say, and says so', async () => {
+    const user = show()
+    await user.click(screen.getByRole('button', { name: 'Send this alert' }))
+    expect(toPutRight()).toEqual(['Write what it says.'])
+    expect(unmarked()).toEqual([])
+    // Not even as far as being asked whether to interrupt everybody.
+    expect(screen.queryByRole('button', { name: 'Yes, send it' })).toBeNull()
+    expect(state.rpc).toHaveLength(0)
+  })
+
+  it('with no signal, is refused at once and never goes out later', async () => {
+    const user = show()
+    await user.type(screen.getByLabelText(/what it says/i), 'The hall is locked')
+    state.noSignal = true
+    onlineManager.setOnline(false)
+    await user.click(screen.getByRole('button', { name: 'Send this alert' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, send it' }))
+    expect(await screen.findByText(/Could not reach the server/)).toBeInTheDocument()
+    state.noSignal = false
+    onlineManager.setOnline(true)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(state.rpc).toHaveLength(0)
   })
 
   it('asks before it interrupts anybody', async () => {
@@ -136,7 +161,11 @@ describe('SendAlertCard', () => {
     const user = show()
     await user.click(screen.getByRole('button', { name: 'Teams' }))
     await user.type(screen.getByLabelText(/what it says/i), 'Cameras at 8')
-    expect(screen.getByRole('button', { name: 'Send this alert' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Send this alert' }))
+    expect(toPutRight()).toEqual(['Tick at least one team to send it to.'])
+    await user.click(screen.getByRole('button', { name: 'People' }))
+    expect(toPutRight()).toEqual(['Tick at least one person to send it to.'])
+    expect(state.rpc).toHaveLength(0)
   })
 
   it('sends to the people that were picked', async () => {

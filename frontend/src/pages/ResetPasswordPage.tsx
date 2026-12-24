@@ -8,6 +8,8 @@ import { PasswordInput } from '../components/PasswordInput'
 import { nameProblem, tidyName } from '../lib/personName'
 import { passwordChecks, passwordScore, strengthColorClass, strengthLabel } from '../lib/passwordStrength'
 import { CheckIcon } from '../components/icons'
+import { PutRight, Reason } from '../components/PutRight'
+import { usePutRight, type Fault } from '../lib/usePutRight'
 
 function CheckHint({ ok, children }: { ok: boolean; children: string }) {
   return (
@@ -118,19 +120,22 @@ export function ResetPasswordPage() {
   // A first name is asked for, a surname is offered. Blocking somebody out
   // of the app over a surname would be a worse fault than the blank row
   // this is here to prevent.
-  const nameGiven = !welcoming || firstName.trim().length > 0
-  const canSubmit =
-    checks.minLength && confirmPassword.length > 0 && passwordsMatch && nameGiven
+  const wrong: Fault<'first' | 'last' | 'password' | 'passwordAgain'>[] = []
+  if (welcoming) {
+    const first = firstName.trim() ? nameProblem(firstName, 'First name') : 'Enter your first name.'
+    const last = nameProblem(lastName, 'Last name')
+    if (first) wrong.push({ spot: 'first', text: first })
+    if (last) wrong.push({ spot: 'last', text: last })
+  }
+  if (!checks.minLength) wrong.push({ spot: 'password', text: password ? 'The password needs at least 8 characters.' : 'Choose a password.' })
+  if (!confirmPassword) wrong.push({ spot: 'passwordAgain', text: 'Enter the password a second time.' })
+  else if (!passwordsMatch) wrong.push({ spot: 'passwordAgain', text: 'The two passwords are different. They have to be the same.' })
+  const form = usePutRight(wrong)
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!canSubmit) return
     setError(null)
-    const wrong = welcoming ? (nameProblem(firstName, 'First name') ?? nameProblem(lastName, 'Last name')) : null
-    if (wrong) {
-      setError(wrong)
-      return
-    }
+    if (!form.check()) return
     setSubmitting(true)
     try {
       // A password already found in other people's breaches is refused
@@ -226,10 +231,10 @@ export function ResetPasswordPage() {
                 your name is what the rota and the team lists will show.
               </p>
             )}
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
               {welcoming && (
                 <>
-                  <label className="flex flex-col gap-2">
+                  <label ref={form.at('first')} className="flex flex-col gap-2">
                     <AuthLabel required>First name</AuthLabel>
                     <input
                       value={firstName}
@@ -240,10 +245,12 @@ export function ResetPasswordPage() {
                       autoComplete="given-name"
                       autoFocus
                       placeholder="Grace"
-                      className={authInputClasses}
+                      className={`${authInputClasses} ${form.of('first') ? 'field-error' : ''}`}
+                      {...form.marked('first')}
                     />
                   </label>
-                  <label className="flex flex-col gap-2">
+                  <Reason id={form.reasonId('first')} text={form.of('first')} className="-mt-2" />
+                  <label ref={form.at('last')} className="flex flex-col gap-2">
                     <AuthLabel>Last name</AuthLabel>
                     <input
                       value={lastName}
@@ -252,16 +259,19 @@ export function ResetPasswordPage() {
                       maxLength={80}
                       autoComplete="family-name"
                       placeholder="Mensah"
-                      className={authInputClasses}
+                      className={`${authInputClasses} ${form.of('last') ? 'field-error' : ''}`}
+                      {...form.marked('last')}
                     />
                   </label>
+                  <Reason id={form.reasonId('last')} text={form.of('last')} className="-mt-2" />
                 </>
               )}
 
-              <label className="flex flex-col gap-2">
+              <label ref={form.at('password')} className="flex flex-col gap-2">
                 <AuthLabel required>{welcoming ? 'Choose a password' : 'New password'}</AuthLabel>
-                <PasswordInput value={password} onChange={setPassword} required minLength={8} autoComplete="new-password" />
+                <PasswordInput value={password} onChange={setPassword} required minLength={8} autoComplete="new-password" {...form.marked('password')} />
               </label>
+              <Reason id={form.reasonId('password')} text={form.of('password')} className="-mt-2" />
 
               {password.length > 0 && (
                 <div>
@@ -285,16 +295,18 @@ export function ResetPasswordPage() {
                 </div>
               )}
 
-              <label className="flex flex-col gap-2">
+              <label ref={form.at('passwordAgain')} className="flex flex-col gap-2">
                 <AuthLabel required>{welcoming ? 'Re-enter password' : 'Re-enter new password'}</AuthLabel>
-                <PasswordInput value={confirmPassword} onChange={setConfirmPassword} required autoComplete="new-password" />
+                <PasswordInput value={confirmPassword} onChange={setConfirmPassword} required autoComplete="new-password" {...form.marked('passwordAgain')} />
               </label>
-              {confirmPassword.length > 0 && (
+              <Reason id={form.reasonId('passwordAgain')} text={form.of('passwordAgain')} className="-mt-2" />
+              {confirmPassword.length > 0 && !form.of('passwordAgain') && (
                 <p className={`-mt-2 font-mono text-label-sm ${passwordsMatch ? 'text-success' : 'text-error'}`}>
                   {passwordsMatch ? 'Passwords match' : 'Passwords don’t match'}
                 </p>
               )}
 
+              <PutRight title={welcoming ? 'Not set up yet:' : 'Not changed yet:'} faults={form.faults} onGo={form.goTo} />
               {error && (
                 <p className="rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
                   {error}
@@ -302,7 +314,7 @@ export function ResetPasswordPage() {
               )}
               <button
                 type="submit"
-                disabled={submitting || !canSubmit}
+                disabled={submitting}
                 className="rounded-full bg-primary px-4 py-2.5 text-body-sm font-semibold text-on-primary hover:opacity-90 disabled:opacity-50"
               >
                 {submitting

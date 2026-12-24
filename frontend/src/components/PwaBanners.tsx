@@ -1,3 +1,4 @@
+import { useMutationState } from '@tanstack/react-query'
 import { usePwa } from '../lib/usePwa'
 
 /**
@@ -13,8 +14,12 @@ import { usePwa } from '../lib/usePwa'
 export function PwaBanners() {
   const { offline } = usePwa()
 
-  if (!offline) return null
+  return offline ? <OfflineNotice /> : null
+}
 
+function OfflineNotice() {
+  // Saves held until the signal is back (lib/heldSaves), counted for as long as any is.
+  const waiting = useMutationState({ filters: { status: 'pending' }, select: (m) => m.state.isPaused }).filter(Boolean).length
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-2 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <div
@@ -22,7 +27,9 @@ export function PwaBanners() {
         className="pointer-events-auto flex items-center gap-2.5 rounded-full bg-surface-container px-4 py-2.5 text-body-sm text-on-surface shadow-[var(--shadow-lifted)] ring-1 ring-black/8 dark:ring-white/12"
       >
         <span className="h-2 w-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />
-        Offline — you can read what&rsquo;s here, but changes won&rsquo;t save
+        {waiting === 0
+          ? 'Offline. You can read what’s here; nothing saves until the signal is back.'
+          : `Waiting for signal: ${waiting === 1 ? '1 change is' : `${waiting} changes are`} held until it is back. Keep the app open.`}
       </div>
     </div>
   )

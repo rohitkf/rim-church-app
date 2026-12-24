@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { PollsPage } from './PollsPage'
+import { toPutRight } from '../test/putRight'
 import { audienceLabel } from '../lib/pollAudience'
 
-const toPutRight = () => within(screen.getByRole('alert', { name: 'What to put right' })).getAllByRole('listitem').map((li) => li.textContent)
 
 const auth = {
   session: { user: { id: 'me' } },
