@@ -5,6 +5,8 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { EventsPage } from './EventsPage'
 import { formatTimeValue } from '../lib/dateTimeFormat'
+import { toPutRight } from '../test/putRight'
+import { unmarked } from '../test/required'
 
 // Dates of birth come through birth_dates() (0256); nothing here is about them.
 vi.mock('../lib/birthDates', async (orig) => ({
@@ -28,6 +30,8 @@ const state = vi.hoisted(() => ({
   people: [] as Record<string, unknown>[],
   couples: [] as { a: string; b: string }[],
   written: [] as { table: string; op: string; row: unknown; id?: string }[],
+  /** The database turns the next write down. */
+  refuse: false,
   openSeries: [] as { id: string }[],
   rpcs: [] as unknown[],
   /** The rows a split run became (0263), as event_run_split leaves them. */
@@ -116,6 +120,7 @@ vi.mock('../lib/supabaseClient', () => ({
         })
       },
       insert: (row: unknown) => {
+        if (state.refuse) return Promise.resolve({ error: { message: 'Failed to fetch' } })
         state.written.push({ table, op: 'insert', row })
         return Promise.resolve({ error: null })
       },
@@ -736,7 +741,11 @@ describe('events that repeat', () => {
     show()
     await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
     expect(screen.getByRole('alert')).toHaveTextContent('It ends before it starts')
-    expect(screen.getByRole('button', { name: /Save changes/ })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: /Save changes/ }))
+    expect(toPutRight()).toEqual(['It ends before it starts. Change one of the times.'])
+    expect(screen.getByRole('button', { name: 'Start time' })).toHaveClass('field-error')
+    expect(screen.getByRole('button', { name: 'End time' })).toHaveClass('field-error')
+    expect(state.written).toHaveLength(0)
   })
 })
 
@@ -864,7 +873,9 @@ describe('an event with links', () => {
     await userEvent.click(within(form).getByRole('button', { name: '+ Add a link' }))
     await userEvent.type(within(form).getByLabelText('Link 1 address'), 'javascript:alert(1)')
     expect(screen.getByRole('alert')).toHaveTextContent(/isn’t a web address/)
-    expect(within(form).getByRole('button', { name: /Add to calendar/ })).toBeDisabled()
+    await userEvent.click(within(form).getByRole('button', { name: /Add to calendar/ }))
+    expect(toPutRight()).toEqual(expect.arrayContaining(['One of the links isn’t a web address. It should start with https://']))
+    expect(state.written).toHaveLength(0)
   })
 
   it('puts each behind a button with its name, on the event and on its row', async () => {
@@ -1201,3 +1212,46 @@ describe('a long diary, a screen at a time', () => {
   })
 })
 
+
+describe('adding to the calendar too soon, or with it refused', () => {
+  const open = async () => {
+    state.refuse = false
+    state.written = []
+    state.events = []
+    show()
+    await userEvent.click(await screen.findByRole('button', { name: /Add to calendar/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Event\s?A one-off/ }))
+    return screen.getByRole('dialog')
+  }
+
+  it('says what is missing, rings it, and adds nothing', async () => {
+    const form = await open()
+    await userEvent.click(within(form).getByRole('button', { name: /Add to calendar/ }))
+    expect(toPutRight()).toEqual(['Say what it is.'])
+    expect(within(form).getByLabelText('What is it')).toHaveAttribute('aria-invalid', 'true')
+    expect(unmarked(form)).toEqual([])
+    expect(state.written).toHaveLength(0)
+  })
+
+  it('has forgotten it when the form is closed and opened again', async () => {
+    const form = await open()
+    await userEvent.click(within(form).getByRole('button', { name: /Add to calendar/ }))
+    expect(toPutRight()).not.toEqual([])
+    await userEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await userEvent.click(await screen.findByRole('button', { name: /Add to calendar/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Event\s?A one-off/ }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('What is it')).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('says why it was refused inside the form, not on the page behind it', async () => {
+    const form = await open()
+    await userEvent.type(within(form).getByLabelText('What is it'), 'Picnic')
+    state.refuse = true
+    await userEvent.click(within(form).getByRole('button', { name: /Add to calendar/ }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent(/Could not reach the server/)
+    expect(within(form).getByLabelText('What is it')).toHaveValue('Picnic')
+    state.refuse = false
+  })
+})

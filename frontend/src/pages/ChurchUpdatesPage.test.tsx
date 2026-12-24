@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { ChurchUpdatesPage } from './ChurchUpdatesPage'
+import { toPutRight } from '../test/putRight'
+import { unmarked } from '../test/required'
 
 const auth = { isAdmin: false, session: { user: { id: 'u1' } } }
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => auth }))
@@ -16,11 +18,13 @@ const state = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
   rpc: [] as { name: string; args: Record<string, unknown> }[],
   updates: [] as { patch: Record<string, unknown>; id: unknown }[],
+  noSignal: false,
 }))
 
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     rpc: (name: string, args: Record<string, unknown>) => {
+      if (state.noSignal) return Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' } })
       state.rpc.push({ name, args })
       return Promise.resolve({ data: 'new-id', error: null })
     },
@@ -35,6 +39,7 @@ vi.mock('../lib/supabaseClient', () => ({
       }
       builder.delete = () => builder
       builder.eq = (_col: string, id: unknown) => {
+        if (patch && state.noSignal) return Promise.resolve({ error: { message: 'TypeError: Failed to fetch' } })
         if (patch) state.updates.push({ patch, id })
         return Promise.resolve({ error: null })
       }
@@ -75,6 +80,8 @@ beforeEach(() => {
   state.rows = []
   state.rpc = []
   state.updates = []
+  state.noSignal = false
+  onlineManager.setOnline(true)
 })
 
 describe('church updates', () => {
@@ -93,7 +100,11 @@ describe('church updates', () => {
     auth.isAdmin = true
     const user = show()
     const post = await screen.findByRole('button', { name: 'Post update' })
-    expect(post).toBeDisabled()
+    await user.click(post)
+    expect(toPutRight()).toEqual(['Give it a title.', 'Write what it says.'])
+    expect(screen.getByLabelText('Title')).toHaveAttribute('aria-invalid', 'true')
+    expect(unmarked()).toEqual([])
+    expect(state.rpc).toHaveLength(0)
     await user.type(screen.getByLabelText('Title'), 'The hall now opens at 9')
     await user.type(screen.getByLabelText('What it says'), 'Side door, from Sunday.')
     await user.click(screen.getByLabelText('Pin to the top'))
@@ -107,6 +118,38 @@ describe('church updates', () => {
     const ends = new Date(state.rpc[0].args.ends_at as string).getTime()
     expect(Math.round((ends - Date.now()) / 86_400_000)).toBe(30)
     expect(await screen.findByText(/everybody has been told/)).toBeInTheDocument()
+    // The form has emptied itself: that is not a mistake to put right.
+    expect(screen.getByLabelText('Title')).toHaveValue('')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('with no signal, is refused at once rather than held to tell everybody hours later', async () => {
+    auth.isAdmin = true
+    const user = show()
+    await user.type(await screen.findByLabelText('Title'), 'Hall shut')
+    await user.type(screen.getByLabelText('What it says'), 'Until nine.')
+    state.noSignal = true
+    onlineManager.setOnline(false)
+    await user.click(screen.getByRole('button', { name: 'Post update' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server.')
+    expect(screen.getByLabelText('Title')).toHaveValue('Hall shut')
+    state.noSignal = false
+    onlineManager.setOnline(true)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(state.rpc).toHaveLength(0)
+  })
+
+  it('says once why an edit was not saved, in the form, and has forgotten it next time', async () => {
+    auth.isAdmin = true
+    state.rows = [row({})]
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    state.noSignal = true
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findAllByText(/Could not reach the server/)).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(screen.queryByText(/Could not reach the server/)).toBeNull()
   })
 
   it('lets an Admin pin an update', async () => {

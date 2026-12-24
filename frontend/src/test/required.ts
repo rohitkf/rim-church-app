@@ -10,7 +10,7 @@ export function unmarked(root: ParentNode = document): string[] {
   return [...root.querySelectorAll<HTMLElement>('[aria-invalid="true"], [required]')]
     .filter((box) => {
       // A set of choices has no <label>: its name stands above it, in the box round the two.
-      const label = box.closest('label') ?? (box.matches('[role="radiogroup"]') ? box.parentElement?.parentElement : null) ?? (box.id ? root.querySelector(`label[for="${box.id}"]`) : null)
+      const label = box.closest('label') ?? (box.matches('[role="radiogroup"], [role="combobox"]') ? box.parentElement?.parentElement : null) ?? (box.id ? root.querySelector(`label[for="${box.id}"]`) : null)
       return !(label?.matches('.required-mark') || label?.querySelector('.required-mark'))
     })
     .map((box) => box.getAttribute('aria-label') ?? box.closest('label')?.textContent ?? box.outerHTML.slice(0, 120))

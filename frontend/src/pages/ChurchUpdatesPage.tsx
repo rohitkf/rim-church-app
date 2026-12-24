@@ -18,6 +18,8 @@ import { useListSearch } from '../lib/useListSearch'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { ActionButton, Eyebrow, Field, PageHeader, Pill, Tile, inputClasses } from '../components/Surface'
 import { LinkedText } from '../components/LinkedText'
+import { PutRight, Reason, Refused } from '../components/PutRight'
+import { usePutRight, type Fault } from '../lib/usePutRight'
 
 const TITLE_MAX = 120
 const BODY_MAX = 5000
@@ -106,7 +108,10 @@ export function ChurchUpdatesPage() {
       setEditingId(null)
       invalidate()
     },
-    onError: (err: unknown) => setError(errorText(err, 'Could not change that update.')),
+    // An edit says why in its own form, by the button; pinning has no form to say it in.
+    onError: (err: unknown, { patch }) => {
+      if (!('title' in patch)) setError(errorText(err, 'Could not change that update.'))
+    },
   })
 
   const remove = useMutation({
@@ -157,6 +162,7 @@ export function ChurchUpdatesPage() {
                   <UpdateEditor
                     update={update}
                     saving={change.isPending}
+                    refused={change.error ? errorText(change.error, 'Could not change that update.') : null}
                     onSave={(title, body, endsAt) =>
                       change.mutate({ id: update.id, patch: { title, body, ends_at: endsAt } })
                     }
@@ -204,7 +210,7 @@ export function ChurchUpdatesPage() {
                         >
                           {update.pinned ? 'Unpin' : 'Pin to top'}
                         </ActionButton>
-                        <ActionButton size="sm" tone="ghost" onClick={() => setEditingId(update.id)}>
+                        <ActionButton size="sm" tone="ghost" onClick={() => { change.reset(); setEditingId(update.id) }}>
                           Edit
                         </ActionButton>
                         <ActionButton
@@ -260,6 +266,8 @@ function UpdateComposer({
   const now = useNow(30_000)
 
   const post = useMutation({
+    // It tells everybody: refused at once with no signal, never held back to go out hours later.
+    networkMode: 'always',
     mutationFn: async () => {
       const { error } = await supabase.rpc('post_church_update', {
         title: title.trim(),
@@ -280,46 +288,60 @@ function UpdateComposer({
       setNote('Posted — everybody has been told, in the app and on their phone.')
       onPosted()
     },
-    onError: (err: unknown) => {
-      setNote(null)
-      onError(errorText(err, 'That update did not post.'))
-    },
+    onError: () => setNote(null),
   })
 
   const endProblem = updateEndProblem(endsAt, now)
-  const ready = title.trim().length > 0 && body.trim().length > 0 && !endProblem && !post.isPending
+  const wrong: Fault<'title' | 'body' | 'ends'>[] = []
+  if (!title.trim()) wrong.push({ spot: 'title', text: 'Give it a title.' })
+  if (!body.trim()) wrong.push({ spot: 'body', text: 'Write what it says.' })
+  if (endProblem) wrong.push({ spot: 'ends', text: endProblem })
+  const form = usePutRight(wrong)
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (ready) post.mutate()
+    if (form.check()) post.mutate()
+    else post.reset()
   }
 
   return (
     <Tile as="section">
       <form onSubmit={handleSubmit} aria-label="Post a church update" className="flex flex-col gap-4">
+        <div ref={form.at('title')} className="flex flex-col gap-2">
         <Field required label="Title">
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value.slice(0, TITLE_MAX))}
             placeholder="The hall now opens at 9"
-            className={inputClasses}
+            className={`${inputClasses} ${form.of('title') ? 'field-error' : ''}`}
+            {...form.marked('title')}
           />
         </Field>
+        <Reason id={form.reasonId('title')} text={form.of('title')} />
+        </div>
+        <div ref={form.at('body')} className="flex flex-col gap-2">
         <Field required label="What it says">
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value.slice(0, BODY_MAX))}
             rows={4}
             placeholder="From this Sunday the side door opens at 9, so the teams setting up can get in before the car park fills."
-            className={inputClasses}
+            className={`${inputClasses} ${form.of('body') ? 'field-error' : ''}`}
+            {...form.marked('body')}
           />
         </Field>
+        <Reason id={form.reasonId('body')} text={form.of('body')} />
+        </div>
+        <div ref={form.at('ends')}>
         <EndsField
           value={endsAt}
           onChange={setEndsAt}
           problem={endProblem}
           hint={`Gone for everybody then, pinned or not — ${untilText(endsAt, now)}.`}
         />
+        </div>
+        <PutRight title="Not posted yet:" faults={form.faults} onGo={form.goTo} />
+        <Refused text={post.error ? errorText(post.error, 'That update did not post.') : null} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="flex cursor-pointer items-center gap-2 text-body-sm text-on-surface">
             <input
@@ -330,7 +352,7 @@ function UpdateComposer({
             />
             Pin to the top
           </label>
-          <ActionButton type="submit" disabled={!ready}>
+          <ActionButton type="submit" disabled={post.isPending}>
             {post.isPending ? 'Posting…' : 'Post update'}
           </ActionButton>
         </div>
@@ -346,11 +368,14 @@ function UpdateComposer({
 function UpdateEditor({
   update,
   saving,
+  refused,
   onSave,
   onCancel,
 }: {
   update: ChurchUpdate
   saving: boolean
+  /** Why the last try was not saved. */
+  refused: string | null
   onSave: (title: string, body: string, endsAt: string) => void
   onCancel: () => void
 }) {
@@ -359,46 +384,62 @@ function UpdateEditor({
   const [endsAt, setEndsAt] = useState(() => toLocalInput(new Date(update.ends_at)))
   const now = useNow(30_000)
   const endProblem = updateEndProblem(endsAt, now)
-  const ready = title.trim().length > 0 && body.trim().length > 0 && !endProblem && !saving
+  const wrong: Fault<'title' | 'body' | 'ends'>[] = []
+  if (!title.trim()) wrong.push({ spot: 'title', text: 'Give it a title.' })
+  if (!body.trim()) wrong.push({ spot: 'body', text: 'Write what it says.' })
+  if (endProblem) wrong.push({ spot: 'ends', text: endProblem })
+  const form = usePutRight(wrong)
 
   return (
     <form
       aria-label={`Edit update: ${update.title}`}
       onSubmit={(e) => {
         e.preventDefault()
-        if (ready) onSave(title.trim(), body.trim(), new Date(endsAt).toISOString())
+        if (form.check()) onSave(title.trim(), body.trim(), new Date(endsAt).toISOString())
       }}
       className="flex flex-col gap-4"
     >
+      <div ref={form.at('title')} className="flex flex-col gap-2">
       <Field required label="Title">
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value.slice(0, TITLE_MAX))}
-          className={inputClasses}
+          className={`${inputClasses} ${form.of('title') ? 'field-error' : ''}`}
+          {...form.marked('title')}
         />
       </Field>
+      <Reason id={form.reasonId('title')} text={form.of('title')} />
+      </div>
+      <div ref={form.at('body')} className="flex flex-col gap-2">
       <Field required label="What it says">
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value.slice(0, BODY_MAX))}
           rows={5}
-          className={inputClasses}
+          className={`${inputClasses} ${form.of('body') ? 'field-error' : ''}`}
+          {...form.marked('body')}
         />
       </Field>
+      <Reason id={form.reasonId('body')} text={form.of('body')} />
+      </div>
+      <div ref={form.at('ends')}>
       <EndsField
         value={endsAt}
         onChange={setEndsAt}
         problem={endProblem}
         hint={`Gone for everybody ${untilText(endsAt, now)}.`}
       />
+      </div>
       <p className="text-label-sm text-on-surface-faint">
         Editing does not notify anybody again.
       </p>
+      <PutRight title="Not saved yet:" faults={form.faults} onGo={form.goTo} />
+      <Refused text={refused} />
       <div className="flex flex-wrap justify-end gap-2">
         <ActionButton tone="ghost" onClick={onCancel}>
           Cancel
         </ActionButton>
-        <ActionButton type="submit" disabled={!ready}>
+        <ActionButton type="submit" disabled={saving}>
           {saving ? 'Saving…' : 'Save'}
         </ActionButton>
       </div>

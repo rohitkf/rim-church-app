@@ -42,11 +42,17 @@ export function usePutRight<S extends string>(faults: Fault<S>[]) {
     /** For whatever is round the box, so the page can go to it. */
     at: (spot: S) => (el: HTMLElement | null) => void (spots.current[spot] = el),
     goTo,
-    /** The button was pressed. True when there is nothing to put right. */
+    /**
+     * The button was pressed. True when there is nothing to put right, and
+     * then it starts afresh: a form that empties itself once it is sent is
+     * not at once told everything it is missing.
+     */
     check: () => {
-      setTried(true)
+      setTried(faults.length > 0)
       if (faults.length > 0) goTo(faults[0].spot)
       return faults.length === 0
     },
+    /** Closed without sending: the next time it opens, nothing has been tried. */
+    clear: () => setTried(false),
   }
 }

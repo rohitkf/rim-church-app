@@ -30,6 +30,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
 import { UpdateNotice } from './components/UpdateNotice'
 import { ChurchSettingsRedirect } from './pages/ChurchSettingsRedirect'
+import { watchHeldSaves } from './lib/heldSaves'
 
 /*
  * Each page's code arrives when the page is first opened, not with the
@@ -118,6 +119,9 @@ const queryClient: QueryClient = new QueryClient({
     },
   },
 })
+
+// A save made with no signal is held until it is back: said, for every save there is (lib/heldSaves).
+watchHeldSaves(queryClient.getMutationCache())
 
 // Mobile browsers restore pages from the back/forward cache with their JS
 // state frozen mid-flight: a fetch that was pending when the user

@@ -7,6 +7,8 @@ import { IssuesPage } from './IssuesPage'
 import { issueWindow, mayDeleteIssue, mayMarkIssue, mayRaiseIssue, raisesIssuesAnyTime } from '../lib/issues'
 import { decide, type CapabilityKey, type Holder, type Where } from '../lib/permissions'
 import { chooseOption } from '../test/select'
+import { toPutRight } from '../test/putRight'
+import { unmarked } from '../test/required'
 
 const auth = vi.hoisted(() => ({
   session: { user: { id: 'me' } },
@@ -231,6 +233,15 @@ describe('the Issues page', () => {
     expect(within(c).getByText('Mic 2 crackles')).toBeVisible()
     expect(within(c).getByText(/Raised by/)).toHaveTextContent('Raised by Grace Mensah · Media')
     expect(within(c).getByText('For Sound')).toBeInTheDocument()
+  })
+
+  it('says what is missing when pressed too soon, and raises nothing', async () => {
+    const user = show()
+    const c = await openCard(user, 'English Service')
+    await user.click(within(c).getByRole('button', { name: 'Raise issue' }))
+    expect(toPutRight()).toEqual(['Choose which team it is for.', 'Say what is wrong.'])
+    expect(unmarked(c)).toEqual([])
+    expect(state.rpc).toHaveLength(0)
   })
 
   it('raises one under the service it was seen at, as your own team', async () => {

@@ -32,6 +32,8 @@ import {
   type RepeatChoice,
 } from '../lib/serviceRepeat'
 import { addDays, formatRange } from '../lib/dateRange'
+import { PutRight, Reason } from '../components/PutRight'
+import { usePutRight, type Fault } from '../lib/usePutRight'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -134,6 +136,7 @@ export function ServicesView({
   // state, the form stayed "dirty", and the next click on any other page
   // was met with "leave this page?" about a service nobody was writing.
   const closeCreate = () => {
+    newForm.clear()
     setNewDate('')
     setNewType('')
     setTemplateId('')
@@ -228,9 +231,14 @@ export function ServicesView({
     onError: (err: unknown) => setCreateError(errorText(err, 'Could not create service.')),
   })
 
+  const wrong: Fault<'date' | 'type'>[] = []
+  if (!newDate) wrong.push({ spot: 'date', text: 'Choose the date.' })
+  if (!newType.trim()) wrong.push({ spot: 'type', text: 'Say which service it is, like English or Malayalam.' })
+  const newForm = usePutRight(wrong)
+
   function handleCreate(e: FormEvent) {
     e.preventDefault()
-    if (!newDate || !newType.trim()) return
+    if (!newForm.check()) return
     createService.mutate()
   }
 
@@ -586,17 +594,24 @@ export function ServicesView({
               </p>
 
               <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div ref={newForm.at('date')} className="flex flex-col gap-2">
                 <Field required label="Date">
-                  <DateField value={newDate} onChange={setNewDate} label="Date of the service" />
+                  <DateField value={newDate} onChange={setNewDate} label="Date of the service" {...newForm.marked('date')} />
                 </Field>
+                <Reason id={newForm.reasonId('date')} text={newForm.of('date')} />
+                </div>
+                <div ref={newForm.at('type')} className="flex flex-col gap-2">
                 <Field required label="Service type">
                   <input
                     value={newType}
                     onChange={(e) => setNewType(e.target.value)}
                     placeholder="English, Malayalam…"
-                    className={inputClasses}
+                    className={`${inputClasses} ${newForm.of('type') ? 'field-error' : ''}`}
+                    {...newForm.marked('type')}
                   />
                 </Field>
+                <Reason id={newForm.reasonId('type')} text={newForm.of('type')} />
+                </div>
                 <Field label="Template" className="sm:col-span-2">
                   <Select
                     value={templateId}
@@ -642,6 +657,7 @@ export function ServicesView({
                 </div>
               )}
 
+              <PutRight title="Not created yet:" faults={newForm.faults} onGo={newForm.goTo} className="mt-4" />
               {createError && (
                 <p className="mt-4 rounded-xl bg-error-container px-3.5 py-2.5 text-body-sm text-on-error-container">
                   {createError}
@@ -658,7 +674,7 @@ export function ServicesView({
                 </button>
                 <ActionButton
                   type="submit"
-                  disabled={createService.isPending || !newDate || !newType.trim()}
+                  disabled={createService.isPending}
                   glyph="+"
                 >
                   {createService.isPending

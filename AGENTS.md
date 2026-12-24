@@ -512,7 +512,10 @@ frontend/src/
                              and no date, 10 December 2026). It keeps a
                              15rem floor for where that is missed
   lib/toast.ts,              a short line that says something happened and goes
-  components/Toaster.tsx     (`showToast`). Each says how long it has: a ring
+  components/Toaster.tsx     (`showToast`). Drawn on the body, beside the
+                             sheets: `#root` is a layer of its own, so
+                             inside it every sheet covered them, whatever
+                             the z-index. Each says how long it has: a ring
                              that empties, the seconds left inside it. It is
                              slid off to either side, or its ring is pressed,
                              to send it away; its clock stands still while a
@@ -943,13 +946,25 @@ are separate and neither is automatic — is [SETUP.md](./SETUP.md).
   the field's name. `pages/JoiningPage.tsx` and `pages/RegisterPage.tsx`
   are the two to copy, and
   `lib/usePutRight.ts` with `components/PutRight.tsx` does all of it from a
-  list of what is wrong (`pages/SignupPage.tsx`, the poll forms). Grey a button out only for what pressing cannot
+  list of what is wrong (`pages/SignupPage.tsx`, the poll forms). A form
+  that empties itself or can be shut calls its `clear()`, so it does not
+  open red; why the server refused goes by the button too (`Refused`),
+  never at the top of the page or behind the sheet. `test/putRight.ts`
+  reads the list in a test. Grey a button out only for what pressing cannot
   mend: a save in flight, registration closed, sold out. A `Select` and a
   `SegmentedControl` are given `aria-invalid` and `aria-describedby` as an
   input is, so the reason is read out too (a `Select` rings itself; the
   box round a `SegmentedControl` wears the ring). List the problems in the
   order they stand on the page: the first is where the form goes. `HEAR=`
   in the sweep prints what a screen reader is told.
+- **A save made with no signal is held, and says so** (the Owner, 24
+  December 2026). TanStack Query pauses it and sends it when the signal is
+  back, for as long as the app stays open. `lib/heldSaves.ts` watches every
+  save there is and says it in a toast, both times; the offline notice
+  counts what is held. A page does nothing for this. **What would be wrong
+  late sets `networkMode: 'always'`** and is refused at once instead: an
+  alert, a church update, a poll. Give that to anything new that tells
+  people about now.
 - **A box a form will not go without wears a red \*** (the Owner, 22
   December 2026: "mark \* for all required fields so that the user knows
   it's required ... any pages that has such required fields"). `required` on

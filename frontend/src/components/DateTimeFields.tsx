@@ -57,6 +57,8 @@ function Trigger({
   onOpen,
   disabled,
   className,
+  wrong,
+  describedBy,
 }: {
   id?: string
   ariaLabel?: string
@@ -66,6 +68,8 @@ function Trigger({
   onOpen: () => void
   disabled?: boolean
   className?: string
+  wrong?: boolean
+  describedBy?: string
 }) {
   return (
     <button
@@ -73,9 +77,10 @@ function Trigger({
       id={id}
       aria-label={ariaLabel}
       aria-haspopup="dialog"
+      aria-describedby={describedBy}
       disabled={disabled}
       onClick={onOpen}
-      className={className ?? fieldTriggerClasses}
+      className={`${className ?? fieldTriggerClasses} ${wrong ? 'field-error' : ''}`}
     >
       <span className={`min-w-0 truncate ${text ? 'text-on-surface' : 'text-on-surface-faint'}`}>
         {text ?? placeholder}
@@ -120,6 +125,8 @@ export function DateField({
   'aria-label': ariaLabel,
   disabled,
   className,
+  'aria-invalid': wrong,
+  'aria-describedby': describedBy,
 }: {
   /** "YYYY-MM-DD", or "" for none. */
   value: string
@@ -136,6 +143,9 @@ export function DateField({
   disabled?: boolean
   /** Replaces the trigger's classes, for a compact inline field. */
   className?: string
+  /** A form's complaint: rings the box, and is read out with it. */
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
 }) {
   const [open, setOpen] = useState(false)
   return (
@@ -149,6 +159,8 @@ export function DateField({
         onOpen={() => setOpen(true)}
         disabled={disabled}
         className={className}
+        wrong={wrong}
+        describedBy={describedBy}
       />
       {open && (
         <Sheet label={label} onDismiss={() => setOpen(false)}>
@@ -326,6 +338,8 @@ export function TimeField({
   'aria-label': ariaLabel,
   disabled,
   className,
+  'aria-invalid': wrong,
+  'aria-describedby': describedBy,
 }: {
   /** "HH:MM", or "" for none. */
   value: string
@@ -339,6 +353,9 @@ export function TimeField({
   'aria-label'?: string
   disabled?: boolean
   className?: string
+  /** A form's complaint: rings the box, and is read out with it. */
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
 }) {
   const [open, setOpen] = useState(false)
   return (
@@ -352,6 +369,8 @@ export function TimeField({
         onOpen={() => setOpen(true)}
         disabled={disabled}
         className={className}
+        wrong={wrong}
+        describedBy={describedBy}
       />
       {open && (
         <Sheet label={label} onDismiss={() => setOpen(false)}>

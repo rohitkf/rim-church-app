@@ -28,3 +28,12 @@ export function Reason({ id, text, className = '' }: { id: string; text: string 
     </p>
   ) : null
 }
+
+/** Why it was not saved, by the button that was pressed: at the top of the page it was out of sight. */
+export function Refused({ text, className = '' }: { text: string | null; className?: string }) {
+  return text ? (
+    <p role="alert" className={`rounded-[var(--radius-chip)] bg-error-container px-3.5 py-3 text-body-sm text-on-error-container ${className}`}>
+      {text}
+    </p>
+  ) : null
+}

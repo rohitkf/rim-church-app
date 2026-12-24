@@ -43,6 +43,15 @@ describe('the toaster', () => {
     expect(within(region).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Dismiss: Saved'])
   })
 
+  // The app's root is a layer of its own, and a sheet is drawn over all of it: a toast inside it
+  // was behind every sheet, however high its z-index (24 December 2026).
+  it('stands on the body, beside the sheets and not inside the app they cover', () => {
+    const { container } = render(<Toaster />)
+    say('Saved')
+    expect(container).not.toContainElement(screen.getByRole('status'))
+    expect(screen.getByRole('status').parentElement).toBe(document.body)
+  })
+
   it('draws the action as a button, runs it once, and takes the toast down', async () => {
     const run = vi.fn()
     const user = userEvent.setup()
