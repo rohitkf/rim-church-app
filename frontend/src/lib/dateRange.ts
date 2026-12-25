@@ -1,3 +1,5 @@
+import { READER_LOCALE } from './readerLocale'
+
 /**
  * Days as the calendar counts them.
  *
@@ -53,8 +55,8 @@ export function isWithin(day: string, from: string, to: string): boolean {
  */
 export function formatRange(from: string, to?: string | null, today?: string): string {
   const thisYear = (today ?? isoOf(new Date())).slice(0, 4)
-  const day = (iso: string) => at(iso).toLocaleDateString(undefined, { day: 'numeric' })
-  const monthOf = (iso: string) => at(iso).toLocaleDateString(undefined, { month: 'short' })
+  const day = (iso: string) => at(iso).toLocaleDateString(READER_LOCALE, { day: 'numeric' })
+  const monthOf = (iso: string) => at(iso).toLocaleDateString(READER_LOCALE, { month: 'short' })
   const yearOf = (iso: string) => (iso.slice(0, 4) === thisYear ? '' : ` ${iso.slice(0, 4)}`)
 
   if (!to || to === from) return `${day(from)} ${monthOf(from)}${yearOf(from)}`

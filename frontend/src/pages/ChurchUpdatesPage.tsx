@@ -20,6 +20,7 @@ import { ActionButton, Eyebrow, Field, PageHeader, Pill, Tile, inputClasses } fr
 import { LinkedText } from '../components/LinkedText'
 import { PutRight, Reason, Refused } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 const TITLE_MAX = 120
 const BODY_MAX = 5000
@@ -173,7 +174,7 @@ export function ChurchUpdatesPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       {update.pinned && <Pill tone="blue">Pinned</Pill>}
                       <Pill tone="neutral">
-                        <span title={new Date(update.ends_at).toLocaleString()}>
+                        <span title={new Date(update.ends_at).toLocaleString(READER_LOCALE)}>
                           Ends {untilText(update.ends_at, now)}
                         </span>
                       </Pill>

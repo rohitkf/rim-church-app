@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useRegistrationRights } from '../lib/registrationRights'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -12,6 +11,7 @@ import { registerUrl } from '../lib/registrationLinks'
 import { useNow } from '../lib/timeLeft'
 import { ClearingLine } from '../components/RegistrationClearing'
 import { REGISTRATIONS_KEY, STATUS_TONE, STATUS_WORDS, fetchRegistrationEvents, groupEvents, sweepRegistrationFiles, whenWords, type EventSummary } from '../lib/registrations'
+import { useCopied } from '../lib/useCopied'
 
 /**
  * Registrations (0244): every event people can sign up for, and how each
@@ -112,7 +112,7 @@ export function RegistrationsPage() {
 
 function EventCard({ event, past, now }: { event: EventSummary; past: boolean; now: Date }) {
   const navigate = useNavigate()
-  const [copied, setCopied] = useState(false)
+  const [copied, copy] = useCopied()
   const link = registerUrl(event.slug)
   const awaitingOnly = event.awaiting - event.reported
   const outstanding = Math.max(0, event.expected_pence - event.received_pence)
@@ -177,13 +177,9 @@ function EventCard({ event, past, now }: { event: EventSummary; past: boolean; n
         <ActionButton
           size="sm"
           tone="ghost"
-          onClick={() => {
-            void navigator.clipboard?.writeText(link)
-            setCopied(true)
-            window.setTimeout(() => setCopied(false), 1500)
-          }}
+          onClick={() => copy(link)}
         >
-          {copied ? 'Copied' : 'Copy link'}
+          {copied ?? 'Copy link'}
         </ActionButton>
         <a href={link} target="_blank" rel="noopener noreferrer" className="tap min-w-0 truncate font-mono text-label-sm text-on-surface-faint hover:underline">
           register/{event.slug} <span aria-hidden="true">↗</span>

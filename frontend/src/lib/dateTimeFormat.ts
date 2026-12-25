@@ -1,6 +1,8 @@
+import { READER_LOCALE } from './readerLocale'
+
 /** "2026-10-04" → "Sun, 4 Oct 2026", in the reader's own words. */
 export function formatDateValue(iso: string): string {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(READER_LOCALE, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -11,7 +13,7 @@ export function formatDateValue(iso: string): string {
 /** "09:05" → "09:05" or "9:05 AM", however the reader's clock is written (no "09:05 AM"). */
 export function formatTimeValue(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number)
-  return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(READER_LOCALE, { hour: 'numeric', minute: '2-digit' })
 }
 
 /**

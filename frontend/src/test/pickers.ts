@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { chooseOption } from './select'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /**
  * Choosing a date or a time through the app's own fields, the way a
@@ -19,7 +20,7 @@ export async function pickDate(user: UserEvent, trigger: HTMLElement, iso: strin
   await user.click(trigger)
   const sheet = await openedSheet()
   const year = iso.slice(0, 4)
-  const month = new Date(Number(year), Number(iso.slice(5, 7)) - 1, 1).toLocaleDateString(undefined, {
+  const month = new Date(Number(year), Number(iso.slice(5, 7)) - 1, 1).toLocaleDateString(READER_LOCALE, {
     month: 'long',
   })
   await chooseOption(user, within(sheet).getByRole('combobox', { name: 'Year' }), year)

@@ -1,5 +1,7 @@
+import { READER_LOCALE } from './readerLocale'
+
 export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(READER_LOCALE, { hour: '2-digit', minute: '2-digit' })
 }
 
 export function timeInputValue(iso: string): string {

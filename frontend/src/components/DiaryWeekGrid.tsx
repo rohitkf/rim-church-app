@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { localIso } from '../lib/pastorDiary'
 import { SLOT_PX, isGround, placeOnDay, type BlockTone, type GridAllDay, type GridBlock } from '../lib/diaryGrid'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 export type { BlockTone, GridAllDay, GridBlock }
 
@@ -36,8 +37,8 @@ const TONE: Record<BlockTone, string> = {
   taken: 'border-l-4 border-outline bg-raised',
 }
 
-const hourName = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })
-const timeName = (d: Date) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+const hourName = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(READER_LOCALE, { hour: 'numeric' })
+const timeName = (d: Date) => d.toLocaleTimeString(READER_LOCALE, { hour: '2-digit', minute: '2-digit' })
 const slotTime = (day: Date, slot: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, slot * 30)
 
 interface Choosing {
@@ -180,7 +181,7 @@ export function DiaryWeekGrid({
           {days.map((d) => {
             const iso = localIso(d)
             const today = iso === todayIso
-            const name = d.toLocaleDateString(undefined, { weekday: 'short' })
+            const name = d.toLocaleDateString(READER_LOCALE, { weekday: 'short' })
             const head = (
               <>
                 <span className="text-label-sm text-on-surface-variant">{name}</span>
@@ -196,7 +197,7 @@ export function DiaryWeekGrid({
                     type="button"
                     onClick={() => onDay(iso)}
                     className="tap flex w-full flex-col items-center gap-0.5 py-2 hover:bg-raised"
-                    aria-label={`Add to ${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}`}
+                    aria-label={`Add to ${d.toLocaleDateString(READER_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}`}
                   >
                     {head}
                   </button>
@@ -245,7 +246,7 @@ export function DiaryWeekGrid({
               <div
                 key={iso}
                 role="group"
-                aria-label={d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+                aria-label={d.toLocaleDateString(READER_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}
                 data-day={iso}
                 className={`relative border-l border-outline-variant ${onSelect ? 'cursor-crosshair' : ''}`}
                 style={{

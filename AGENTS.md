@@ -125,7 +125,7 @@ not clean it opens one issue assigned to the Owner
 starts, closed by itself when it ends — use it for anything else a
 workflow has to tell somebody).
 
-`npm run lint` (oxlint) exits 0 with **55** standing warnings (count them:
+`npm run lint` (oxlint) exits 0 with **54** standing warnings (count them:
 `npm run lint 2>&1 | grep -c ': warning '`). Do not add to them; do not fix
 unrelated ones in a PR about something else. (It was 46 until November
 2026. Twenty more came with oxlint 1.91, which saw more of the same
@@ -792,6 +792,12 @@ frontend/api/                Vercel functions. register-preview.js answers
   lib/shareLink.ts           handing a link over: the share sheet on a phone,
                              the clipboard at a desk, `failed` when neither;
                              and where a poll's link points (pollLink)
+  lib/useCopied.ts           every copy button: "Copied" once it was, "Not
+                             copied" when the browser refused (copyText for a
+                             toast). Never call navigator.clipboard and say
+                             "Copied" on the next line
+  lib/readerLocale.ts        the reader's locale (READER_LOCALE), for every
+                             date and time in the reader's own form
   lib/saveOnce.ts            under every request: a create sent twice is
                              carried out once (0286) — ids for the rows the
                              app inserts, a key for the functions that
@@ -1460,6 +1466,16 @@ Each of these has already cost real time. None of them show up in review.
   byte; without the placeholder it is identical every deploy and the "a new
   version is ready" banner can never appear. It shipped that way for 84
   deploys. The build now fails loudly if the line goes — leave that guard.
+- **A date says whose locale it is in.** `toLocaleDateString(undefined)` is
+  the browser's build, not the reader's language: a Chrome set to British
+  English wrote "Dec 27, 2026, 9:30 AM". Pass `READER_LOCALE`;
+  `lib/readerLocale.test.ts` refuses the rest.
+- **A signed link dies on the page that holds it.** A receipt or a handbook
+  is signed for five minutes and the page is read for longer, so the button
+  opened `{"statusCode":"400","error":"InvalidJWT"}`. Ask for a fresh one as
+  it is pressed, or before it dies (`useHandbookUrl`).
+- **Migrations are checked out with LF** (`.gitattributes`): their checksums
+  are of the bytes, and Windows line endings fail `migrationLedger.test.ts`.
 - **A release is announced once per account** (`lib/releases.ts`, `WhatsNew`,
   `onboarding.releases_seen`, 0156). A new page or a changed habit gets an
   entry there — key never reused — or people find it by accident.

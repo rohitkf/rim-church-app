@@ -3,6 +3,7 @@ import { monthGrid, todayIso } from '../lib/monthGrid'
 import { Overlay, fieldTriggerClasses, inputClasses } from './Surface'
 import { Select } from './Select'
 import { formatDateValue, formatTimeValue, parseTypedTime } from '../lib/dateTimeFormat'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /*
  * Date and time fields, drawn by the app.
@@ -20,7 +21,7 @@ import { formatDateValue, formatTimeValue, parseTypedTime } from '../lib/dateTim
  */
 
 const MONTHS = Array.from({ length: 12 }, (_, m) =>
-  new Date(2000, m, 1).toLocaleDateString(undefined, { month: 'long' }),
+  new Date(2000, m, 1).toLocaleDateString(READER_LOCALE, { month: 'long' }),
 )
 
 

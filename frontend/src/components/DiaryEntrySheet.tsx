@@ -24,6 +24,7 @@ import {
 } from '../lib/pastorDiary'
 import { useErrorText } from '../lib/useErrorText'
 import { daysWords, useBinDays } from '../lib/recycleBin'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 type Spot = 'title' | 'date' | 'times' | 'repeat'
 
@@ -34,7 +35,7 @@ const KIND_MEANS: Record<(typeof DIARY_KINDS)[number], string> = {
   appointment: 'Something on: a visit, a meeting.',
 }
 
-const longDay = (iso: string) => dayStart(iso).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+const longDay = (iso: string) => dayStart(iso).toLocaleDateString(READER_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
 
 /**
  * Adding to the diary, or changing what is there (0362): a sheet over the

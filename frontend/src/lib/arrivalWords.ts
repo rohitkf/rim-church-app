@@ -1,8 +1,9 @@
 import { churchClock } from './clockIn'
 import { againstCallWords, type Arrival } from './clockInPunctuality'
+import { READER_LOCALE } from './readerLocale'
 
 const longDay = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString(READER_LOCALE, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 /**
  * One clock-in, said in full: the day, when they clocked in, the call it

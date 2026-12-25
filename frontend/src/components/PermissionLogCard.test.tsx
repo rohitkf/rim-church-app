@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { PermissionLogCard } from './PermissionLogCard'
 import { changeMatches, describeChange, putBack, type PermissionChangeRow } from '../lib/permissionLog'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 const row = (over: Partial<PermissionChangeRow>): PermissionChangeRow => ({
   id: Math.random().toString(36),
@@ -51,7 +52,7 @@ describe('a change, said as a sentence', () => {
 
   it('says a grant’s end date, a change of it, and one that ran out (0218)', () => {
     const until = new Date(2026, 10, 13).toISOString()
-    const day = new Date(2026, 10, 12, 12).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+    const day = new Date(2026, 10, 12, 12).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
     const grant = { kind: 'grant' as const, role_key: null, capability: 'rota.assign', user_id: 'asha' }
     expect(describeChange(row({ ...grant, after: 'team', until_after: until }), person, team)).toBe(
       `Gave Asha Mathew “Assign somebody to a role”, on their teams until ${day}`,

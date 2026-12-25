@@ -17,6 +17,7 @@ import { Chevron } from './Collapsible'
 import { QueryState } from './QueryState'
 import { TableScroll } from './Surface'
 import { HEAD_IN_BOX, ON_CARD } from '../lib/stickyHead'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /** How many people are listed before "Show everybody". */
 const FIRST = 12
@@ -149,7 +150,7 @@ function Person({
                   {[...person.arrivals].reverse().map((a) => (
                     <tr key={`${a.on_date}-${a.clocked_at}`}>
                       <th scope="row" className="whitespace-nowrap py-1.5 pr-3 font-normal text-on-surface">
-                        {new Date(`${a.on_date}T12:00:00Z`).toLocaleDateString(undefined, {
+                        {new Date(`${a.on_date}T12:00:00Z`).toLocaleDateString(READER_LOCALE, {
                           weekday: 'short',
                           day: 'numeric',
                           month: 'short',

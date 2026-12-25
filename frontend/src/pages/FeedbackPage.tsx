@@ -34,6 +34,7 @@ import { useConfirmAction } from '../components/ConfirmAction'
 import { ActionButton, IconBadge, PageHeader, Pill, SectionTile, SegmentedControl, Tile, inputClasses } from '../components/Surface'
 import { PutRight, Reason } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /**
  * Feedback about the app, from the people who use it every Sunday.
@@ -372,7 +373,7 @@ function FeedbackCard({
           {answerable && <span className="text-body-sm font-medium text-on-surface">{mine ? 'You' : name}</span>}
           <Pill tone={status.tone}>{status.label}</Pill>
           {goneAt && (
-            <span className="font-mono text-label-sm text-on-surface-faint" title={goneAt.toLocaleString()}>
+            <span className="font-mono text-label-sm text-on-surface-faint" title={goneAt.toLocaleString(READER_LOCALE)}>
               Cleared {untilText(goneAt, now)}
             </span>
           )}

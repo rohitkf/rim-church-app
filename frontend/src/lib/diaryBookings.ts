@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
+import { READER_LOCALE } from './readerLocale'
 
 /**
  * Asking for time in the Pastor's diary (0362). Whoever keeps a diary marks
@@ -267,6 +268,6 @@ export function mayCancel(b: Pick<DiaryBooking, 'status' | 'starts_at'>, now: Da
 
 /** "Tuesday 8 December, 10:00–10:30". */
 export function meetingWhen(start: Date, end: Date): string {
-  const t = (d: Date) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-  return `${start.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}, ${t(start)}–${t(end)}`
+  const t = (d: Date) => d.toLocaleTimeString(READER_LOCALE, { hour: '2-digit', minute: '2-digit' })
+  return `${start.toLocaleDateString(READER_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}, ${t(start)}–${t(end)}`
 }

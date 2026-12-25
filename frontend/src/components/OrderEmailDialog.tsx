@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ActionButton, Field, Overlay, Pill, inputClasses } from './Surface'
 import { deliveryOf, looksLikeEmail, suggestEmail } from '../lib/emailDelivery'
 import type { OrderRow } from '../lib/registrations'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /**
  * A registration's email address, for the church to put right (0283).
@@ -16,7 +17,7 @@ import type { OrderRow } from '../lib/registrations'
  * more thing its Undo takes back.
  */
 
-const stamp = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const stamp = (iso: string) => new Date(iso).toLocaleString(READER_LOCALE, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 export function OrderEmailDialog({
   order,

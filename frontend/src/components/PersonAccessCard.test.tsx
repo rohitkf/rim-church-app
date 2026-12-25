@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { PersonAccessCard } from './PersonAccessCard'
 import { NavNamesContext } from '../lib/navNames'
 import { untilFromDay } from '../lib/grantUntil'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 vi.mock('../lib/appSettings', async (original) => {
   const real = await original<typeof import('../lib/appSettings')>()
@@ -274,7 +275,7 @@ describe('Settings › Access › By person', () => {
     await chooseAsha(user)
     const given = await screen.findByRole('list', { name: 'Given to them' })
     expect(within(given).getByRole('listitem')).toHaveTextContent(
-      `Until ${new Date(2026, 10, 12, 12).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`,
+      `Until ${new Date(2026, 10, 12, 12).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}`,
     )
     await user.click(await screen.findByRole('button', { name: 'Give them more…' }))
     const picker = screen.getByRole('dialog', { name: /^Give .+ more$/ })

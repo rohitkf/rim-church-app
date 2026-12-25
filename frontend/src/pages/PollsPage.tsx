@@ -50,6 +50,7 @@ import { PollWrittenAnswers } from '../components/PollWrittenAnswers'
 import { defaultPollClear, pollClearProblem, toLocalInput, untilText } from '../lib/expiry'
 import { PutRight, Reason, Refused } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 const pollSchema = z.object({
   id: z.string(),
@@ -518,7 +519,7 @@ export function PollsPage() {
                       </>
                     )}
                     <span aria-hidden="true">·</span>
-                    <span title={new Date(poll.clears_at).toLocaleString()}>
+                    <span title={new Date(poll.clears_at).toLocaleString(READER_LOCALE)}>
                       Clears {untilText(poll.clears_at, now)}
                     </span>
                   </div>

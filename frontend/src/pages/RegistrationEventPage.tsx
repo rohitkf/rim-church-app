@@ -71,6 +71,8 @@ import {
   type OrderAction,
   type OrderRow,
 } from '../lib/registrations'
+import { READER_LOCALE } from '../lib/readerLocale'
+import { useCopied } from '../lib/useCopied'
 
 /**
  * One registration event (0244, 0245): its link, where it stands, the
@@ -106,7 +108,7 @@ export function RegistrationEventPage() {
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
   const [error, setError] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [copied, copy] = useCopied()
   const [filters, setFilters] = useState<OrderFilters>(NO_FILTERS)
   // Cards or a table (lib/registrationView): where there is room for a table it starts as one, and the choice is kept on this device.
   const [view, setView] = useState<RegistrationView>(readRegistrationView)
@@ -535,7 +537,7 @@ export function RegistrationEventPage() {
       />
       {cancelled && (
         <section aria-label="Cancelled" className="mb-4 rounded-[var(--radius-card)] bg-error-container px-4 py-3 text-on-error-container">
-          <p className="text-body-md font-medium">Cancelled {new Date(event.cancelled_at!).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+          <p className="text-body-md font-medium">Cancelled {new Date(event.cancelled_at!).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
           {event.cancel_note && <p className="mt-1 whitespace-pre-line text-body-sm">{event.cancel_note}</p>}
           <p className="mt-1 text-body-sm">
             {owed.length > 0
@@ -571,13 +573,9 @@ export function RegistrationEventPage() {
             <ActionButton
               size="sm"
               tone="quiet"
-              onClick={() => {
-                void navigator.clipboard?.writeText(link)
-                setCopied(true)
-                window.setTimeout(() => setCopied(false), 1500)
-              }}
+              onClick={() => copy(link)}
             >
-              {copied ? 'Copied' : 'Copy link'}
+              {copied ?? 'Copy link'}
             </ActionButton>
             <ActionButton size="sm" tone="quiet" onClick={() => downloadQr.mutate()} disabled={downloadQr.isPending}>
               Download QR code
@@ -935,7 +933,7 @@ export function RegistrationEventPage() {
  * this event, not that they can type.
  */
 function NameToType({ title, label, value, onChange }: { title: string; label: string; value: string; onChange: (v: string) => void }) {
-  const [copied, setCopied] = useState(false)
+  const [copied, copy] = useCopied()
   return (
     <>
       <div className="mt-4 flex items-center justify-between gap-3 rounded-[var(--radius-chip)] bg-surface-container px-3 py-2">
@@ -946,13 +944,9 @@ function NameToType({ title, label, value, onChange }: { title: string; label: s
           size="sm"
           tone="quiet"
           className="whitespace-nowrap"
-          onClick={() => {
-            void navigator.clipboard?.writeText(title)
-            setCopied(true)
-            window.setTimeout(() => setCopied(false), 1500)
-          }}
+          onClick={() => copy(title)}
         >
-          {copied ? 'Copied' : 'Copy name'}
+          {copied ?? 'Copy name'}
         </ActionButton>
       </div>
       <Field label={label} className="mt-3">
@@ -1006,7 +1000,7 @@ function nextSteps(
 }
 type NextStep = { label: string; onClick: () => void; tone: 'primary' | 'quiet' | 'success-quiet' | 'accent-quiet' }
 
-const stamp = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const stamp = (iso: string) => new Date(iso).toLocaleString(READER_LOCALE, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 /**
  * The receipt, shown over the page. It used to open a new tab, but a tab

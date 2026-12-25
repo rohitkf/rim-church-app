@@ -21,6 +21,7 @@ import {
 import { ActionButton, SectionTile, TableScroll, inputClasses } from './Surface'
 import { QueryState } from './QueryState'
 import { useConfirmAction } from './ConfirmAction'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /**
  * Settings › Onboarding: who has set up what, in one table, and asking
@@ -48,7 +49,7 @@ async function fetchPeople(): Promise<Person[]> {
 }
 
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  new Date(iso).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short' })
 
 type Show = 'all' | 'left' | 'done'
 const SHOW: { value: Show; label: string }[] = [
@@ -78,7 +79,7 @@ function Tick({ done, label }: { done: boolean; label: string }) {
 
 /** A moment as the table says it: the day, and the time on it. */
 const dayAndTime = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  new Date(iso).toLocaleString(READER_LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 /**
  * What the ticks cannot say: when their details were finished (0304), a

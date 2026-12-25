@@ -1,3 +1,5 @@
+import { READER_LOCALE } from './readerLocale'
+
 /**
  * Split a duration into the clock parts a countdown shows.
  *
@@ -80,7 +82,7 @@ export function momentLabel(iso: string, now: number = Date.now()): string | nul
   if (Number.isNaN(at.getTime())) return null
 
   const time = at
-    .toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+    .toLocaleTimeString(READER_LOCALE, { hour: 'numeric', minute: '2-digit' })
     .toLowerCase()
     .replace(/\s/g, '')
 
@@ -90,7 +92,7 @@ export function momentLabel(iso: string, now: number = Date.now()): string | nul
   if (daysOff === 0) return time
   if (daysOff === 1) return `${time} tomorrow`
   if (daysOff > 1 && daysOff < 7) {
-    return `${time} ${at.toLocaleDateString(undefined, { weekday: 'short' })}`
+    return `${time} ${at.toLocaleDateString(READER_LOCALE, { weekday: 'short' })}`
   }
-  return `${time}, ${at.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+  return `${time}, ${at.toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short' })}`
 }

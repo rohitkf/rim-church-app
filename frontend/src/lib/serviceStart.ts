@@ -15,6 +15,7 @@
  */
 import { clockFace } from './serviceClock'
 import type { ServiceStanding } from './serviceState'
+import { READER_LOCALE } from './readerLocale'
 
 /**
  * The earliest service that has not started, and when it does. Null when
@@ -81,6 +82,6 @@ export function startDay(at: number, now: number): string {
   if (daysOff <= 0) return ''
   if (daysOff === 1) return 'tomorrow'
   const day = new Date(at)
-  if (daysOff < 7) return day.toLocaleDateString(undefined, { weekday: 'long' })
-  return day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+  if (daysOff < 7) return day.toLocaleDateString(READER_LOCALE, { weekday: 'long' })
+  return day.toLocaleDateString(READER_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })
 }

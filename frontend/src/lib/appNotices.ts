@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
+import { READER_LOCALE } from './readerLocale'
 
 /**
  * A notice: a line at the top of every page for as long as it is true.
@@ -89,8 +90,8 @@ export function noticesToShow(notices: readonly Notice[], now: number, dismissed
 export function momentWords(iso: string, now: number = Date.now()): string {
   const d = new Date(iso)
   const sameYear = d.getFullYear() === new Date(now).getFullYear()
-  const day = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
-  return `${day}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+  const day = d.toLocaleDateString(READER_LOCALE, { weekday: 'short', day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
+  return `${day}, ${d.toLocaleTimeString(READER_LOCALE, { hour: 'numeric', minute: '2-digit' })}`
 }
 
 /**

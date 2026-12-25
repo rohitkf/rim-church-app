@@ -42,6 +42,7 @@ import {
   type GuestTalk,
   type GuestVisit,
 } from '../lib/guestPastors'
+import { copyText } from '../lib/useCopied'
 
 const STATE_TONE: Record<FormState, string> = {
   received: 'bg-accent-green/15 text-accent-green-soft',
@@ -234,10 +235,11 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
               <ActionButton
                 tone="quiet"
                 size="sm"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(link)
-                  showToast('The link is copied. Send it to them and nobody else: it is theirs alone.')
-                }}
+                onClick={() =>
+                  void copyText(link).then((ok) =>
+                    ok ? showToast('The link is copied. Send it to them and nobody else: it is theirs alone.') : showToast('This browser would not copy the link. Email it to them instead.', 'error'),
+                  )
+                }
               >
                 Copy the link
               </ActionButton>

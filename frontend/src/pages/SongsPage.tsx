@@ -22,6 +22,7 @@ import {
   type LibraryFields,
   type LibrarySong,
 } from '../lib/songLibrary'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /**
  * Songs: every song the church sings, kept for good (0241, 0243).
@@ -38,7 +39,7 @@ const EMPTY: LibraryFields = { title: '', song_key: null, link: null, lyrics: nu
 function sungLine(song: LibrarySong): string | null {
   if (song.times_sung === 0) return 'Not sung yet'
   const when = song.last_sung_on
-    ? new Date(`${song.last_sung_on}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+    ? new Date(`${song.last_sung_on}T12:00:00`).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
     : null
   return `Sung ${song.times_sung === 1 ? 'once' : `${song.times_sung} times`}${when ? ` · last ${when}` : ''}`
 }

@@ -64,6 +64,7 @@ import {
 } from '../lib/stage'
 import { UNDO_DEPTH, describeChange, inverseOf, isEmptyPatch, resolveId, snapshotOf } from '../lib/stageUndo'
 import { UndoIcon } from '../components/icons'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /**
  * One service's layout: the canvas — every area as a region of one
@@ -451,7 +452,7 @@ export function StageLayoutPage() {
         icon: b.icon,
         seats: b.seats,
       })),
-      footer: `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}${last ? ` · last changed by ${stampText(last.updater, last.updated_at)}` : ''} · exported ${new Date().toLocaleDateString()}`,
+      footer: `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}${last ? ` · last changed by ${stampText(last.updater, last.updated_at)}` : ''} · exported ${new Date().toLocaleDateString(READER_LOCALE)}`,
     }
   }
   const notesOn = (blockId: string) => (commentsQuery.data ?? []).filter((c) => c.block_id === blockId)
@@ -719,7 +720,7 @@ export function StageLayoutPage() {
                 {(logQuery.data ?? []).map((line) => (
                   <li key={line.id} className="flex items-baseline justify-between gap-3 border-b border-border-subtle py-2.5 last:border-0">
                     <span className="text-body-sm text-on-surface">{logSentence(line)}</span>
-                    <span className="shrink-0 font-mono text-label-sm text-on-surface-faint" title={new Date(line.at).toLocaleString()}>
+                    <span className="shrink-0 font-mono text-label-sm text-on-surface-faint" title={new Date(line.at).toLocaleString(READER_LOCALE)}>
                       {formatRelativeTime(line.at)}
                     </span>
                   </li>

@@ -5,6 +5,7 @@ import { invokeEdgeFunction } from './edgeFunction'
 import { supabase } from './supabaseClient'
 import { registerUrl } from './registrationLinks'
 import { deliveryWord } from './emailDelivery'
+import { READER_LOCALE } from './readerLocale'
 
 /*
  * Registration events (0244): events anybody can sign up for from a link.
@@ -1529,14 +1530,14 @@ export const PAYMENT_WORDS: Record<PaymentStatus, string> = {
 /** "Sat 21 Nov 2026, 6:30 pm – 9:00 pm", in the reader's clock. */
 export function whenWords(startsAt: string, endsAt: string | null): string {
   const s = new Date(startsAt)
-  const day = s.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-  const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const day = s.toLocaleDateString(READER_LOCALE, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  const time = (d: Date) => d.toLocaleTimeString(READER_LOCALE, { hour: 'numeric', minute: '2-digit' })
   if (!endsAt) return `${day}, ${time(s)}`
   const e = new Date(endsAt)
   const sameDay = s.toDateString() === e.toDateString()
   return sameDay
     ? `${day}, ${time(s)} – ${time(e)}`
-    : `${day}, ${time(s)} – ${e.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}, ${time(e)}`
+    : `${day}, ${time(s)} – ${e.toLocaleDateString(READER_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })}, ${time(e)}`
 }
 
 /* ------------------------------------------------------------------ */
@@ -1717,7 +1718,7 @@ export function buildRegistrationWorkbook(
 ): ExportSheet[] {
   const { event, dates, ticketTypes } = full
   const money = (pence: number) => Math.round(pence) / 100
-  const stamp = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '')
+  const stamp = (iso: string | null) => (iso ? new Date(iso).toLocaleString(READER_LOCALE, { dateStyle: 'medium', timeStyle: 'short' }) : '')
   const typeName = (id: string) => ticketTypes.find((t) => t.id === id)?.name ?? 'Ticket'
   const dateWords = (id: string | null) => {
     const d = dates.find((x) => x.id === id)
@@ -1952,9 +1953,9 @@ export function checkedInToday(order: Pick<OrderRow, 'checked_in_at'>, now = new
  */
 export function checkedInWords(at: string, now = new Date()): string {
   const when = new Date(at)
-  const time = when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const time = when.toLocaleTimeString(READER_LOCALE, { hour: 'numeric', minute: '2-digit' })
   if (when.toDateString() === now.toDateString()) return `Checked in ${time}`
-  return `Checked in ${when.toLocaleDateString([], { weekday: 'short' })} ${time}`
+  return `Checked in ${when.toLocaleDateString(READER_LOCALE, { weekday: 'short' })} ${time}`
 }
 
 export function doorEvents(events: EventSummary[], now = new Date()): EventSummary[] {

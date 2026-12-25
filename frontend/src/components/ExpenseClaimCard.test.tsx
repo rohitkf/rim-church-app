@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ExpenseClaimCard } from './ExpenseClaimCard'
@@ -11,11 +11,12 @@ import type { ClaimItem, ClaimViewer, ExpenseClaim } from '../lib/expenses'
  * is removed.
  */
 
+const signed = vi.hoisted(() => ({ times: 0 }))
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     from: () => ({ select: () => Promise.resolve({ data: [], error: null }) }),
     rpc: () => Promise.resolve({ data: [], error: null }),
-    storage: { from: () => ({ createSignedUrl: () => Promise.resolve({ data: { signedUrl: 'blob:x' }, error: null }) }) },
+    storage: { from: () => ({ createSignedUrl: () => Promise.resolve({ data: { signedUrl: `blob:${++signed.times}` }, error: null }) }) },
   },
 }))
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
@@ -205,6 +206,26 @@ describe('a claim of several items', () => {
     show(several({ files: [{ id: 'f1', path: 'c1/r.jpg', file_name: 'r.jpg', mime: 'image/jpeg', bytes: 1, created_at: '2026-11-27T10:00:01Z', item_id: 'i1' }] }), pastor)
     expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open r.jpg' })).toBeInTheDocument()
+  })
+})
+
+// A receipt's link lives five minutes; the page is read for longer.
+describe('opening a receipt', () => {
+  it('asks for a fresh link once the picture’s own is near its end', async () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null)
+    const clock = vi.spyOn(Date, 'now')
+    const began = Date.now()
+    signed.times = 0
+    const { user } = show(claim({ files: [{ id: 'f1', path: 'c1/r.jpg', file_name: 'r.jpg', mime: 'image/jpeg', bytes: 1, created_at: '2026-11-27T10:00:01Z', item_id: null }] }), pastor)
+    const receipt = screen.getByRole('button', { name: 'Open r.jpg' })
+    await waitFor(() => expect(receipt.querySelector('img')).not.toBeNull())
+    await user.click(receipt)
+    expect(opened).toHaveBeenLastCalledWith('blob:1', '_blank', 'noopener')
+    clock.mockReturnValue(began + 6 * 60_000)
+    await user.click(receipt)
+    await waitFor(() => expect(opened).toHaveBeenLastCalledWith('blob:2', '_blank', 'noopener'))
+    clock.mockRestore()
+    opened.mockRestore()
   })
 })
 

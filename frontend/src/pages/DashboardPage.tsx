@@ -476,11 +476,12 @@ export function DashboardPage() {
         }
         action={
           isAdmin && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap">
               {/* A date input is as wide as the locale's format makes it,
                   which on a phone leaves no room for a word on either
                   side — so the steppers keep their arrows and drop their
-                  labels, and the input takes whatever is left. */}
+                  labels, and the input takes whatever is left. “What’s coming”
+                  goes under them there: beside them it cut the date short. */}
               <ActionButton
                 tone="quiet"
                 size="sm"
@@ -500,7 +501,7 @@ export function DashboardPage() {
                 <span className="hidden sm:inline">Next&nbsp;</span>&rsaquo;
               </ActionButton>
               {adminDate && (
-                <ActionButton tone="ghost" size="sm" onClick={() => setAdminDate(null)}>
+                <ActionButton tone="ghost" size="sm" className="col-span-3 justify-self-start max-sm:-ml-3.5" onClick={() => setAdminDate(null)}>
                   What&rsquo;s coming
                 </ActionButton>
               )}

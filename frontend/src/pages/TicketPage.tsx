@@ -20,6 +20,8 @@ import { REGISTER_PATH, ticketUrl } from '../lib/registrationLinks'
 import { paysOnline, registrationSteps, stepNumber } from '../lib/registrationSteps'
 import { EventAgenda } from '../components/EventAgenda'
 import { PAYMENT_WORDS, agendaForTicket, cancelOrder, fetchOrder, fetchPublicEvent, imagePosition, registrationImageUrl, reportPayment, requestRefund, sendTicketEmail, ticketEventKey, uploadProof, whenWords, type OrderView } from '../lib/registrations'
+import { READER_LOCALE } from '../lib/readerLocale'
+import { useCopied } from '../lib/useCopied'
 
 /**
  * A ticket (0244): /ticket/<code>. The QR code for the door, what was
@@ -95,7 +97,7 @@ function Ticket({ order, onEmailAsked }: { order: OrderView; onEmailAsked: () =>
   // Each minute: when the event starts, the countdown gives way to "Happening now".
   const now = useNow(true, 30_000)
   const [showBank, setShowBank] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [copied, copy] = useCopied()
   /** Not paid yet: the QR code is brought up for Reception, by them, at the door — not shown to somebody who has only just registered. */
   const [showCode, setShowCode] = useState(false)
   const [mailed, setMailed] = useState<string | null>(null)
@@ -340,13 +342,10 @@ function Ticket({ order, onEmailAsked }: { order: OrderView; onEmailAsked: () =>
                         </span>
                         <button
                           type="button"
-                          onClick={() => {
-                            void navigator.clipboard?.writeText(order.code)
-                            setCopied(true)
-                          }}
+                          onClick={() => copy(order.code)}
                           className="tap rounded-full px-3 text-label-md font-medium text-accent-blue-soft hairline hover:bg-raised"
                         >
-                          {copied ? 'Copied' : 'Copy reference'}
+                          {copied ?? 'Copy reference'}
                         </button>
                       </span>
                     </span>
@@ -806,7 +805,7 @@ function RefundSection({ order, onSent }: { order: OrderView; onSent: () => void
       <section aria-label="Your refund" className="mt-4 rounded-[var(--radius-card)] bg-surface-lowest p-4 hairline">
         <Pill tone="green">Refunded</Pill>
         <p className="mt-2 text-body-md text-on-surface">
-          {amount} was refunded{order.refund_at ? ` on ${new Date(order.refund_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}.
+          {amount} was refunded{order.refund_at ? ` on ${new Date(order.refund_at).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}.
         </p>
       </section>
     )

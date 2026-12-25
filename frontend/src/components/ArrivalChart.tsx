@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { arrivalWords } from '../lib/arrivalWords'
 import { CHART_EARLY_MIN, CHART_LATE_MIN, barExtent, type Arrival } from '../lib/clockInPunctuality'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /**
  * One person's clock-ins over the weeks kept, each held against the call
@@ -30,7 +31,7 @@ const SPAN = CHART_EARLY_MIN + CHART_LATE_MIN
 const CALL_LINE = (CHART_LATE_MIN / SPAN) * 100
 
 const shortDay = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 function Bar({ arrival, mini = false }: { arrival: Arrival; mini?: boolean }) {
   if (arrival.minutes === null) {
@@ -154,9 +155,9 @@ export function ArrivalChart({
               <div className="flex gap-3">
                 {arrivals.map((a) => (
                   <span key={`${a.on_date}-${a.clocked_at}`} className="w-7 shrink-0 whitespace-nowrap text-center">
-                    {new Date(`${a.on_date}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', timeZone: 'UTC' })}
+                    {new Date(`${a.on_date}T12:00:00Z`).toLocaleDateString(READER_LOCALE, { day: 'numeric', timeZone: 'UTC' })}
                     <span className="block text-[0.85em] leading-none">
-                      {new Date(`${a.on_date}T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' })}
+                      {new Date(`${a.on_date}T12:00:00Z`).toLocaleDateString(READER_LOCALE, { month: 'short', timeZone: 'UTC' })}
                     </span>
                   </span>
                 ))}

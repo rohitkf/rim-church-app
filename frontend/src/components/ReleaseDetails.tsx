@@ -1,6 +1,7 @@
 import { Overlay } from './Surface'
 import { MegaphoneIcon } from './icons'
 import { DETAILS_SHOWN, type Release } from '../lib/releases'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /**
  * What is new, for whoever asked: every release they have not been told
@@ -25,7 +26,7 @@ export function ReleaseDetails({
 }) {
   const shown = releases.slice(0, DETAILS_SHOWN)
   const earlier = releases.length - shown.length
-  const day = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
+  const day = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'long' })
   return (
     <Overlay onDismiss={onClose} label="What’s new">
       <div className="w-full max-w-[480px] rounded-[var(--radius-shell)] bg-surface-lowest p-7 shadow-[var(--shadow-lifted)] ring-1 ring-black/10 sm:p-8 dark:ring-white/12">

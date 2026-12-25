@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dayOfUntil, earliestUntilDay, formatUntil, inDate, untilFromDay } from './grantUntil'
+import { READER_LOCALE } from './readerLocale'
 
 describe('a grant’s end date', () => {
   it('keeps a chosen day as the moment it ends, and reads that back as the day', () => {
@@ -7,7 +8,7 @@ describe('a grant’s end date', () => {
     expect(new Date(until).getTime()).toBe(new Date(2026, 10, 13).getTime())
     expect(dayOfUntil(until)).toBe('2026-11-12')
     // In the reader's own words: "12 Nov 2026" here, "Nov 12, 2026" across the water.
-    expect(formatUntil(until)).toBe(new Date(2026, 10, 12, 12).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))
+    expect(formatUntil(until)).toBe(new Date(2026, 10, 12, 12).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }))
   })
 
   it('rolls over a month and a year', () => {

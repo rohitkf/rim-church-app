@@ -96,6 +96,7 @@ import {
   type Service,
   type ServiceSessionRow,
 } from '../lib/types'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 async function fetchService(id: string): Promise<Service | null> {
   const { data, error } = await supabase.from('services').select('*').eq('id', id).maybeSingle()
@@ -956,7 +957,7 @@ export function ServicePlannerPage() {
         sessions.length > 0 && endsAt
           ? `Doors at ${formatTime(sessions[0].start_time)}, closing around ${endsAt}.`
           : null,
-      printedOn: `exported ${new Date().toLocaleDateString()}`,
+      printedOn: `exported ${new Date().toLocaleDateString(READER_LOCALE)}`,
       startsAt: sessions.find((s) => !s.skipped_at) ? formatTime(sessions.find((s) => !s.skipped_at)!.start_time) : null,
       endsAt,
       // The teams' rotas the service shows (0406); the export asks whether they go on.

@@ -16,8 +16,9 @@ import {
   type ClaimStatusView,
 } from '../lib/expenses'
 import { humanError } from '../lib/humanError'
+import { READER_LOCALE } from '../lib/readerLocale'
 
-const longDate = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+const longDate = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** What the guest is told, step by step: where it stands, and what happens next. */
 function standing(v: ClaimStatusView): { headline: string; next: string } {

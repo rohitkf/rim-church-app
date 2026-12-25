@@ -5,6 +5,7 @@ import { codeFromScan } from '../lib/registrationLinks'
 import { pounds } from '../lib/money'
 import { checkedInToday, checkedInWords, isPaid, whenWords, type EventDate, type OrderRow } from '../lib/registrations'
 import { paymentWordsOf } from '../lib/orderFilters'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /**
  * The door (0246, 0247): the camera reads the QR code on each ticket —
@@ -152,7 +153,7 @@ export function ScannerPanel({ orders, dates, busy, onCheckIn, onPaidAndCheckIn,
                 ) : inToday ? (
                   <Pill tone="blue">Already {checkedInWords(order.checked_in_at!).replace(/^C/, 'c')}</Pill>
                 ) : order.checked_in_at ? (
-                  <Pill tone="neutral">Checked in {new Date(order.checked_in_at).toLocaleDateString([], { weekday: 'short' })} · not yet today</Pill>
+                  <Pill tone="neutral">Checked in {new Date(order.checked_in_at).toLocaleDateString(READER_LOCALE, { weekday: 'short' })} · not yet today</Pill>
                 ) : owes ? (
                   // Never "Valid" beside "Not a ticket yet": one card, one verdict.
                   <Pill tone="orange">{verified ? 'To mark as paid' : 'Payment needed'}</Pill>
