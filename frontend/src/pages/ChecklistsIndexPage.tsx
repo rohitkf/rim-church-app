@@ -51,6 +51,7 @@ import { ActionButton, Pill, Tile } from '../components/Surface'
 import { showToast } from '../lib/toast'
 import { formatMinutes } from '../lib/lifespan'
 import { callTimeRowSchema, type CallTimeRow } from '../lib/callTimes'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 export function ChecklistsIndexPage() {
   const { session, isAdmin, isSuperAdmin, isDepartmentHead, previewCoordinates } = useAuth()
@@ -523,7 +524,7 @@ export function ChecklistsIndexPage() {
                           <span className="font-medium">After the service</span> checklist stays
                           open until{' '}
                           <span className="font-mono tabular">
-                            {new Date(packingUpUntil).toLocaleTimeString(undefined, {
+                            {new Date(packingUpUntil).toLocaleTimeString(READER_LOCALE, {
                               hour: '2-digit',
                               minute: '2-digit',
                             })}
@@ -753,7 +754,7 @@ export function ChecklistsIndexPage() {
                                   {phase.value === 'during' && duringNotYet && serviceStartsAt !== null && (
                                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-chip)] bg-surface-container px-3 py-2">
                                       <span className="text-body-sm text-on-surface-variant">
-                                        {`Opens when the service starts, at ${new Date(serviceStartsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}.`}
+                                        {`Opens when the service starts, at ${new Date(serviceStartsAt).toLocaleTimeString(READER_LOCALE, { hour: '2-digit', minute: '2-digit' })}.`}
                                       </span>
                                       <ServiceCountdown startsAt={serviceStartsAt} label="until it opens" />
                                     </div>
@@ -763,7 +764,7 @@ export function ChecklistsIndexPage() {
                                       <span className="text-body-sm text-on-surface-variant">
                                         {packingOpensAt === null
                                           ? `Opens ${formatMinutes(opensBefore)} before the service ends — once it has an end time, or when End service is pressed.`
-                                          : `Opens at ${new Date(packingOpensAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}, ${formatMinutes(opensBefore)} before the service ends.`}
+                                          : `Opens at ${new Date(packingOpensAt).toLocaleTimeString(READER_LOCALE, { hour: '2-digit', minute: '2-digit' })}, ${formatMinutes(opensBefore)} before the service ends.`}
                                       </span>
                                       {packingOpensAt !== null && (
                                         <ServiceCountdown

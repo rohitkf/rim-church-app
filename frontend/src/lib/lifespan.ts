@@ -1,6 +1,7 @@
 import { hoursWords } from './availabilityDeadline'
 import type { AppSettings } from './appSettings'
 import { nextBoardClearTime } from './boardClear'
+import { READER_LOCALE } from './readerLocale'
 
 /**
  * How long each page's contents last, said once.
@@ -93,8 +94,8 @@ export function formatMinutes(minutes: number): string {
 /** The clear moment in the reader's own clock: "Tuesday at 01:00". */
 export function boardClearsAt(settings: Pick<Settings, 'board_clear_dow'>, now = new Date()): string {
   const at = nextBoardClearTime(now, settings.board_clear_dow)
-  const time = at.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-  const day = at.toLocaleDateString(undefined, { weekday: 'long' })
+  const time = at.toLocaleTimeString(READER_LOCALE, { hour: '2-digit', minute: '2-digit' })
+  const day = at.toLocaleDateString(READER_LOCALE, { weekday: 'long' })
   return `${day} at ${time}`
 }
 

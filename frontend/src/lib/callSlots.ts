@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { formatTimeValue } from './dateTimeFormat'
+import { READER_LOCALE } from './readerLocale'
 
 /**
  * When somebody asking for a call can be rung (0386): up to six times, each
@@ -153,7 +154,7 @@ const DAY_WORD: Record<Exclude<SlotDay, 'date'>, string> = {
 
 /** "2026-12-12" → "Sat 12 Dec", in the reader's own words. */
 function shortDay(iso: string): string {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(READER_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
 export interface SlotSaying {

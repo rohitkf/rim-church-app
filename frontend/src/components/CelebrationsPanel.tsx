@@ -18,6 +18,7 @@ import { celebrationDays, celebrationWeeks, upcomingCelebrations, weekRange, whe
 import type { Celebrations } from '../lib/display'
 import { usePageAccess } from '../lib/usePageAccess'
 import { fetchServices } from '../lib/queries'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 const personSchema = z.object({
   id: z.string(),
@@ -58,7 +59,7 @@ const KIND = {
 
 function formatDay(iso: string) {
   const [y, m, d] = iso.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, {
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(READER_LOCALE, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

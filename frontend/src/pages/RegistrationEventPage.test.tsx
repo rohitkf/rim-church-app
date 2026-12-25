@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RegistrationEventPage } from './RegistrationEventPage'
 import type { OrderRow, RegistrationEventFull } from '../lib/registrations'
 import { resetUndoForTests } from '../lib/registrationUndo'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /*
  * One event, run from its page (0244, 0245): the numbers, who has
@@ -605,7 +606,7 @@ describe('an event’s page', () => {
     state.orders = [order({ id: 'o-ben', code: 'BCDEFGHJKMNP', name: 'Ben Joseph', payment_status: 'received', checked_in_at: yesterday.toISOString() })]
     show()
     const ben = await screen.findByRole('listitem', { name: 'Ben Joseph' })
-    const day = yesterday.toLocaleDateString([], { weekday: 'short' })
+    const day = yesterday.toLocaleDateString(READER_LOCALE, { weekday: 'short' })
     expect(within(ben).getByText(new RegExp(`^Checked in ${day} `))).toBeInTheDocument()
     expect(within(ben).getByText(/^Registered /)).toBeInTheDocument()
   })

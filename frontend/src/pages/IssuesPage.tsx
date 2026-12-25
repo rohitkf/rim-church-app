@@ -47,6 +47,7 @@ import { ServiceCountdown } from '../components/ServiceCountdown'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { PutRight, Reason, Refused } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 const OUTCOME_TONE: Record<IssueOutcome, PillTone> = {
   resolved: 'green',
@@ -402,7 +403,7 @@ function opensNote(w: IssueWindow): string {
     const at = new Date(w.opensAt!)
     const sameDay = at.toDateString() === new Date().toDateString()
     return `You can raise an issue here from ${formatTime(at.toISOString())}${
-      sameDay ? '' : ` on ${at.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}`
+      sameDay ? '' : ` on ${at.toLocaleDateString(READER_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}`
     }.`
   }
   return 'This opens once the service has a running order.'

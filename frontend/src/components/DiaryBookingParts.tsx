@@ -24,9 +24,10 @@ import {
   type TakenBlock,
 } from '../lib/diaryBookings'
 import { useErrorText } from '../lib/useErrorText'
+import { READER_LOCALE } from '../lib/readerLocale'
 
-const dayName = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
-const timeName = (d: Date) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+const dayName = (d: Date) => d.toLocaleDateString(READER_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
+const timeName = (d: Date) => d.toLocaleTimeString(READER_LOCALE, { hour: '2-digit', minute: '2-digit' })
 
 const STATUS_CHIP: Record<DiaryBooking['status'], string> = {
   waiting: 'bg-accent-orange/15 text-accent-orange-soft',

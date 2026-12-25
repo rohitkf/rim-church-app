@@ -392,7 +392,8 @@ function EventPage({ event, onRegistered }: { event: PublicEvent; onRegistered: 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {event.status === 'draft' && <Pill tone="orange">Draft — only you can see this</Pill>}
         {soldOut && <Pill tone="red">Sold out</Pill>}
-        {!soldOut && ticketsLeft !== null && <Pill tone="green">{ticketsLeft} {ticketsLeft === 1 ? 'ticket' : 'tickets'} left</Pill>}
+        {/* Nobody can have one once it is over, closed or cancelled. */}
+        {!soldOut && ticketsLeft !== null && !['over', 'closed', 'cancelled'].includes(event.closed_reason ?? '') && <Pill tone="green">{ticketsLeft} {ticketsLeft === 1 ? 'ticket' : 'tickets'} left</Pill>}
       </div>
       <h1 className="mt-2 text-headline-xl text-on-surface">{event.title}</h1>
       {event.open && event.closes_at && !soldOut && (

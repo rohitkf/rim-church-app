@@ -1,0 +1,2 @@
+# A shipped migration is known by its checksum, so its line endings are part of it on every machine.
+supabase/migrations/*.sql text eol=lf

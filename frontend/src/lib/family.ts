@@ -4,6 +4,7 @@ import { supabase } from './supabaseClient'
 import { fetchBirthDates, fullDate } from './birthDates'
 import { ageFrom } from './celebrations'
 import { searchList, tokensOf } from './searchMatch'
+import { READER_LOCALE } from './readerLocale'
 
 /*
  * A family is a household (0149): one address, up to two adults, any
@@ -139,7 +140,7 @@ export function dobOf(m: HouseholdMember): string | null {
 export function dobWithAge(dob: string | null | undefined, today: Date = new Date()): string {
   if (!dob) return ''
   const age = ageFrom(dob, today)
-  const date = new Date(`${dob}T12:00:00`).toLocaleDateString(undefined, {
+  const date = new Date(`${dob}T12:00:00`).toLocaleDateString(READER_LOCALE, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

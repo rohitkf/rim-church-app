@@ -17,6 +17,7 @@ import { useConfirmAction } from './ConfirmAction'
 import { QrCode } from './QrCode'
 import { QueryState } from './QueryState'
 import { ActionButton, Field, SectionTile, inputClasses } from './Surface'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 const MY_AUTHENTICATORS_KEY = ['my-authenticators']
 
@@ -85,7 +86,7 @@ export function SecondStepCard() {
           <div className="flex flex-col gap-3">
             <p className="text-body-md text-on-surface">
               On since{' '}
-              {new Date(on.since).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}. Every
+              {new Date(on.since).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}. Every
               sign-in to this account asks for the code.
             </p>
             <p className="text-body-sm text-on-surface-variant">

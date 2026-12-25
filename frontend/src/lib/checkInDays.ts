@@ -1,3 +1,5 @@
+import { READER_LOCALE } from './readerLocale'
+
 /**
  * Who came on which day (0314).
  *
@@ -39,7 +41,7 @@ function localDay(iso: string): string {
 }
 
 /** "Fri 20 Nov", in the order the device writes dates. */
-export function shortDay(day: string, locale?: string): string {
+export function shortDay(day: string, locale = READER_LOCALE): string {
   return new Date(`${day}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
@@ -48,7 +50,7 @@ export function shortDay(day: string, locale?: string): string {
  * when one of the event's dates falls on it and has a name, otherwise the
  * day itself ("Fri 20 Nov").
  */
-export function checkInDayName(day: string, dates: { starts_at: string; label: string | null }[], locale?: string): string {
+export function checkInDayName(day: string, dates: { starts_at: string; label: string | null }[], locale = READER_LOCALE): string {
   const named = dates.find((d) => localDay(d.starts_at) === day && d.label?.trim())
   return named?.label?.trim() || shortDay(day, locale)
 }

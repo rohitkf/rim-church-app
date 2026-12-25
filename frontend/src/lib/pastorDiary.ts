@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
+import { READER_LOCALE } from './readerLocale'
 
 /**
  * The Pastor's Diary (0354): a diary of one's own — appointments, and when
@@ -155,7 +156,7 @@ export function nextUp(occurrences: Occurrence[], now: Date): Occurrence | null 
 /** "10:00" for a time, "10:00–11:30" for a span on one day, "All day" for a whole day. */
 export function timesOf(o: Pick<Occurrence, 'start' | 'end' | 'entry'>): string {
   if (o.entry.all_day) return 'All day'
-  const t = (d: Date) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  const t = (d: Date) => d.toLocaleTimeString(READER_LOCALE, { hour: '2-digit', minute: '2-digit' })
   return `${t(o.start)}–${t(o.end)}`
 }
 
@@ -195,7 +196,7 @@ export type DiaryRepeat = (typeof DIARY_REPEATS)[number]
 
 /** "Every week on Tuesday", for a draft starting on a day. */
 export function repeatLabel(r: DiaryRepeat, date: string): string {
-  const day = date ? dayStart(date).toLocaleDateString(undefined, { weekday: 'long' }) : 'that day'
+  const day = date ? dayStart(date).toLocaleDateString(READER_LOCALE, { weekday: 'long' }) : 'that day'
   switch (r) {
     case 'none':
       return 'Doesn’t repeat'

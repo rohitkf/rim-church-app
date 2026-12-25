@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { nextServiceToStart, startDay, startFace, startWords } from './serviceStart'
 import type { ServiceStanding } from './serviceState'
+import { READER_LOCALE } from './readerLocale'
 
 const at = (iso: string) => new Date(iso).getTime()
 const NOW = at('2026-11-22T09:30:00')
@@ -85,10 +86,10 @@ describe('which day a service starts, beside its time', () => {
     expect(startDay(at('2026-11-22T11:00:00'), NOW)).toBe('')
     expect(startDay(at('2026-11-23T10:00:00'), NOW)).toBe('tomorrow')
     // Whatever this device calls it, it is a whole weekday name and nothing else.
-    expect(startDay(at('2026-11-26T10:00:00'), NOW)).toBe(new Date(at('2026-11-26T10:00:00')).toLocaleDateString(undefined, { weekday: 'long' }))
+    expect(startDay(at('2026-11-26T10:00:00'), NOW)).toBe(new Date(at('2026-11-26T10:00:00')).toLocaleDateString(READER_LOCALE, { weekday: 'long' }))
     const far = startDay(at('2026-11-29T10:00:00'), NOW)
     expect(far).toMatch(/29/)
-    expect(far).toBe(new Date(at('2026-11-29T10:00:00')).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }))
+    expect(far).toBe(new Date(at('2026-11-29T10:00:00')).toLocaleDateString(READER_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }))
   })
 
   it('goes by the calendar day, not by twenty-four hours', () => {

@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { TeamAccessCard } from './TeamAccessCard'
 import type { PersonFacts } from '../lib/personAccess'
 import { untilFromDay } from '../lib/grantUntil'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 const WORSHIP = '22222222-2222-2222-2222-222222222222'
 const MEDIA = '11111111-1111-1111-1111-111111111111'
@@ -158,7 +159,7 @@ describe('Settings › Access › By team', () => {
     const user = show(`/settings/access?tab=team&team=${WORSHIP}`)
     const given = await screen.findByRole('list', { name: 'Given to Worship' })
     expect(within(given).getByRole('listitem')).toHaveTextContent(
-      `Until ${new Date(2026, 10, 12, 12).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`,
+      `Until ${new Date(2026, 10, 12, 12).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}`,
     )
     await user.click(await screen.findByRole('button', { name: 'Give the team more…' }))
     const picker = screen.getByRole('dialog', { name: 'Give the team more' })

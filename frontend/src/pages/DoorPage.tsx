@@ -41,6 +41,7 @@ import {
 import { orderSays, paymentWordsOf } from '../lib/orderFilters'
 import { doorGroups } from '../lib/doorGroups'
 import { Chevron } from '../components/Collapsible'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /**
  * Reception (0247): the door, on one page, for whoever works it — the
@@ -375,7 +376,7 @@ function Find({
           ) : inToday ? (
             <Pill tone="blue">{checkedInWords(o.checked_in_at!)}</Pill>
           ) : o.checked_in_at ? (
-            <Pill tone="neutral">Checked in {new Date(o.checked_in_at).toLocaleDateString([], { weekday: 'short' })} · not yet today</Pill>
+            <Pill tone="neutral">Checked in {new Date(o.checked_in_at).toLocaleDateString(READER_LOCALE, { weekday: 'short' })} · not yet today</Pill>
           ) : null}
           {o.status === 'confirmed' && o.total_pence > 0 && <Pill tone={PAY_TONE[o.payment_status]}>{paymentWordsOf(o)}</Pill>}
           {o.status === 'confirmed' && o.total_pence > 0 && o.payment_verified_at && (

@@ -58,6 +58,7 @@ import { useListSearch } from '../lib/useListSearch'
 import { useMyTeams } from '../lib/useMyTeams'
 import { usePermissions } from '../lib/usePermissions'
 import { writeWorkbook } from '../lib/writeWorkbook'
+import { humanError } from '../lib/humanError'
 
 type Show = 'todo' | 'waiting' | 'all'
 
@@ -370,7 +371,7 @@ export function ExpenseClaimsPage() {
                       void writeWorkbook(
                         [claimsSheet(readable), claimItemsSheet(readable), claimsByCategorySheet(readable, categories.data ?? [])],
                         `expense-claims-${new Date().toLocaleDateString('en-CA')}.xlsx`,
-                      )
+                      ).catch((err: unknown) => showToast(humanError(err, 'The spreadsheet could not be made.', false), 'error', 6000))
                     }
                   >
                     Export

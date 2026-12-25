@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DiaryEntrySheet } from './DiaryEntrySheet'
 import { dayStart, newDraft, type PastorDiaryEntry } from '../lib/pastorDiary'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /*
  * One of a repeating entry, changed or taken out by itself (0375).
@@ -75,7 +76,7 @@ const PRAYER: PastorDiaryEntry = {
   repeat_except: ['2027-03-15'],
 }
 // A day as this device says it ("Monday 8 February" here, "Monday, February 8" elsewhere).
-const said = (iso: string) => dayStart(iso).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+const said = (iso: string) => dayStart(iso).toLocaleDateString(READER_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
 
 const ONCE: PastorDiaryEntry = { ...PRAYER, id: 'once', title: 'Hospital visit', kind: 'appointment', repeat_weekly_until: null, repeat_except: null }
 

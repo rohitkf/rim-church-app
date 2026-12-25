@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import { inDate } from './grantUntil'
+import { READER_LOCALE } from './readerLocale'
 
 /*
  * The stage, laid out before Sunday (0155).
@@ -757,7 +758,7 @@ export function stampText(
   iso: string,
 ): string {
   const at = new Date(iso)
-  const when = at.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const when = at.toLocaleString(READER_LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
   return `${name(p)}, ${when}`
 }
 

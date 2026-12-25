@@ -13,6 +13,7 @@ import { humanError } from '../lib/humanError'
 import type { PhoneStatus } from '../lib/phone'
 import { ANSWER_MAX, CONFIRMATION, formProblems, tidyAnswers, type FormProblem, type GuestAnswers } from '../lib/guestForm'
 import { FORM_PATH, GUEST_PASTORS_KEY, PHOTO_TYPES, fetchGuestForm, fetchOpenForm, formUrl, submitGuestForm, submitOpenForm, uploadFormPhoto, visitDays, type GuestFormView } from '../lib/guestPastors'
+import { useCopied } from '../lib/useCopied'
 
 type OpenForm = Extract<GuestFormView, { state: 'open' }>
 
@@ -106,6 +107,7 @@ function TheForm({ token, view, open = false }: { token: string; view: OpenForm;
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ photoMissed: boolean; theirs?: string } | null>(null)
   const top = useRef<HTMLDivElement>(null)
+  const [copied, copy] = useCopied()
   const [today] = useState(() => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))
 
   // Once they have tried to send it, what is wrong is said as it stands now: a line goes as soon as its answer is given.
@@ -151,13 +153,7 @@ function TheForm({ token, view, open = false }: { token: string; view: OpenForm;
         </p>
         <p className="break-all rounded-[var(--radius-chip)] bg-raised px-3 py-2 font-mono text-label-md text-on-surface">{link}</p>
         <div className="flex flex-wrap gap-2">
-          <ActionButton
-            onClick={() => {
-              void navigator.clipboard?.writeText(link)
-            }}
-          >
-            Copy my link
-          </ActionButton>
+          <ActionButton onClick={() => copy(link)}>{copied ?? 'Copy my link'}</ActionButton>
           <Link to={`${FORM_PATH}/${done.theirs}`} className="self-center text-body-md font-medium text-primary underline-offset-2 hover:underline">
             Open it now
           </Link>

@@ -41,6 +41,9 @@ import {
 import { useErrorText } from '../lib/useErrorText'
 import { daysWords, useBinDays } from '../lib/recycleBin'
 import { useConfirmAction } from './ConfirmAction'
+import { READER_LOCALE } from '../lib/readerLocale'
+import { useCopied } from '../lib/useCopied'
+import { showToast } from '../lib/toast'
 
 const CHIP: Record<(typeof STATUS_TONE)[keyof typeof STATUS_TONE], string> = {
   blue: 'bg-accent-blue/15 text-accent-blue-soft',
@@ -71,25 +74,29 @@ const NOTE_PROMPT: Partial<Record<ClaimStep, string>> = {
   answer: 'Your answer',
 }
 
-const date = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const date = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
 const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+  new Date(iso).toLocaleString(READER_LOCALE, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** A receipt: a picture shown small, a PDF as its name; either opens in full. */
 function Receipt({ path, name, mime }: { path: string; name: string; mime: string }) {
-  const [url, setUrl] = useState<string | null>(null)
+  const [link, setLink] = useState<{ url: string; at: number } | null>(null)
   const image = mime.startsWith('image/')
   useEffect(() => {
     if (!image) return
     let live = true
-    receiptUrl(path).then((u) => live && setUrl(u), () => {})
+    receiptUrl(path).then((url) => live && setLink({ url, at: Date.now() }), () => {})
     return () => {
       live = false
     }
   }, [path, image])
   const open = async () => {
-    const u = url ?? (await receiptUrl(path))
-    window.open(u, '_blank', 'noopener')
+    // The picture's own link dies five minutes after the page was opened: past four, a fresh one is asked for.
+    try {
+      window.open(link && Date.now() - link.at < 240_000 ? link.url : await receiptUrl(path), '_blank', 'noopener')
+    } catch {
+      showToast('That receipt could not be opened. Check your signal and try again.', 'error')
+    }
   }
   return image ? (
     <button
@@ -98,7 +105,7 @@ function Receipt({ path, name, mime }: { path: string; name: string; mime: strin
       className="h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-chip)] bg-raised hairline"
       aria-label={`Open ${name}`}
     >
-      {url && <img src={url} alt="" className="h-full w-full object-cover" />}
+      {link && <img src={link.url} alt="" className="h-full w-full object-cover" />}
     </button>
   ) : (
     <button
@@ -397,7 +404,7 @@ export function ExpenseClaimCard({
       {claim.certified_at && claim.certification && (
         <details className="text-body-sm text-on-surface-variant">
           <summary className="tap cursor-pointer">
-            Confirmed true by {claim.certified_by_name ?? claim.raised_by_name}, {new Date(claim.certified_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+            Confirmed true by {claim.certified_by_name ?? claim.raised_by_name}, {new Date(claim.certified_at).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}
           </summary>
           <p className="mt-2 rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-on-surface">{claim.certification}</p>
         </details>
@@ -405,7 +412,7 @@ export function ExpenseClaimCard({
       {claim.tax_declared_at ? (
         <details className="text-body-sm text-on-surface-variant">
           <summary className="tap cursor-pointer">
-            Tax declaration accepted by {claim.tax_declared_by_name ?? claim.raised_by_name}, {new Date(claim.tax_declared_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+            Tax declaration accepted by {claim.tax_declared_by_name ?? claim.raised_by_name}, {new Date(claim.tax_declared_at).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}
           </summary>
           <p className="mt-2 whitespace-pre-line rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-on-surface">{claim.tax_declaration}</p>
         </details>
@@ -835,7 +842,7 @@ function GuestConfirmed({ claim }: { claim: ExpenseClaim }) {
         <CheckIcon aria-hidden="true" width={16} height={16} className="mt-0.5 shrink-0 text-accent-green-soft" />
         <span>
           {claim.owed_to_name} confirmed their details,{' '}
-          {new Date(claim.payee_confirmed_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+          {new Date(claim.payee_confirmed_at).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}
         </span>
       </p>
     )
@@ -850,7 +857,7 @@ function GuestConfirmed({ claim }: { claim: ExpenseClaim }) {
  * they are not told, and where to add one.
  */
 function GuestUpdates({ claim, canChange }: { claim: ExpenseClaim; canChange: boolean }) {
-  const [copied, setCopied] = useState(false)
+  const [copied, copy] = useCopied()
   if (!claim.payee_email) {
     return (
       <p className="text-body-sm text-on-surface-faint">
@@ -865,14 +872,9 @@ function GuestUpdates({ claim, canChange }: { claim: ExpenseClaim; canChange: bo
         <button
           type="button"
           className="tap font-medium text-primary underline-offset-2 hover:underline"
-          onClick={() => {
-            void navigator.clipboard?.writeText(claimStatusUrl(claim.status_token!)).then(
-              () => setCopied(true),
-              () => setCopied(false),
-            )
-          }}
+          onClick={() => copy(claimStatusUrl(claim.status_token!))}
         >
-          {copied ? 'Link copied' : 'Copy their status link'}
+          {copied ?? 'Copy their status link'}
         </button>
       )}
     </p>

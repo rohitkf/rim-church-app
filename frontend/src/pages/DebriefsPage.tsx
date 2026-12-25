@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { FloatingServiceTitle } from "../components/FloatingServiceTitle";
 import { Lifespan } from '../components/Lifespan'
+import { READER_LOCALE } from '../lib/readerLocale'
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthContext";
 import { usePermissions } from "../lib/usePermissions";
@@ -513,7 +514,7 @@ export function DebriefsPage() {
                       <>
                         Kept until{" "}
                         <span className="font-mono">
-                          {until.toLocaleDateString(undefined, {
+                          {until.toLocaleDateString(READER_LOCALE, {
                             day: "numeric",
                             month: "short",
                           })}

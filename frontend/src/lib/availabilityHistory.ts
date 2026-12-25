@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import { availabilityStatusSchema, type AvailabilityStatus } from './types'
+import { READER_LOCALE } from './readerLocale'
 
 /*
  * Every time an answer was given, changed or taken away (0145).
@@ -119,7 +120,7 @@ export function describeChange(entry: AvailabilityHistoryEntry): HistoryLine {
 
 /** "Sat 11 Oct, 23:41", in the reader's own clock. */
 export function formatChangedAt(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+  return new Date(iso).toLocaleString(READER_LOCALE, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

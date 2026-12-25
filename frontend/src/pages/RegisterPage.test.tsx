@@ -216,6 +216,15 @@ describe('the public register page', () => {
     expect(await screen.findByText('5 tickets left')).toBeInTheDocument()
   })
 
+  it.each(['over', 'closed', 'cancelled'] as const)('offers no tickets left once it is %s', async (closed_reason) => {
+    const e = event({ open: false, closed_reason })
+    e.ticket_types[1] = { ...e.ticket_types[1], quantity: 20, remaining: 2 }
+    state.event = e
+    show()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pastors & Leaders 2026' })).toBeInTheDocument()
+    expect(screen.queryByText(/tickets left/)).toBeNull()
+  })
+
   it('is sold out when nothing is left of any type', async () => {
     const e = event()
     e.ticket_types = [{ ...e.ticket_types[0], remaining: 0 }]

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { DoorHolderKind } from './receptionAccess'
 import { supabase } from './supabaseClient'
+import { READER_LOCALE } from './readerLocale'
 
 /**
  * Reception for some events only (0313).
@@ -111,7 +112,7 @@ export function toggleEvent(limits: ReceptionEventLimits, key: string, eventId: 
  * bare day in front of the last date, which read "12 – Feb 14, 2027" on a
  * phone that writes the month first.
  */
-export function eventDays(event: Pick<ReceptionEventChoice, 'starts_at' | 'ends_at'>, locale?: string): string | null {
+export function eventDays(event: Pick<ReceptionEventChoice, 'starts_at' | 'ends_at'>, locale = READER_LOCALE): string | null {
   if (!event.starts_at) return null
   const first = new Date(event.starts_at)
   const last = new Date(event.ends_at ?? event.starts_at)

@@ -1,3 +1,5 @@
+import { READER_LOCALE } from './readerLocale'
+
 /**
  * When an answer stops counting.
  *
@@ -150,7 +152,7 @@ export function hoursWords(hours: number): string {
 
 /** "Sat 21 Nov, 18:00": a moment as a deadline is said, on the reader's clock. */
 export function deadlineWords(at: Date): string {
-  return at.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+  return at.toLocaleString(READER_LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 }
 
 /**

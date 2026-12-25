@@ -14,12 +14,13 @@ import {
 import { ReadyForService, ReadyLight } from './ReadyLight'
 import { TeamMark } from './TeamMark'
 import { ServiceCountdown } from './ServiceCountdown'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 type Assignment = { service_id: string; department_id: string; user_id: string; role_label: string }
 
 /** "09:42" or "9:42 AM", in the clock the page is read on, as every other time in the app. */
 function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(READER_LOCALE, { hour: 'numeric', minute: '2-digit' })
 }
 
 /**

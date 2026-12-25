@@ -1,3 +1,5 @@
+import { READER_LOCALE } from './readerLocale'
+
 function toIso(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -15,7 +17,7 @@ export function shiftSundayIso(iso: string, weeks: number): string {
 }
 
 export function formatServiceDay(iso: string): string {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(READER_LOCALE, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -30,7 +32,7 @@ export function formatServiceDay(iso: string): string {
  * line, and much too long when it is a third of one.
  */
 export function shortServiceDay(iso: string): string {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(READER_LOCALE, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

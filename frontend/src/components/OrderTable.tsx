@@ -8,6 +8,7 @@ import { paymentWordsOf } from '../lib/orderFilters'
 import { wayOf, wayWords } from '../lib/registrationBreakdown'
 import { PAYMENT_TONE, saidPaidUnconfirmed, type OrderRow } from '../lib/registrations'
 import type { OrderSort, SortKey } from '../lib/orderSort'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /** The one thing a row is waiting for, as the card would offer it first. */
 export interface RowStep {
@@ -17,7 +18,7 @@ export interface RowStep {
   tone: 'primary' | 'quiet' | 'success-quiet' | 'accent-quiet'
 }
 
-const stamp = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const stamp = (iso: string) => new Date(iso).toLocaleString(READER_LOCALE, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 const COLUMNS: { key: SortKey; label: string; numeric?: boolean }[] = [
   { key: 'name', label: 'Name' },

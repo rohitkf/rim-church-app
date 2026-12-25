@@ -16,8 +16,9 @@ import {
 } from '../lib/recycleBin'
 import { useErrorText } from '../lib/useErrorText'
 import { showToast } from '../lib/toast'
+import { READER_LOCALE } from '../lib/readerLocale'
 
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+const day = (iso: string) => new Date(iso).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short' })
 
 /** What goes with it, said before the word is given. */
 const FOR_GOOD_WORDS: Record<BinKind, string> = {

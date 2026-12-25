@@ -49,9 +49,10 @@ import {
 } from '../lib/diaryBookings'
 import { useNow } from '../lib/timeLeft'
 import { showToast } from '../lib/toast'
+import { READER_LOCALE } from '../lib/readerLocale'
 
-const dayName = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
-const timeName = (d: Date) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+const dayName = (d: Date) => d.toLocaleDateString(READER_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })
+const timeName = (d: Date) => d.toLocaleTimeString(READER_LOCALE, { hour: '2-digit', minute: '2-digit' })
 
 /** The week shown, and the arrows either side of it. */
 function WeekNav({ week, setWeek, now, earliest, latest }: { week: Date; setWeek: (d: Date) => void; now: Date; earliest?: Date; latest?: Date }) {
@@ -84,7 +85,7 @@ function WeekNav({ week, setWeek, now, earliest, latest }: { week: Date; setWeek
         </ActionButton>
       </div>
       {!thisWeek && (
-        <ActionButton tone="ghost" size="sm" onClick={() => setWeek(weekOf(new Date()))}>
+        <ActionButton tone="ghost" size="sm" className="max-sm:-ml-3.5" onClick={() => setWeek(weekOf(new Date()))}>
           Back to this week
         </ActionButton>
       )}

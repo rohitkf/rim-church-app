@@ -17,6 +17,7 @@ import {
 import { ActionButton, SectionTile, SegmentedControl, inputClasses } from './Surface'
 import { QueryState } from './QueryState'
 import { useConfirmAction } from './ConfirmAction'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 /**
  * Settings › Clock In: whose phone allows location (0228), and asking the
@@ -38,7 +39,7 @@ async function fetchPeople(): Promise<Person[]> {
   return z.array(personSchema).parse(data ?? [])
 }
 
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+const day = (iso: string) => new Date(iso).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short' })
 
 type Show = 'all' | 'allowed' | 'not'
 const SHOW: { value: Show; label: string }[] = [

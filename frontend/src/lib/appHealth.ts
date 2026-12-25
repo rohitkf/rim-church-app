@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import type { ErrorSource } from './clientErrors'
+import { READER_LOCALE } from './readerLocale'
 
 /**
  * Settings › App Health: what has gone wrong, read back (0284).
@@ -291,7 +292,7 @@ export function agoWords(iso: string, now: number): string {
   if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
   const d = new Date(iso)
   const sameYear = d.getFullYear() === new Date(now).getFullYear()
-  return `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+  return `${d.toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })}, ${d.toLocaleTimeString(READER_LOCALE, { hour: 'numeric', minute: '2-digit' })}`
 }
 
 /** The jobs that want looking at first: one that failed, then one that has not run, then the rest by name. */

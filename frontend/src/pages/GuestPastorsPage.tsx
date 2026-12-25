@@ -35,6 +35,7 @@ import {
 } from '../lib/guestPastors'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { useErrorText } from '../lib/useErrorText'
+import { copyText } from '../lib/useCopied'
 
 /** What the list says about somebody's nearest visit. */
 function visitLine(s: PastorSummary): string {
@@ -327,10 +328,11 @@ function OpenLinkCard() {
           <div className="flex flex-wrap gap-2">
             <ActionButton
               size="sm"
-              onClick={() => {
-                void navigator.clipboard?.writeText(url)
-                showToast('The open link is copied.')
-              }}
+              onClick={() =>
+                void copyText(url).then((ok) =>
+                  ok ? showToast('The open link is copied.') : showToast('This browser would not copy it. Select the link above and copy it by hand.', 'error'),
+                )
+              }
             >
               Copy the link
             </ActionButton>

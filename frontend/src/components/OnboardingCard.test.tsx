@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { OnboardingCard } from './OnboardingCard'
+import { READER_LOCALE } from '../lib/readerLocale'
 
 const db = vi.hoisted(() => ({
   admin: true,
@@ -214,7 +215,7 @@ describe('Settings › Onboarding', () => {
    */
   describe('when somebody finished their details', () => {
     const when = (iso: string) =>
-      new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+      new Date(iso).toLocaleString(READER_LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
     it('is said under the name of somebody whose details are complete, to the minute', async () => {
       db.setup[0].completed_at = '2026-11-18T07:42:00Z'

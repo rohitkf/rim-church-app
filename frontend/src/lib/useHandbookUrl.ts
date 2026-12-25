@@ -15,6 +15,9 @@ export function useHandbookUrl(path: string | null | undefined) {
     queryKey: ['handbook-url', path],
     queryFn: () => fetchHandbookUrl(path ?? null),
     enabled: !!path,
+    // The link is good for five minutes, and the page is left open for longer: asked for again before it dies.
+    refetchInterval: 4 * 60_000,
+    refetchOnWindowFocus: 'always',
   })
 }
 

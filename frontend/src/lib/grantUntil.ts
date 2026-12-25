@@ -1,3 +1,5 @@
+import { READER_LOCALE } from './readerLocale'
+
 /**
  * A grant's end date (0218). It is chosen as a day — "until the 12th" —
  * and kept as the moment that day ends on the chooser's clock, so the
@@ -20,7 +22,7 @@ export function dayOfUntil(until: string): string {
 
 /** "12 Nov 2026", in the reader's own words. */
 export function formatUntil(until: string): string {
-  return new Date(`${dayOfUntil(until)}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(`${dayOfUntil(until)}T12:00:00`).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 /** The first day a grant could end: tomorrow. */
