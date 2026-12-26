@@ -317,6 +317,8 @@ interface ClaimDetails {
   for_somebody: boolean
   /** The church's own card paid (0413): nobody is owed it. */
   church_card?: boolean
+  /** Whoever paid does not want it back (0434): `church_card` is true on it as well. */
+  self_sponsored?: boolean
   team: string | null
   spent_on: string
   what_for: string
@@ -364,7 +366,7 @@ function claimEmail(row: ClaimEmail, link: string, about: string): { subject: st
         ['Amount', c.amount],
         ['Status', stands.replace(/^./, (l) => l.toUpperCase())],
         ['Raised by', `${c.raised_by} on ${longDate(c.raised_on)}`],
-        ...(c.church_card ? ([['Paid with', 'The church card: nothing to pay back']] as [string, string][]) : []),
+        ...(c.church_card ? ([['Paid with', `${c.self_sponsored ? `Self sponsored by ${c.raised_by}` : 'The church card'}: nothing to pay back`]] as [string, string][]) : []),
         ...(c.for_somebody ? ([['Owed to', `${c.owed_to}${c.owed_is_guest ? ' (a guest)' : ''}`]] as [string, string][]) : []),
         ...(c.team ? ([['Team', c.team]] as [string, string][]) : []),
         // A claim of several things, or a journey, is set out item by item (0403).

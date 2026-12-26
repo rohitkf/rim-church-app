@@ -68,6 +68,17 @@ describe('a purchase request', () => {
     expect(db.log).toEqual([])
   })
 
+  it('says who is paying: the church, unless it is self sponsored (0434)', async () => {
+    const all = { insurance: 'None', specs: 'Handheld', responsible_id: 'ben', responsible_name: 'Ben' }
+    const { user } = show(wish(all))
+    expect(screen.getByRole('button', { name: 'The church' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'Self sponsored' }))
+    expect(screen.getByText('You pay for it yourself and don’t want the money back.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Send request' }))
+    await waitFor(() => expect(db.sent).toHaveLength(1))
+    expect(db.sent[0]).toMatchObject({ p_details: { self_sponsored: true } })
+  })
+
   it('keeps the wish it wrote when sending fails, and sends that one the second time, its file once', async () => {
     db.refuse = { code: '22023', message: 'There is nobody to check this request yet. Ask the Owner to add Secondary Approvers.' }
     const { user, onDone } = show()

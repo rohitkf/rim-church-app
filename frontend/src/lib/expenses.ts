@@ -140,12 +140,12 @@ const claimSchema = z.object({
   account_last4: z.string(),
   // The church's own card paid (0413): nobody is owed it, and the account's fields are ''. Absent from an answer older than that.
   church_card: z.boolean().optional(),
+  // Which kind of nothing to pay back (0434): whoever paid does not want it back. `church_card` is true on it as well.
+  self_sponsored: z.boolean().optional(),
   bank_wiped_at: z.string().nullable(),
   status: z.enum(CLAIM_STATUSES),
   held_status: z.enum(['raised', 'checked', 'approved']).nullable(),
   reject_reason: z.string().nullable(),
-  // Who approved it, so they are not also who pays it (0351). Absent from an answer older than that.
-  decided_by: z.string().nullable().optional(),
   // Why there is no receipt, in the raiser's words (0351): needed before a claim with none is approved.
   no_receipt_reason: z.string().nullable().optional(),
   // Its category (0352), and whether that category expects a receipt. Absent from an answer older than that.
@@ -177,8 +177,8 @@ const claimSchema = z.object({
   purchase: z.object({ number: z.number() }).nullish(),
 })
 
-/** A list the step at hand passes over, the person on it who is ruled out, and why (0432). */
-export const leftOutSchema = z.array(z.object({ list: z.string(), name: z.string(), why: z.enum(['approved', 'first', 'raised', 'owed', 'checked', 'asked', 'sent']) }))
+/** A list the step at hand passes over, the person on it who is ruled out, and why (0432); `for` is the category whose list it is (0433). */
+export const leftOutSchema = z.array(z.object({ list: z.string(), name: z.string(), why: z.enum(['first', 'raised', 'owed', 'checked', 'asked', 'sent']), for: z.string().nullish() }))
 export type LeftOut = z.infer<typeof leftOutSchema>
 
 /** Who each stage of a claim goes to, by name, and whether somebody stands in for the Head (0416). */
@@ -206,7 +206,7 @@ export type ClaimFile = z.infer<typeof fileSchema>
 export type ClaimEvent = z.infer<typeof eventSchema>
 
 const CLAIM_COLUMNS =
-  'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, church_card, bank_wiped_at, status, held_status, reject_reason, decided_by, checked_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, payee_confirmed_at, certification, certified_by_name, certified_at, created_at, paid_at, purchase_id, purchase:purchase_requests(number), files:expense_claim_files(id, path, file_name, mime, bytes, created_at, item_id, kind), events:expense_claim_events(id, kind, by_id, by_name, note, at), items:expense_claim_items(id, position, kind, spent_on, what_for, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), department_id, team_name, amount_pence, no_receipt_reason, from_place, to_place, miles, return_trip, vehicle, passengers, rate_note)'
+  'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, church_card, self_sponsored, bank_wiped_at, status, held_status, reject_reason, checked_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, payee_confirmed_at, certification, certified_by_name, certified_at, created_at, paid_at, purchase_id, purchase:purchase_requests(number), files:expense_claim_files(id, path, file_name, mime, bytes, created_at, item_id, kind), events:expense_claim_events(id, kind, by_id, by_name, note, at), items:expense_claim_items(id, position, kind, spent_on, what_for, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), department_id, team_name, amount_pence, no_receipt_reason, from_place, to_place, miles, return_trip, vehicle, passengers, rate_note)'
 
 /**
  * Every claim this person may read: their own, and every one for the accounts
@@ -466,7 +466,7 @@ export function stepsFor(claim: ExpenseClaim, viewer: ClaimViewer): StepButton[]
     if (first && s === 'raised' && !waitsForReceipt(claim)) out.push('check')
     const gaveFirst = !!viewer.me && claim.checked_by === viewer.me && !viewer.isOwner
     if (viewer.decides && !team && !gaveFirst && (s === 'raised' || s === 'checked') && !waitsForReceipt(claim) && !waitsForTaxDeclaration(claim)) out.push('approve')
-    if ((viewer.handles || viewer.decides) && s === 'approved' && !claim.church_card && !approvedBy(claim, viewer)) out.push('pay')
+    if ((viewer.handles || viewer.decides) && s === 'approved' && !claim.church_card) out.push('pay')
     if (viewer.decides && s === (claim.church_card ? 'approved' : 'paid')) out.push('close')
     if (s === 'raised' || s === 'checked' || s === 'approved') out.push('ask')
     if ((viewer.decides || first) && (s === 'raised' || s === 'checked' || s === 'approved' || s === 'question')) out.push('reject')
@@ -498,7 +498,6 @@ export function eitherOf(names: string[], most = 5): string {
 }
 
 const RULED_OUT: Record<LeftOut[number]['why'], (who: string, whom: string) => string> = {
-  approved: (who) => `${who} approved it`,
   first: (who) => `${who} gave the first approval`,
   raised: (who) => `${who} raised it`,
   owed: (_, whom) => `it is owed to ${whom}`,
@@ -507,11 +506,15 @@ const RULED_OUT: Record<LeftOut[number]['why'], (who: string, whom: string) => s
   sent: (who) => `${who} sent it`,
 }
 
-/** Why a list that has this step is not named for it: " Not Church Office this time: Dariya approved it, so somebody else pays it." */
+/** Why a list that has this step is not named for it: " Not Church Office this time: Dariya raised it, so somebody else approves it." */
 export function leftOutLine(out: LeftOut | null | undefined, does: string): string {
-  const lists = [...new Set((out ?? []).map((o) => o.list))]
-  return lists
-    .map((list) => ` Not ${list} this time: ${out!.filter((o) => o.list === list).map((o) => (o.name === list ? RULED_OUT[o.why]('they', 'them') : RULED_OUT[o.why](o.name, o.name))).join(', and ')}, so somebody else ${does}.`)
+  const label = (o: LeftOut[number]) => (o.for ? `${o.list} for ${o.for}` : o.list)
+  return [...new Set((out ?? []).map(label))]
+    .map((list) => {
+      const those = out!.filter((o) => label(o) === list)
+      const why = those.map((o) => (o.name === o.list ? RULED_OUT[o.why]('they', 'them') : RULED_OUT[o.why](o.name, o.name))).join(', and ')
+      return ` Not ${list} this time: ${why}, so somebody else ${those[0].for ? 'approves it' : does}.`
+    })
     .join('')
 }
 
@@ -550,12 +553,12 @@ export function claimProgress(claim: ExpenseClaim): { steps: { key: string; labe
     claim.status === 'question'
       ? `Waiting for ${claim.raised_by_name} to answer a question.`
       : at === 'raised' && (withCategory || team)
-        ? goes(s?.first_people, withCategory ? `to approve for ${withCategory.name}` : 'for the team’s approval') + (s?.stand_in_status === 'asked' ? ' The final approvers have been asked to choose somebody to stand in.' : '')
+        ? goes(s?.first_people, withCategory ? `to approve for ${withCategory.name}` : 'for the team’s approval') + leftOutLine(s?.left_out, 'approves it') + (s?.stand_in_status === 'asked' ? ' The final approvers have been asked to choose somebody to stand in.' : '')
         : at === 'raised' || at === 'checked'
           ? goes(s?.final_people, 'for the final approval') + leftOutLine(s?.left_out, 'approves it')
           : at === 'approved'
             ? claim.church_card
-              ? 'Approved. The church card paid, so there is nothing to pay back.'
+              ? `Approved. ${claim.self_sponsored ? 'It is self sponsored' : 'The church card paid'}, so there is nothing to pay back.`
               : goes(s?.pay_people, 'to be paid') + leftOutLine(s?.left_out, 'pays it')
             : claim.church_card
               ? 'Approved and closed.'
@@ -621,11 +624,6 @@ export function waitsForReceipt(claim: ExpenseClaim): boolean {
 /** Whether a claim's category expects a receipt (0352): an honorarium does not; no category, as before, does. */
 export function receiptExpected(claim: Pick<ExpenseClaim, 'category'>): boolean {
   return claim.category?.receipt_expected ?? true
-}
-
-/** Whoever approved a claim is not who pays it (0351); the Owner aside, as everywhere. */
-export function approvedBy(claim: ExpenseClaim, viewer: ClaimViewer): boolean {
-  return !viewer.isOwner && !!viewer.me && claim.decided_by === viewer.me
 }
 
 /**
@@ -708,6 +706,8 @@ export interface ClaimDraft {
   owedGuest?: string | null
   /** The church's own card paid (0413): nobody is owed it, and the account is left ''. */
   churchCard?: boolean
+  /** Whoever paid does not want it back (0434): sent with `churchCard`, as nothing is owed. */
+  selfSponsored?: boolean
   /** What it is for, item by item (0403), in order. */
   items: ItemDraft[]
   accountName: string
@@ -745,7 +745,8 @@ export interface ClaimStart {
  * guest's or a teammate's — as far as they know. Kept on the claim as
  * ticked, so a change here never rewrites an old one.
  */
-export function certificationText(payee: string | null, church: string = CHURCH_NAME, churchCard = false): string {
+export function certificationText(payee: string | null, church: string = CHURCH_NAME, churchCard = false, selfSponsored = false): string {
+  if (selfSponsored) return `I confirm this claim is true: the money was my own, spent for ${church} on church business, and I am not asking for any of it back.`
   if (churchCard) return `I confirm this claim is true: the money was spent on the church card, for ${church} on church business, and none of it is being claimed back by anybody.`
   return payee
     ? `I confirm this claim is true, as far as I know: the money was spent, and any journey made, by ${payee} for ${church} on church business, and none of it has been paid back or claimed anywhere else.`
@@ -785,6 +786,7 @@ export async function raiseClaim(d: ClaimDraft): Promise<{ id: string; itemIds: 
     p_certification: d.certification ?? null,
     p_church_card: !!d.churchCard,
     p_purchase: d.purchaseId ?? null,
+    p_self_sponsored: !!d.selfSponsored,
   })
   if (error) throw error
   const raised = raisedSchema.parse(data)
@@ -812,6 +814,7 @@ export async function editClaim(claimId: string, d: ClaimDraft): Promise<string[
     p_account_number: d.accountNumber,
     p_certification: d.certification ?? null,
     p_church_card: !!d.churchCard,
+    p_self_sponsored: !!d.selfSponsored,
   })
   if (error) throw error
   return z.object({ items: z.array(z.string()) }).parse(data).items
@@ -1332,7 +1335,8 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
 
 /**
  * What was claimed under each category (0352), for the accounts: paid (what
- * the church card paid counts from its approval, 0413), approved and still to pay, waiting on a decision, and not approved. One
+ * the church card paid counts from its approval, 0413), approved and still to pay, waiting on a decision, not approved, and
+ * self sponsored (0434), which is nobody's to pay back and so not the church's spending. One
  * row a category in the church's order, then the claims with none.
  */
 export function claimsByCategorySheet(claims: ExpenseClaim[], categories: ClaimCategory[]): ExportSheet {
@@ -1344,10 +1348,11 @@ export function claimsByCategorySheet(claims: ExpenseClaim[], categories: ClaimC
   const rowFor = (name: string, list: Pair[]) => [
     name,
     new Set(list.map((p) => p.c.id)).size,
-    pounds(list.filter(({ c }) => c.status === 'paid' || c.status === 'closed' || (c.church_card && approved(c)))),
+    pounds(list.filter(({ c }) => !c.self_sponsored && (c.status === 'paid' || c.status === 'closed' || (c.church_card && approved(c))))),
     pounds(list.filter(({ c }) => !c.church_card && approved(c))),
     pounds(list.filter(({ c }) => c.status === 'raised' || c.status === 'checked' || (c.status === 'question' && c.held_status !== 'approved'))),
     pounds(list.filter(({ c }) => c.status === 'rejected')),
+    pounds(list.filter(({ c }) => c.self_sponsored && (c.status === 'closed' || approved(c)))),
   ]
   const rows = categories
     .map((k) => rowFor(k.name, pairs.filter((p) => p.item.category_id === k.id)))
@@ -1363,6 +1368,7 @@ export function claimsByCategorySheet(claims: ExpenseClaim[], categories: ClaimC
       { label: 'Approved, to pay (£)', width: 18 },
       { label: 'Waiting (£)', width: 12 },
       { label: 'Not approved (£)', width: 16 },
+      { label: 'Self sponsored (£)', width: 16 },
     ],
     rows,
   }

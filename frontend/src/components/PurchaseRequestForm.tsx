@@ -48,6 +48,7 @@ export function PurchaseRequestForm({
   const [location, setLocation] = useState(request?.location ?? '')
   const [insurance, setInsurance] = useState(request?.insurance ?? '')
   const [responsible, setResponsible] = useState(request?.responsible_id ? { id: request.responsible_id, name: request.responsible_name ?? 'Chosen' } : null)
+  const [selfSponsored, setSelfSponsored] = useState(request?.self_sponsored ?? false)
   const paper = usePurchaseFiles()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -87,6 +88,7 @@ export function PurchaseRequestForm({
       location: location.trim(),
       insurance: insurance.trim(),
       responsible_id: responsible.id,
+      self_sponsored: selfSponsored,
     }
     try {
       let id = request?.id ?? written
@@ -152,6 +154,19 @@ export function PurchaseRequestForm({
           <Reason id={form.reasonId('cost')} text={form.of('cost')} />
         </div>
       </div>
+      <FieldGroup label="Who is paying">
+        <SegmentedControl
+          label="Who is paying"
+          kind="pressed"
+          value={selfSponsored ? 'self' : 'church'}
+          onChange={(v) => setSelfSponsored(v === 'self')}
+          options={[
+            { value: 'church', label: 'The church' },
+            { value: 'self', label: 'Self sponsored' },
+          ]}
+        />
+        {selfSponsored && <p className="text-body-sm text-on-surface-variant">You pay for it yourself and don’t want the money back.</p>}
+      </FieldGroup>
       <div ref={form.at('specs')} className="flex flex-col gap-2">
         <Field required label="Detailed specification" hint="Size, make, model, colour, and what it must do.">
           <textarea value={specs} maxLength={3000} rows={4} onChange={(e) => setSpecs(e.target.value)} {...box('specs', 'resize-y')} />

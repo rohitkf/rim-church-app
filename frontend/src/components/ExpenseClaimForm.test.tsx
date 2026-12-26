@@ -434,7 +434,27 @@ describe('a claim the church card paid', () => {
     await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt' }), 'Lost it')
     await user.click(screen.getByRole('checkbox', { name: /the money was spent on the church card/ }))
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ churchCard: true, owedTo: null, owedGuest: null, accountName: '', sortCode: '', accountNumber: '' }), [[]])
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ churchCard: true, selfSponsored: false, owedTo: null, owedGuest: null, accountName: '', sortCode: '', accountNumber: '' }), [[]])
+  })
+
+  it('is the same for one that is self sponsored (0434), in its own words', async () => {
+    const { user, submit } = show()
+    await owe(user, 'Self sponsored')
+    expect(screen.queryByRole('textbox', { name: 'Sort code' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add a journey' })).not.toBeInTheDocument()
+    expect(screen.getByText('You paid for it and don’t want it back, so no bank details are needed.')).toBeInTheDocument()
+    await pickCategory(user, 'Gifts')
+    await user.type(screen.getByRole('textbox', { name: 'Amount' }), '20')
+    await user.type(screen.getByRole('textbox', { name: 'What it was for' }), 'Flowers')
+    await user.type(screen.getByRole('textbox', { name: 'Why there is no receipt' }), 'Lost it')
+    await user.click(screen.getByRole('checkbox', { name: /the money was my own.*I am not asking for any of it back/ }))
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ churchCard: true, selfSponsored: true, owedTo: null, accountName: '', sortCode: '', accountNumber: '' }), [[]])
+  })
+
+  it('opens a self sponsored claim as one', () => {
+    show({ editing: existing({ church_card: true, self_sponsored: true, owed_to: null, owed_to_name: 'Self sponsored', account_name: '', account_last4: '', sort_code: null, account_number: null }) })
+    expect(screen.getByRole('combobox', { name: 'Who is owed' })).toHaveTextContent('Self sponsored')
   })
 
   it('asks for them again when it was somebody’s own money after all', async () => {

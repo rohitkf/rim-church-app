@@ -250,6 +250,8 @@ export const requestSchema = z.object({
   insurance: z.string().nullable().optional(),
   responsible_id: z.string().nullable().optional(),
   responsible_name: z.string().nullable().optional(),
+  /** Whoever asked is paying, and does not want it back (0434). */
+  self_sponsored: z.boolean().optional(),
   requester: z.object({ first_name: z.string(), last_name: z.string() }).nullable(),
   decider: z.object({ first_name: z.string(), last_name: z.string() }).nullable(),
   department: z.object({ name: z.string(), color: z.string().nullable() }).nullable(),
@@ -257,7 +259,7 @@ export const requestSchema = z.object({
 export type PurchaseRequest = z.infer<typeof requestSchema>
 
 export const REQUEST_COLUMNS =
-  'id, department_id, requested_by, item_name, kind, quantity, estimated_cost, product_url, reason, brand, model, serial_number, location, category, category_id, reorder_level, status, decision_note, decided_at, created_at, inventory_item_id, step, number, specs, supplier, insurance, responsible_id, responsible_name, requester:profiles!purchase_requests_requested_by_fkey(first_name, last_name), decider:profiles!purchase_requests_decided_by_fkey(first_name, last_name), department:departments(name, color)'
+  'id, department_id, requested_by, item_name, kind, quantity, estimated_cost, product_url, reason, brand, model, serial_number, location, category, category_id, reorder_level, status, decision_note, decided_at, created_at, inventory_item_id, step, number, specs, supplier, insurance, responsible_id, responsible_name, self_sponsored, requester:profiles!purchase_requests_requested_by_fkey(first_name, last_name), decider:profiles!purchase_requests_decided_by_fkey(first_name, last_name), department:departments(name, color)'
 
 export async function fetchRequests(departmentId: string | null): Promise<PurchaseRequest[]> {
   let query = supabase

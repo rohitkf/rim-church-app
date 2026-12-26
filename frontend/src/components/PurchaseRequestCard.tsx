@@ -190,6 +190,7 @@ export function PurchaseRequestCard({
             {request.department && <> · {request.department.name}</>}
             {purchaseBy(request, 'sent') && <> · {purchaseBy(request, 'sent')}</>}
             {request.submitted_at && <> · {date(request.submitted_at)}</>}
+            {request.self_sponsored && <> · self sponsored</>}
           </p>
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-label-sm ${CHIP[step]}`}>{STEP_LABEL[step]}</span>
@@ -236,6 +237,7 @@ export function PurchaseRequestCard({
             {pounds(Number(request.estimated_cost ?? 0))}
             {request.quantity > 1 && ` each, ${pounds(purchaseTotal(request))} in all`}
           </Fact>
+          {request.self_sponsored && <Fact label="Who is paying">Self sponsored by {purchaseBy(request, 'sent') ?? 'whoever asked for it'}: nothing for the church to pay.</Fact>}
           <Fact label="Where to buy it">
             {request.supplier}
             {request.supplier && request.product_url && ', '}

@@ -402,7 +402,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/purchases',
         target: 'page-title',
         title: 'Purchase Requests',
-        body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Your Team Head checks the price, a Secondary Approver approves it, and the Purchasing Team buys it. Choose who a message goes to, and which step it is sent back to. Paid with your own money? Claim it back from the request.',
+        body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Say if it is self sponsored. Your Team Head checks the price, a Secondary Approver approves it, and the Purchasing Team buys it. Choose who a message goes to. Paid with your own money? Claim it back from the request.',
       },
       {
         path: '/staff-rota',
