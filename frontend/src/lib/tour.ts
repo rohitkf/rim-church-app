@@ -396,7 +396,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/expenses',
         target: 'page-title',
         title: 'Expense Claims',
-        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: each item with its receipt, or a journey by the mile, and where to pay it. Whoever approves that category comes first, if anybody does; then your Team Head and a final approver. Whoever has it next is emailed. Press a claim to open it.',
+        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: items with receipts, or journeys by the mile, and where to pay. Any approver for that category comes first, then your Team Head and a final approver. Whoever has it next is emailed, and so are you once it is decided. Press one to open.',
       },
       {
         path: '/purchases',

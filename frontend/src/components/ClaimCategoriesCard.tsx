@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ActionButton, SectionTile, inputClasses } from './Surface'
 import { AudienceEditor } from './AudienceEditor'
 import { Switch } from './SettingRows'
+import { APPROVALS_KEY } from '../lib/approvals'
 import { CLAIM_CATEGORIES_KEY, EXPENSE_CLAIMS_KEY, addClaimCategory, changeClaimCategory, eitherOf, fetchClaimCategories, type CategoryDraft, type ClaimCategory } from '../lib/expenses'
 import { fetchDepartments } from '../lib/queries'
 import { fetchPeopleOptions } from '../lib/plannerControls'
@@ -48,7 +49,7 @@ export function ClaimCategoriesCard() {
     try {
       await work()
       // The claims carry their category's name and what it asks of them.
-      await Promise.all([queryClient.invalidateQueries({ queryKey: CLAIM_CATEGORIES_KEY }), queryClient.invalidateQueries({ queryKey: EXPENSE_CLAIMS_KEY })])
+      await Promise.all([CLAIM_CATEGORIES_KEY, EXPENSE_CLAIMS_KEY, APPROVALS_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
       return true
     } catch (err) {
       setError(errorText(err, failed))

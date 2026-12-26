@@ -61,6 +61,7 @@ export const RELEASES: Release[] = [
     lead: 'As purchase requests are.',
     points: [
       'It goes to the address on your account, with the claim and its receipts.',
+      'If you raised a claim, you are emailed when it is approved or not approved.',
       'Want it somewhere else, or every update too? Add addresses under Email me about claims.',
     ],
     link: { to: '/expenses', label: 'Expense Claims' },

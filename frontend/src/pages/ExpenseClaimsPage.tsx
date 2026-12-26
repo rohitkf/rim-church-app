@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ClaimCategoriesCard } from '../components/ClaimCategoriesCard'
 import { ClaimEmailsCard } from '../components/ClaimEmailsCard'
+import { ApprovalBreakdownCard } from '../components/ApprovalBreakdownCard'
 import { ClaimListsCard } from '../components/ClaimListsCard'
 import { ExpenseClaimCard } from '../components/ExpenseClaimCard'
 import { ExpenseClaimForm } from '../components/ExpenseClaimForm'
@@ -532,6 +533,7 @@ export function ExpenseClaimsPage() {
           <ClaimListsCard />
           {decides && <ClaimCategoriesCard />}
           {(raises || sees) && !viewAs && <ClaimEmailsCard />}
+          <ApprovalBreakdownCard page="claims" />
         </div>
       </QueryState>
     </div>

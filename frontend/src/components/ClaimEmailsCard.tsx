@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ActionButton, SectionTile, inputClasses } from './Surface'
+import { APPROVALS_KEY } from '../lib/approvals'
 import { CLAIM_EMAILS_KEY, CLAIM_EMAILS_MAX, fetchClaimEmails, saveClaimEmails, sendClaimEmailTest, tidyEmail } from '../lib/expenses'
 import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
@@ -8,7 +9,7 @@ import { useErrorText } from '../lib/useErrorText'
 /**
  * Where your claims notifications are emailed (0345): up to five
  * addresses of your own. With none listed, only a claim that is with you
- * now is emailed, to the address on your account (0429). "Pastor … should be notified via email to all
+ * now (0429) and the answer to one you raised (0430) are emailed, to the address on your account. "Pastor … should be notified via email to all
  * the emails he has listed or entered." Each one gets what the bell says
  * and a link; bank details only as the church's setting allows (0347). A test goes the whole way: bell, phone
  * and every address here.
@@ -27,7 +28,7 @@ export function ClaimEmailsCard() {
     setError(null)
     try {
       await saveClaimEmails(next)
-      await queryClient.invalidateQueries({ queryKey: CLAIM_EMAILS_KEY })
+      await Promise.all([CLAIM_EMAILS_KEY, APPROVALS_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
       showToast(said)
       return true
     } catch (err) {
@@ -67,7 +68,7 @@ export function ClaimEmailsCard() {
   return (
     <SectionTile
       title="Email me about claims"
-      hint="A claim waiting for you is emailed to you already. List an address to be emailed every claims notification."
+      hint="A claim waiting for you, and the answer to one you raised, are emailed to you already. List an address to be emailed every claims notification."
       collapsible
       defaultOpen={false}
     >
