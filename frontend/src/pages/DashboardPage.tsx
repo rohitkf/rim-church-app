@@ -71,7 +71,7 @@ import { todayIso } from '../lib/monthGrid'
 import { formatTime } from '../lib/time'
 import { greeting } from '../lib/greeting'
 import { memberStanding, memberStandingLabel } from '../lib/memberStanding'
-import type { RoleType } from '../auth/types'
+import type { RoleType, UserRole } from '../auth/types'
 import { READINESS_KEY, fetchTeamReadiness } from '../lib/teamReadiness'
 import { TeamReadinessPanel } from '../components/TeamReadinessPanel'
 import { SessionGlimpse } from '../components/SessionGlimpse'
@@ -171,6 +171,22 @@ const roleLabel: Record<RoleType, string> = {
   pastor: ROLE_NAME.pastor,
 }
 
+/** Each role once, and of a team's Head which teams: somebody who leads two had "Team Head" twice, and no word of which. */
+function RoleChips({ roles, teams }: { roles: UserRole[]; teams: { id: string; name: string }[] }) {
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      {[...new Set(roles.map((r) => r.role_type))].map((type) => {
+        const of = teams.filter((t) => roles.some((r) => r.role_type === type && r.department_id === t.id)).map((t) => t.name)
+        return (
+          <Pill key={type} tone={roleChipTone[type]} className="max-w-full whitespace-normal">
+            {roleLabel[type]}
+            {of.length > 0 && ` · ${of.length > 2 ? `${of.length} teams` : of.join(', ')}`}
+          </Pill>
+        )
+      })}
+    </span>
+  )
+}
 
 export function DashboardPage() {
   const { profile, roles, isAdmin, isSuperAdmin, seesAllTeams, ledDepartmentIds } = useAuth()
@@ -462,13 +478,7 @@ export function DashboardPage() {
         tabTitle="Dashboard"
         description={
           roles.length > 0 ? (
-            <span className="flex flex-wrap items-center gap-2">
-              {roles.map((r) => (
-                <Pill key={r.id} tone={roleChipTone[r.role_type]}>
-                  {roleLabel[r.role_type]}
-                </Pill>
-              ))}
-            </span>
+            <RoleChips roles={roles} teams={departmentsQuery.data ?? []} />
           ) : personStanding ? (
             <span className="flex flex-wrap items-center gap-2">
               <Pill tone="neutral">{memberStandingLabel[personStanding]}</Pill>
@@ -521,17 +531,19 @@ export function DashboardPage() {
         now opens by itself (components/DashboardFold). In order: the
         sessions you are on (0339), your call time, who on your team is
         here and Clock in (0337, 0192), requests to be clocked in (0194),
-        what is waiting on you (0178), family requests, what is on today,
+        family requests, what is on today,
         birthdays and anniversaries where the church put them above, and
         the weather at church (0415).
         A card with nothing to say is not there at all.
+        What is waiting on you (0178, 0422) is above them and never folded
+        (the Owner, 26 December 2026).
       */}
+      <DashboardReminders className="mb-6" />
       <FoldGrid className="mb-6">
         <MySessionsCard />
         <MyCallTimes />
         <OnMyWayCard />
         <ClockInRequests />
-        <DashboardReminders />
         <FamilyRequests />
         {show.todayEvents && <TodayEvents events={eventsToday} />}
         {display.celebrations.show && display.celebrations.place === 'above' && <CelebrationsPanel settings={display.celebrations} />}

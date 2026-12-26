@@ -208,6 +208,17 @@ describe('the buttons each person is given', () => {
       expect(line(claim({ stage: stage({ first_people: [] }), church_card: true, status: 'closed' }))).toBe('Sent:done Final:done Closed:done')
     })
 
+    it('says it in a few words for a claim shown shut', () => {
+      const says = (c: ExpenseClaim) => claimProgress(c).status
+      expect(says(theirs())).toBe('Waiting for Team Head approval')
+      expect(says(theirs({ stage: stage({ categories: [{ id: 'f', name: 'Food and hospitality', done: false }] }) }))).toBe('Waiting for Food and hospitality approval')
+      expect(says(theirs({ status: 'checked' }))).toBe('Waiting for final approval')
+      expect(says(theirs({ status: 'question', held_status: 'raised', raised_by_name: 'Mia Member' }))).toBe('Waiting for an answer')
+      expect(says(theirs({ status: 'approved' }))).toBe('Approved, waiting to be paid')
+      expect(says(theirs({ status: 'approved', church_card: true }))).toBe('Approved, waiting to be closed')
+      expect([says(theirs({ status: 'paid' })), says(theirs({ status: 'closed' })), says(theirs({ status: 'rejected' }))]).toEqual(['Paid', 'Closed', 'Not approved'])
+    })
+
     it('goes to whoever approves its category before the raiser’s own team', () => {
       const line = (c: ExpenseClaim) => claimProgress(c).steps.map((s) => `${s.label}:${s.state}`).join(' ')
       const food = (done: boolean, over: Partial<NonNullable<ExpenseClaim['stage']>> = {}) => stage({ first_people: ['Fay Food'], categories: [{ id: 'f', name: 'Food and hospitality', done }], own_team: true, ...over })

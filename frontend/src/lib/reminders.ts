@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient'
 import { shortServiceDay } from './sunday'
 import { untilText } from './expiry'
 import { notificationHref } from './notificationLink'
+import type { CapabilityKey } from './permissions'
 
 /**
  * What is waiting on me, for the dashboard's reminders.
@@ -53,6 +54,8 @@ export interface Reminder {
   tone: 'accent' | 'warning'
   /** Done by opening it, as with a mention: opening marks this kind of notification read. */
   readsOnOpen?: string
+  /** What it takes to be asked this (KindEntry). */
+  takes?: KindEntry['takes']
   /** Soonest due first; nothing due sorts last. */
   dueMs: number
 }
@@ -65,6 +68,8 @@ type KindEntry = {
   day?: (r: OpenRequest) => string | undefined
   teams?: (r: OpenRequest) => string[]
   readsOnOpen?: string
+  /** What it takes to be asked this, for View as: the rows are the real person's own. 'leads' is a Head or an Assisting Head of a team. */
+  takes?: 'leads' | CapabilityKey
 }
 
 /**
@@ -77,7 +82,32 @@ function teamsLeft(teams: string | null): string[] {
   return (teams ?? '').split(', ').filter(Boolean)
 }
 
+const claim = (eyebrow: string, action = 'Open', takes?: KindEntry['takes']): KindEntry => ({
+  eyebrow,
+  action,
+  takes,
+  href: (r) => (r.ref_id ? `/expenses?claim=${r.ref_id}` : '/expenses'),
+  detail: (r) => r.detail ?? undefined,
+})
+const purchase = (eyebrow: string, action = 'Open', takes?: KindEntry['takes']): KindEntry => ({
+  ...claim(eyebrow, action, takes),
+  href: (r) => (r.ref_id ? `/purchases?request=${r.ref_id}` : '/purchases'),
+})
+
 export const REMINDER_KINDS: Record<string, KindEntry> = {
+  // Claims and purchase requests (0422), each for whoever has to take its next step, until it is taken.
+  claim_question: claim('A question about your claim', 'Answer'),
+  claim_needs: claim('Your claim needs something'),
+  claim_first: claim('A claim to approve', 'Open', 'leads'),
+  claim_stand_in: claim('Somebody to stand in on a claim', 'Choose', 'claims.decide'),
+  claim_approve: claim('A claim to approve', 'Open', 'claims.decide'),
+  claim_pay: claim('A claim to pay', 'Open', 'claims.handle'),
+  claim_close: claim('A claim to close', 'Open', 'claims.decide'),
+  purchase_question: purchase('A question about a purchase request', 'Answer'),
+  purchase_back: purchase('A purchase request sent back to you'),
+  purchase_check: purchase('A price to check', 'Open', 'leads'),
+  purchase_approve: purchase('A purchase to approve', 'Open', 'buy.approve'),
+  purchase_buy: purchase('Something to buy', 'Open', 'buy.purchase'),
   poll: {
     eyebrow: 'A poll for you',
     action: 'Answer',
@@ -185,6 +215,7 @@ export function toReminders(rows: OpenRequest[], now: number): Reminder[] {
       // Due within a day is the one worth colouring.
       tone: dueMs - now < 24 * 3_600_000 ? 'warning' : 'accent',
       readsOnOpen: k.readsOnOpen,
+      takes: k.takes,
       dueMs,
     })
   }

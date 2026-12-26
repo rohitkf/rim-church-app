@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ExpenseClaimCard } from './ExpenseClaimCard'
@@ -41,8 +41,56 @@ function show(c: ExpenseClaim, viewer: ClaimViewer, more: Partial<Parameters<typ
       <ExpenseClaimCard claim={c} viewer={viewer} sees={viewer.decides} onStep={async () => {}} onAnswer={async () => {}} onAddReceipts={async () => {}} onReason={onReason} {...more} />
     </QueryClientProvider>,
   )
+  // Shut to start with: what is in it is a press away.
+  fireEvent.click(screen.getByRole('button', { name: /^Claim \d+,/ }))
   return { user: userEvent.setup(), onReason }
 }
+
+describe('a claim in the list, shut', () => {
+  const draw = (c: ExpenseClaim, viewer: ClaimViewer, named = false) => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ExpenseClaimCard named={named} claim={c} viewer={viewer} sees={viewer.decides} onStep={async () => {}} onAnswer={async () => {}} onAddReceipts={async () => {}} onReason={async () => {}} />
+      </QueryClientProvider>,
+    )
+    return screen.getByRole('button', { name: /^Claim 12,/ })
+  }
+
+  it('is open when a link from the Dashboard names it', () => {
+    expect(draw(claim(), pastor, true)).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Ask a question' })).toBeInTheDocument()
+  })
+
+  it('says how much, who raised it and what it waits for, and nothing else until it is pressed', async () => {
+    const user = userEvent.setup()
+    const tile = draw(claim(), pastor)
+    expect(screen.getAllByRole('button')).toEqual([tile])
+    expect(tile).toHaveAttribute('aria-expanded', 'false')
+    expect(tile).toHaveTextContent('£42.50')
+    expect(tile).toHaveTextContent('Hana Head')
+    expect(tile).toHaveTextContent('Waiting for final approval')
+    expect(screen.queryByText('HDMI cables')).not.toBeInTheDocument()
+    await user.click(tile)
+    expect(tile).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('HDMI cables')).toBeVisible()
+  })
+
+  it('keeps what was half written in it when it is shut and opened again', async () => {
+    const user = userEvent.setup()
+    const tile = draw(claim(), head)
+    await user.click(tile)
+    await user.click(screen.getByRole('button', { name: 'Say why there’s no receipt' }))
+    await user.type(screen.getByRole('textbox'), 'Paid cash')
+    await user.click(tile)
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    await user.click(tile)
+    expect(screen.getByRole('textbox')).toHaveValue('Paid cash')
+  })
+
+  it('tells its raiser what only they can do about it', () => {
+    expect(draw(claim(), head)).toHaveTextContent('Waiting for your receipt')
+  })
+})
 
 describe('a claim with no receipt', () => {
   it('asks its raiser for a receipt or a reason, and saves the reason', async () => {

@@ -3,7 +3,8 @@ import { Receipt } from './ExpenseClaimCard'
 import { FileButton } from './FileButton'
 import { PurchaseFilePick } from './PurchaseFiles'
 import { PutRight, Reason, Refused } from './PutRight'
-import { ActionButton, Field, FieldGroup, Steps, Tile, inputClasses } from './Surface'
+import { RequestTile } from './RequestTile'
+import { ActionButton, Field, FieldGroup, Steps, inputClasses } from './Surface'
 import { useConfirmAction } from './ConfirmAction'
 import { RECEIPT_ACCEPT, parsePounds } from '../lib/expenses'
 import { STEP_LABEL, type PurchaseStep } from '../lib/purchaseRequest'
@@ -104,7 +105,7 @@ export function PurchaseRequestCard({
 }: {
   request: Purchase
   viewer: PurchaseViewer
-  /** Its details shown to start with. */
+  /** Opened to start with: the one a link names. */
   open?: boolean
   /** Something was done to it: read it again. */
   onChanged: () => Promise<unknown>
@@ -151,7 +152,15 @@ export function PurchaseRequestCard({
   }
 
   return (
-    <Tile as="article" className="flex flex-col gap-4">
+    <RequestTile
+      name={`Purchase request ${request.number}`}
+      amount={pounds(request.paid_total ?? request.head_total ?? purchaseTotal(request))}
+      who={purchaseBy(request, 'sent') ?? request.department?.name ?? ''}
+      steps={progress.steps}
+      status={question && buttons.includes('answer') ? 'Waiting for your answer' : progress.status}
+      alert={request.step === 'declined' ? 'stopped' : question ? 'question' : undefined}
+      defaultOpen={open}
+    >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-52">
           <h3 className="text-body-lg font-semibold text-on-surface [overflow-wrap:anywhere]">
@@ -197,9 +206,8 @@ export function PurchaseRequestCard({
         </span>
       </p>
 
-      <details open={open} className="text-body-sm">
-        <summary className="tap w-fit cursor-pointer text-label-md text-on-surface-variant hover:text-on-surface">Details</summary>
-        <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+      <div className="text-body-sm">
+        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           <Fact label="Specification">{request.specs}</Fact>
           <Fact label="Why it is needed">{request.reason}</Fact>
           <Fact label="Who will be responsible">{request.responsible_name}</Fact>
@@ -249,7 +257,7 @@ export function PurchaseRequestCard({
             )
           )
         })}
-      </details>
+      </div>
 
       {panel === 'check' && (
         <CheckPanel
@@ -398,7 +406,7 @@ export function PurchaseRequestCard({
         </ol>
       </details>
       {dialog}
-    </Tile>
+    </RequestTile>
   )
 }
 

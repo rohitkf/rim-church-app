@@ -154,12 +154,18 @@ export function ExpenseClaimsPage() {
       const now = categoryNow(c)
       if (!now) return !!c.department_id && ledDepartmentIds.includes(c.department_id)
       const k = categories.data?.find((x) => x.id === now.id)
-      return !!k && (k.approver_teams.some((id) => ledDepartmentIds.includes(id)) || k.approver_people.includes(myId ?? '') || (k.approver_pastors && isPastor))
+      return !!k && (k.approver_teams.some((id) => ledDepartmentIds.includes(id) || (!!now.whole_teams?.includes(id) && !!teamIds?.includes(id))) || k.approver_people.includes(myId ?? '') || (k.approver_pastors && isPastor))
     }
     const all = viewAs ? (query.data ?? []).map((c) => (c.stage ? { ...c, stage: { ...c.stage, first_mine: mineFirst(c) } } : c)) : (query.data ?? [])
     return all.filter((c) => sees || c.raised_by === myId || (viewAs ? mineFirst(c) : true))
-  }, [query.data, categories.data, sees, myId, viewAs, ledDepartmentIds, isPastor])
+  }, [query.data, categories.data, sees, myId, viewAs, ledDepartmentIds, teamIds, isPastor])
   const mine = useMemo(() => readable.filter((c) => c.raised_by === myId), [readable, myId])
+  // The Dashboard names one claim: it is gone to and opened, once it is here.
+  const openedId = params.get('claim')
+  const found = !!openedId && readable.some((c) => c.id === openedId)
+  useEffect(() => {
+    if (found) document.getElementById(`claim-${openedId}`)?.scrollIntoView?.({ block: 'start' })
+  }, [found, openedId])
   // Your own are under Your claims, not twice; the Owner, who may deal with their own, does so there.
   const others = useMemo(() => (sees ? readable.filter((c) => c.raised_by !== myId) : []), [readable, sees, myId])
 
@@ -169,7 +175,8 @@ export function ExpenseClaimsPage() {
   const teamRest = team.filter((c) => !teamTodo.includes(c))
   const todo = useMemo(() => others.filter((c) => claimNeedsMe(c, viewer)), [others, viewer])
   const waiting = useMemo(() => others.filter((c) => c.status === 'question'), [others])
-  const byTab = show === 'todo' ? todo : show === 'waiting' ? waiting : others
+  // The claim a link names is listed wherever it has got to, so there is something to open.
+  const byTab = show === 'todo' ? others.filter((c) => todo.includes(c) || c.id === openedId) : show === 'waiting' ? waiting : others
   // Item by item (0403): a claim of several is under each of its items' categories.
   const listed = kind === '' ? byTab : byTab.filter((c) => claimItems(c).some((i) => (kind === 'none' ? !i.category_id : i.category_id === kind)))
   const kindOptions = [
@@ -246,9 +253,10 @@ export function ExpenseClaimsPage() {
   }
 
   const card = (c: ExpenseClaim) => (
-    <li key={c.id}>
+    <li key={c.id} id={`claim-${c.id}`} className="scroll-mt-24">
       <ExpenseClaimCard
         claim={c}
+        named={c.id === openedId}
         viewer={viewer}
         sees={sees}
         onStep={async (step, note, proof) => {

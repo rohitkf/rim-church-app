@@ -239,7 +239,7 @@ function CategoryEditor({
       <fieldset className="flex min-w-0 flex-col gap-3">
         <legend className="text-body-md font-medium text-on-surface">Who approves it first</legend>
         <p className="text-body-sm text-on-surface-variant">
-          Any one of them is enough. Then the raiser’s own Team Head, then a final approver, who has to be somebody else. For a team, its Head and Assisting Heads are asked; one with no Head is passed over.
+          Any one of them is enough. Then the raiser’s own Team Head, then a final approver, who has to be somebody else. For a team, its Head and Assisting Heads are asked, or everybody on it while it has no Head.
         </p>
         <Question title="The Pastors" explain="Any Pastor may approve it first." on={d.approver_pastors} onChange={(on) => setD({ ...d, approver_pastors: on })} />
         <AudienceEditor

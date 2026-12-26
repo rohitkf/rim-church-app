@@ -83,16 +83,17 @@ export const PURCHASE_STAGES: { key: string; label: string }[] = [
   { key: 'bought', label: 'Bought' },
 ]
 
-/** Where a request has got to as a line of steps, and who it goes to next. */
+/** Where a request has got to as a line of steps, who it goes to next, and the same in a few words for one shown shut. */
 export function purchaseProgress(
   request: Pick<Purchase, 'step' | 'head_at' | 'second_at' | 'question_at' | 'events' | 'responsible_name'>,
   stage: PurchaseStage | undefined,
-): { steps: { key: string; label: string; state: 'done' | 'current' | 'todo' }[]; caption: string } {
+): { steps: { key: string; label: string; state: 'done' | 'current' | 'todo' }[]; caption: string; status: string } {
   if (request.step === 'declined') {
     const past = PURCHASE_STAGES.slice(0, request.second_at ? 3 : request.head_at ? 2 : 1)
     return {
       steps: [...past.map((s) => ({ ...s, state: 'done' as const })), { key: 'declined', label: STEP_LABEL.declined, state: 'current' }],
       caption: 'This request was sent back. It can be changed and sent again.',
+      status: STEP_LABEL.declined,
     }
   }
   const now = request.step === 'bought' ? PURCHASE_STAGES.length : PURCHASE_STAGES.findIndex((s) => s.key === request.step)
@@ -106,7 +107,10 @@ export function purchaseProgress(
     buying: goes(stage?.buy_people, 'to be bought'),
     bought: 'Bought. Nothing more to do.',
   }[request.step ?? 'head']
-  return { steps: PURCHASE_STAGES.map((s, i) => ({ ...s, state: i < now ? 'done' : i === now ? 'current' : 'todo' })), caption }
+  const status = request.question_at
+    ? 'Waiting for an answer'
+    : { head: 'Waiting for the team’s price check', second: 'Waiting for secondary approval', buying: 'Approved, waiting to be bought', bought: STEP_LABEL.bought }[request.step ?? 'head']
+  return { status, steps: PURCHASE_STAGES.map((s, i) => ({ ...s, state: i < now ? 'done' : i === now ? 'current' : 'todo' })), caption }
 }
 
 export interface PurchaseViewer {

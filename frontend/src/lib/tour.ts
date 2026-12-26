@@ -153,7 +153,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/',
         target: 'page-title',
         title: 'The dashboard',
-        body: 'At the top, small tiles: your sessions, call time, who is here, what is waiting on you, birthdays, the weather. Tap one to open it; one that needs you now opens by itself. Below, Next service with its countdown, then Upcoming services. While one runs, its card says what is on now and how long it has left.',
+        body: 'First, anything waiting on you: a question, or a claim to approve. Then small tiles: your sessions, call time, who is here, birthdays, the weather. Tap one to open it. Below, Next service with its countdown, then Upcoming services. While one runs, its card says what is on now and how long is left.',
       },
       {
         path: '/',
@@ -396,13 +396,13 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/expenses',
         target: 'page-title',
         title: 'Expense Claims',
-        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: each item with its receipt, or a journey by the mile, and where to pay it. Whoever approves that category comes first, if anybody does; then your Team Head and a final approver. A bar shows where it is.',
+        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: each item with its receipt, or a journey by the mile, and where to pay it. Whoever approves that category comes first, if anybody does; then your Team Head and a final approver. Each claim is a short tile: press it to open it.',
       },
       {
         path: '/purchases',
         target: 'page-title',
         title: 'Purchase Requests',
-        body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Your Team Head checks the price and adds proof, a Secondary Approver approves it, and the Purchasing Team buys it. Any of them may ask you a question on it first. A bar shows where it is and who has it.',
+        body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Your Team Head checks the price and adds proof, a Secondary Approver approves it, and the Purchasing Team buys it. Any of them may ask you a question first. Each request is one short tile: press it to open it.',
       },
       {
         path: '/staff-rota',

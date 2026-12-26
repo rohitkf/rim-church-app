@@ -117,7 +117,7 @@ export const LIVE_TABLES: LiveTable[] = [
   // Today's wishes (0342): a count on the Dashboard moves as people wish. The message says the table moved, nothing more.
   { table: 'celebration_wishes', keys: ['celebration-wishes'] },
   // Expense claims (0343): a step, an answer or a receipt shows on everybody's page who reads it.
-  { table: 'expense_claims', keys: ['expense-claims'] },
+  { table: 'expense_claims', keys: ['expense-claims', 'my-requests'] },
   { table: 'expense_claim_files', keys: ['expense-claims'] },
   { table: 'expense_claim_events', keys: ['expense-claims'] },
   { table: 'expense_claim_items', keys: ['expense-claims'] },
@@ -251,7 +251,7 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'inventory_categories', keys: ['inventory-categories'] },
   { table: 'inventory_events', keys: ['inventory-events'] },
   { table: 'inventory_documents', keys: ['inventory-documents'] },
-  { table: 'purchase_requests', keys: ['purchase-requests'] },
+  { table: 'purchase_requests', keys: ['purchase-requests', 'my-requests'] },
 
   /* ---- settings everyone reads ------------------------------------ */
   { table: 'app_settings', keys: ['app-settings', 'nav-layout', 'church-look', 'my-requests'] },
