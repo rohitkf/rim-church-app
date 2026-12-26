@@ -143,6 +143,12 @@
   /* Kept so older call sites stay honest about which step they mean. */
   --radius-shell: 28px;
   --radius-core: 24px;
+  /* What a look changes the shape of (looks.css): a button, a status pill,
+     a segmented control's track and the segment standing on it. */
+  --radius-button: 9999px;
+  --radius-pill: 9999px;
+  --radius-segment: 9px;
+  --radius-segment-on: 7px;
 
   --shadow-ambient: 0 24px 60px -30px rgb(0 0 0 / 0.9);
   --shadow-lifted: 0 30px 80px -40px rgb(0 0 0 / 0.95);
@@ -682,7 +688,7 @@ body::before {
  * which theme it is in.
  */
 @utility hairline {
-  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+  box-shadow: var(--edge, inset 0 0 0 1px var(--color-border-subtle));
 }
 
 /* A field that needs attention. !important because the hairline above is a
@@ -705,7 +711,7 @@ body::before {
 }
 
 @utility hairline-strong {
-  box-shadow: inset 0 0 0 1px var(--color-outline-variant);
+  box-shadow: var(--edge-strong, inset 0 0 0 1px var(--color-outline-variant));
 }
 
 /* Counts, times and tags line up only if their digits do. */

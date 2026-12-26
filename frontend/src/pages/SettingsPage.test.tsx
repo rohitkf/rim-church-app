@@ -92,12 +92,14 @@ describe('the Settings hall', () => {
     expect(screen.queryByRole('heading', { name: 'The app itself' })).toBeNull()
   })
 
-  it('gives an Admin every room out of the box, the Owner’s old ones included (0361)', () => {
+  it('gives an Admin every room but App Look out of the box, the Owner’s old ones included (0361)', () => {
     show('/settings', { isAdmin: true })
     for (const heading of ['You', 'Access', 'Church', 'Pages', 'Tools', 'The app itself']) {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
     }
-    expect(roomLinks()).toHaveLength(SETTINGS_SECTIONS.length)
+    expect(roomLinks()).toHaveLength(SETTINGS_SECTIONS.length - 1)
+    // How the app looks for everybody is the Owner’s alone (0414).
+    expect(roomLinks().map((a) => a.getAttribute('href'))).not.toContain('/settings/look')
   })
 
   it('gives an Admin access, the church, its pages and the tools, but not what the Owner closes to Admins', () => {

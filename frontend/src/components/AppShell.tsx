@@ -121,7 +121,7 @@ export function AppShell() {
   return (
     <NavNamesContext.Provider value={names}>
     <div
-      className="flex min-h-[100svh] flex-col bg-background text-on-background"
+      className="ground flex min-h-[100svh] flex-col bg-background text-on-background"
       style={{ '--wash-hue': washFor(location.pathname) } as React.CSSProperties}
     >
       {/* The first thing Tab reaches: past the strip and into the page.

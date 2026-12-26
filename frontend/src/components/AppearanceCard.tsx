@@ -4,7 +4,9 @@ import { useTeamStyle } from '../lib/useTeamStyle'
 import { usePageZoom } from '../lib/usePageZoom'
 import { THEME_CHOICES } from '../lib/theme'
 import { TEAM_STYLE_CHOICES } from '../lib/teamStyle'
-import { MoonIcon, SearchIcon, SunIcon } from './icons'
+import { PALETTES, SEASON_CHOICES, seasonShown, type Palette } from '../lib/looks'
+import { chooseLook, useLookChoices } from '../lib/useLooks'
+import { CalendarIcon, MoonIcon, PaletteIcon, SearchIcon, SunIcon } from './icons'
 import { Switch } from './SettingRows'
 import { SegmentedControl, Tile } from './Surface'
 
@@ -24,6 +26,7 @@ export function AppearanceCard() {
   const { preference, choose } = useTheme()
   const { teamStyle, choose: chooseTeamStyle } = useTeamStyle()
   const { zoomAllowed, setZoomAllowed } = usePageZoom()
+  const { palette, season } = useLookChoices()
 
   return (
     <div className="flex flex-col gap-4">
@@ -38,6 +41,18 @@ export function AppearanceCard() {
           onChange={choose}
           options={THEME_CHOICES}
         />
+      </Setting>
+
+      <Setting title="Colour" hint="Buttons, links and what is chosen, on every page." glyph={<PaletteIcon width={18} height={18} />}>
+        <PaletteChoice value={palette} />
+      </Setting>
+
+      <Setting
+        title="Season"
+        hint={`A little of the season behind the page. Auto follows the calendar: ${seasonShown('auto')} now.`}
+        glyph={<CalendarIcon width={18} height={18} />}
+      >
+        <SegmentedControl label="Season" value={season} onChange={(next) => chooseLook('season', next)} options={SEASON_CHOICES} threeAcross />
       </Setting>
 
       <Setting
@@ -116,6 +131,35 @@ function Segmented<T extends string>({
 }) {
   return (
     <SegmentedControl label={label} value={value} onChange={onChange} options={options} />
+  )
+}
+
+/** The six colours, each under its name: a choice is never made by colour alone. */
+function PaletteChoice({ value }: { value: Palette }) {
+  return (
+    <div role="radiogroup" aria-label="Colour" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      {PALETTES.map((p) => {
+        const on = p.value === value
+        return (
+          <button
+            key={p.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => chooseLook('palette', p.value)}
+            className={`palette-${p.value} flex flex-col items-center gap-2 rounded-[var(--radius-row)] px-2 py-3 text-label-md transition-colors duration-200 ${
+              on ? 'bg-raised-strong font-medium text-on-surface' : 'text-on-surface-variant hover:bg-raised'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`h-8 w-8 rounded-full bg-[var(--p-fill)] ${on ? 'shadow-[0_0_0_2px_var(--color-surface-lowest),0_0_0_4px_var(--p-fill)]' : ''}`}
+            />
+            {p.label}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

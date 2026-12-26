@@ -37,6 +37,31 @@ describe('Appearance', () => {
     expect(zoom).not.toBeChecked()
   })
 
+  it('gives the app a colour, and takes it back to blue', async () => {
+    const user = userEvent.setup()
+    render(<AppearanceCard />)
+    const colour = screen.getByRole('radiogroup', { name: 'Colour' })
+    expect(within(colour).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Blue', 'Violet', 'Rose', 'Ocean', 'Bronze', 'Graphite'])
+    await user.click(within(colour).getByRole('radio', { name: 'Rose' }))
+    expect(within(colour).getByRole('radio', { name: 'Rose' })).toHaveAttribute('aria-checked', 'true')
+    expect(document.documentElement.dataset.palette).toBe('rose')
+    expect(localStorage.getItem('rim-palette')).toBe('rose')
+    await user.click(within(colour).getByRole('radio', { name: 'Blue' }))
+    expect(document.documentElement.dataset.palette).toBeUndefined()
+  })
+
+  it('puts a season behind the page, or none', async () => {
+    const user = userEvent.setup()
+    render(<AppearanceCard />)
+    const season = screen.getByRole('radiogroup', { name: 'Season' })
+    expect(within(season).getByRole('radio', { name: 'Auto' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(within(season).getByRole('radio', { name: 'Autumn' }))
+    expect(document.documentElement.dataset.season).toBe('autumn')
+    await user.click(within(season).getByRole('radio', { name: 'Off' }))
+    expect(document.documentElement.dataset.season).toBeUndefined()
+    await user.click(within(season).getByRole('radio', { name: 'Auto' }))
+  })
+
   it('leaves phone notifications to their own room', () => {
     render(<AppearanceCard />)
     expect(screen.queryByRole('heading', { name: 'Phone notifications' })).toBeNull()

@@ -52,7 +52,7 @@ export function PublicShell({ title, logoPath, children }: { title: string; logo
   })
 
   return (
-    <div className="flex min-h-[100svh] flex-col bg-background text-on-background">
+    <div className="ground flex min-h-[100svh] flex-col bg-background text-on-background">
       <header className="flex items-center gap-3 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-6">
         {logo.data && <img src={logo.data} alt="" aria-hidden="true" className="h-9 w-auto max-w-[9rem] object-contain" />}
         <span className="text-label-md font-medium text-on-surface-variant">{CHURCH_NAME}</span>

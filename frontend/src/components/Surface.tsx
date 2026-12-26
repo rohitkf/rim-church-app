@@ -260,7 +260,7 @@ function buttonClasses(tone: ButtonTone, size: 'sm' | 'md', className: string): 
   // `tap` gives it the touch floor without changing how it looks on a
   // desktop; the medium size already clears it.
   const sizing = size === 'sm' ? 'tap px-3.5 py-1.5 text-label-md font-semibold' : 'px-5 py-3 text-body-sm font-semibold'
-  return `inline-flex items-center justify-center gap-2 rounded-full transition-[transform,background-color,color,box-shadow,opacity] duration-200 ease-[var(--ease-glide)] active:scale-[0.97] active:duration-[80ms] disabled:opacity-50 disabled:active:scale-100 ${BUTTON_TONES[tone]} ${sizing} ${className}`
+  return `inline-flex items-center justify-center gap-2 rounded-button transition-[transform,background-color,color,box-shadow,opacity] duration-200 ease-[var(--ease-glide)] active:scale-[0.97] active:duration-[80ms] disabled:opacity-50 disabled:active:scale-100 ${BUTTON_TONES[tone]} ${sizing} ${className}`
 }
 
 /**
@@ -399,7 +399,7 @@ export function Pill({
 }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[0.75rem] font-medium leading-none ${PILL_TONES[tone]} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-pill px-2.5 py-1 font-mono text-[0.75rem] font-medium leading-none ${PILL_TONES[tone]} ${className}`}
     >
       {dot && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />}
       {children}
@@ -474,7 +474,7 @@ export function Steps({ steps, caption, label = 'Progress', className = '' }: { 
  * ------------------------------------------------------------------ */
 
 /** The track every segmented control sits in: the system's grey, 2px in. */
-const segmentTrackBase = 'grid grid-flow-col gap-0.5 rounded-[9px] bg-track p-0.5'
+const segmentTrackBase = 'grid grid-flow-col gap-0.5 rounded-segment bg-track p-0.5'
 export const segmentTrackClasses = `${segmentTrackBase} auto-cols-[minmax(0,1fr)]`
 /**
  * A track with more to choose from than one line of a phone holds: the
@@ -483,7 +483,7 @@ export const segmentTrackClasses = `${segmentTrackBase} auto-cols-[minmax(0,1fr)
  * stretched across the page. (It scrolled sideways once: nothing was cut,
  * and half the choices were out of sight until somebody thought to drag.)
  */
-const segmentWrapTrackClasses = 'flex w-fit max-w-full flex-wrap gap-0.5 rounded-[9px] bg-track p-0.5'
+const segmentWrapTrackClasses = 'flex w-fit max-w-full flex-wrap gap-0.5 rounded-segment bg-track p-0.5'
 /**
  * The segmented control's own track: equal shares while every label fits
  * in one, and a second line before any label is cut. Each segment starts
@@ -492,14 +492,14 @@ const segmentWrapTrackClasses = 'flex w-fit max-w-full flex-wrap gap-0.5 rounded
  * 320px phone "Hours before the service" keeps every word where the grid
  * cut it ("Hours before the se") and spilled out of the card.
  */
-const segmentFlexTrackClasses = 'flex flex-wrap gap-0.5 rounded-[9px] bg-track p-0.5'
+const segmentFlexTrackClasses = 'flex flex-wrap gap-0.5 rounded-segment bg-track p-0.5'
 /**
  * Five segments on a phone: three to a row in equal columns, so the second
  * row sits squarely under the first; from `sm` the usual single row. Left
  * to wrap by themselves, two rows of different widths came out ragged, one
  * row's words starting a few pixels off the edge of the box above.
  */
-const segmentThreeAcrossTrackClasses = 'grid grid-cols-3 gap-0.5 rounded-[9px] bg-track p-0.5 sm:flex sm:flex-wrap'
+const segmentThreeAcrossTrackClasses = 'grid grid-cols-3 gap-0.5 rounded-segment bg-track p-0.5 sm:flex sm:flex-wrap'
 
 /**
  * One segment. The chosen one is a raised plate — white on light, the
@@ -519,7 +519,7 @@ export function segmentClasses(on: boolean, tone?: SegmentTone, padding = 'px-3'
     look === 'tab'
       ? 'bg-primary font-semibold text-on-primary shadow-[0_3px_8px_rgb(0_0_0/0.16),0_3px_1px_rgb(0_0_0/0.04)]'
       : `bg-segment font-semibold shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] ${tone ? SEGMENT_TONES[tone] : 'text-on-surface'}`
-  return `flex min-h-8 min-w-6 items-center justify-center gap-1.5 truncate rounded-[7px] ${padding} text-[0.8125rem] leading-[1.125rem] font-medium transition-[background-color,color,box-shadow,opacity] duration-200 ease-[var(--ease-glide)] active:opacity-60 active:duration-0 disabled:opacity-50 ${
+  return `segment flex min-h-8 min-w-6 items-center justify-center gap-1.5 truncate rounded-segment-on ${padding} text-[0.8125rem] leading-[1.125rem] font-medium transition-[background-color,color,box-shadow,opacity] duration-200 ease-[var(--ease-glide)] active:opacity-60 active:duration-0 disabled:opacity-50 ${
     on ? chosen : 'text-on-surface-variant hover:text-on-surface'
   }`
 }

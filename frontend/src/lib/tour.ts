@@ -583,6 +583,12 @@ export const TOUR_CHAPTERS: TourChapter[] = [
       },
       {
         path: '/settings',
+        target: 'settings:/settings/look',
+        title: 'App Look',
+        body: 'Choose how the app looks for everybody: Classic, Glass, Expressive or Crisp. Tap one to try it on your own screen, then save it for the church. Only you can change it. A colour and a season are each person’s own, in Appearance.',
+      },
+      {
+        path: '/settings',
         target: 'settings:/settings/logo',
         title: 'The app’s mark',
         body: 'The logo at the top of every page, and the icon of the app installed on people’s phones.',

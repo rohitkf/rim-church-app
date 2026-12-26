@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { RELEASES, RELEASE_LIMITS, nextUnseenRelease, unseenReleases, type Release } from './releases'
 import { CAPABILITY_KEYS } from './permissions'
 import { ruleFor } from './pageAccess'
+import { sectionFor } from './settingsSections'
 
 const releases: Release[] = [
   { key: 'two', date: '2026-11-01', title: 'Two', lead: '', points: [], page: '/volunteers' },
@@ -42,7 +43,7 @@ describe('what is new', () => {
     for (const r of RELEASES) {
       expect(r.key).toMatch(/^[a-z0-9_-]{1,60}$/)
       if (r.page) expect(ruleFor(r.page), r.key).not.toBeNull()
-      if (r.link) expect(ruleFor(r.link.to), r.key).not.toBeNull()
+      if (r.link) expect(ruleFor(r.link.to) ?? sectionFor(r.link.to) ?? null, r.key).not.toBeNull()
     }
     const keys = RELEASES.map((r) => r.key)
     expect(new Set(keys).size).toBe(keys.length)

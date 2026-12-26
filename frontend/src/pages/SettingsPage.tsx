@@ -18,6 +18,7 @@ import { AppLogoCard } from '../components/AppLogoCard'
 import { AppNoticesCard } from '../components/AppNoticesCard'
 import { AppHealthCard } from '../components/AppHealthCard'
 import { AppearanceCard } from '../components/AppearanceCard'
+import { AppLookCard } from '../components/AppLookCard'
 import { NotificationsCard } from '../components/NotificationsCard'
 import { SecondStepCard } from '../components/SecondStepCard'
 import { SECOND_STEP_OFFERED } from '../lib/secondStep'
@@ -485,6 +486,11 @@ export function AppNoticesPane() {
 
 export function AppHealthPane() {
   return <AppHealthCard />
+}
+
+/** How the app is drawn for everybody (0414). The Owner's alone, and the database agrees. */
+export function AppLookPane() {
+  return <AppLookCard />
 }
 
 /** The church's own mark. Owner only, and the database agrees. */
