@@ -42,9 +42,9 @@ vi.mock('../lib/usePageAccess', () => ({
     // Registrations and Reception open by a right, not a standing: shut
     // to the people in these tests unless one is given the door.
     // Families and DBS Checks (0327) are the Owner's and a Pastor's: nobody here is either.
-    // Nor does anybody here raise or deal with expense claims (0343), or keep a Pastor's Diary (0354).
+    // Nor does anybody here raise or deal with expense claims (0343), buys anything (0417), keeps the staff rota (0418), or keep a Pastor's Diary (0354).
     canOpen: (path: string) =>
-      path === '/registrations' || path === '/families' || path === '/dbs' || path === '/expenses' || path === '/diary'
+      path === '/registrations' || path === '/families' || path === '/dbs' || path === '/expenses' || path === '/purchases' || path === '/staff-rota' || path === '/diary'
         ? false
         : path === '/door'
           ? access.door

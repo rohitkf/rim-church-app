@@ -396,7 +396,19 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/expenses',
         target: 'page-title',
         title: 'Expense Claims',
-        body: 'Money spent for the church, claimed back. A Team Head, Assisting Head, Admin or Pastor presses Raise a claim: each item with its receipt, or a journey by the mile, and where to pay it, unless the church card paid. It is checked, approved and paid, and you are told at each step. Deleted claims can be put back.',
+        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: each item with its receipt, or a journey by the mile, and where to pay it. Your Team Head approves it first, then a final approver, then it is paid. A bar on each claim shows where it is and who it goes to.',
+      },
+      {
+        path: '/purchases',
+        target: 'page-title',
+        title: 'Purchase Requests',
+        body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Your Team Head checks the price and adds proof, a Secondary Approver approves it, and the Purchasing Team buys it. Each request shows its stage and who has it. The Owner keeps the three lists here.',
+      },
+      {
+        path: '/staff-rota',
+        target: 'page-title',
+        title: 'Church Staff Rota',
+        body: 'For a Pastor and the Owner. Add the church’s staff, plan each week, and put down holidays and sick days. Fill in what was worked, or press Worked as planned, then sign the week off. Copy last week’s plan, and export the time sheets.',
       },
       {
         path: '/diary',
@@ -585,7 +597,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/settings',
         target: 'settings:/settings/look',
         title: 'App Look',
-        body: 'Choose how the app looks for everybody: Classic, Glass, Expressive or Crisp. Tap one to try it on your own screen, then save it for the church. Only you can change it. A colour and a season are each person’s own, in Appearance.',
+        body: 'Choose how the app looks for everybody, from nine looks. Tap one to try it on your own screen, then save it for the church. Only you can change it. Somebody who chose a look of their own in Appearance keeps it.',
       },
       {
         path: '/settings',

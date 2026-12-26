@@ -19,6 +19,8 @@ import {
   EXPENSE_CLAIMS_KEY,
   announceClaim,
   answerQuestion,
+  askStandIn,
+  attachPaymentProof,
   attachReceipt,
   claimNeedsMe,
   claimItemsSheet,
@@ -41,6 +43,8 @@ import {
   fetchExpenseClaims,
   formatPounds,
   raiseClaim,
+  setStandIn,
+  waitsForTeam,
   setNoReceiptReason,
   setItemNoReceiptReason,
   setItemCategory,
@@ -62,18 +66,27 @@ import { humanError } from '../lib/humanError'
 
 type Show = 'todo' | 'waiting' | 'all'
 
+/** Proof already on its claim: a retry after half of it failed does not put a file there twice. */
+const attached = new WeakSet<File>()
+async function attachOnce(claimId: string, file: File) {
+  if (attached.has(file)) return
+  await attachPaymentProof(claimId, file)
+  attached.add(file)
+}
+
 /**
  * Expense Claims (0343): money spent for the church, asked back.
  *
- * Two pages in one, by who is looking. A Team Head or Assisting Head sees
- * the claims they raised and a button to raise another. The accounts and
- * the Pastor see every claim, the ones waiting on them first, each with
+ * Three pages in one, by who is looking. Anybody on a team sees the claims
+ * they raised and a button to raise another. A Team Head or Assisting Head
+ * sees as well what their team waits for them to approve first (0416). The
+ * accounts and the final approvers see every claim, the ones waiting on them first, each with
  * its buttons on its face — the Owner asked for it "pretty simple for
  * Pastor to use". Somebody can be both, and sees both.
  *
  * A preview reads the rights as the previewed standing would have them,
- * and narrows what is drawn to match: a Head's preview shows only the
- * claims its viewer raised, whatever the viewer may read.
+ * and narrows what is drawn to match: a Head's preview shows the claims
+ * its viewer raised and that team's, whatever the viewer may read.
  */
 export function ExpenseClaimsPage() {
   const { session, isSuperAdmin, ledDepartmentIds, viewAs } = useAuth()
@@ -131,11 +144,20 @@ export function ExpenseClaimsPage() {
   // Your own addresses (0345): a claim can be emailed to them again (0350). Not a preview's to send.
   const myAddresses = useQuery({ queryKey: CLAIM_EMAILS_KEY, queryFn: fetchClaimEmails, enabled: !!myId && !viewAs })
   const canEmailMe = !viewAs && (myAddresses.data?.length ?? 0) > 0
-  const readable = useMemo(() => (query.data ?? []).filter((c) => sees || c.raised_by === myId), [query.data, sees, myId])
+  const readable = useMemo(() => {
+    // A preview asks the database as its viewer, so whose turn it is comes from the previewed teams instead.
+    const mineFirst = (c: ExpenseClaim) => !!c.department_id && ledDepartmentIds.includes(c.department_id) && c.raised_by !== myId
+    const all = viewAs ? (query.data ?? []).map((c) => (c.stage ? { ...c, stage: { ...c.stage, first_mine: mineFirst(c) } } : c)) : (query.data ?? [])
+    return all.filter((c) => sees || c.raised_by === myId || (viewAs ? mineFirst(c) : true))
+  }, [query.data, sees, myId, viewAs, ledDepartmentIds])
   const mine = useMemo(() => readable.filter((c) => c.raised_by === myId), [readable, myId])
   // Your own are under Your claims, not twice; the Owner, who may deal with their own, does so there.
   const others = useMemo(() => (sees ? readable.filter((c) => c.raised_by !== myId) : []), [readable, sees, myId])
 
+  // What the team waits for a Head, or a stand-in, to approve first; then what they have done already (0416).
+  const team = useMemo(() => (sees ? [] : readable.filter((c) => c.raised_by !== myId)), [readable, sees, myId])
+  const teamTodo = team.filter((c) => waitsForTeam(c) && c.status !== 'question')
+  const teamRest = team.filter((c) => !teamTodo.includes(c))
   const todo = useMemo(() => others.filter((c) => claimNeedsMe(c, viewer)), [others, viewer])
   const waiting = useMemo(() => others.filter((c) => c.status === 'question'), [others])
   const byTab = show === 'todo' ? todo : show === 'waiting' ? waiting : others
@@ -187,7 +209,7 @@ export function ExpenseClaimsPage() {
           ? 'Claim sent, but the tax declaration did not save — accept it again on the claim.'
           : unemailed
             ? 'Claim sent, but their email did not save — add it with Change.'
-            : 'Claim sent. The Pastor and the accounts have been told.',
+            : 'Claim sent. It says who it goes to next.',
       failed.length || undeclared || unemailed ? 'error' : 'success',
       failed.length || undeclared || unemailed ? 6000 : 2600,
     )
@@ -220,12 +242,37 @@ export function ExpenseClaimsPage() {
         claim={c}
         viewer={viewer}
         sees={sees}
-        onStep={async (step, note) => {
-          await takeStep(c.id, step, note)
-          await refresh()
+        onStep={async (step, note, proof) => {
+          // The proof first, so the one email that says it is paid carries it. If one will not go up, nothing is marked paid.
+          try {
+            for (const file of proof) await attachOnce(c.id, file)
+            await takeStep(c.id, step, note)
+          } finally {
+            await refresh()
+          }
           showToast(
-            { check: 'Marked checked', approve: 'Approved', ask: 'Question sent', reject: 'Rejected', pay: 'Marked paid', close: 'Closed' }[step],
+            { check: 'Approved for the team', approve: 'Approved', ask: 'Question sent', reject: 'Rejected', pay: 'Marked paid', close: 'Closed' }[step],
           )
+        }}
+        onProof={async (files) => {
+          try {
+            for (const file of files) await attachOnce(c.id, file)
+          } finally {
+            await refresh()
+          }
+          showToast('Proof of payment added')
+        }}
+        onStandIn={{
+          ask: async (reason, suggested) => {
+            await askStandIn(c.id, reason, suggested)
+            await refresh()
+            showToast('The final approvers have been told')
+          },
+          set: async (who) => {
+            await setStandIn(c.id, who)
+            await refresh()
+            showToast(who ? 'They have been asked to approve it first' : 'Left with the Team Head')
+          },
         }}
         onAnswer={async (note) => {
           await answerQuestion(c.id, note)
@@ -265,7 +312,7 @@ export function ExpenseClaimsPage() {
         }}
         onEdit={c.raised_by === myId && (c.status === 'raised' || c.status === 'question') ? () => setEditing(c) : undefined}
         onEmailMe={
-          canEmailMe
+          canEmailMe && (sees || c.raised_by === myId)
             ? async () => {
                 const n = await emailClaimToMe(c.id)
                 showToast(n === 1 ? 'On its way to your address' : `On its way to your ${n} addresses`)
@@ -305,7 +352,7 @@ export function ExpenseClaimsPage() {
         description={
           sees
             ? 'Every claim for money spent for the church: check it, ask about it, approve it, pay it, close it.'
-            : 'Claim back what you spent for the church. The Pastor and the accounts see it, and you are told at each step.'
+            : 'Claim back what you spent for the church. Your team approves it first, then the final approvers, and you are told at each step.'
         }
         action={
           raises && (
@@ -355,6 +402,23 @@ export function ExpenseClaimsPage() {
                   !raising && !guided && <p className="text-body-md text-on-surface-variant">Nothing claimed yet.</p>
                 )}
               </div>
+            </section>
+          )}
+
+          {!sees && (team.length > 0 || ledDepartmentIds.length > 0) && (
+            <section aria-label="Your team’s claims" className="flex flex-col gap-4">
+              <h2 className="text-headline-sm text-on-surface">Your team’s claims to approve</h2>
+              {teamTodo.length > 0 ? (
+                <ul className="flex flex-col gap-3">{teamTodo.map(card)}</ul>
+              ) : (
+                <p className="text-body-md text-on-surface-variant">Nothing waiting on you.</p>
+              )}
+              {teamRest.length > 0 && (
+                <details>
+                  <summary className="tap w-fit cursor-pointer text-label-md text-on-surface-variant hover:text-on-surface">Not waiting on you · {teamRest.length}</summary>
+                  <ul className="mt-3 flex flex-col gap-3">{teamRest.map(card)}</ul>
+                </details>
+              )}
             </section>
           )}
 

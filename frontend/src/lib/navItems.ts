@@ -15,6 +15,7 @@ import {
   ChecklistIcon,
   HandIcon,
   NotebookIcon,
+  CartIcon,
   ClipboardUserIcon,
   MusicIcon,
   ListIcon,
@@ -172,7 +173,8 @@ export function pageTabs(
  *     claiming money back; and the books.
  *   Attendance: who is on the way, and who has arrived.
  *   People & Guests: who the church's people are, how they are related,
- *     who comes to minister, and who signs up for its events.
+ *     who comes to minister, who signs up for its events, and the hours
+ *     its staff work.
  *
  * The last two, and the books, are what only the Pastor, the Admins and
  * the Owner open out of the box. For a day they were one "Leadership"
@@ -272,14 +274,16 @@ export const NAV_ITEMS: NavItem[] = [
 
   // Every page about money, in one place: it was in three. How to give and
   // what you have given, for everybody; then money spent for the church and
-  // asked back (0343), for the Heads who raise claims and whoever deals with
-  // them; then what was given, by whom, and the Gift Aid on it (0364), for
+  // asked back (0343), for anybody on a team (0416) and whoever deals with
+  // claims; then what was given, by whom, and the Gift Aid on it (0364), for
   // whoever keeps the church's books.
   { to: '/giving', label: 'Giving', icon: GiftHeartIcon, group: 'Giving & Finance' },
   { to: '/expenses', label: 'Expense Claims', icon: ReceiptIcon, group: 'Giving & Finance' },
   // A tab beside Giving for whoever keeps the books (the Owner, 10 December 2026: "Let's have giving
   // records as a 2nd tab in giving page"): one entry in the menu, and everybody else sees Giving alone.
   { to: '/giving-records', label: 'Giving Records', icon: CoinsIcon, group: 'Giving & Finance', within: '/giving', tab: true },
+  // What a team asks to be bought, approved in steps (0417).
+  { to: '/purchases', label: 'Purchases', icon: CartIcon, group: 'Giving & Finance' },
 
   // Who is coming and who is here, for whoever watches the door on the day.
   //
@@ -309,4 +313,6 @@ export const NAV_ITEMS: NavItem[] = [
   // Reception (0247): the door of those events, for whoever works it. A
   // tab beside them; somebody who only works the door has it on its own.
   { to: '/door', label: 'Reception', icon: IdCardIcon, group: 'People & Guests', within: '/registrations', tab: true },
+  // The church's own staff, and their hours (0418): a Pastor's and the Owner's.
+  { to: '/staff-rota', label: 'Staff Rota', icon: TimerIcon, group: 'People & Guests' },
 ]

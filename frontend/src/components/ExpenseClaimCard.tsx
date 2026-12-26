@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, MailIcon } from './icons'
-import { ActionButton, Tile, inputClasses } from './Surface'
+import { ActionButton, Steps, Tile, inputClasses } from './Surface'
+import { ClaimStandIn } from './ClaimStandIn'
 import { FileButton } from './FileButton'
 import { Select, selectPillClasses } from './Select'
 import {
@@ -10,6 +11,9 @@ import {
   approvedBy,
   categoryOptions,
   claimItems,
+  claimProgress,
+  claimReceipts,
+  paymentProofs,
   claimNeedsTaxDeclaration,
   hasItemList,
   itemFiles,
@@ -58,6 +62,11 @@ const EVENT_WORD: Record<string, string> = {
   edited: 'Changed',
   file_added: 'Receipt added',
   checked: 'Checked',
+  first_approved: 'Approved for the team',
+  proof_added: 'Proof of payment added',
+  stand_in_asked: 'Said the Team Head is not available',
+  stand_in_set: 'Chose who stands in',
+  stand_in_declined: 'Left it with the Team Head',
   asked: 'Asked',
   answered: 'Answered',
   approved: 'Approved',
@@ -78,22 +87,22 @@ const date = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : i
 const when = (iso: string) =>
   new Date(iso).toLocaleString(READER_LOCALE, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
-/** A receipt: a picture shown small, a PDF as its name; either opens in full. */
-function Receipt({ path, name, mime }: { path: string; name: string; mime: string }) {
+/** A receipt: a picture shown small, a PDF as its name; either opens in full. `link` is where the file is kept, when it is not a claim's. */
+export function Receipt({ path, name, mime, urlOf = receiptUrl }: { path: string; name: string; mime: string; urlOf?: (path: string) => Promise<string> }) {
   const [link, setLink] = useState<{ url: string; at: number } | null>(null)
   const image = mime.startsWith('image/')
   useEffect(() => {
     if (!image) return
     let live = true
-    receiptUrl(path).then((url) => live && setLink({ url, at: Date.now() }), () => {})
+    urlOf(path).then((url) => live && setLink({ url, at: Date.now() }), () => {})
     return () => {
       live = false
     }
-  }, [path, image])
+  }, [path, image, urlOf])
   const open = async () => {
     // The picture's own link dies five minutes after the page was opened: past four, a fresh one is asked for.
     try {
-      window.open(link && Date.now() - link.at < 240_000 ? link.url : await receiptUrl(path), '_blank', 'noopener')
+      window.open(link && Date.now() - link.at < 240_000 ? link.url : await urlOf(path), '_blank', 'noopener')
     } catch {
       showToast('That receipt could not be opened. Check your signal and try again.', 'error')
     }
@@ -145,12 +154,15 @@ export function ExpenseClaimCard({
   onEmailMe,
   onDownloadPdf,
   onPreviewPdf,
+  onProof,
+  onStandIn,
 }: {
   claim: ExpenseClaim
   viewer: ClaimViewer
   /** Whoever deals with claims: the raiser is shown, and the bank details can be. */
   sees: boolean
-  onStep: (step: Exclude<ClaimStep, 'answer'>, note: string | null) => Promise<void>
+  /** `proof` is what shows it was paid (0416), with Mark paid only. */
+  onStep: (step: Exclude<ClaimStep, 'answer'>, note: string | null, proof: File[]) => Promise<void>
   onAnswer: (note: string) => Promise<void>
   /** Receipts onto the claim, or onto one of its items (0403). */
   onAddReceipts: (files: File[], itemId?: string | null) => Promise<void>
@@ -174,12 +186,17 @@ export function ExpenseClaimCard({
   onDownloadPdf?: () => Promise<void>
   /** Look at the PDF in the app first (0361); offered where Download PDF is. */
   onPreviewPdf?: () => void
+  /** Proof of payment onto a claim already paid (0416), for whoever deals with claims. */
+  onProof?: (files: File[]) => Promise<void>
+  /** Say the Team Head is not available, or choose who stands in (0416). */
+  onStandIn?: { ask: (reason: string, suggested: string | null) => Promise<void>; set: (who: string | null) => Promise<void> }
 }) {
   const binDays = useBinDays()
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
   const [writing, setWriting] = useState<StepButton | null>(null)
   const [note, setNote] = useState('')
+  const [proof, setProof] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [bankShown, setBankShown] = useState(false)
@@ -190,18 +207,23 @@ export function ExpenseClaimCard({
   const forSomebody = !claim.church_card && claim.owed_to !== claim.raised_by
   const mine = claim.raised_by === viewer.me
   const open = !['rejected', 'closed'].includes(claim.status)
-  // Before it is decided, whoever raised it can still say why there is no receipt (0351).
-  const reasonOpen = mine && (claim.status === 'raised' || claim.status === 'checked' || claim.status === 'question')
-  const deals = viewer.handles || viewer.decides
+  // Until its first approval, whoever raised it can still say why there is no receipt (0351, 0416).
+  const reasonOpen = mine && (claim.status === 'raised' || (claim.status === 'question' && claim.held_status === 'raised'))
+  // The team's Head waits on a receipt as the accounts do, while the claim is theirs to approve first (0416).
+  const office = viewer.handles || viewer.decides
+  const deals = office || !!claim.stage?.first_mine
+  const receipts = claimReceipts(claim)
+  const proofs = paymentProofs(claim)
+  const progress = claimProgress(claim)
   const kept = claim.status === 'paid' || claim.status === 'closed'
   const withdraw = mine && !kept && claim.status !== 'approved' && claim.status !== 'rejected'
   const own = claim.raised_by === viewer.me || claim.owed_to === viewer.me
-  const refiles = !!onCategory && deals && (!own || viewer.isOwner) && claim.status !== 'closed' && claim.status !== 'rejected' && categories.length > 0
+  const refiles = !!onCategory && office && (!own || viewer.isOwner) && claim.status !== 'closed' && claim.status !== 'rejected' && categories.length > 0
   const expectsReceipt = receiptExpected(claim)
   // Set out item by item (0403): more than one, or a journey. One thing bought reads as the claim itself.
   const listed = hasItemList(claim)
   // The receipts that are for no one item: every receipt of a claim of one.
-  const claimFiles = listed ? claim.files.filter((f) => !f.item_id || !claimItems(claim).some((i) => i.id === f.item_id)) : claim.files
+  const claimFiles = listed ? receipts.filter((f) => !f.item_id || !claimItems(claim).some((i) => i.id === f.item_id)) : receipts
   // A claim that pays somebody waits for its raiser to accept the tax declaration (0355).
   const undeclared = !claim.tax_declared_at && claimNeedsTaxDeclaration(claim) && ['raised', 'checked', 'question'].includes(claim.status)
   const [declaring, setDeclaring] = useState(false)
@@ -211,8 +233,9 @@ export function ExpenseClaimCard({
     setError(null)
     try {
       if (button.step === 'answer') await onAnswer(words ?? '')
-      else await onStep(button.step, words)
+      else await onStep(button.step, words, button.step === 'pay' ? proof : [])
       setWriting(null)
+      setProof([])
       setNote('')
     } catch (err) {
       setError(errorText(err, 'That did not go through.'))
@@ -225,6 +248,7 @@ export function ExpenseClaimCard({
     if (button.note === 'none') void run(button, null)
     else {
       setWriting(button)
+      setProof([])
       setNote('')
     }
   }
@@ -271,7 +295,7 @@ export function ExpenseClaimCard({
 
   // Who has the receipts in their inbox (0349): one answer for every card on the page.
   const emailedQuery = useQuery({ queryKey: CLAIMS_EMAILED_KEY, queryFn: fetchClaimsEmailed, staleTime: 30_000 })
-  const emailed = emailedQuery.data ? receiptsEmailed(claim.files.length, emailedQuery.data.filter((r) => r.claim_id === claim.id), viewer.me) : null
+  const emailed = emailedQuery.data ? receiptsEmailed(receipts.length, emailedQuery.data.filter((r) => r.claim_id === claim.id), viewer.me) : null
 
   return (
     <Tile as="article" tone={claim.status === 'question' && mine ? 'warning' : 'plain'} className="flex flex-col gap-4">
@@ -284,6 +308,8 @@ export function ExpenseClaimCard({
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-label-sm ${CHIP[STATUS_TONE[claim.status]]}`}>{STATUS_LABEL[claim.status]}</span>
       </div>
+
+      <Steps steps={progress.steps} caption={progress.caption} label={`Where claim ${claim.number} has got to`} />
 
       <div className="flex flex-col gap-1">
         {!listed && <p className="whitespace-pre-line break-words text-body-md text-on-surface">{claim.what_for}</p>}
@@ -301,7 +327,7 @@ export function ExpenseClaimCard({
           {claim.team_name && <> · {claim.team_name}</>}
           {!listed && <> · spent {date(claim.spent_on)}</>}
         </p>
-        {owedToGuest(claim) && (mine || deals) && <GuestUpdates claim={claim} canChange={!!onEdit} />}
+        {owedToGuest(claim) && (mine || office) && <GuestUpdates claim={claim} canChange={!!onEdit} />}
         {owedToGuest(claim) && (mine || deals) && <GuestConfirmed claim={claim} />}
       </div>
 
@@ -382,8 +408,19 @@ export function ExpenseClaimCard({
         </div>
       )}
 
+      {proofs.length > 0 && (
+        <div>
+          <p className="mb-2 text-label-md text-on-surface-variant">Proof of payment</p>
+          <div className="flex flex-wrap gap-2">
+            {proofs.map((f) => (
+              <Receipt key={f.id} path={f.path} name={f.file_name} mime={f.mime} />
+            ))}
+          </div>
+        </div>
+      )}
+
       {!listed &&
-        claim.files.length === 0 &&
+        receipts.length === 0 &&
         expectsReceipt &&
         (claim.no_receipt_reason ? (
           <p className="text-body-sm text-on-surface-variant">
@@ -440,6 +477,8 @@ export function ExpenseClaimCard({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
         {claim.church_card ? (
           <span>Paid with the church card: nothing to pay back.</span>
+        ) : !sees && !mine ? (
+          <span>The bank details are only for whoever pays it.</span>
         ) : (
           <span>
             Pay into {claim.account_name}
@@ -458,7 +497,7 @@ export function ExpenseClaimCard({
             {bankShown ? 'Hide' : 'Show the bank details'}
           </button>
         )}
-        {claim.bank_wiped_at && <span>Sort code and account number wiped once paid.</span>}
+        {claim.bank_wiped_at && (sees || mine) && <span>Sort code and account number wiped once paid.</span>}
       </div>
 
       {claim.status === 'rejected' && claim.reject_reason && (
@@ -475,6 +514,8 @@ export function ExpenseClaimCard({
         <p className="text-body-sm text-on-surface-variant">You approved it, so somebody else marks it paid: two people see every payment.</p>
       )}
 
+      {onStandIn && <ClaimStandIn claim={claim} viewer={viewer} onAsk={onStandIn.ask} onSet={onStandIn.set} />}
+
       {writing ? (
         <div className="flex flex-col gap-2">
           <textarea
@@ -486,6 +527,19 @@ export function ExpenseClaimCard({
             placeholder={NOTE_PROMPT[writing.step]}
             aria-label={NOTE_PROMPT[writing.step] ?? writing.label}
           />
+          {writing.step === 'pay' && (
+            <div className="flex flex-col gap-1">
+              <FileButton
+                accept={RECEIPT_ACCEPT}
+                multiple
+                onFiles={(f) => setProof((now) => [...now, ...f])}
+                label="Add proof of payment"
+                chosen={proof.length ? proof.map((f) => f.name).join(', ') : null}
+                disabled={busy}
+              />
+              <p className="text-label-md text-on-surface-variant">Like a screenshot of the transfer. The final approvers are emailed the claim, its receipts and this.</p>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <ActionButton
               tone={writing.tone}
@@ -533,10 +587,25 @@ export function ExpenseClaimCard({
               ))}
             </div>
           )}
-          {((open && (mine || sees)) || onEdit || onDelete || refiles || (reasonOpen && claim.files.length === 0 && expectsReceipt)) && (
+          {((open && (mine || sees)) || onEdit || onDelete || refiles || (reasonOpen && receipts.length === 0 && expectsReceipt)) && (
             <div className="flex flex-wrap items-center gap-2">
               {open && (mine || sees) && (
                 <FileButton accept={RECEIPT_ACCEPT} multiple onFiles={(f) => void add(f)} label={listed ? 'Add a receipt for the claim' : 'Add a receipt'} disabled={busy} />
+              )}
+              {onProof && claim.status === 'paid' && !claim.church_card && office && (!own || viewer.isOwner) && (
+                <FileButton
+                  accept={RECEIPT_ACCEPT}
+                  onFile={(f) => {
+                    if (!f) return
+                    setBusy(true)
+                    setError(null)
+                    onProof([f])
+                      .catch((err: unknown) => setError(errorText(err, 'The proof could not be added.')))
+                      .finally(() => setBusy(false))
+                  }}
+                  label="Add proof of payment"
+                  disabled={busy}
+                />
               )}
               {refiles && !listed && (
                 <Select
@@ -555,7 +624,7 @@ export function ExpenseClaimCard({
                   disabled={busy}
                 />
               )}
-              {!listed && reasonOpen && claim.files.length === 0 && expectsReceipt && (
+              {!listed && reasonOpen && receipts.length === 0 && expectsReceipt && (
                 <ActionButton
                   tone="quiet"
                   size="sm"
@@ -619,8 +688,8 @@ export function ExpenseClaimCard({
             <li key={e.id} className="text-on-surface-variant">
               <span className="text-on-surface">{EVENT_WORD[e.kind] ?? e.kind}</span>
               {e.by_name && <> by {e.by_name}</>} · <span className="font-mono text-label-sm">{when(e.at)}</span>
-              {e.note && e.kind !== 'file_added' && <p className="whitespace-pre-line break-words text-on-surface">{e.note}</p>}
-              {e.note && e.kind === 'file_added' && <> · {e.note}</>}
+              {e.note && e.kind !== 'file_added' && e.kind !== 'proof_added' && <p className="whitespace-pre-line break-words text-on-surface">{e.note}</p>}
+              {e.note && (e.kind === 'file_added' || e.kind === 'proof_added') && <> · {e.note}</>}
             </li>
           ))}
         </ol>

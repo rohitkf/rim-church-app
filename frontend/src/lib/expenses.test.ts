@@ -43,6 +43,11 @@ import {
   RECEIPT_MAX_SIDE,
   type ExpenseClaim,
   type ClaimViewer,
+  claimProgress,
+  claimReceipts,
+  eitherOf,
+  mayChooseStandIn,
+  paymentProofs,
 } from './expenses'
 
 const HANA = '00000000-0000-4000-8000-0000000000b1'
@@ -125,13 +130,13 @@ describe('bank details', () => {
 describe('the buttons each person is given', () => {
   const steps = (c: ExpenseClaim, v: ClaimViewer) => stepsFor(c, v).map((s) => s.step)
 
-  it('gives the Pastor approve, reject and a question on a waiting claim, and check as well', () => {
-    expect(steps(claim(), pastor)).toEqual(['approve', 'check', 'ask', 'reject'])
+  it('gives the Pastor approve, reject and a question on a waiting claim no Head has to approve first', () => {
+    expect(steps(claim(), pastor)).toEqual(['approve', 'ask', 'reject'])
     expect(steps(claim({ status: 'checked' }), pastor)).toEqual(['approve', 'ask', 'reject'])
   })
 
-  it('gives the accounts check and a question, never approve', () => {
-    expect(steps(claim(), accounts)).toEqual(['check', 'ask'])
+  it('gives the accounts a question, never approve', () => {
+    expect(steps(claim(), accounts)).toEqual(['ask'])
     expect(steps(claim({ status: 'checked' }), accounts)).toEqual(['ask'])
   })
 
@@ -150,7 +155,70 @@ describe('the buttons each person is given', () => {
   it('gives nobody a step on a claim they raised or are owed — bar the Owner', () => {
     expect(steps(claim({ raised_by: PAUL }), pastor)).toEqual([])
     expect(steps(claim({ owed_to: PAUL }), pastor)).toEqual([])
-    expect(steps(claim({ raised_by: PAUL }), { ...pastor, isOwner: true })).toEqual(['approve', 'check', 'ask', 'reject'])
+    expect(steps(claim({ raised_by: PAUL }), { ...pastor, isOwner: true })).toEqual(['approve', 'ask', 'reject'])
+  })
+
+  describe('a claim its team approves first (0416)', () => {
+    const stage = (over: Partial<NonNullable<ExpenseClaim['stage']>> = {}) => ({
+      claim_id: 'c1', first_people: ['Hana Head', 'Abel Assist'], first_mine: false, final_people: ['Paul Pastor'], pay_people: ['Ada Accounts'],
+      stand_in_status: null, stand_in_reason: null, stand_in_suggested: null, stand_in_suggested_name: null, stand_in_name: null, ...over,
+    })
+    const theirs = (over: Partial<ExpenseClaim> = {}) => claim({ raised_by: MIA, owed_to: MIA, stage: stage(), ...over })
+
+    it('is the Head’s to approve, ask about or reject, and nobody else’s to approve yet', () => {
+      expect(steps(theirs({ stage: stage({ first_mine: true }) }), head)).toEqual(['check', 'ask', 'reject'])
+      expect(steps(theirs(), pastor)).toEqual(['ask', 'reject'])
+      expect(steps(theirs(), accounts)).toEqual(['ask'])
+      expect(steps(theirs(), { ...pastor, isOwner: true })).toEqual(['check', 'ask', 'reject'])
+    })
+
+    it('gives a Head nothing on it once they have approved it', () => {
+      expect(steps(theirs({ status: 'checked', checked_by: HANA, stage: stage({ first_mine: true }) }), head)).toEqual([])
+    })
+
+    it('gives the final approval to somebody other than whoever gave the first, bar the Owner', () => {
+      const passed = theirs({ status: 'checked', checked_by: PAUL })
+      expect(steps(passed, pastor)).toEqual(['ask', 'reject'])
+      expect(steps(passed, { ...pastor, isOwner: true })).toEqual(['approve', 'ask', 'reject'])
+    })
+
+    it('is in the Head’s To do, and in the final approvers’ only when somebody must be chosen to stand in', () => {
+      expect(claimNeedsMe(theirs({ stage: stage({ first_mine: true }) }), head)).toBe(true)
+      expect(claimNeedsMe(theirs(), pastor)).toBe(false)
+      expect(claimNeedsMe(theirs({ stage: stage({ stand_in_status: 'asked' }) }), pastor)).toBe(true)
+      expect(mayChooseStandIn(theirs(), pastor)).toBe(true)
+      expect(mayChooseStandIn(theirs(), accounts)).toBe(false)
+      expect(mayChooseStandIn(theirs({ raised_by: PAUL }), pastor)).toBe(false)
+    })
+
+    it('says where it has got to and who it goes to next', () => {
+      const line = (c: ExpenseClaim) => claimProgress(c).steps.map((s) => `${s.label}:${s.state}`).join(' ')
+      expect(line(theirs())).toBe('Sent:done Team:current Final:todo Paid:todo')
+      expect(claimProgress(theirs()).caption).toBe('This request goes to Hana Head or Abel Assist for the team’s approval.')
+      expect(line(theirs({ status: 'checked' }))).toBe('Sent:done Team:done Final:current Paid:todo')
+      expect(claimProgress(theirs({ status: 'checked' })).caption).toBe('This request goes to Paul Pastor for the final approval.')
+      expect(claimProgress(theirs({ status: 'approved' })).caption).toBe('This request goes to Ada Accounts to be paid.')
+      expect(line(theirs({ status: 'paid' }))).toBe('Sent:done Final:done Paid:done')
+      expect(claimProgress(theirs({ status: 'question', held_status: 'raised', raised_by_name: 'Mia Member' })).caption).toBe('Waiting for Mia Member to answer a question.')
+      expect(line(theirs({ status: 'rejected' }))).toBe('Sent:done Not approved:current')
+      // No Head to ask: straight to the final approvers.
+      expect(line(claim({ stage: stage({ first_people: [] }) }))).toBe('Sent:done Final:current Paid:todo')
+      expect(line(claim({ stage: stage({ first_people: [] }), church_card: true, status: 'closed' }))).toBe('Sent:done Final:done Closed:done')
+    })
+
+    it('names a few people, and counts the rest', () => {
+      expect(eitherOf(['A'])).toBe('A')
+      expect(eitherOf(['A', 'B', 'C'])).toBe('A, B or C')
+      expect(eitherOf(['A', 'B', 'C', 'D', 'E', 'F', 'G'])).toBe('A, B, C, D or 3 others')
+    })
+
+    it('keeps proof of payment apart from the receipts', () => {
+      const file = { id: 'p', path: 'c1/p.jpg', file_name: 'transfer.jpg', mime: 'image/jpeg', bytes: 1, created_at: '2026-11-28T10:00:00Z', kind: 'payment_proof' }
+      const c = claim({ files: [file] })
+      expect(claimReceipts(c)).toEqual([])
+      expect(paymentProofs(c)).toEqual([file])
+      expect(waitsForReceipt(c)).toBe(true)
+    })
   })
 
   it('gives a Head nothing to press but the answer to a question on their own', () => {
@@ -161,18 +229,18 @@ describe('the buttons each person is given', () => {
 
   it('says which steps need words: a question, a reason to reject, an answer', () => {
     const byStep = Object.fromEntries(stepsFor(claim(), pastor).map((s) => [s.step, s.note]))
-    expect(byStep).toEqual({ approve: 'none', check: 'none', ask: 'required', reject: 'required' })
+    expect(byStep).toEqual({ approve: 'none', ask: 'required', reject: 'required' })
     expect(stepsFor(claim({ status: 'approved' }), accounts).find((s) => s.step === 'pay')?.note).toBe('optional')
   })
 
   it('holds back approval of a claim with no receipt until its raiser says why (0351)', () => {
     const bare = claim({ files: [] })
     expect(waitsForReceipt(bare)).toBe(true)
-    expect(steps(bare, pastor)).toEqual(['check', 'ask', 'reject'])
+    expect(steps(bare, pastor)).toEqual(['ask', 'reject'])
     expect(steps({ ...bare, status: 'checked' }, pastor)).toEqual(['ask', 'reject'])
     const said = claim({ files: [], no_receipt_reason: 'Paid cash at a market stall' })
     expect(waitsForReceipt(said)).toBe(false)
-    expect(steps(said, pastor)).toEqual(['approve', 'check', 'ask', 'reject'])
+    expect(steps(said, pastor)).toEqual(['approve', 'ask', 'reject'])
     // Still in To do for whoever approves: their move is to ask for a receipt.
     expect(claimNeedsMe({ ...bare, status: 'checked' }, pastor)).toBe(true)
     expect(claimNeedsMe({ ...bare, status: 'checked' }, accounts)).toBe(false)
@@ -255,7 +323,7 @@ describe('the spreadsheet', () => {
       'Category',
       'Amount (£)',
       'Status',
-      'Checked by',
+      'First approval by',
       'Approved by',
       'Approved',
       'Paid by',
@@ -267,10 +335,11 @@ describe('the spreadsheet', () => {
       'Reason not approved',
       'Tax declaration',
       'Confirmed true',
+      'Proof of payment',
     ])
     expect(sheet.rows[0]).toEqual([
       12, '2026-11-27', 'Hana Head', 'Hana Head', 'Media', '2026-11-26', 'HDMI cables', '', 42.5, 'Paid',
-      'Ada Accounts', 'Paul Pastor', '2026-11-27', 'Ada Accounts', '2026-11-28', 'Faster payment 991', 'H Head ••••5678', 1, '', '', '', '',
+      'Ada Accounts', 'Paul Pastor', '2026-11-27', 'Ada Accounts', '2026-11-28', 'Faster payment 991', 'H Head ••••5678', 1, '', '', '', '', '',
     ])
     expect(sheet.rows[1][8]).toBe(19.99)
     expect(sheet.rows[1][9]).toBe('Not approved')
@@ -327,8 +396,8 @@ describe('a claim for a guest (0346)', () => {
     // Paying a guest needs the tax declaration first (0355): no Approve without it.
     const declared = { tax_declaration: 'Tax declaration…', tax_declared_by_name: 'Hana Head', tax_declared_at: '2026-12-02T10:00:00Z' }
     const forGuest = claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', ...declared })
-    expect(stepsFor(forGuest, pastor).map((s) => s.step)).toEqual(['approve', 'check', 'ask', 'reject'])
-    expect(stepsFor({ ...forGuest, tax_declaration: null, tax_declared_at: null }, pastor).map((s) => s.step)).toEqual(['check', 'ask', 'reject'])
+    expect(stepsFor(forGuest, pastor).map((s) => s.step)).toEqual(['approve', 'ask', 'reject'])
+    expect(stepsFor({ ...forGuest, tax_declaration: null, tax_declared_at: null }, pastor).map((s) => s.step)).toEqual(['ask', 'reject'])
     expect(stepsFor({ ...forGuest, status: 'approved' }, accounts).map((s) => s.step)).toEqual(['pay', 'ask'])
   })
 
@@ -409,12 +478,12 @@ describe('categories (0352)', () => {
     const honorarium = claim({ files: [], category_id: 'k5', category: HONORARIUM, tax_declaration: 'Tax declaration…', tax_declared_at: '2026-12-02T10:00:00Z' })
     expect(receiptExpected(honorarium)).toBe(false)
     expect(waitsForReceipt(honorarium)).toBe(false)
-    expect(steps(honorarium)).toEqual(['approve', 'check', 'ask', 'reject'])
+    expect(steps(honorarium)).toEqual(['approve', 'ask', 'reject'])
     // …once its tax declaration is accepted (0355).
-    expect(steps({ ...honorarium, tax_declaration: null, tax_declared_at: null })).toEqual(['check', 'ask', 'reject'])
+    expect(steps({ ...honorarium, tax_declaration: null, tax_declared_at: null })).toEqual(['ask', 'reject'])
     const gift = claim({ files: [], category_id: 'k4', category: GIFTS })
     expect(waitsForReceipt(gift)).toBe(true)
-    expect(steps(gift)).toEqual(['check', 'ask', 'reject'])
+    expect(steps(gift)).toEqual(['ask', 'reject'])
     // A claim from before categories expects a receipt, as it always did.
     expect(receiptExpected(claim({ files: [] }))).toBe(true)
   })

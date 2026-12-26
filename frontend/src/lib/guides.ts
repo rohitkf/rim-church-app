@@ -80,8 +80,8 @@ export const EXPENSE_CLAIM_GUIDE: TourChapter = {
     {
       path: '/expenses',
       target: 'claims-yours',
-      title: 'Then it is checked, approved and paid',
-      body: 'Your claim shows here with where it has got to. You are told at each step. If somebody asks a question about it, answer on the claim, and you can change it there until it is approved.',
+      title: 'Then it is approved and paid',
+      body: 'Your claim shows here, with a bar saying where it is and who it goes to: your Team Head, then a final approver, then it is paid. You are told at each step. If somebody asks a question about it, answer on the claim, and you can change it there until it is approved.',
     },
   ],
 }

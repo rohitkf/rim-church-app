@@ -317,6 +317,9 @@ describe('AppShell dock', () => {
       'Call Requests',
       'Pastor’s Diary',
       'Giving',
+      // Anybody on a team claims money back (0416), and asks for something to be bought (0417).
+      'Expense Claims',
+      'Purchases',
     ])
   })
 

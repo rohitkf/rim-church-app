@@ -27,6 +27,7 @@ import { byDevice, endpointIsSane, failureLine, idsFrom, inPool, isGone, reasonF
 import { PDFDocument, StandardFonts, rgb } from 'npm:pdf-lib@1.17.1'
 import { payeeEmail, payeeIdsFrom, statusLink, type PayeeFacts, type PayeeKind } from './payee.ts'
 import { guestEmail, guestIdsFrom, type GuestFacts, type GuestMailKind } from './guestPastor.ts'
+import { STAFF_BUCKETS, staffEmail, staffMailIdsFrom, type StaffFacts } from './staffMail.ts'
 import { claimPdf, claimPdfName, type PdfFacts, type PdfReader, type PdfReceipt } from './claimPdf.ts'
 
 // Kept in step with frontend/src/lib/notificationLink.ts. Two copies is the
@@ -85,6 +86,7 @@ const NOTIFICATIONS: Record<string, { label: string; href: string }> = {
   session_description: { label: 'There is a description for you about your session', href: '/' },
   celebration_wish: { label: 'Somebody wished you a happy day', href: '/' },
   expense_claim: { label: 'An expense claim', href: '/expenses' },
+  purchase_request: { label: 'A purchase request', href: '/purchases' },
   call_request: { label: 'Somebody asked the Pastor to call them', href: '/calls' },
   diary_booking: { label: 'About a meeting in the Pastor’s diary', href: '/diary' },
   guest_pastor: { label: 'A guest pastor has sent their form', href: '/guest-pastors' },
@@ -182,6 +184,8 @@ Deno.serve(async (req) => {
   }
 
   const body = await req.json().catch(() => null)
+  // What was read for the last call may have changed since: a receipt or a proof added.
+  receiptsRead.clear()
   // A guest's claim emails (0358): their own call, `{ payee: [ids] }`, from the claim's triggers.
   const payee = payeeIdsFrom(body)
   if (payee.length > 0) {
@@ -193,6 +197,12 @@ Deno.serve(async (req) => {
   if (guestMail.length > 0) {
     const sent = await emailGuestPastors(guestMail)
     return new Response(JSON.stringify({ guest_pastor: sent }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+  // A paid claim's record (0416) and a purchase request at each step (0417), to whoever it is with: `{ mail: [ids] }`.
+  const staffMail = staffMailIdsFrom(body)
+  if (staffMail.length > 0) {
+    const sent = await emailStaff(staffMail)
+    return new Response(JSON.stringify({ mail: sent }), { status: 200, headers: { 'Content-Type': 'application/json' } })
   }
   const ids = idsFrom(body)
   if (ids.length === 0) return new Response('ignored', { status: 200 })
@@ -276,6 +286,8 @@ Deno.serve(async (req) => {
 
 interface ClaimFile {
   id: string
+  /** Where it is kept, when it is not a claim's receipt. */
+  bucket?: string
   path: string
   name: string
   mime: string
@@ -440,7 +452,7 @@ async function attachmentsFor(files: ClaimFile[]): Promise<{ attached: { id: str
       left += 1
       continue
     }
-    const { data, error } = await supabase.storage.from('expense-receipts').download(file.path)
+    const { data, error } = await supabase.storage.from(file.bucket ?? 'expense-receipts').download(file.path)
     if (error || !data) {
       console.error('could not read a receipt to attach', file.path, error?.message)
       left += 1
@@ -576,6 +588,65 @@ async function emailPayees(ids: string[]): Promise<number> {
   }
   if (failed > 0) {
     await supabase.rpc('push_note_failures', { p_detail: `${failed} ${failed === 1 ? 'email' : 'emails'} to a guest about their claim could not be sent.` }).then(() => undefined, () => undefined)
+  }
+  return sent
+}
+
+/**
+ * Email the approvers, the buyers and the Church Office (0416, 0417): each
+ * row is one email the database wrote whole, with the files that go on it.
+ * Each is marked sent, or failed with why; a failure is in App Health too.
+ */
+async function emailStaff(ids: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc('staff_mail_for', { p_ids: ids })
+  if (error) console.error('could not read the emails to send', error.message)
+  if (error || !data?.length) return 0
+  const key = Deno.env.get('RESEND_API_KEY')
+  const from = Deno.env.get('REGISTRATION_FROM')
+  if (!key || !from) {
+    await supabase.rpc('push_note_failures', { p_detail: 'Emails about claims and purchases could not go: the email service is not set up (RESEND_API_KEY, REGISTRATION_FROM).' }).then(() => undefined, () => undefined)
+    return 0
+  }
+  const site = Deno.env.get('SITE_URL') ?? 'https://rim-church-app.vercel.app'
+  let sent = 0
+  let failed = 0
+  // One step writes the same files to everybody it tells: they are read once.
+  const read = new Map<string, ReturnType<typeof attachmentsFor>>()
+  for (const row of data as { id: string; kind: string; to_user: string | null; email: string; claim_id: string | null; facts: StaffFacts; files: ClaimFile[] | null }[]) {
+    const wanted = (row.files ?? []).filter((f) => STAFF_BUCKETS.includes(f.bucket ?? ''))
+    const same = wanted.map((f) => f.path).join('|')
+    if (!read.has(same)) read.set(same, attachmentsFor(wanted))
+    const { attached, left } = await read.get(same)!
+    // The claim itself, with its receipts, as this person may see it.
+    const pdf = row.claim_id && row.to_user ? await pdfFor(row.claim_id, row.to_user, 'email', 'church') : null
+    const mail = staffEmail(row.facts, site, CHURCH_NAME, { files: attached.length, left, pdf: pdf !== null })
+    const attachments = [...(pdf ? [pdf] : []), ...attached.map((a) => ({ filename: a.filename, content: a.content }))]
+    let ok = false
+    let detail: string | null = null
+    // Told to slow down, it waits and asks once more: nobody else will send this one.
+    for (let tries = 0; tries < 2 && !ok; tries += 1) {
+      try {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          // The row's own id: the same email asked for twice goes once.
+          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `staff-mail/${row.id}` },
+          body: JSON.stringify({ from, to: [row.email], subject: mail.subject, text: mail.text, html: mail.html, ...(attachments.length ? { attachments } : {}) }),
+        })
+        ok = res.ok
+        if (!ok) detail = `resend ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`
+        if (res.status !== 429) break
+        await new Promise((r) => setTimeout(r, 1500))
+      } catch (err) {
+        detail = `could not reach resend: ${String(err).slice(0, 200)}`
+        break
+      }
+    }
+    await supabase.rpc('staff_mail_done', { p_id: row.id, p_ok: ok, p_detail: ok ? null : detail }).then(() => undefined, () => undefined)
+    if (ok) sent += 1
+    else failed += 1
+  }
+  if (failed > 0) {
+    await supabase.rpc('push_note_failures', { p_detail: `${failed} ${failed === 1 ? 'email' : 'emails'} about claims and purchases could not be sent.` }).then(() => undefined, () => undefined)
   }
   return sent
 }

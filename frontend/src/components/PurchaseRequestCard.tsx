@@ -1,0 +1,496 @@
+import { type FormEvent, type ReactNode, useState } from 'react'
+import { Receipt } from './ExpenseClaimCard'
+import { FileButton } from './FileButton'
+import { PurchaseFilePick } from './PurchaseFiles'
+import { PutRight, Reason, Refused } from './PutRight'
+import { ActionButton, Field, FieldGroup, Steps, Tile, inputClasses } from './Surface'
+import { useConfirmAction } from './ConfirmAction'
+import { RECEIPT_ACCEPT, parsePounds } from '../lib/expenses'
+import { STEP_LABEL, type PurchaseStep } from '../lib/purchaseRequest'
+import {
+  MOST_POUNDS,
+  approvePurchase,
+  attachPurchaseFile,
+  checkPurchase,
+  declinePurchase,
+  deletePurchase,
+  hasPurchaseFile,
+  markPurchaseBought,
+  pounds,
+  purchaseBy,
+  purchaseButtons,
+  purchaseFileUrl,
+  purchaseProgress,
+  purchaseTotal,
+  putInInventory,
+  type Purchase,
+  type PurchaseFileKind,
+  type PurchaseViewer,
+} from '../lib/purchases'
+import { READER_LOCALE } from '../lib/readerLocale'
+import { showToast } from '../lib/toast'
+import { useErrorText } from '../lib/useErrorText'
+import { usePurchaseFiles } from '../lib/usePurchaseFiles'
+import { usePutRight, type Fault } from '../lib/usePutRight'
+
+const CHIP: Record<PurchaseStep, string> = {
+  head: 'bg-accent-orange/15 text-accent-orange-soft',
+  second: 'bg-accent-orange/15 text-accent-orange-soft',
+  buying: 'bg-accent-blue/15 text-accent-blue-soft',
+  bought: 'bg-accent-green/15 text-accent-green-soft',
+  declined: 'bg-accent-red/15 text-accent-red-soft',
+}
+
+const EVENT_WORD: Record<string, string> = {
+  sent: 'Sent',
+  edited: 'Changed',
+  head_approved: 'Price checked',
+  approved: 'Approved',
+  declined: 'Sent back',
+  bought: 'Bought',
+  file_added: 'File added',
+}
+
+const FILES: { kind: PurchaseFileKind; label: string }[] = [
+  { kind: 'detail', label: 'Pictures and quotes' },
+  { kind: 'price_check', label: 'Proof of the price' },
+  { kind: 'receipt', label: 'Receipt' },
+]
+
+const date = (iso: string) => new Date(iso).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
+const when = (iso: string) => new Date(iso).toLocaleString(READER_LOCALE, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+
+/** A shop's page, by its own name. Whatever is not a web address is only words: a link runs what it is given. */
+function ShopLink({ url }: { url: string }) {
+  if (!/^https?:\/\//i.test(url)) return <>{url}</>
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="break-all text-accent-blue-soft underline underline-offset-2">
+      {URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, '') : url} <span aria-hidden="true">↗</span>
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  )
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-label-md text-on-surface-variant">{label}</dt>
+      <dd className="whitespace-pre-line text-body-md text-on-surface [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  )
+}
+
+/**
+ * One purchase request (0417): where it has got to and who it goes to, everything said about it, and what whoever it
+ * waits on does next.
+ */
+export function PurchaseRequestCard({
+  request,
+  viewer,
+  open = false,
+  onChanged,
+  onEdit,
+}: {
+  request: Purchase
+  viewer: PurchaseViewer
+  /** Its details shown to start with. */
+  open?: boolean
+  /** Something was done to it: read it again. */
+  onChanged: () => Promise<unknown>
+  onEdit: () => void
+}) {
+  const errorText = useErrorText()
+  const { ask, dialog } = useConfirmAction()
+  const [opened, setPanel] = useState<Panel | null>(null)
+  // The button of the panel just closed, which the keyboard goes back to.
+  const [back, setBack] = useState<Panel | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const buttons = purchaseButtons(request, viewer)
+  // Somebody else can move it on while a panel is open: then the panel goes, and why it was refused is said.
+  const panel = opened && buttons.includes(opened) ? opened : null
+  const progress = purchaseProgress(request, request.stage)
+  const step = request.step ?? 'head'
+  const checker = request.head_at ? purchaseBy(request, 'head_approved') : null
+  const approver = request.second_at ? purchaseBy(request, 'approved') : null
+  const buyer = request.bought_at ? purchaseBy(request, 'bought') : null
+
+  /** Whatever it came to, the request is read again; every button waits until it has been. */
+  const run = async (work: () => Promise<void>, done: string, failed: string) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await work()
+      setPanel(null)
+      showToast(done)
+    } catch (err) {
+      setError(errorText(err, failed))
+    } finally {
+      await onChanged().catch(() => undefined)
+      setBusy(false)
+    }
+  }
+
+  const close = () => {
+    setBack(panel)
+    setPanel(null)
+    setError(null)
+  }
+
+  return (
+    <Tile as="article" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1 basis-52">
+          <h3 className="text-body-lg font-semibold text-on-surface [overflow-wrap:anywhere]">
+            {request.item_name}
+            {request.quantity > 1 && <span className="font-mono text-label-lg text-on-surface-variant"> × {request.quantity}</span>}
+          </h3>
+          <p className="mt-0.5 text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
+            Request {request.number}
+            {request.department && <> · {request.department.name}</>}
+            {purchaseBy(request, 'sent') && <> · {purchaseBy(request, 'sent')}</>}
+            {request.submitted_at && <> · {date(request.submitted_at)}</>}
+          </p>
+        </div>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-label-sm ${CHIP[step]}`}>{STEP_LABEL[step]}</span>
+      </div>
+
+      <Steps steps={progress.steps} caption={progress.caption} label={`Where purchase request ${request.number} has got to`} />
+
+      {request.step === 'declined' && request.decision_note && (
+        <div className="rounded-[var(--radius-chip)] bg-error-container px-3.5 py-3 text-body-sm text-on-error-container">
+          <p className="font-semibold">Why it was sent back</p>
+          <p className="mt-0.5 whitespace-pre-line [overflow-wrap:anywhere]">{request.decision_note}</p>
+        </div>
+      )}
+
+      <p className="text-body-md text-on-surface">
+        <span className="font-semibold">{pounds(request.paid_total ?? request.head_total ?? purchaseTotal(request))}</span>{' '}
+        <span className="text-on-surface-variant">
+          {request.paid_total !== null ? 'paid' : request.head_total !== null ? 'in all, price checked' : 'expected in all'}
+        </span>
+      </p>
+
+      <details open={open} className="text-body-sm">
+        <summary className="tap w-fit cursor-pointer text-label-md text-on-surface-variant hover:text-on-surface">Details</summary>
+        <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <Fact label="Specification">{request.specs}</Fact>
+          <Fact label="Why it is needed">{request.reason}</Fact>
+          <Fact label="Who will be responsible">{request.responsible_name}</Fact>
+          <Fact label="Where it will be kept">{request.location}</Fact>
+          <Fact label="Insurance or protection">{request.insurance}</Fact>
+          <Fact label="Expected price">
+            {pounds(Number(request.estimated_cost ?? 0))}
+            {request.quantity > 1 && ` each, ${pounds(purchaseTotal(request))} in all`}
+          </Fact>
+          <Fact label="Where to buy it">
+            {request.supplier}
+            {request.supplier && request.product_url && ', '}
+            {request.product_url && <ShopLink url={request.product_url} />}
+          </Fact>
+          {request.head_at && (
+            <Fact label="Best and cheapest place">
+              {request.head_url ? <ShopLink url={request.head_url} /> : request.supplier}
+              {request.head_note && `\n${request.head_note}`}
+              {checker && `\nChecked by ${checker}`}
+            </Fact>
+          )}
+          {request.second_at && (
+            <Fact label="Approved by">
+              {approver} on {date(request.second_at)}
+              {request.second_note && `\n${request.second_note}`}
+            </Fact>
+          )}
+          {request.bought_at && (
+            <Fact label="Bought by">
+              {buyer} on {date(request.bought_at)}
+              {request.bought_note && `\n${request.bought_note}`}
+            </Fact>
+          )}
+        </dl>
+        {FILES.map(({ kind, label }) => {
+          const files = request.files.filter((f) => f.kind === kind)
+          return (
+            files.length > 0 && (
+              <div key={kind} className="mt-4">
+                <p className="text-label-md text-on-surface-variant">{label}</p>
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  {files.map((f) => (
+                    <Receipt key={f.id} path={f.path} name={f.file_name} mime={f.mime} urlOf={purchaseFileUrl} />
+                  ))}
+                </div>
+              </div>
+            )
+          )
+        })}
+      </details>
+
+      {panel === 'check' && (
+        <CheckPanel
+          request={request}
+          busy={busy}
+          error={error}
+          onCancel={close}
+          onSend={(send) => void run(send, 'Approved. It goes to the Secondary Approvers.', 'That was not saved. Try again.')}
+        />
+      )}
+      {panel === 'buy' && (
+        <BuyPanel request={request} busy={busy} error={error} onCancel={close} onSend={(send) => void run(send, 'Marked bought. Everybody who had a part in it is told.', 'That was not saved. Try again.')} />
+      )}
+      {panel === 'decline' && (
+        <DeclinePanel
+          busy={busy}
+          error={error}
+          onCancel={close}
+          onSend={(why) => void run(() => declinePurchase(request.id, why), 'Sent back', 'It was not sent back. Try again.')}
+        />
+      )}
+
+      {!panel && (
+        <>
+          <Refused text={error} />
+          {buttons.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {buttons.includes('check') && (
+                <ActionButton autoFocus={back === 'check'} disabled={busy} onClick={() => setPanel('check')}>
+                  Check the price
+                </ActionButton>
+              )}
+              {buttons.includes('approve') && (
+                <ActionButton
+                  disabled={busy}
+                  onClick={() => void run(() => approvePurchase(request.id), 'Approved. It goes to the Purchasing Team.', 'It was not approved. Try again.')}
+                >
+                  Approve
+                </ActionButton>
+              )}
+              {buttons.includes('buy') && (
+                <ActionButton autoFocus={back === 'buy'} disabled={busy} onClick={() => setPanel('buy')}>
+                  Mark bought
+                </ActionButton>
+              )}
+              {buttons.includes('inventory') && (
+                <ActionButton
+                  disabled={busy}
+                  onClick={() => void run(() => putInInventory(request), 'It is in the inventory', 'It did not go in the inventory. Try again.')}
+                >
+                  Put it in the inventory
+                </ActionButton>
+              )}
+              {buttons.includes('edit') && (
+                <ActionButton tone={request.step === 'declined' ? 'primary' : 'quiet'} disabled={busy} onClick={onEdit}>
+                  {request.step === 'declined' ? 'Change and send again' : 'Change'}
+                </ActionButton>
+              )}
+              {buttons.includes('decline') && (
+                <ActionButton autoFocus={back === 'decline'} tone="danger-quiet" disabled={busy} onClick={() => setPanel('decline')}>
+                  Send back
+                </ActionButton>
+              )}
+              {buttons.includes('receipt') && (
+                <FileButton
+                  accept={RECEIPT_ACCEPT}
+                  label="Add a receipt"
+                  disabled={busy}
+                  onFile={(file) => file && void run(() => attachPurchaseFile(request.id, file, 'receipt'), 'Receipt added', 'The receipt could not be added. Try again.')}
+                />
+              )}
+              {buttons.includes('delete') && (
+                <ActionButton
+                  tone="ghost"
+                  disabled={busy}
+                  onClick={() =>
+                    ask({
+                      title: `Delete purchase request ${request.number}?`,
+                      body: 'It goes for good, with its files and its history.',
+                      confirmLabel: 'Delete',
+                      onConfirm: () => void run(() => deletePurchase(request.id), 'Purchase request deleted', 'It was not deleted. Try again.'),
+                    })
+                  }
+                >
+                  Delete
+                </ActionButton>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      <details className="text-body-sm">
+        <summary className="tap w-fit cursor-pointer text-label-md text-on-surface-variant hover:text-on-surface">History</summary>
+        <ol className="mt-2 flex flex-col gap-1.5 border-l border-outline-variant pl-3">
+          {request.events.map((e) => (
+            <li key={e.id} className="text-on-surface-variant [overflow-wrap:anywhere]">
+              <span className="text-on-surface">{EVENT_WORD[e.kind] ?? e.kind}</span>
+              {e.by_name && <> by {e.by_name}</>} · <span className="font-mono text-label-sm">{when(e.at)}</span>
+              {e.note && <p className="whitespace-pre-line text-on-surface">{e.note}</p>}
+            </li>
+          ))}
+        </ol>
+      </details>
+      {dialog}
+    </Tile>
+  )
+}
+
+type Panel = 'check' | 'buy' | 'decline'
+
+interface PanelProps {
+  request: Purchase
+  busy: boolean
+  error: string | null
+  onCancel: () => void
+  /** What to do once the form is right; the card does it, once. */
+  onSend: (work: () => Promise<void>) => void
+}
+
+function PanelButtons({ busy, label, danger = false, onCancel }: { busy: boolean; label: string; danger?: boolean; onCancel: () => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <ActionButton type="submit" tone={danger ? 'danger' : 'primary'} disabled={busy}>
+        {busy ? 'Sending…' : label}
+      </ActionButton>
+      <ActionButton tone="quiet" disabled={busy} onClick={onCancel}>
+        Cancel
+      </ActionButton>
+    </div>
+  )
+}
+
+const PANEL = 'flex flex-col gap-4 rounded-[var(--radius-row)] bg-raised p-4'
+
+/** The Head's part: what it comes to, where, why that is the best and cheapest place, and proof of it. */
+function CheckPanel({ request, busy, error, onCancel, onSend }: PanelProps) {
+  const [total, setTotal] = useState(purchaseTotal(request).toFixed(2))
+  const [url, setUrl] = useState(request.product_url ?? '')
+  const [note, setNote] = useState('')
+  const paper = usePurchaseFiles()
+  const pence = parsePounds(total, MOST_POUNDS)
+  const link = url.trim()
+  const faults: Fault<'total' | 'url' | 'note' | 'proof'>[] = []
+  if (pence === null) faults.push({ spot: 'total', text: 'Give the total price you found, like 149.99.' })
+  if (link && !/^https?:\/\//i.test(link)) faults.push({ spot: 'url', text: 'A link starts with https://' })
+  else if (!link && !request.supplier) faults.push({ spot: 'url', text: 'Give the link to buy it from.' })
+  if (note.trim().length < 10) faults.push({ spot: 'note', text: 'Say why this is the best and cheapest place to buy it.' })
+  if (!paper.files.length && !paper.sent && !hasPurchaseFile(request, 'price_check')) faults.push({ spot: 'proof', text: 'Add proof of the price: a screenshot of the prices you compared, or a quote.' })
+  const form = usePutRight(faults)
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!form.check() || pence === null) return
+    onSend(async () => {
+      await paper.send(request.id, 'price_check')
+      await checkPurchase(request, pence / 100, link || null, note.trim())
+    })
+  }
+  return (
+    <form aria-label="Check the price" noValidate onSubmit={submit} className={PANEL}>
+      <div ref={form.at('total')} className="flex flex-col gap-2">
+        <Field required label="Total price, with delivery, in pounds">
+          <input autoFocus inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} className={`${inputClasses} ${form.of('total') ? 'field-error' : ''}`} {...form.marked('total')} />
+        </Field>
+        <Reason id={form.reasonId('total')} text={form.of('total')} />
+      </div>
+      <div ref={form.at('url')} className="flex flex-col gap-2">
+        <Field required={!request.supplier} label="Link to buy it from" hint={request.supplier ? `Leave it empty to buy from ${request.supplier}.` : undefined}>
+          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" className={`${inputClasses} ${form.of('url') ? 'field-error' : ''}`} {...form.marked('url')} />
+        </Field>
+        <Reason id={form.reasonId('url')} text={form.of('url')} />
+      </div>
+      <div ref={form.at('note')} className="flex flex-col gap-2">
+        <Field required label="Why this is the best and cheapest place">
+          <textarea
+            value={note}
+            maxLength={2000}
+            rows={3}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Compared three shops. This one is £30 less, with free delivery."
+            className={`${inputClasses} resize-y ${form.of('note') ? 'field-error' : ''}`}
+            {...form.marked('note')}
+          />
+        </Field>
+        <Reason id={form.reasonId('note')} text={form.of('note')} />
+      </div>
+      <div ref={form.at('proof')} className="flex flex-col gap-2">
+        <FieldGroup required label="Proof of the price">
+          <PurchaseFilePick files={paper.files} onChange={paper.setFiles} label="Add a screenshot or a quote" disabled={busy} />
+        </FieldGroup>
+        <Reason id={form.reasonId('proof')} text={form.of('proof')} />
+      </div>
+      <PutRight title="Not approved yet" faults={form.faults} onGo={form.goTo} />
+      <Refused text={error} />
+      <PanelButtons busy={busy} label="Approve" onCancel={onCancel} />
+    </form>
+  )
+}
+
+/** The Purchasing Team's part: the receipt, what was paid, and why if it was more than was approved. */
+function BuyPanel({ request, busy, error, onCancel, onSend }: PanelProps) {
+  const [paid, setPaid] = useState(request.head_total?.toFixed(2) ?? '')
+  const [note, setNote] = useState('')
+  const paper = usePurchaseFiles()
+  const pence = parsePounds(paid, MOST_POUNDS)
+  const over = pence !== null && request.head_total !== null && pence > Math.round(request.head_total * 100)
+  const faults: Fault<'paid' | 'receipt' | 'note'>[] = []
+  if (pence === null) faults.push({ spot: 'paid', text: 'Say what was paid, like 149.99.' })
+  if (!paper.files.length && !paper.sent && !hasPurchaseFile(request, 'receipt')) faults.push({ spot: 'receipt', text: 'Add the receipt.' })
+  if (over && !note.trim()) faults.push({ spot: 'note', text: `That is more than the ${pounds(request.head_total ?? 0)} approved. Say why.` })
+  const form = usePutRight(faults)
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!form.check() || pence === null) return
+    onSend(async () => {
+      await paper.send(request.id, 'receipt')
+      await markPurchaseBought(request.id, pence / 100, note.trim() || null)
+    })
+  }
+  return (
+    <form aria-label="Mark it bought" noValidate onSubmit={submit} className={PANEL}>
+      <div ref={form.at('paid')} className="flex flex-col gap-2">
+        <Field required label="What was paid in all, in pounds">
+          <input autoFocus inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)} className={`${inputClasses} ${form.of('paid') ? 'field-error' : ''}`} {...form.marked('paid')} />
+        </Field>
+        <Reason id={form.reasonId('paid')} text={form.of('paid')} />
+      </div>
+      <div ref={form.at('receipt')} className="flex flex-col gap-2">
+        <FieldGroup required label="Receipt">
+          <PurchaseFilePick files={paper.files} onChange={paper.setFiles} label="Add the receipt" disabled={busy} />
+        </FieldGroup>
+        <Reason id={form.reasonId('receipt')} text={form.of('receipt')} />
+      </div>
+      <div ref={form.at('note')} className="flex flex-col gap-2">
+        <Field required={over} label={over ? 'Why it cost more' : 'Note'}>
+          <textarea value={note} maxLength={1000} rows={2} onChange={(e) => setNote(e.target.value)} className={`${inputClasses} resize-y ${form.of('note') ? 'field-error' : ''}`} {...form.marked('note')} />
+        </Field>
+        <Reason id={form.reasonId('note')} text={form.of('note')} />
+      </div>
+      <PutRight title="Not marked bought yet" faults={form.faults} onGo={form.goTo} />
+      <Refused text={error} />
+      <PanelButtons busy={busy} label="Mark bought" onCancel={onCancel} />
+    </form>
+  )
+}
+
+function DeclinePanel({ busy, error, onCancel, onSend }: { busy: boolean; error: string | null; onCancel: () => void; onSend: (why: string) => void }) {
+  const [why, setWhy] = useState('')
+  const form = usePutRight(why.trim() ? [] : [{ spot: 'why' as const, text: 'Say why it is sent back.' }])
+  return (
+    <form
+      aria-label="Send it back"
+      noValidate
+      className={PANEL}
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (form.check()) onSend(why.trim())
+      }}
+    >
+      <div ref={form.at('why')} className="flex flex-col gap-2">
+        <Field required label="Why it is sent back" hint="Whoever asked reads this, and can change it and send it again.">
+          <textarea autoFocus value={why} maxLength={1000} rows={3} onChange={(e) => setWhy(e.target.value)} className={`${inputClasses} resize-y ${form.of('why') ? 'field-error' : ''}`} {...form.marked('why')} />
+        </Field>
+        <Reason id={form.reasonId('why')} text={form.of('why')} />
+      </div>
+      <Refused text={error} />
+      <PanelButtons busy={busy} danger label="Send back" onCancel={onCancel} />
+    </form>
+  )
+}

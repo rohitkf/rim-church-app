@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from './appSettings'
 import { levelsFrom } from './pageCells'
 import { pageOpening, type PageWho } from './pageOpening'
-import { decide, type CapabilityKey, type Holder, type Overrides } from './permissions'
+import { decide, type CapabilityKey, type Holder, type Overrides, type Where } from './permissions'
 
 /*
  * A page in the grid opens by the grid's own answer (0274) — decide(), the
@@ -34,13 +34,27 @@ function opens(who: keyof typeof people, path: string, overrides: Overrides) {
     teamIds: holder.memberTeams,
     clockInViewer: false,
     prayerCarer: false,
-    opens: (cap: CapabilityKey) => decide(overrides, holder, cap),
+    opens: (cap: CapabilityKey, where?: Where) => decide(overrides, holder, cap, where),
   }
   return pageOpening(path, asked, DEFAULT_SETTINGS, levelsFrom(overrides)).open
 }
 
 const everyone = ['owner', 'admin', 'head', 'member', 'church'] as const
 const who = (path: string, overrides: Overrides) => everyone.filter((p) => opens(p, path, overrides))
+
+describe('claims, purchases and the staff rota (0416 to 0418)', () => {
+  it('open to everybody on a team, though asking for a purchase is only for their own team', () => {
+    expect(who('/expenses', {})).toEqual(['owner', 'admin', 'head', 'member'])
+    expect(who('/purchases', {})).toEqual(['owner', 'admin', 'head', 'member'])
+  })
+
+  it('keep the staff rota to the Owner and a Pastor until the Owner gives it', () => {
+    // 0418 saves an Admin's cell as No, on the Owner's word.
+    const saved: Overrides = { 'staff.manage': { admin: 'none' } }
+    expect(who('/staff-rota', saved)).toEqual(['owner'])
+    expect(opens('pastor', '/staff-rota', saved)).toBe(true)
+  })
+})
 
 describe('a page kept to the Admins, or to the Owner (0274)', () => {
   it('opens as it always did while nothing is changed', () => {

@@ -104,7 +104,7 @@ describe('who may open what', () => {
       expect(mayOpen(path, 'admin', { inventory: 'leads', messages: 'leads' }), path).toBe(true)
     }
     // Call Requests (0353), the Pastor's Diary (0354), Giving Records (0364) and Guest Pastors (0366) open by their own rights in the same way.
-    expect(Object.keys(PAGE_RULES).filter((p) => PAGE_RULES[p].default === 'owner')).toEqual(['/families', '/expenses', '/giving-records', '/guest-pastors', '/calls', '/diary', '/dbs'])
+    expect(Object.keys(PAGE_RULES).filter((p) => PAGE_RULES[p].default === 'owner')).toEqual(['/families', '/expenses', '/purchases', '/staff-rota', '/giving-records', '/guest-pastors', '/calls', '/diary', '/dbs'])
   })
 
   it('ignores a stored choice the page does not offer, rather than trusting it', () => {

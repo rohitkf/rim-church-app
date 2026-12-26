@@ -1,0 +1,112 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { CapabilityKey } from './permissions'
+import { hasPurchaseFile, mayReadPurchase, purchaseButtons, purchaseNeedsMe, purchaseProgress, purchasesSheet, putInInventory, type Purchase, type PurchaseStage, type PurchaseViewer } from './purchases'
+
+const db = vi.hoisted(() => ({ insert: null as null | { code: string; message: string }, link: null as null | { code: string; message: string }, inserted: [] as Record<string, unknown>[], linked: [] as unknown[] }))
+vi.mock('./supabaseClient', () => ({
+  supabase: {
+    rpc: async () => ({ data: 'MED-MIC-0001', error: null }),
+    from: () => ({
+      insert: async (row: Record<string, unknown>) => {
+        db.inserted.push(row)
+        return { error: db.insert }
+      },
+      update: (row: unknown) => {
+        db.linked.push(row)
+        return { eq: () => ({ select: () => ({ single: async () => ({ data: {}, error: db.link }) }) }) }
+      },
+    }),
+  },
+}))
+
+const ASHA = 'asha'
+const BEN = 'ben'
+const stage = (over: Partial<PurchaseStage> = {}): PurchaseStage => ({ request_id: 'p1', head_people: ['Asha', 'Ben'], second_people: ['Paul'], buy_people: ['Mary'], mine: false, ...over })
+const request = (over: Partial<Purchase> = {}): Purchase => ({
+  id: 'p1', department_id: 'media', requested_by: ASHA, item_name: 'Radio mic', kind: 'asset', quantity: 2, estimated_cost: '120.50', product_url: 'https://shop.example/mic',
+  reason: 'The old one drops out', decision_note: null, decided_at: null, created_at: '2026-12-01T09:00:00Z', inventory_item_id: null, status: 'requested', step: 'head', number: 7,
+  specs: 'Handheld', supplier: null, insurance: 'None', responsible_id: BEN, responsible_name: 'Ben', location: 'Cupboard', requester: null, decider: null, department: { name: 'Media', color: null },
+  submitted_by: ASHA, submitted_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00.123456+00:00', head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null,
+  bought_at: null, paid_total: null, bought_note: null, files: [], events: [], stage: stage(), ...over,
+})
+const viewer = (me: string, caps: CapabilityKey[] = [], over: Partial<PurchaseViewer> = {}): PurchaseViewer => ({ me, isOwner: false, can: (c) => caps.includes(c), leads: [], previewing: false, ...over })
+
+describe('where a purchase request is', () => {
+  it('says who it goes to at each step', () => {
+    expect(purchaseProgress(request(), stage()).caption).toBe('This request goes to Asha or Ben to check the price.')
+    expect(purchaseProgress(request({ step: 'second' }), stage()).caption).toBe('This request goes to Paul to be approved.')
+    expect(purchaseProgress(request({ step: 'second' }), stage({ second_people: [] })).caption).toBe('This request goes to the Owner to be approved.')
+    expect(purchaseProgress(request({ step: 'buying' }), stage()).caption).toBe('This request goes to Mary to be bought.')
+    expect(purchaseProgress(request({ step: 'buying' }), undefined).caption).toBe('This request waits to be bought.')
+  })
+
+  it('fills the line up to where it is, and ends it where it was sent back', () => {
+    const states = (r: Purchase) => purchaseProgress(r, r.stage).steps.map((s) => `${s.label} ${s.state}`)
+    expect(states(request())).toEqual(['Sent done', 'Team check current', 'Approval todo', 'Buying todo', 'Bought todo'])
+    expect(states(request({ step: 'bought' })).every((s) => s.endsWith('done'))).toBe(true)
+    expect(states(request({ step: 'declined', head_at: '2026-12-03T09:00:00Z' }))).toEqual(['Sent done', 'Team check done', 'Sent back current'])
+  })
+})
+
+describe('which buttons somebody gets', () => {
+  it('is whoever it waits on who moves it, as the database says', () => {
+    const mine = stage({ mine: true })
+    expect(purchaseButtons(request({ stage: mine }), viewer(BEN, ['inv.purchase_decide']))).toEqual(['check', 'decline', 'edit'])
+    expect(purchaseButtons(request({ stage: mine, step: 'second' }), viewer('paul', ['buy.approve']))).toEqual(['approve', 'decline'])
+    expect(purchaseButtons(request({ stage: mine, step: 'buying' }), viewer('mary', ['buy.purchase']))).toEqual(['buy', 'decline'])
+    expect(purchaseButtons(request({ step: 'buying' }), viewer('paul', ['buy.approve']))).toEqual(['decline'])
+  })
+
+  it('lets whoever asked change or delete it until it is approved, and not after', () => {
+    const asha = viewer(ASHA, ['inv.purchase_ask'])
+    expect(purchaseButtons(request(), asha)).toEqual(['edit', 'delete'])
+    expect(purchaseButtons(request({ step: 'declined' }), asha)).toEqual(['edit', 'delete'])
+    expect(purchaseButtons(request({ step: 'second' }), asha)).toEqual([])
+    expect(purchaseNeedsMe(request({ step: 'declined' }), asha)).toBe(true)
+  })
+
+  it('offers the inventory once, to somebody who may put it there', () => {
+    const head = viewer(BEN, ['inv.items', 'inv.purchase_decide'])
+    expect(purchaseButtons(request({ step: 'bought' }), head)).toEqual(['inventory'])
+    expect(purchaseButtons(request({ step: 'bought', inventory_item_id: 'i1' }), head)).toEqual([])
+    expect(purchaseButtons(request({ step: 'bought' }), viewer(BEN, ['inv.items']))).toEqual([])
+  })
+
+  it('goes by the previewed standing, not the viewer’s own, in View as', () => {
+    const owners = request({ stage: stage({ mine: true }) })
+    expect(purchaseButtons(owners, viewer('owner', ['inv.purchase_ask'], { previewing: true }))).toEqual([])
+    expect(purchaseButtons(owners, viewer('owner', ['inv.purchase_decide'], { previewing: true, leads: ['media'] }))).toContain('check')
+    expect(mayReadPurchase(request(), viewer('owner', ['buy.purchase'], { previewing: true }))).toBe(false)
+    expect(mayReadPurchase(request({ step: 'buying' }), viewer('owner', ['buy.purchase'], { previewing: true }))).toBe(true)
+  })
+})
+
+describe('proof of a price', () => {
+  it('is for this sending, not one before it was sent back', () => {
+    const file = (created_at: string) => request({ files: [{ id: 'f', kind: 'price_check', path: 'p', file_name: 'a.png', mime: 'image/png', created_at }] })
+    expect(hasPurchaseFile(file('2026-12-01T09:00:00Z'), 'price_check')).toBe(false)
+    expect(hasPurchaseFile(file('2026-12-02T10:00:00Z'), 'price_check')).toBe(true)
+  })
+})
+
+describe('putting it in the inventory', () => {
+  it('uses the request’s own id and what was paid for one, so a second try cannot add it twice', async () => {
+    db.link = { code: '', message: 'Failed to fetch' }
+    await expect(putInInventory(request({ step: 'bought', paid_total: 230 }))).rejects.toBeTruthy()
+    expect(db.inserted[0]).toMatchObject({ id: 'p1', name: 'Radio mic', estimated_cost: 115, asset_tag: 'MED-MIC-0001' })
+    db.insert = { code: '23505', message: 'duplicate key value violates unique constraint "inventory_items_pkey"' }
+    db.link = null
+    await putInInventory(request({ step: 'bought', paid_total: 230 }))
+    expect(db.inserted.every((i) => i.id === 'p1')).toBe(true)
+    expect(db.linked.at(-1)).toEqual({ inventory_item_id: 'p1' })
+  })
+})
+
+describe('the spreadsheet', () => {
+  it('has a cell for every column, the money as numbers', () => {
+    const sheet = purchasesSheet([request(), request({ step: 'declined', decision_note: 'Too dear' })])
+    expect(sheet.rows.every((r) => r.length === sheet.columns.length)).toBe(true)
+    expect(sheet.rows[0]).toContain(241)
+    expect(sheet.rows[1].slice(-1)).toEqual(['Too dear'])
+  })
+})

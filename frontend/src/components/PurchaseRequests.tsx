@@ -1,11 +1,12 @@
 import { type FormEvent, type ReactNode, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { useErrorText } from '../lib/useErrorText'
-import { Field, Overlay, SegmentedControl, inputClasses } from './Surface'
+import { ActionButton, ActionLink, Field, Overlay, SegmentedControl, inputClasses } from './Surface'
 import { Select } from './Select'
 import { NumberDial } from './NumberDial'
 import { QueryState } from './QueryState'
@@ -14,16 +15,19 @@ import { teamWash } from '../lib/teamGradient'
 import { useTeamStyle } from '../lib/useTeamStyle'
 import { inventoryCategorySchema, type InventoryCategory } from '../lib/types'
 import { useConfirmAction } from './ConfirmAction'
+import { PurchaseRequestForm } from './PurchaseRequestForm'
+import { deletePurchase } from '../lib/purchases'
+import { showToast } from '../lib/toast'
 import { categoryOptions } from '../lib/inventoryCategories'
 import { valueHint } from '../lib/inventory'
 import {
   type RequestDraft,
   type TeamGroup,
+  STEP_LABEL,
   draftFrom,
   groupByTeam,
   draftToRow,
   emptyDraft,
-  itemFromRequest,
   fetchRequests,
   type PurchaseRequest,
 } from '../lib/purchaseRequest'
@@ -38,6 +42,9 @@ const STATUS_TONE: Record<PurchaseRequest['status'], string> = {
   declined: 'bg-error-container text-on-error-container',
   purchased: 'bg-accent-green/15 text-accent-green-soft',
 }
+
+/** Sent to be bought and not there yet, or agreed before a purchase went in steps (0417). */
+const onItsWay = (r: PurchaseRequest) => (r.step ? r.step !== 'bought' && r.step !== 'declined' : r.status === 'approved')
 
 
 /**
@@ -71,6 +78,10 @@ function useCategories(departmentId: string | null) {
  * wishlist and the shelf are the same list at two points in time, and the
  * money already spent and the money still asked for can be read together.
  *
+ * Buying it is a purchase request's (0417): a wish is turned into one here,
+ * and from then on it is on the Purchase Requests page, where its price is
+ * checked and it is approved and bought. Here it only says how far it is.
+ *
  * On a team's page it is that team's list. On the inventory index an Admin
  * sees every team's, because "what is everyone asking for" is an Admin's
  * question and nobody else's.
@@ -91,6 +102,7 @@ export function PurchaseRequests({
   const [error, setError] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
   const [editing, setEditing] = useState<PurchaseRequest | null>(null)
+  const [sending, setSending] = useState<PurchaseRequest | null>(null)
   const [showDecided, setShowDecided] = useState(false)
 
   const requestsQuery = useQuery({
@@ -145,61 +157,16 @@ export function PurchaseRequests({
     onError: (err: unknown) => setError(errorText(err, 'Could not save those changes.')),
   })
 
-  const decide = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: PurchaseRequest['status'] }) => {
+  const decline = useMutation({
+    mutationFn: async (id: string) => {
       const { error: updateError } = await supabase
         .from('purchase_requests')
-        .update({ status })
+        .update({ status: 'declined' })
         .eq('id', id)
       if (updateError) throw updateError
     },
     onSuccess: () => { setError(null); refresh() },
     onError: (err: unknown) => setError(errorText(err, 'Could not save that decision.')),
-  })
-
-  /**
-   * Bought. The request becomes a real item, which is the only way the money
-   * asked for turns into money spent — and the totals on the inventory page
-   * count it from that moment because they count items, not requests.
-   *
-   * Everything asked for on the request crosses over, so nobody has to go
-   * and find out the brand and the serial number a second time. The asset
-   * tag is the one thing the request cannot carry: it is minted here, by
-   * the database, so two people buying at once can't be handed the same
-   * number.
-   */
-  const markPurchased = useMutation({
-    mutationFn: async (row: PurchaseRequest) => {
-      const { data: tag, error: tagError } = await supabase.rpc('next_asset_tag', {
-        dept_id: row.department_id,
-        category: row.category?.trim() || row.item_name.trim(),
-      })
-      if (tagError) throw tagError
-
-      const { data: created, error: insertError } = await supabase
-        .from('inventory_items')
-        .insert(itemFromRequest(row, tag))
-        .select('id')
-        .single()
-      if (insertError) throw insertError
-
-      const { error: updateError } = await supabase
-        .from('purchase_requests')
-        .update({ status: 'purchased', inventory_item_id: created.id })
-        .eq('id', row.id)
-      if (updateError) throw updateError
-      return row.department_id
-    },
-    onSuccess: (deptId) => {
-      setError(null)
-      refresh()
-      // The register is keyed by team — invalidating 'inventory' refreshed
-      // nothing at all, which is how a bought item failed to appear until
-      // the page was reloaded.
-      queryClient.invalidateQueries({ queryKey: ['inventory-items', deptId] })
-      queryClient.invalidateQueries({ queryKey: ['inventory-events'] })
-    },
-    onError: (err: unknown) => setError(errorText(err, 'Could not add it to the inventory.')),
   })
 
   /**
@@ -210,28 +177,31 @@ export function PurchaseRequests({
    * yet, and a Head or an Admin at any point.
    */
   const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const { error: deleteError } = await supabase.from('purchase_requests').delete().eq('id', id)
-      if (deleteError) throw deleteError
-    },
+    mutationFn: deletePurchase,
     onSuccess: () => { setError(null); refresh() },
     onError: (err: unknown) => setError(errorText(err, 'Could not remove that request.')),
   })
 
   const rows = requestsQuery.data ?? []
-  // Three lists, not one: what is still being asked for, what has been said
-  // yes to and is waiting to be bought, and what is settled either way.
-  const wanted = useMemo(() => rows.filter((r) => r.status === 'requested'), [rows])
-  const waiting = useMemo(() => rows.filter((r) => r.status === 'approved'), [rows])
-  const decided = useMemo(() => rows.filter((r) => r.status === 'declined' || r.status === 'purchased'), [rows])
+  // Three lists, not one: what is still being asked for, what has been sent
+  // to be bought, and what is settled either way.
+  const wanted = useMemo(() => rows.filter((r) => !r.step && r.status === 'requested'), [rows])
+  const waiting = useMemo(() => rows.filter(onItsWay), [rows])
+  const decided = useMemo(() => rows.filter((r) => !onItsWay(r) && (!!r.step || r.status !== 'requested')), [rows])
 
   // Whoever wrote it may take it back while it is still a question; a Head
-  // or an Admin may clear anything off either list.
+  // or an Admin may clear anything off either list. One that has been sent
+  // is changed and removed on its own page.
   const mayRemove = (row: PurchaseRequest) =>
-    mayDecide(row) || (row.requested_by === session?.user.id && row.status === 'requested')
+    !row.step && (mayDecide(row) || (row.requested_by === session?.user.id && row.status === 'requested'))
   // The same people may correct it — except once it has been bought, when
   // the item on the shelf is the record and this is only its history.
   const mayEdit = (row: PurchaseRequest) => row.status !== 'purchased' && mayRemove(row)
+
+  // Anybody who may ask for the team. One agreed before there were steps is
+  // a wish again first, which is its Head's to say.
+  const maySend = (row: PurchaseRequest) =>
+    !row.step && row.status !== 'purchased' && can('inv.purchase_ask', { departmentId: row.department_id }) && (row.status !== 'approved' || mayDecide(row))
 
   const lineTotal = (r: PurchaseRequest) =>
     r.estimated_cost == null ? 0 : Number(r.estimated_cost) * r.quantity
@@ -269,30 +239,29 @@ export function PurchaseRequests({
     // The team's heading above the row says whose it is, so the row does
     // not repeat it.
     showTeam: false,
-    canDecide: mayDecide(row),
-    onDecide: (status: PurchaseRequest['status']) => decide.mutate({ id: row.id, status }),
-    onPurchased: () => markPurchased.mutate(row),
+    onSend: maySend(row) ? () => setSending(row) : undefined,
+    onDecline: !row.step && row.status === 'requested' && mayDecide(row) ? () => decline.mutate(row.id) : undefined,
     onEdit: mayEdit(row) ? () => setEditing(row) : undefined,
     onRemove: mayRemove(row) ? () => remove.mutate(row.id) : undefined,
-    busy: decide.isPending || markPurchased.isPending || remove.isPending,
+    busy: decline.isPending || remove.isPending,
   })
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Approved and waiting to be bought, above the asking. Once somebody
-          has said yes it is no longer a wish, and leaving it among the
-          questions is how an agreed purchase sits for a month unbought. */}
+      {/* Sent to be bought, above the asking: it is no longer a wish, and
+          leaving it among the questions is how a purchase sits for a month
+          unbought. */}
       {waiting.length > 0 && (
         <section className="rounded-[var(--radius-card)] bg-surface-lowest p-5 hairline sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <div>
-              <h2 className="text-headline-md">Purchase waitlist</h2>
+              <h2 className="text-headline-md">Purchase requests</h2>
               <p className="mt-1 text-label-md text-on-surface-faint">
-                Agreed, and waiting to be bought. Buying it moves it onto the register.
+                Sent to be bought. Each says how far it has got.
               </p>
             </div>
             <span className="font-mono text-label-sm text-on-surface-variant">
-              {waiting.length} waiting{committed > 0 ? ` · ${money(committed)}` : ''}
+              {waiting.length} on the way{committed > 0 ? ` · ${money(committed)}` : ''}
             </span>
           </div>
           {renderList(waiting)}
@@ -305,8 +274,8 @@ export function PurchaseRequests({
           <h2 className="text-headline-md">Purchase wishlist</h2>
           <p className="mt-1 text-label-md text-on-surface-faint">
             {departmentName
-              ? `What ${departmentName} is asking for. Requests go to the team's Head.`
-              : 'What every team is asking for.'}
+              ? `What ${departmentName} would like. Turn a wish into a purchase request to have it bought.`
+              : 'What every team would like.'}
           </p>
         </div>
         {mayAsk && !asking && (
@@ -315,7 +284,7 @@ export function PurchaseRequests({
             onClick={() => setAsking(true)}
             className="tap rounded-full bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary hover:opacity-90"
           >
-            Request something
+            Add a wish
           </button>
         )}
       </div>
@@ -331,8 +300,8 @@ export function PurchaseRequests({
           <RequestFields
             departmentId={departmentId}
             initial={emptyDraft()}
-            submitLabel="Send request"
-            pendingLabel="Sending…"
+            submitLabel="Add to the wishlist"
+            pendingLabel="Adding…"
             pending={ask.isPending}
             onSubmit={(draft) => ask.mutate(draft)}
             onCancel={() => setAsking(false)}
@@ -375,7 +344,7 @@ export function PurchaseRequests({
                     key={row.id}
                     row={row}
                     showTeam={!departmentId}
-                    canDecide={false}
+                    onSend={maySend(row) ? () => setSending(row) : undefined}
                     onEdit={mayEdit(row) ? () => setEditing(row) : undefined}
                     onRemove={mayRemove(row) ? () => remove.mutate(row.id) : undefined}
                     busy={remove.isPending}
@@ -388,10 +357,32 @@ export function PurchaseRequests({
       </QueryState>
     </section>
 
+      {sending && session && (
+        <Overlay onDismiss={() => setSending(null)} label={`Turn ${sending.item_name} into a purchase request`}>
+          <div className="w-full max-w-2xl rounded-[var(--radius-card)] bg-surface-container p-5 shadow-[var(--shadow-lifted)] sm:p-6">
+            <h3 className="mb-4 text-headline-md">Turn into a purchase request</h3>
+            <PurchaseRequestForm
+              myId={session.user.id}
+              teams={[{ id: sending.department_id, name: sending.department?.name ?? departmentName ?? 'The team' }]}
+              request={sending}
+              onCancel={() => {
+                setSending(null)
+                refresh()
+              }}
+              onDone={() => {
+                setSending(null)
+                refresh()
+                showToast('Request sent. It says who it goes to next.')
+              }}
+            />
+          </div>
+        </Overlay>
+      )}
+
       {editing && (
         <Overlay onDismiss={() => setEditing(null)} label={`Edit the request for ${editing.item_name}`}>
           <div className="w-full max-w-2xl rounded-[var(--radius-card)] bg-surface-container p-5 shadow-[var(--shadow-lifted)] sm:p-6">
-            <h3 className="text-headline-md">Edit request</h3>
+            <h3 className="text-headline-md">Edit wish</h3>
             <p className="mt-1 text-label-md text-on-surface-faint">
               What is filled in here is what the register gets when it is bought.
             </p>
@@ -688,18 +679,18 @@ function RequestFields({
 function RequestRow({
   row,
   showTeam,
-  canDecide,
-  onDecide,
-  onPurchased,
+  onSend,
+  onDecline,
   onEdit,
   onRemove,
   busy,
 }: {
   row: PurchaseRequest
   showTeam: boolean
-  canDecide: boolean
-  onDecide?: (status: PurchaseRequest['status']) => void
-  onPurchased?: () => void
+  /** Given only to somebody who may turn this one into a purchase request. */
+  onSend?: () => void
+  /** Given only to somebody who may say no to it. */
+  onDecline?: () => void
   /** Given only to somebody allowed to correct this one. */
   onEdit?: () => void
   /** Given only to somebody allowed to take this off the list. */
@@ -732,8 +723,8 @@ function RequestRow({
             ×{row.quantity}
           </span>
         )}
-        <span className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-label-sm ${STATUS_TONE[row.status]}`}>
-          {row.status}
+        <span className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-label-sm ${STATUS_TONE[row.step === 'buying' ? 'approved' : row.status]}`}>
+          {row.step ? STEP_LABEL[row.step] : row.status}
         </span>
         {showTeam && row.department && (
           <span className="shrink-0 font-mono text-label-sm text-on-surface-faint">{row.department.name}</span>
@@ -754,7 +745,7 @@ function RequestRow({
         {row.decider && (
           <>
             <span aria-hidden="true">·</span>
-            <span>{row.status === 'declined' ? 'Declined' : 'Decided'} by {row.decider.first_name} {row.decider.last_name}</span>
+            <span>{row.step === 'declined' ? 'Sent back' : row.status === 'declined' ? 'Declined' : row.step === 'buying' || row.step === 'bought' ? 'Approved' : 'Decided'} by {row.decider.first_name} {row.decider.last_name}</span>
           </>
         )}
       </div>
@@ -777,37 +768,22 @@ function RequestRow({
         </a>
       )}
 
-      {canDecide && (
+      {(row.step || onSend || onDecline) && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {row.status === 'requested' && (
-            <>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onDecide?.('approved')}
-                className="tap rounded-full bg-secondary px-3.5 py-1.5 text-label-md font-medium text-on-primary disabled:opacity-40"
-              >
-                Approve
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onDecide?.('declined')}
-                className="tap rounded-full hairline px-3.5 py-1.5 text-label-md text-on-surface-variant hover:text-error disabled:opacity-40"
-              >
-                Decline
-              </button>
-            </>
+          {row.step && (
+            <ActionLink as={Link} to={`/purchases?request=${row.id}`} size="sm" aria-label={`See the request for ${row.item_name}`}>
+              See the request
+            </ActionLink>
           )}
-          {row.status === 'approved' && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onPurchased?.()}
-              className="tap rounded-full bg-primary px-3.5 py-1.5 text-label-md font-semibold text-on-primary disabled:opacity-40"
-            >
-              Bought it — add to inventory
-            </button>
+          {onSend && (
+            <ActionButton size="sm" disabled={busy} onClick={onSend} aria-label={`Turn into a purchase request: ${row.item_name}`}>
+              Turn into a purchase request
+            </ActionButton>
+          )}
+          {onDecline && (
+            <ActionButton tone="danger-quiet" size="sm" disabled={busy} onClick={onDecline} aria-label={`Decline ${row.item_name}`}>
+              Decline
+            </ActionButton>
           )}
         </div>
       )}
@@ -832,7 +808,7 @@ function RequestRow({
               onClick={() =>
                 ask({
                   title: `Remove ${row.item_name} from the list?`,
-                  body: 'The request goes for good. Asking again means filling the form in again.',
+                  body: 'The wish goes for good. Asking again means filling the form in again.',
                   confirmLabel: 'Remove',
                   onConfirm: () => onRemove(),
                 })

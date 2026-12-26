@@ -79,7 +79,7 @@ describe('Recently deleted', () => {
     const { user } = show()
     await user.click(await screen.findByRole('button', { name: /Recently deleted/ }))
     await user.click(screen.getByRole('button', { name: /Put back Request 8/ }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('It could not be put back.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('That is no longer in Recently deleted.')
   })
 })
 
@@ -177,7 +177,7 @@ describe('deleting for good', () => {
     await user.click(await screen.findByRole('button', { name: /Recently removed pastors/ }))
     await user.click(screen.getByRole('button', { name: /Delete Pastor Godlee Cherian · A visit for good/ }))
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete for good' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('It could not be deleted.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('That is no longer in Recently deleted.')
     expect(screen.getByText('Pastor Godlee Cherian · A visit')).toBeInTheDocument()
     db.fail = false
   })

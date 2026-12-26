@@ -52,16 +52,22 @@ const BY_CODE: Record<string, string> = {
  * Errors our own functions raise are already written for people — plpgsql
  * RAISE comes back as P0001 — so they pass straight through rather than
  * being replaced by something vaguer.
+ *
+ * Many of ours name a code as well: 22023 for something typed that will not
+ * do, 42501 for a step that is not this person's. Postgres raises both too,
+ * in its own style, a small letter first and no full stop; ours are
+ * sentences, and that is how the two are told apart.
  */
-function isOurOwnMessage(code: unknown): boolean {
-  return code === 'P0001'
+function isOurOwnMessage(code: unknown, message: unknown): boolean {
+  if (code === 'P0001') return true
+  return (code === '22023' || code === '42501') && typeof message === 'string' && /^\p{Lu}.*[.?]$/su.test(message.trim())
 }
 
 function translate(err: unknown): string | null {
   if (err instanceof EdgeFunctionRefusal || err instanceof NotAName) return err.message
   if (typeof err !== 'object' || err === null) return null
   const { code, message, details } = err as Record<string, unknown>
-  if (isOurOwnMessage(code)) return typeof message === 'string' ? message : null
+  if (isOurOwnMessage(code, message)) return typeof message === 'string' ? message : null
 
   const haystack = `${typeof message === 'string' ? message : ''} ${typeof details === 'string' ? details : ''}`
   for (const [constraint, text] of Object.entries(BY_CONSTRAINT)) {

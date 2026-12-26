@@ -13,7 +13,7 @@
  */
 import type { InventoryCategory, InventoryItem } from './types'
 import type { ExportCell, ExportSheet } from './volunteerExport'
-import type { PurchaseRequest } from './purchaseRequest'
+import { STEP_LABEL, type PurchaseRequest } from './purchaseRequest'
 import { UNCATEGORISED_LABEL } from './inventoryCategories'
 import {
   STATUS_LABEL,
@@ -207,7 +207,7 @@ export function buildInventoryWorkbook(input: InventoryWorkbookInput): ExportShe
           r.quantity,
           each,
           each === null ? null : Math.round(each * Math.max(r.quantity, 1) * 100) / 100,
-          WISHLIST_STATUS_LABEL[r.status],
+          r.step ? STEP_LABEL[r.step] : WISHLIST_STATUS_LABEL[r.status],
           r.requester ? `${r.requester.first_name} ${r.requester.last_name}` : null,
           day(r.created_at),
           r.reason,

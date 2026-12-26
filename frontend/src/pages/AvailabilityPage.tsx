@@ -1127,7 +1127,7 @@ export function AvailabilityPage() {
                         <li key={m.id} className="text-body-sm">
                           <div className="flex items-center justify-between gap-2">
                             <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                              <span className="break-words text-on-surface">{m.name}</span>
+                              <span className="min-w-0 [overflow-wrap:anywhere] text-on-surface">{m.name}</span>
                               {m.member_type === 'guest' && (
                                 <span className="shrink-0 rounded-full bg-raised-strong px-1.5 py-0.5 font-mono text-label-sm text-on-surface-faint">
                                   Guest

@@ -256,3 +256,61 @@ describe('a claim the church card paid (0413)', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
   })
 })
+
+describe('a claim its team approves first (0416)', () => {
+  const MIA = '00000000-0000-4000-8000-0000000000c1'
+  const stage = (over: Partial<NonNullable<ExpenseClaim['stage']>> = {}) => ({
+    claim_id: 'c1', first_people: ['Hana Head'], first_mine: false, final_people: ['Paul Pastor'], pay_people: ['Ada Accounts'],
+    stand_in_status: null, stand_in_reason: null, stand_in_suggested: null, stand_in_suggested_name: null, stand_in_name: null, ...over,
+  })
+  const theirs = (over: Partial<ExpenseClaim> = {}) =>
+    claim({
+      raised_by: MIA, raised_by_name: 'Mia Member', owed_to: MIA, owed_to_name: 'Mia Member', stage: stage(),
+      files: [{ id: 'f', path: 'c1/r.pdf', file_name: 'r.pdf', mime: 'application/pdf', bytes: 1, created_at: '2026-11-27T10:00:01Z' }], ...over,
+    })
+  const standIn = () => ({ ask: vi.fn(async () => {}), set: vi.fn(async () => {}) })
+
+  it('says where it is and who it goes to', () => {
+    show(theirs(), { ...head, me: MIA })
+    expect(screen.getByText('This request goes to Hana Head for the team’s approval.')).toBeInTheDocument()
+  })
+
+  it('gives the Head the first approval, and never the bank details', () => {
+    show(theirs({ stage: stage({ first_mine: true }), account_name: '', sort_code: null, account_number: null, account_last4: '' }), head)
+    expect(screen.getByRole('button', { name: 'Approve for the team' })).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/Sort code|12-34-56|12345678/)
+  })
+
+  it('offers the Head nothing the database keeps for the accounts, once it is paid', () => {
+    const paid = theirs({ status: 'paid', stage: stage({ first_mine: true }) })
+    show(paid, head, { onProof: vi.fn(async () => {}), onCategory: vi.fn(async () => {}), categories: [{ id: 'k', name: 'Travel', receipt_expected: true, tax_declaration: false, position: 1, hidden: false }] })
+    expect(screen.queryByText('Add proof of payment')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Category' })).not.toBeInTheDocument()
+  })
+
+  it('lets its raiser say the Head is away, which only tells the final approvers', async () => {
+    const onStandIn = standIn()
+    const { user } = show(theirs(), { ...head, me: MIA }, { onStandIn })
+    await user.click(screen.getByRole('button', { name: 'Is the Team Head not available?' }))
+    const send = screen.getByRole('button', { name: 'Tell the final approvers' })
+    expect(send).toBeDisabled()
+    await user.type(screen.getByRole('textbox', { name: 'Why the Team Head cannot approve it' }), 'Away until the 14th')
+    await user.click(send)
+    expect(onStandIn.ask).toHaveBeenCalledWith('Away until the 14th', null)
+    expect(onStandIn.set).not.toHaveBeenCalled()
+  })
+
+  it('leaves the choice of who stands in to a final approver', async () => {
+    const onStandIn = standIn()
+    const asked = theirs({ stage: stage({ stand_in_status: 'asked', stand_in_reason: 'Away until the 14th', stand_in_suggested: HANA, stand_in_suggested_name: 'Zed Friend' }) })
+    const { user } = show(asked, pastor, { onStandIn })
+    expect(screen.getByText(/Away until the 14th/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ask Zed Friend' }))
+    expect(onStandIn.set).toHaveBeenCalledWith(HANA)
+  })
+
+  it('shows its raiser no way to choose who approves it', () => {
+    show(theirs({ stage: stage({ stand_in_status: 'asked', stand_in_reason: 'Away' }) }), { ...head, me: MIA }, { onStandIn: standIn() })
+    expect(screen.queryByRole('button', { name: /Choose|Ask |approve it first|Leave it/ })).not.toBeInTheDocument()
+  })
+})

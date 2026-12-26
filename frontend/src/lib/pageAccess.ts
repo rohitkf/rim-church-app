@@ -243,7 +243,21 @@ export const PAGE_RULES: Record<string, PageRule> = {
     choices: ['owner'],
     enforcement: 'permission',
     by: ['claims.raise', 'claims.handle', 'claims.decide'],
-    note: 'Expense claims (0343): the Owner, and whoever Access & Privileges gives one of its three rows — Team Heads, Assisting Heads, Admins and Pastors raise, an Admin handles, a Pastor and an Admin decide. A Head sees only the claims they raised; whoever handles or decides sees every one, with its bank details.',
+    note: 'Expense claims (0343): the Owner, and whoever Access & Privileges gives one of its three rows — anybody on a team, Admins and Pastors raise (0416), an Admin handles, a Pastor and an Admin decide. Somebody on a team sees only the claims they raised, and their Head those the team waits for them to approve, without the bank details; whoever handles or decides sees every one.',
+  },
+  '/purchases': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['inv.purchase_ask', 'inv.purchase_decide', 'buy.approve', 'buy.purchase', 'buy.office'],
+    note: 'Purchase requests (0417): the Owner, anybody on a team, whose Head checks the price, and whoever is on one of the three lists. A team sees its own requests; a Secondary Approver every request sent; the Purchasing Team what is approved; the Church Office what has been bought.',
+  },
+  '/staff-rota': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['staff.manage'],
+    note: 'The church staff’s rota and time sheets (0418): the Owner and a Pastor. An Admin’s starts at No here, as the Owner asked; give it in Access & Privileges.',
   },
   '/giving-records': {
     default: 'owner',

@@ -11,7 +11,7 @@ import { ACCESS_LEVELS } from '../lib/pageAccess'
 import { isPageCapability, levelsFrom } from '../lib/pageCells'
 import { PERMISSIONS, isLiveArea, withPageAccess, type Allowed } from '../lib/permissionMatrix'
 import { PERMISSIONS_KEY, usePermissions } from '../lib/usePermissions'
-import { blockableCapabilities, decide, grantableCapabilities, type CapabilityKey, type GrantReach, type PermissionGrant } from '../lib/permissions'
+import { blockableCapabilities, decide, grantableCapabilities, type CapabilityKey, type GrantReach, type PermissionGrant, type Where } from '../lib/permissions'
 import { useErrorText } from '../lib/useErrorText'
 import {
   explainCapability,
@@ -365,7 +365,7 @@ function PagesFor({ facts, name }: { facts: PersonFacts; name: string }) {
     doorWorker: DOOR_RIGHTS.some((r) => decide(overrides, holder, r, {}, teams)),
     // Every page's level is the grid's, and a page may be given (0215).
     levels: levelsFrom(overrides),
-    opens: (cap: CapabilityKey) => decide(overrides, holder, cap, {}, teams),
+    opens: (cap: CapabilityKey, where?: Where) => decide(overrides, holder, cap, where, teams),
     // Somebody named to give the final approval opens Checklists on no team (0411).
     finalApprover: (approvers.data ?? []).some((a) => a.user_id === facts.id),
   }

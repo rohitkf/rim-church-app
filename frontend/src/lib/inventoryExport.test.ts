@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   WISHLIST_DEFAULT,
+  WISHLIST_STATUS_LABEL,
   buildInventoryWorkbook,
   inventoryFileName,
   itemsForExport,
@@ -194,6 +195,13 @@ describe('the inventory workbook', () => {
     })
     expect(sheet.columns[0].label).toBe('Team')
     expect(sheet.rows.find((r) => r.includes('Sound desk'))![0]).toBe('Audio')
+  })
+
+  it('says how far a purchase request has got, not the status it keeps until it is bought (0417)', () => {
+    const wishlist = [request({ id: 'r1', status: 'requested', step: 'buying' }), request({ id: 'r2', status: 'approved' })]
+    const [, wish] = buildInventoryWorkbook({ items: media, categories: shelves, teamNames: one, wishlist, todayIso: TODAY })
+    const status = wish.columns.findIndex((c) => c.label === 'Status')
+    expect(wish.rows.map((r) => r[status])).toEqual(['Being bought', WISHLIST_STATUS_LABEL.approved])
   })
 
   it('adds the wishlist as its own sheet only when asked, with totals', () => {

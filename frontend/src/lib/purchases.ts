@@ -1,0 +1,345 @@
+import { z } from 'zod'
+import { supabase } from './supabaseClient'
+import { eitherOf, formatPounds, uploadPaper } from './expenses'
+import type { usePermissions } from './usePermissions'
+import { REQUEST_COLUMNS, STEP_LABEL, itemFromRequest, requestSchema, type PurchaseRequest, type PurchaseStep } from './purchaseRequest'
+import type { ExportSheet } from './volunteerExport'
+
+/**
+ * Purchase requests (0417): a wish on a team's list, sent to be bought. The team's Head checks its price, a
+ * Secondary Approver (`buy.approve`) approves it, and the Purchasing Team (`buy.purchase`) buys it. The database
+ * decides who may do what and tells people; this decides which buttons to draw.
+ */
+
+/** Under the wishlist's own key, so whatever refreshes one refreshes the other. */
+export const PURCHASES_KEY = ['purchase-requests', 'flow'] as const
+export const PURCHASE_BUCKET = 'purchase-files'
+
+const FILE_KINDS = ['detail', 'price_check', 'receipt'] as const
+export type PurchaseFileKind = (typeof FILE_KINDS)[number]
+
+const money = z
+  .union([z.number(), z.string()])
+  .nullable()
+  .transform((v) => (v === null ? null : Number(v)))
+
+const purchaseSchema = requestSchema.extend({
+  submitted_by: z.string().nullable(),
+  submitted_at: z.string().nullable(),
+  head_at: z.string().nullable(),
+  head_total: money,
+  head_url: z.string().nullable(),
+  head_note: z.string().nullable(),
+  second_at: z.string().nullable(),
+  second_note: z.string().nullable(),
+  bought_at: z.string().nullable(),
+  paid_total: money,
+  bought_note: z.string().nullable(),
+  updated_at: z.string(),
+  files: z.array(z.object({ id: z.string(), kind: z.enum(FILE_KINDS), path: z.string(), file_name: z.string(), mime: z.string(), created_at: z.string() })),
+  events: z.array(z.object({ id: z.string(), kind: z.string(), by_name: z.string().nullable(), note: z.string().nullable(), at: z.string() })),
+})
+
+/** Who each stage goes to, by name, and whether it waits on whoever is asking. */
+const stageSchema = z.object({
+  request_id: z.string(),
+  head_people: z.array(z.string()),
+  second_people: z.array(z.string()),
+  buy_people: z.array(z.string()),
+  mine: z.boolean(),
+})
+export type PurchaseStage = z.infer<typeof stageSchema>
+export type Purchase = z.infer<typeof purchaseSchema> & { stage?: PurchaseStage }
+
+const PURCHASE_COLUMNS = `${REQUEST_COLUMNS}, updated_at, submitted_by, submitted_at, head_at, head_total, head_url, head_note, second_at, second_note, bought_at, paid_total, bought_note, files:purchase_request_files(id, kind, path, file_name, mime, created_at), events:purchase_request_events(id, kind, by_name, note, at)`
+
+/** Every purchase request this person may read, newest first; a wish not sent yet is the wishlist's. */
+export async function fetchPurchases(): Promise<Purchase[]> {
+  const [rows, stages] = await Promise.all([
+    supabase.from('purchase_requests').select(PURCHASE_COLUMNS).not('step', 'is', null).order('submitted_at', { ascending: false }),
+    supabase.rpc('purchase_stages'),
+  ])
+  const error = rows.error ?? stages.error
+  if (error) throw error
+  const stageOf = new Map(z.array(stageSchema).parse(stages.data ?? []).map((s) => [s.request_id, s]))
+  return z.array(purchaseSchema).parse(rows.data ?? []).map((r) => ({
+    ...r,
+    stage: stageOf.get(r.id),
+    files: [...r.files].sort((a, b) => a.created_at.localeCompare(b.created_at)),
+    events: [...r.events].sort((a, b) => a.at.localeCompare(b.at)),
+  }))
+}
+
+// -- where it is, and who does what ---------------------------------------------------------
+
+const STAGES: { key: string; label: string }[] = [
+  { key: 'sent', label: 'Sent' },
+  { key: 'head', label: 'Team check' },
+  { key: 'second', label: 'Approval' },
+  { key: 'buying', label: 'Buying' },
+  { key: 'bought', label: 'Bought' },
+]
+
+/** Where a request has got to as a line of steps, and who it goes to next. */
+export function purchaseProgress(
+  request: Pick<Purchase, 'step' | 'head_at' | 'second_at'>,
+  stage: PurchaseStage | undefined,
+): { steps: { key: string; label: string; state: 'done' | 'current' | 'todo' }[]; caption: string } {
+  if (request.step === 'declined') {
+    const past = STAGES.slice(0, request.second_at ? 3 : request.head_at ? 2 : 1)
+    return {
+      steps: [...past.map((s) => ({ ...s, state: 'done' as const })), { key: 'declined', label: STEP_LABEL.declined, state: 'current' }],
+      caption: 'This request was sent back. It can be changed and sent again.',
+    }
+  }
+  const now = request.step === 'bought' ? STAGES.length : STAGES.findIndex((s) => s.key === request.step)
+  const goes = (people: string[] | undefined, what: string, nobody = 'waits') => `This request ${people?.length ? `goes to ${eitherOf(people)}` : nobody} ${what}.`
+  const caption = {
+    head: goes(stage?.head_people, 'to check the price'),
+    // With nobody else to approve it, the database asks the Owner.
+    second: goes(stage?.second_people, 'to be approved', stage ? 'goes to the Owner' : 'waits'),
+    buying: goes(stage?.buy_people, 'to be bought'),
+    bought: 'Bought. Nothing more to do.',
+  }[request.step ?? 'head']
+  return { steps: STAGES.map((s, i) => ({ ...s, state: i < now ? 'done' : i === now ? 'current' : 'todo' })), caption }
+}
+
+export interface PurchaseViewer {
+  me: string | null
+  isOwner: boolean
+  can: ReturnType<typeof usePermissions>['can']
+  /** The teams they are Head or Assisting Head of. */
+  leads: string[]
+  /** View as: the database answers for the real person, so whose turn it is comes from the previewed standing. */
+  previewing: boolean
+}
+
+const asked = (r: Purchase, v: PurchaseViewer) => !!v.me && (r.requested_by === v.me || r.submitted_by === v.me)
+const at = (r: Purchase, ...steps: PurchaseStep[]) => !!r.step && steps.includes(r.step)
+
+function isMine(r: Purchase, v: PurchaseViewer): boolean {
+  if (!v.previewing) return !!r.stage?.mine
+  if (r.step === 'buying') return v.can('buy.purchase')
+  if (asked(r, v)) return false
+  if (r.step === 'head') return v.leads.includes(r.department_id) && v.can('inv.purchase_decide', { departmentId: r.department_id })
+  return r.step === 'second' && v.can('buy.approve')
+}
+
+/** What a preview may see, as purchase_readable() has it; without one the database has narrowed it already. */
+export function mayReadPurchase(r: Purchase, v: PurchaseViewer): boolean {
+  const where = { departmentId: r.department_id }
+  return (
+    !v.previewing ||
+    asked(r, v) ||
+    r.responsible_id === v.me ||
+    v.can('inv.purchase_ask', where) ||
+    v.can('inv.purchase_decide', where) ||
+    v.can('buy.approve') ||
+    (at(r, 'buying', 'bought') && v.can('buy.purchase')) ||
+    (at(r, 'bought') && v.can('buy.office'))
+  )
+}
+
+export type PurchaseButton = 'check' | 'approve' | 'buy' | 'decline' | 'edit' | 'inventory' | 'receipt' | 'delete'
+const MOVES: Partial<Record<PurchaseStep, PurchaseButton>> = { head: 'check', second: 'approve', buying: 'buy' }
+
+/** The buttons a request gets for this person, the one that moves it on first. */
+export function purchaseButtons(r: Purchase, v: PurchaseViewer): PurchaseButton[] {
+  const where = { departmentId: r.department_id }
+  const out: PurchaseButton[] = []
+  const move = isMine(r, v) && r.step ? MOVES[r.step] : undefined
+  if (move) out.push(move)
+  if (move || (at(r, 'buying') && v.can('buy.approve'))) out.push('decline')
+  const open = at(r, 'head', 'declined')
+  // One sent back is changed by sending it again, which is for whoever may ask.
+  if (open && (asked(r, v) || v.can('inv.purchase_decide', where)) && (at(r, 'head') || v.can('inv.purchase_ask', where))) out.push('edit')
+  if (at(r, 'bought') && !r.inventory_item_id && v.can('inv.items', where) && v.can('inv.purchase_decide', where)) out.push('inventory')
+  // One more receipt, for the one that was wrong or could not be read.
+  if (at(r, 'bought') && v.can('buy.purchase')) out.push('receipt')
+  if (v.isOwner || (open && asked(r, v) && !r.events.some((e) => e.kind === 'approved'))) out.push('delete')
+  return out
+}
+
+/** Theirs to move on, or their own sent back to put right. */
+export function purchaseNeedsMe(r: Purchase, v: PurchaseViewer): boolean {
+  return isMine(r, v) || (at(r, 'declined') && asked(r, v))
+}
+
+/** Files that count now: proof of a price is for this sending, not one before it. */
+export function hasPurchaseFile(r: Purchase, kind: 'price_check' | 'receipt'): boolean {
+  return r.files.some((f) => f.kind === kind && (kind === 'receipt' || new Date(f.created_at) >= new Date(r.submitted_at ?? 0)))
+}
+
+/** Whoever did the last of this, by name as it was then. */
+export const purchaseBy = (r: Purchase, kind: 'sent' | 'head_approved' | 'approved' | 'bought') => r.events.findLast((e) => e.kind === kind)?.by_name ?? null
+
+/** The most a purchase request may come to, as 0417 has it. */
+export const MOST_POUNDS = 1_000_000
+
+export const pounds = (amount: number) => formatPounds(Math.round(amount * 100))
+export const purchaseTotal = (r: Pick<PurchaseRequest, 'estimated_cost' | 'quantity'>) => Number(r.estimated_cost ?? 0) * r.quantity
+
+// -- doing it -------------------------------------------------------------------------------
+
+/** What a purchase request has to say, as purchase_send() reads it. */
+export interface PurchaseDetails {
+  item_name: string
+  quantity: number
+  estimated_cost: number
+  product_url: string | null
+  supplier: string | null
+  specs: string
+  reason: string
+  location: string
+  insurance: string
+  responsible_id: string
+}
+
+/** The row a purchase request starts as: a wish that says everything already. */
+export async function addWish(departmentId: string, me: string, kind: 'asset' | 'consumable', details: PurchaseDetails): Promise<string> {
+  const { data, error } = await supabase.from('purchase_requests').insert({ department_id: departmentId, requested_by: me, kind, ...details }).select('id').single()
+  if (error) throw error
+  return z.object({ id: z.string() }).parse(data).id
+}
+
+/** One agreed before there were steps goes back to being a wish, so it can be sent; whoever decides for the team may. */
+export async function reopenWish(id: string): Promise<void> {
+  const { error } = await supabase.from('purchase_requests').update({ status: 'requested' }).eq('id', id).select('id').single()
+  if (error) throw error
+}
+
+export async function sendPurchase(id: string, details: PurchaseDetails): Promise<void> {
+  const { error } = await supabase.rpc('purchase_send', { p_request: id, p_details: details })
+  if (error) throw error
+}
+
+/** Correct one still with the Head. A row the rules will not let them change answers nothing, and that is said. */
+export async function savePurchase(id: string, details: PurchaseDetails): Promise<void> {
+  const { error } = await supabase.from('purchase_requests').update(details).eq('id', id).select('id').single()
+  if (error) throw error
+}
+
+export async function attachPurchaseFile(id: string, file: File, kind: PurchaseFileKind): Promise<void> {
+  const path = await uploadPaper(PURCHASE_BUCKET, id, file)
+  const { error } = await supabase.rpc('purchase_add_file', { p_request: id, p_path: path, p_name: file.name, p_kind: kind })
+  if (error) throw error
+}
+
+/** A link to look at a file, good for five minutes. */
+export async function purchaseFileUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from(PURCHASE_BUCKET).createSignedUrl(path, 300)
+  if (error) throw error
+  return data.signedUrl
+}
+
+/** `r` as it was read: one corrected since is refused, so what is approved is what was checked. */
+export async function checkPurchase(r: Pick<Purchase, 'id' | 'updated_at'>, total: number, url: string | null, note: string): Promise<void> {
+  const { error } = await supabase.rpc('purchase_head_approve', { p_request: r.id, p_total: total, p_url: url, p_note: note, p_seen: r.updated_at })
+  if (error) throw error
+}
+
+export async function approvePurchase(id: string): Promise<void> {
+  const { error } = await supabase.rpc('purchase_approve', { p_request: id })
+  if (error) throw error
+}
+
+export async function declinePurchase(id: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('purchase_decline', { p_request: id, p_note: note })
+  if (error) throw error
+}
+
+export async function markPurchaseBought(id: string, paid: number, note: string | null): Promise<void> {
+  const { error } = await supabase.rpc('purchase_bought', { p_request: id, p_paid: paid, p_note: note })
+  if (error) throw error
+}
+
+/** A wish or a purchase request, for good. Its files first: once the row is gone nobody may take them out of the bucket. */
+export async function deletePurchase(id: string): Promise<void> {
+  const files = await supabase.from('purchase_request_files').select('path').eq('request_id', id)
+  if (files.error) throw files.error
+  const paths = z.array(z.object({ path: z.string() })).parse(files.data ?? []).map((f) => f.path)
+  if (paths.length) {
+    const { error } = await supabase.storage.from(PURCHASE_BUCKET).remove(paths)
+    if (error) throw error
+  }
+  const { error } = await supabase.from('purchase_requests').delete().eq('id', id).select('id').single()
+  if (error) throw error
+}
+
+/**
+ * What was bought, on the team's inventory. The item takes the request's own id, so pressing again after half of it
+ * failed, on this phone or another, cannot put it there twice.
+ */
+export async function putInInventory(r: Purchase): Promise<void> {
+  const { data: tag, error: tagError } = await supabase.rpc('next_asset_tag', { dept_id: r.department_id, category: r.category?.trim() || r.item_name.trim() })
+  if (tagError) throw tagError
+  const each = r.paid_total === null ? r.estimated_cost : Math.round((r.paid_total / r.quantity) * 100) / 100
+  const item = itemFromRequest({ ...r, estimated_cost: each, product_url: r.head_url ?? r.product_url }, tag)
+  const { error } = await supabase.from('inventory_items').insert({ id: r.id, ...item })
+  if (error && !(error.code === '23505' && error.message.includes('inventory_items_pkey'))) throw error
+  const { error: linkError } = await supabase.from('purchase_requests').update({ inventory_item_id: r.id }).eq('id', r.id).select('id').single()
+  if (linkError) throw linkError
+}
+
+// -- the spreadsheet ------------------------------------------------------------------------
+
+const day = (iso: string | null) => iso?.slice(0, 10) ?? ''
+
+/** One row a request, the money as numbers. */
+export function purchasesSheet(requests: Purchase[]): ExportSheet {
+  return {
+    name: 'Purchase requests',
+    columns: [
+      { label: 'Request', width: 8 },
+      { label: 'Sent', width: 11 },
+      { label: 'Team', width: 16 },
+      { label: 'Asked for by', width: 20 },
+      { label: 'What', width: 28 },
+      { label: 'How many', width: 9 },
+      { label: 'Specification', width: 40 },
+      { label: 'Why', width: 30 },
+      { label: 'Responsible', width: 20 },
+      { label: 'Kept at', width: 18 },
+      { label: 'Insurance or protection', width: 24 },
+      { label: 'Expected (£)', width: 12 },
+      { label: 'Stage', width: 18 },
+      { label: 'Price checked by', width: 20 },
+      { label: 'Price checked (£)', width: 14 },
+      { label: 'Best place to buy', width: 30 },
+      { label: 'Why there', width: 30 },
+      { label: 'Approved by', width: 20 },
+      { label: 'Approved', width: 11 },
+      { label: 'Bought by', width: 20 },
+      { label: 'Bought', width: 11 },
+      { label: 'Paid (£)', width: 11 },
+      { label: 'Receipts', width: 9 },
+      { label: 'Sent back because', width: 30 },
+    ],
+    rows: requests.map((r) => [
+      r.number ?? '',
+      day(r.submitted_at),
+      r.department?.name ?? '',
+      purchaseBy(r, 'sent') ?? '',
+      r.item_name,
+      r.quantity,
+      r.specs ?? '',
+      r.reason ?? '',
+      r.responsible_name ?? '',
+      r.location ?? '',
+      r.insurance ?? '',
+      purchaseTotal(r),
+      r.step ? STEP_LABEL[r.step] : '',
+      r.head_at ? (purchaseBy(r, 'head_approved') ?? '') : '',
+      r.head_total ?? '',
+      r.head_url ?? (r.head_at ? (r.supplier ?? '') : ''),
+      r.head_note ?? '',
+      r.second_at ? (purchaseBy(r, 'approved') ?? '') : '',
+      day(r.second_at),
+      r.bought_at ? (purchaseBy(r, 'bought') ?? '') : '',
+      day(r.bought_at),
+      r.paid_total ?? '',
+      r.files.filter((f) => f.kind === 'receipt').length,
+      r.step === 'declined' ? (r.decision_note ?? '') : '',
+    ]),
+  }
+}

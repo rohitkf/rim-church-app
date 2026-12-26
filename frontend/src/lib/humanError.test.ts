@@ -21,6 +21,13 @@ const rlsRefusal = {
 }
 
 describe('humanError', () => {
+  it('passes on a sentence of ours whatever its code, and never Postgres’s own words', () => {
+    for (const code of ['22023', '42501'])
+      expect(humanError({ code, message: 'They are not on that team.' }, 'That did not go through.', false)).toBe('They are not on that team.')
+    expect(humanError({ code: '22023', message: 'cannot extract elements from a scalar' }, 'That did not go through.', false)).toBe('That did not go through.')
+    expect(humanError({ code: '42501', message: 'permission denied for table expense_claims' }, 'That did not go through.', false)).toBe('You don\'t have permission to do that.')
+  })
+
   it('explains the rule to someone who is not an Admin', () => {
     const text = humanError(duplicateRota, 'Could not assign that role.', false)
     expect(text).toContain('one role per service')

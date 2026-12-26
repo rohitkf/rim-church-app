@@ -33,6 +33,13 @@ const [lift] = Object.values(lifts)
 const ABOVE = ['/countdown']
 
 /**
+ * Pages added since. No migration writes them in: applyNavLayout puts a page a saved menu has never heard of
+ * at the end of its own heading, so that is where lib/navItems has them too.
+ */
+const ADDED = ['/staff-rota', '/purchases']
+const added = (name: string) => NAV_ITEMS.filter((i) => ADDED.includes(i.to) && i.group === name).map((i) => i.to)
+
+/**
  * The arrangement the two migrations leave: 0370's list (the JSON between its
  * `$json$` marks), less what 0371 lifts above the headings.
  */
@@ -44,7 +51,7 @@ const arranged = () =>
 
 describe('the saved menu the migration writes', () => {
   it('is the app’s own arrangement, heading for heading and page for page', () => {
-    expect(arranged()).toEqual(defaultNavLayout(NAV_ITEMS).groups)
+    expect(arranged().map((g) => ({ ...g, items: [...g.items, ...added(g.name)] }))).toEqual(defaultNavLayout(NAV_ITEMS).groups)
   })
 
   it('reads as a saved menu, and draws the same menu the app would with none', () => {
