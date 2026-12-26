@@ -203,11 +203,18 @@ describe('the buttons each person is given', () => {
       expect(claimProgress(theirs({ status: 'approved' })).caption).toBe('This request goes to Ada Accounts to be paid.')
       // A list ruled out of it is said, with why (0432).
       const out = (status: ExpenseClaim['status'], left_out: LeftOut) => { const c = theirs({ status }); return claimProgress({ ...c, stage: { ...c.stage!, left_out } }).caption }
-      expect(out('approved', [{ list: 'Church Office', name: 'Dariya Test', why: 'approved' }])).toBe('This request goes to Ada Accounts to be paid. Not Church Office this time: Dariya Test approved it, so somebody else pays it.')
+      expect(out('approved', [{ list: 'Church Office', name: 'Dariya Test', why: 'owed' }])).toBe('This request goes to Ada Accounts to be paid. Not Church Office this time: it is owed to Dariya Test, so somebody else pays it.')
+      // A category passed over (0433), beside the same list left out of the step itself.
+      expect(out('raised', [{ list: 'Food Team', name: 'Reji Test', why: 'raised', for: 'Food and hospitality' }])).toBe(
+        'This request goes to Hana Head or Abel Assist for the team’s approval. Not Food Team for Food and hospitality this time: Reji Test raised it, so somebody else approves it.',
+      )
+      expect(out('checked', [{ list: 'Church Office', name: 'Dariya Test', why: 'raised', for: 'Travel' }, { list: 'Church Office', name: 'Dariya Test', why: 'raised' }])).toBe(
+        'This request goes to Paul Pastor for the final approval. Not Church Office for Travel this time: Dariya Test raised it, so somebody else approves it. Not Church Office this time: Dariya Test raised it, so somebody else approves it.',
+      )
       expect(out('checked', [{ list: 'Church Office', name: 'Dariya Test', why: 'first' }, { list: 'Church Office', name: 'Ben Bee', why: 'owed' }, { list: 'Asha Bee', name: 'Asha Bee', why: 'raised' }])).toBe(
         'This request goes to Paul Pastor for the final approval. Not Church Office this time: Dariya Test gave the first approval, and it is owed to Ben Bee, so somebody else approves it. Not Asha Bee this time: they raised it, so somebody else approves it.',
       )
-      expect(out('paid', [{ list: 'Church Office', name: 'Dariya Test', why: 'approved' }])).toBe('Paid. Nothing more to do.')
+      expect(out('paid', [{ list: 'Church Office', name: 'Dariya Test', why: 'raised' }])).toBe('Paid. Nothing more to do.')
       expect(line(theirs({ status: 'paid' }))).toBe('Sent:done Final:done Paid:done')
       expect(claimProgress(theirs({ status: 'question', held_status: 'raised', raised_by_name: 'Mia Member' })).caption).toBe('Waiting for Mia Member to answer a question.')
       expect(line(theirs({ status: 'rejected' }))).toBe('Sent:done Not approved:current')
@@ -297,13 +304,13 @@ describe('the buttons each person is given', () => {
     expect(claimNeedsMe({ ...bare, status: 'checked' }, accounts)).toBe(false)
   })
 
-  it('gives Mark paid to somebody other than whoever approved it — bar the Owner (0351)', () => {
-    const approved = claim({ status: 'approved', decided_by: PAUL })
-    expect(steps(approved, pastor)).toEqual(['ask', 'reject'])
-    expect(claimNeedsMe(approved, pastor)).toBe(false)
+  it('gives Mark paid to the accounts and the final approvers, whoever approved it (0433)', () => {
+    const approved = claim({ status: 'approved' })
+    expect(steps(approved, pastor)).toEqual(['pay', 'ask', 'reject'])
+    expect(claimNeedsMe(approved, pastor)).toBe(true)
     expect(steps(approved, accounts)).toEqual(['pay', 'ask'])
-    expect(steps(approved, { ...pastor, isOwner: true })).toEqual(['pay', 'ask', 'reject'])
-    expect(steps(claim({ status: 'approved', decided_by: ACC }), pastor)).toEqual(['pay', 'ask', 'reject'])
+    // Never their own.
+    expect(steps(claim({ status: 'approved', raised_by: PAUL }), pastor)).toEqual([])
   })
 
   it('knows a change made while a question is open on a checked or approved claim sends it back (0351)', () => {
@@ -560,11 +567,11 @@ describe('categories (0352)', () => {
       list,
     )
     expect(sheet.name).toBe('By category')
-    expect(sheet.columns.map((c) => c.label)).toEqual(['Category', 'Claims', 'Paid (£)', 'Approved, to pay (£)', 'Waiting (£)', 'Not approved (£)'])
+    expect(sheet.columns.map((c) => c.label)).toEqual(['Category', 'Claims', 'Paid (£)', 'Approved, to pay (£)', 'Waiting (£)', 'Not approved (£)', 'Self sponsored (£)'])
     expect(sheet.rows).toEqual([
-      ['Gifts', 2, 0, 0, 25, 10],
-      ['Honorarium', 2, 150, 100, 0, 0],
-      ['No category', 1, 0, 0, 5, 0],
+      ['Gifts', 2, 0, 0, 25, 10, 0],
+      ['Honorarium', 2, 150, 100, 0, 0, 0],
+      ['No category', 1, 0, 0, 5, 0, 0],
     ])
   })
 })
@@ -759,8 +766,8 @@ describe('several things on one claim (0403)', () => {
       [gifts, travel],
     )
     expect(sheet.rows).toEqual([
-      ['Gifts', 1, 50, 0, 0, 0],
-      ['Travel', 1, 14.4, 0, 0, 0],
+      ['Gifts', 1, 50, 0, 0, 0, 0],
+      ['Travel', 1, 14.4, 0, 0, 0, 0],
     ])
   })
 })
@@ -806,9 +813,16 @@ describe('what the church card paid (0413)', () => {
 
   it('counts as spent once approved, not as still to pay, and shows no account', () => {
     const rows = claimsByCategorySheet([card({ status: 'approved', amount_pence: 2000 }), claim({ id: 'c2', status: 'approved', amount_pence: 500 })], []).rows
-    expect(rows).toEqual([['No category', 2, 20, 5, 0, 0]])
+    expect(rows).toEqual([['No category', 2, 20, 5, 0, 0, 0]])
     const sheet = claimsSheet([card()])
     expect(sheet.rows[0][sheet.columns.findIndex((c) => c.label === 'Account')]).toBe('')
     expect(sheet.rows[0][sheet.columns.findIndex((c) => c.label === 'Owed to')]).toBe('Church card')
+  })
+
+  it('goes the same way when it is self sponsored, and is never the church’s spending (0434)', () => {
+    const self = (over: Partial<ExpenseClaim> = {}) => card({ self_sponsored: true, owed_to_name: 'Self sponsored', amount_pence: 2000, ...over })
+    expect(stepsFor(self({ status: 'approved' }), pastor).map((s) => s.step)).toEqual(['close', 'ask', 'reject'])
+    expect(claimProgress(self({ status: 'approved' })).caption).toBe('Approved. It is self sponsored, so there is nothing to pay back.')
+    expect(claimsByCategorySheet([self({ status: 'closed' }), self({ id: 'c2', status: 'approved' }), self({ id: 'c3' })], []).rows).toEqual([['No category', 3, 0, 0, 20, 0, 40]])
   })
 })

@@ -75,6 +75,8 @@ describe('which buttons somebody gets', () => {
     const bought = request({ step: 'bought', bought_by: 'mary' })
     for (const who of [ASHA, BEN, 'mary']) expect(purchaseButtons(bought, viewer(who, ['claims.raise']))).toEqual(['claim'])
     expect(purchaseButtons(bought, viewer('own', ['claims.raise'], { isOwner: true }))).toEqual(['claim', 'delete'])
+    // Self sponsored (0434): nothing to claim back.
+    expect(purchaseButtons({ ...bought, self_sponsored: true }, viewer(ASHA, ['claims.raise']))).toEqual([])
     expect(purchaseButtons(bought, viewer('paul', ['claims.raise', 'buy.approve']))).toEqual([])
     expect(purchaseButtons(bought, viewer(ASHA))).toEqual([])
     expect(purchaseButtons(request({ step: 'buying' }), viewer(ASHA, ['claims.raise']))).toEqual(['answer'])

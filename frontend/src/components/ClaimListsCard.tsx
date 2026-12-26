@@ -22,7 +22,7 @@ export function ClaimListsCard() {
         {
           list: payers,
           label: 'Accounts',
-          does: 'They pay a claim once it has the final approval, so they see every claim with its bank details. Whoever approved a claim cannot also pay it.',
+          does: 'They pay a claim once it has the final approval, so they see every claim with its bank details. Whoever approved a claim may pay it too.',
           warn: 'Nobody is named here. A Pastor who may is asked to pay, or the Owner and the Admins.',
         },
       ]}

@@ -10,7 +10,6 @@ import { Select, selectPillClasses } from './Select'
 import {
   CLAIMS_EMAILED_KEY,
   RECEIPT_ACCEPT,
-  approvedBy,
   categoryOptions,
   claimItems,
   claimProgress,
@@ -349,7 +348,7 @@ export function ExpenseClaimCard({
               {owedToGuest(claim) && ' (a guest)'}
             </>
           )}
-          {claim.church_card && <> · church card</>}
+          {claim.church_card && <> · {claim.self_sponsored ? 'self sponsored' : 'church card'}</>}
           {!listed && claim.category && <> · {claim.category.name}</>}
           {claim.team_name && <> · {claim.team_name}</>}
           {!listed && <> · spent {date(claim.spent_on)}</>}
@@ -508,7 +507,7 @@ export function ExpenseClaimCard({
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
         {claim.church_card ? (
-          <span>Paid with the church card: nothing to pay back.</span>
+          <span>{claim.self_sponsored ? 'Self sponsored' : 'Paid with the church card'}: nothing to pay back.</span>
         ) : !sees && !mine ? (
           <span>The bank details are only for whoever pays it.</span>
         ) : (
@@ -541,9 +540,6 @@ export function ExpenseClaimCard({
         <p className="rounded-[var(--radius-chip)] bg-accent-orange/10 px-3 py-2 text-body-sm text-on-surface">
           <span className="font-medium">{question.by_name ?? 'Somebody'} asks:</span> {question.note}
         </p>
-      )}
-      {claim.status === 'approved' && !claim.church_card && deals && approvedBy(claim, viewer) && (
-        <p className="text-body-sm text-on-surface-variant">You approved it, so somebody else marks it paid: two people see every payment.</p>
       )}
 
       {onStandIn && <ClaimStandIn claim={claim} viewer={viewer} onAsk={onStandIn.ask} onSet={onStandIn.set} />}

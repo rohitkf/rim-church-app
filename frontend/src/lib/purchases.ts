@@ -189,7 +189,7 @@ export function purchaseButtons(r: Purchase, v: PurchaseViewer): PurchaseButton[
   if (open && (asked(r, v) || v.can('inv.purchase_decide', where)) && (at(r, 'head') || v.can('inv.purchase_ask', where))) out.push('edit')
   if (at(r, 'bought') && !r.inventory_item_id && v.can('inv.items', where) && v.can('inv.purchase_decide', where)) out.push('inventory')
   // Bought with their own money (0427): once, by whoever had a part in it, as purchase_claimable() has it.
-  if (at(r, 'bought') && !r.stage?.claim && (theirs(r, v) || (!!v.me && r.bought_by === v.me) || v.isOwner) && v.can('claims.raise')) out.push('claim')
+  if (at(r, 'bought') && !r.self_sponsored && !r.stage?.claim && (theirs(r, v) || (!!v.me && r.bought_by === v.me) || v.isOwner) && v.can('claims.raise')) out.push('claim')
   // One more receipt, for the one that was wrong or could not be read.
   if (at(r, 'bought') && v.can('buy.purchase')) out.push('receipt')
   if (v.isOwner || (open && asked(r, v) && !r.events.some((e) => e.kind === 'approved'))) out.push('delete')
@@ -237,6 +237,7 @@ export interface PurchaseDetails {
   location: string
   insurance: string
   responsible_id: string
+  self_sponsored: boolean
 }
 
 /** The row a purchase request starts as: a wish that says everything already. */
@@ -407,6 +408,7 @@ export function purchasesSheet(requests: Purchase[]): ExportSheet {
       { label: 'Kept at', width: 18 },
       { label: 'Insurance or protection', width: 24 },
       { label: 'Expected (£)', width: 12 },
+      { label: 'Who is paying', width: 16 },
       { label: 'Stage', width: 18 },
       { label: 'Price checked by', width: 20 },
       { label: 'Price checked (£)', width: 14 },
@@ -433,6 +435,7 @@ export function purchasesSheet(requests: Purchase[]): ExportSheet {
       r.location ?? '',
       r.insurance ?? '',
       purchaseTotal(r),
+      r.self_sponsored ? 'Self sponsored' : 'The church',
       r.step ? STEP_LABEL[r.step] : '',
       r.head_at ? (purchaseBy(r, 'head_approved') ?? '') : '',
       r.head_total ?? '',

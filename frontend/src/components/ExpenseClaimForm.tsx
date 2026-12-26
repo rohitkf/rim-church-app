@@ -51,6 +51,14 @@ const today = () => new Date().toLocaleDateString('en-CA')
 const GUEST = 'guest:'
 /** The choice in "Who is owed" for what the church's own card paid (0413). */
 const CARD = 'church-card'
+/** And for what whoever paid does not want back (0434). Neither owes anybody, so both drop the bank details. */
+const SELF = 'self-sponsored'
+const NOTHING_OWED = [
+  { value: CARD, label: 'Church card' },
+  { value: SELF, label: 'Self sponsored' },
+]
+const nothingOwedHint = (owed: string) =>
+  owed === SELF ? 'You paid for it and don’t want it back, so no bank details are needed.' : 'The church has paid already, so nobody is owed and no bank details are needed.'
 /** As many items as the database takes on one claim (0403). */
 const MAX_ITEMS = 20
 /** Receipts sent with one claim, all its items together: the database keeps room for the accounts' own (0403). */
@@ -187,8 +195,9 @@ export function ExpenseClaimForm({
   const [team, setTeam] = useState(editing?.department_id ?? from?.team.id ?? (myTeamIds.length === 1 ? myTeamIds[0] : ''))
   // Whose it is as kept, for changing a claim: its raiser's, unless it is owed to somebody else.
   const owedAsKept = editing?.owed_to && editing.owed_to !== myId ? editing.owed_to : 'me'
-  const [owed, setOwed] = useState(editing?.church_card ? CARD : owedAsKept)
-  const card = owed === CARD
+  const [owed, setOwed] = useState(editing?.self_sponsored ? SELF : editing?.church_card ? CARD : owedAsKept)
+  const self = owed === SELF
+  const card = owed === CARD || self
   const [items, setItems] = useState<ItemState[]>(() => itemsOf(editing, from))
   const [accountName, setAccountName] = useState(editing?.account_name ?? '')
   const [sortCode, setSortCode] = useState(editing?.sort_code ? showSortCode(editing.sort_code) : '')
@@ -249,7 +258,7 @@ export function ExpenseClaimForm({
       .sort((a, b) => a.label.localeCompare(b.label))
     return [
       { value: 'me', label: 'Me' },
-      { value: CARD, label: 'Church card' },
+      ...NOTHING_OWED,
       ...(team.length ? [{ label: 'On the team', options: team }] : []),
       ...(guests.length ? [{ label: 'Guests', options: guests }] : []),
     ]
@@ -308,7 +317,7 @@ export function ExpenseClaimForm({
     const at = (field: string) => `${item.key}:${field}`
     // Nothing else about it matters: it has to come off (0413).
     if (card && item.kind === 'journey') {
-      problems.push({ spot: at('from'), text: say(n, 'A journey is paid back by the mile, so it can’t go on a church card claim. Take it off, and send it as a claim of its own.') })
+      problems.push({ spot: at('from'), text: say(n, `A journey is paid back by the mile, so it can’t go on a ${self ? 'self sponsored' : 'church card'} claim. Take it off, and send it as a claim of its own.`) })
       return
     }
     if (hasCategories && !item.categoryId) problems.push({ spot: at('category'), text: say(n, 'Choose what kind of claim it is.') })
@@ -404,13 +413,14 @@ export function ExpenseClaimForm({
           owedTo: owed === 'me' || card || owedGuest ? null : owed,
           owedGuest,
           churchCard: card,
+          selfSponsored: self,
           items: drafts,
           accountName: card ? '' : accountName.trim(),
           sortCode: card ? '' : sort!,
           accountNumber: card ? '' : account!,
           taxDeclaration: declaring ? taxDeclarationText(declares) : null,
           payeeEmail: forGuest ? payeeEmail.trim() || null : null,
-          certification: certificationText(payee, undefined, card),
+          certification: certificationText(payee, undefined, card, self),
           purchaseId: from?.purchaseId ?? null,
         },
         items.map((i) => i.files),
@@ -761,9 +771,9 @@ export function ExpenseClaimForm({
             label="Who is owed"
             hint={
               owed === 'me'
-                ? 'You spent it. Or choose the church card, somebody on the team, or a guest.'
+                ? 'You spent it and want it back. Or choose the church card, self sponsored, somebody on the team, or a guest.'
                 : card
-                  ? 'The church has paid already, so nobody is owed and no bank details are needed.'
+                  ? nothingOwedHint(owed)
                   : owedGuest
                     ? 'A guest has no account: you are told at each step, to pass it on.'
                     : 'They are told at each step.'
@@ -784,13 +794,13 @@ export function ExpenseClaimForm({
           </Field>
         </div>
       )}
-      {/* Changing one: whether it was the church card after all, or somebody's own money. A guest's stays theirs. */}
+      {/* Changing one: whether it was the church card or self sponsored after all, or somebody's own money. A guest's stays theirs. */}
       {editing && !editing.owed_guest && (
-        <Field label="Who is owed" hint={card ? 'The church has paid already, so nobody is owed and no bank details are needed.' : undefined}>
+        <Field label="Who is owed" hint={card ? nothingOwedHint(owed) : undefined}>
           <Select
             value={owed}
             onChange={setOwed}
-            options={[{ value: owedAsKept, label: owedAsKept === 'me' ? 'Me' : editing.owed_to_name }, { value: CARD, label: 'Church card' }]}
+            options={[{ value: owedAsKept, label: owedAsKept === 'me' ? 'Me' : editing.owed_to_name }, ...NOTHING_OWED]}
             aria-label="Who is owed"
           />
         </Field>
@@ -948,7 +958,7 @@ export function ExpenseClaimForm({
             className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
             {...marked('certify')}
           />
-          <span className="required-mark">{certificationText(payee, undefined, card)}</span>
+          <span className="required-mark">{certificationText(payee, undefined, card, self)}</span>
         </label>
         {under('certify')}
       </div>

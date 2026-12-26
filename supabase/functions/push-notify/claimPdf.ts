@@ -33,6 +33,8 @@ export interface PdfFacts {
   for_somebody: boolean
   /** The church's own card paid (0413): nobody is owed it, and there is nothing to pay. Absent from facts older than that. */
   church_card?: boolean
+  /** Whoever paid does not want it back (0434): `church_card` is true on it as well. */
+  self_sponsored?: boolean
   team: string | null
   category: string | null
   amount: string
@@ -135,7 +137,7 @@ export function signOff(f: PdfFacts, reader: PdfReader): [string, string][] {
   if (!guest) rows.push(['First approval', passed ? (last(first) ? said(first) : 'Not needed') : 'Not yet'])
   rows.push(['Approved', reached(['approved', 'paid', 'closed']) ? said('approved') : 'Not yet'])
   const paidAt = at === 'paid' || (at === 'closed' && f.paid_at !== null)
-  rows.push(['Paid', f.church_card ? 'With the church card' : paidAt ? said('paid', true) : 'Not yet'])
+  rows.push(['Paid', f.self_sponsored ? 'Self sponsored' : f.church_card ? 'With the church card' : paidAt ? said('paid', true) : 'Not yet'])
   if (!guest && at === 'closed') rows.push(['Closed', said('closed')])
   return rows
 }
@@ -393,7 +395,7 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
     if (f.category) row('Category', f.category)
     row('Spent on', longDay(f.spent_on))
   }
-  row('Owed to', f.church_card ? 'Nobody: the church card paid' : `${f.owed_to}${f.guest ? ' (a guest)' : ''}`)
+  row('Owed to', f.self_sponsored ? 'Nobody: self sponsored' : f.church_card ? 'Nobody: the church card paid' : `${f.owed_to}${f.guest ? ' (a guest)' : ''}`)
   if (f.team) row('Team', f.team)
   if (f.status === 'rejected' && f.reject_reason) row('Why not approved', f.reject_reason)
 
@@ -426,7 +428,7 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
 
   // -- the account -----------------------------------------------------------------------------
   heading(f.church_card ? 'Paid with' : confirmation ? 'Paid into' : 'Pay into')
-  if (f.church_card) para('The church card. There is nothing to pay back.')
+  if (f.church_card) para(`${f.self_sponsored ? `Self sponsored by ${f.raised_by}` : 'The church card'}. There is nothing to pay back.`)
   else if (f.bank_wiped) para('The bank details were removed once it was paid: the church keeps them no longer than it needs to.', 10.5, muted)
   else if (!f.bank) para('Not shown here. The bank details are on the claim in the app.', 10.5, muted)
   else {

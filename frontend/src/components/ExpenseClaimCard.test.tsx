@@ -116,10 +116,9 @@ describe('a claim with no receipt', () => {
 })
 
 describe('paying a claim', () => {
-  it('tells whoever approved it that somebody else marks it paid', () => {
-    show(claim({ status: 'approved', decided_by: PAUL, files: [{ id: 'f', path: 'c1/r.pdf', file_name: 'r.pdf', mime: 'application/pdf', bytes: 1, created_at: '2026-11-27T10:00:01Z' }] }), { ...pastor, handles: true })
-    expect(screen.getByText(/You approved it, so somebody else marks it paid/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Mark paid' })).not.toBeInTheDocument()
+  it('lets whoever approved it mark it paid (0433)', () => {
+    show(claim({ status: 'approved', files: [{ id: 'f', path: 'c1/r.pdf', file_name: 'r.pdf', mime: 'application/pdf', bytes: 1, created_at: '2026-11-27T10:00:01Z' }] }), { ...pastor, handles: true })
+    expect(screen.getByRole('button', { name: 'Mark paid' })).toBeInTheDocument()
   })
 })
 
@@ -291,15 +290,24 @@ describe('a claim confirmed true', () => {
   })
 })
 
+describe('a self sponsored claim (0434)', () => {
+  it('says so, and is closed, never paid', () => {
+    show(claim({ church_card: true, self_sponsored: true, owed_to: null, owed_to_name: 'Self sponsored', account_name: '', account_last4: '', sort_code: null, account_number: null, no_receipt_reason: 'Lost', status: 'approved' }), pastor)
+    expect(screen.getByText('Self sponsored: nothing to pay back.')).toBeInTheDocument()
+    expect(screen.queryByText(/church card/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mark paid' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
+  })
+})
+
 describe('a claim the church card paid (0413)', () => {
   const card = { church_card: true, owed_to: null, owed_to_name: 'Church card', account_name: '', account_last4: '', sort_code: null, account_number: null, no_receipt_reason: 'Lost' } as const
 
   it('says so, with no account and no payment to make', () => {
-    show(claim({ ...card, status: 'approved', decided_by: PAUL }), pastor)
+    show(claim({ ...card, status: 'approved' }), pastor)
     expect(screen.getByText('Paid with the church card: nothing to pay back.')).toBeInTheDocument()
     expect(screen.queryByText(/Pay into/)).not.toBeInTheDocument()
     expect(screen.queryByText(/for Church card/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/somebody else marks it paid/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mark paid' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
   })

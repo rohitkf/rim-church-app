@@ -206,7 +206,7 @@ T.expense_claims = [
     amount_pence: 4250, spent_on: day(-40), what_for: 'Gaffer tape', account_name: 'R Test', sort_code: null, account_number: null, account_last4: '4321',
     bank_wiped_at: at(-2, 0), status: 'paid', held_status: null, reject_reason: null, created_at: at(-40, 0), paid_at: at(-32, 0), files: [],
     events: [claimEvent('e6', 'raised', 'Rohit Test', null, -960), claimEvent('e7', 'paid', 'Ada Accounts', 'Faster payment 991', -770)] },
-  // 0351: one the viewer approved, with no receipt and the reason why (somebody else pays it);
+  // 0351: one the viewer approved, with no receipt and the reason why;
   // and one waiting with no receipt and no reason (it cannot be approved yet).
   { id: 'ec4', number: 15, raised_by: 'u9', raised_by_name: 'Grace Mensah', owed_to: 'u9', owed_to_name: 'Grace Mensah', department_id: 'd1', team_name: 'Media',
     amount_pence: 1850, spent_on: day(-3), what_for: 'Extension leads for the foyer', account_name: 'G Mensah', sort_code: '223344', account_number: '11112222', account_last4: '2222',
@@ -223,11 +223,11 @@ T.expense_claims = [
 const claimStage = (claim_id, over = {}) => ({ claim_id, first_people: [], first_mine: false, final_people: ['Church Office', 'the Pastors', 'Dariya Test'], pay_people: ['Church Office', 'the Pastors'],
   stand_in_status: null, stand_in_reason: null, stand_in_suggested: null, stand_in_suggested_name: null, stand_in_name: null, categories: [], own_team: true, left_out: [], ...over })
 RPC.expense_claim_stages = [
-  claimStage('ec1', { first_people: ['Food Team', 'the Pastors', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'], first_mine: process.env.TEAMHEAD === '1', categories: [{ id: 'cat2', name: 'Food and hospitality', done: false }] }), claimStage('ec2'), claimStage('ec3'), claimStage('ec4', { pay_people: ['the Pastors'], left_out: [{ list: 'Church Office', name: 'Dariya Test', why: 'approved' }] }),
-  claimStage('ec5', { first_people: ['Hana Head'], stand_in_status: 'asked', stand_in_reason: 'Both of them are away at the conference until the 14th, and the shop holds the price until Friday', stand_in_suggested: 'u3', stand_in_suggested_name: 'Paul Pastor' }),
+  claimStage('ec1', { first_people: ['Food Team', 'the Pastors', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'], first_mine: process.env.TEAMHEAD === '1', categories: [{ id: 'cat2', name: 'Food and hospitality', done: false }] }), claimStage('ec2'), claimStage('ec3'), claimStage('ec4'),
+  claimStage('ec5', { first_people: ['Hana Head'], left_out: [{ list: 'Food Team', name: 'Grace Mensah', why: 'raised', for: 'Food and hospitality' }], stand_in_status: 'asked', stand_in_reason: 'Both of them are away at the conference until the 14th, and the shop holds the price until Friday', stand_in_suggested: 'u3', stand_in_suggested_name: 'Paul Pastor' }),
   claimStage('ec6'), claimStage('ec7'), claimStage('ec-card'),
 ]
-RPC.expense_claim_route = { category: [{ name: 'Food and hospitality', people: ['Food Team', 'the Pastors'] }], first: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], final: ['Church Office', 'the Pastors', 'Dariya Test'], left_out: [{ list: 'Mary Jacob', name: 'Mary Jacob', why: 'owed' }], not_owed: [] }
+RPC.expense_claim_route = { category: [{ name: 'Food and hospitality', people: ['the Pastors'] }], first: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], final: ['Church Office', 'the Pastors', 'Dariya Test'], left_out: [{ list: 'Food Team', name: 'Rohit Test', why: 'raised', for: 'Food and hospitality' }], not_owed: [] }
 RPC.expense_claims_to_approve = []
 
 // Purchase requests (0417): one at each step, one sent back, one wish. Files and events come embedded in the row.
@@ -254,7 +254,7 @@ T.purchase_requests = [
     buyEvent('pr2-q1', 'asked', 'Hana Head', 'Which projector is it for, the hall or the youth room?', -60), buyEvent('pr2-q2', 'answered', 'Grace Mensah', 'The hall. The youth room has a new one.', -55), buyEvent('pr2-q3', 'emailed', null, `Hana Head, ${LONG}`, -55),
     checkedEvent('pr2'), buyEvent('pr2-q4', 'asked', 'Paul Pastor', 'Can it wait until the January budget? If not, please say what happens on Sunday without it, and whether we can borrow one from another church until then.', -2)] }),
   // The viewer's own, with a question to answer.
-  buy('pr7', { number: 6, item_name: 'Choir folders', quantity: 20, estimated_cost: 4.5, step: 'head', requested_by: 'u1', submitted_by: 'u1', question_at: at(0, -1), events: [buyEvent('pr7-e1', 'sent', 'Rohit Test', null, -20), buyEvent('pr7-q1', 'asked', 'Hana Head', 'Black or navy?', -1)] }),
+  buy('pr7', { number: 6, item_name: 'Choir folders', quantity: 20, estimated_cost: 4.5, step: 'head', requested_by: 'u1', submitted_by: 'u1', self_sponsored: true, question_at: at(0, -1), events: [buyEvent('pr7-e1', 'sent', 'Rohit Test', null, -20), buyEvent('pr7-q1', 'asked', 'Hana Head', 'Black or navy?', -1)] }),
   buy('pr3', { number: 3, item_name: 'Two 10-metre HDMI cables with locking connectors, a USB-C adaptor and a wall plate for the projector at the back of the main hall', quantity: 1, step: 'buying', ...checked, ...approved,
     files: [checkedFile('pr3')], events: [...buy('pr3').events, checkedEvent('pr3'), approvedEvent('pr3')] }),
   buy('pr4', { number: 4, item_name: 'Guitar stands', quantity: 4, estimated_cost: 18.5, step: 'bought', status: 'purchased', ...checked, head_total: 74, ...approved, bought_at: at(0, -3), paid_total: 79.99, bought_note: 'Delivery was £5.99 more by the time it was ordered',
@@ -780,6 +780,8 @@ if (process.env.CSP === '1') {
 }
 // Paid with the church card (0413): owed to nobody, no account, and closed once approved.
 T.expense_claims.push({ ...T.expense_claims[0], id: 'ec-card', number: 21, status: 'approved', held_status: null, church_card: true, owed_to: null, owed_guest: null, owed_to_name: 'Church card', account_name: '', sort_code: null, account_number: null, account_last4: '', what_for: 'Flowers for the front', payee_email: null, events: [] })
+// Self sponsored (0434): the same, and whoever paid does not want it back.
+T.expense_claims.push({ ...T.expense_claims.at(-1), id: 'ec-self', number: 22, self_sponsored: true, owed_to_name: 'Self sponsored', what_for: 'Cakes for the youth night' })
 // EMPTY=1: a church with nothing in it yet. Who is signed in, their role, the tour they have seen and the settings stay; every other
 // table has no rows, and every list inside an RPC's answer is an empty one.
 if (process.env.EMPTY === '1') {

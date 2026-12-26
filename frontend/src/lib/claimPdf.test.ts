@@ -226,6 +226,7 @@ describe('a claim the church card paid, as a PDF (0413)', () => {
   it('says the card paid, and never that it is waiting to be paid', async () => {
     const f = facts({ church_card: true, guest: false, for_somebody: false, owed_to: 'Church card', bank: null, status: 'approved', history: [{ at: '2026-12-01T12:00:00Z', kind: 'approved', by: 'Paul Pastor', note: null }] })
     expect(pdf.signOff(f, 'church').at(-1)).toEqual(['Paid', 'With the church card'])
+    expect(pdf.signOff({ ...f, self_sponsored: true }, 'church').at(-1)).toEqual(['Paid', 'Self sponsored'])
     expect(await pagesOf(await pdf.claimPdf(lib, f, { church, reader: 'church', made }))).toBeLessThanOrEqual(2)
   })
 })

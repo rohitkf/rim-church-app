@@ -55,6 +55,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'self-sponsored',
+    date: '2026-12-26',
+    title: 'Self sponsored',
+    lead: 'For what you buy for the church and don’t want back.',
+    points: [
+      'On an expense claim, choose Self sponsored under Who is owed. No bank details are asked for.',
+      'On a purchase request, choose Self sponsored under Who is paying.',
+      'Whoever gives a claim its final approval may now mark it paid as well.',
+    ],
+    link: { to: '/expenses', label: 'Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'claims-emailed-to-approvers',
     date: '2026-12-26',
     title: 'A claim waiting for you is emailed to you',

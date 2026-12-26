@@ -91,7 +91,7 @@ function Claims({ data }: { data: ClaimApprovals }) {
   const finals = askedNames(data.approve)
   return (
     <Breakdown
-      rule="Nobody else deals with their own claim, gives both the first and the final approval, or approves a claim and pays it."
+      rule="Nobody else deals with their own claim, or gives both the first and the final approval. Whoever approves a claim may pay it too."
       stages={
         <>
           <Stage title="1. Category approvers" does="Only for a category with approvers of its own. One of them approves before the Team Head.">
@@ -126,7 +126,7 @@ function Claims({ data }: { data: ClaimApprovals }) {
           <Row label="A question">Whoever raised the claim. Then whoever asked, once it is answered.</Row>
           <Row label="Approved">{askedNames(data.pay)}, and whoever raised it.</Row>
           <Row label="Not approved">Whoever raised it.</Row>
-          <Row label="Paid, or closed when the church card paid">
+          <Row label="Paid, or closed when nothing is owed">
             The whole record, to {finals}, whoever raised it, and everybody it came to for a first approval. Proof of payment added later goes to the final approvers and whoever raised it.
           </Row>
           <Row label="Every notification">{data.listed.length ? `${names(data.listed)}: they listed an address for claims.` : 'Nobody has listed an address for claims.'}</Row>
