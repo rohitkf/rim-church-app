@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { idleTooLong, noteIdleSignOut, noteUse } from '../lib/idleSignOut'
 import { SIGN_OUT_SCOPE } from '../lib/signOutScope'
@@ -92,6 +92,9 @@ interface AuthContextValue {
 /** How long the app may sit on "Loading…" before it has to say something. */
 const BOOT_TIMEOUT_MS = 8_000
 
+/** How long what was just read about the person is good for, on the same sign-in token. */
+const JUST_READ_MS = 60_000
+
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -110,7 +113,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // tomorrow as a Church Member.
   const [viewAsState, setViewAsState] = useState<ViewAs | null>(readViewAs)
 
-  async function loadProfileAndRoles(userId: string) {
+  /*
+   * Opening the app is told of the session twice, by getSession and by the
+   * listener, and coming back to the tab tells it again. Each used to read
+   * all of this again, on a database that small. A new token (signed in, the
+   * authenticator's code given, an hour gone) always reads; so does a read
+   * that brought nothing back.
+   */
+  const lastRead = useRef<{ token: string; at: number; done: Promise<void> } | null>(null)
+
+  function loadOnce(from: Session): Promise<void> {
+    const last = lastRead.current
+    if (last?.token === from.access_token && Date.now() - last.at < JUST_READ_MS) return last.done
+    const forget = () => {
+      if (lastRead.current === mine) lastRead.current = null
+    }
+    const done = loadProfileAndRoles(from.user.id).then(
+      (found) => {
+        if (!found) forget()
+      },
+      (err: unknown) => {
+        forget()
+        throw err
+      },
+    )
+    const mine = { token: from.access_token, at: Date.now(), done }
+    lastRead.current = mine
+    return done
+  }
+
+  /** Whether the person's own row came back. */
+  async function loadProfileAndRoles(userId: string): Promise<boolean> {
     const [{ data: profileData }, { data: roleData }, { data: ownerData }, gaps] = await Promise.all([
       // Your own row, every column, through my_profile() (0126): email,
       // phone and marital status are closed on `profiles` to everybody
@@ -140,6 +173,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Roles response did not match expected shape:', rolesResult.error)
     }
     setRoles(rolesResult.success ? rolesResult.data : [])
+    return !!profileData && !!roleData
   }
 
   useEffect(() => {
@@ -185,7 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (session) noteUse()
         setSession(session)
         noteSession(!!session)
-        if (session?.user) return loadProfileAndRoles(session.user.id)
+        if (session?.user) return loadOnce(session)
       })
       .catch((err: unknown) => {
         console.error('Could not read the session:', err)
@@ -207,7 +241,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A read refused after this is the session's doing, not the app's (lib/clientErrors).
       noteSession(!!nextSession)
       if (nextSession?.user) {
-        const userId = nextSession.user.id
         // This callback runs while supabase-js holds the lock for the
         // sign-in that triggered it, and every query below needs that same
         // lock to attach the access token. Supabase's own guidance is to
@@ -217,11 +250,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // never settles — no error, nothing failed, it simply never
         // finishes. Deferring to a fresh task lets the lock go first.
         setTimeout(() => {
-          void loadProfileAndRoles(userId).catch((err: unknown) => {
+          void loadOnce(nextSession).catch((err: unknown) => {
             console.error('Could not load the profile:', err)
           })
         }, 0)
       } else {
+        lastRead.current = null
         setProfile(null)
         setProfileGaps(null)
         setRoles([])
