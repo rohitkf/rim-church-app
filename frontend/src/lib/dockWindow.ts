@@ -51,8 +51,12 @@ export const PHONE_SLOTS = 3
 const WIDE_FROM = 768
 /** An icon and the gap after it. */
 const SLOT = 44 + 6
-/** The one destination wearing its name: icon, the longest label, its padding. */
-const ACTIVE = 170
+/**
+ * The one destination wearing its name: its icon, gap and padding (59), and 8px
+ * a letter, the widest the device fonts draw them. By the longest name on the
+ * bar, which may be the church's own: a fixed 170 cut "Purchase Requests" short.
+ */
+const activeWidth = (longest: number) => Math.max(170, 59 + longest * 8)
 /** The screen's margin either side of the bar, and the bar's own padding. */
 const CHROME = 24 + 20
 /**
@@ -74,14 +78,17 @@ const TRAILING = 6 + 9 + 6 + 84
  * So the bar carries what it has room for and More carries the rest, at
  * every width. Where everything fits there is no More at all, which is
  * what a wide screen has always looked like.
+ *
+ * `longest` is how many letters the longest name on the bar has.
  */
-export function dockSlots(width: number, total: number, hasTrailing = false): number {
+export function dockSlots(width: number, total: number, hasTrailing = false, longest = 0): number {
   if (total <= 0) return 0
   if (width < WIDE_FROM) return Math.min(PHONE_SLOTS, total)
   const room = width - CHROME - (hasTrailing ? TRAILING : 0)
-  if (ACTIVE + (total - 1) * SLOT <= room) return total
+  const active = activeWidth(longest)
+  if (active + (total - 1) * SLOT <= room) return total
   // Not everything fits, so More takes a slot of its own.
-  const fit = Math.floor((room - ACTIVE - SLOT) / SLOT) + 1
+  const fit = Math.floor((room - active - SLOT) / SLOT) + 1
   return Math.max(Math.min(PHONE_SLOTS, total), Math.min(total - 1, fit))
 }
 
@@ -93,6 +100,6 @@ export function dockSlots(width: number, total: number, hasTrailing = false): nu
  * More's sheet is the only place it lives, even for somebody whose three
  * pages all fit.
  */
-export function dockHasMore(width: number, total: number, hasTrailing = false): boolean {
-  return dockSlots(width, total, hasTrailing) < total || (hasTrailing && width < WIDE_FROM)
+export function dockHasMore(width: number, total: number, hasTrailing = false, longest = 0): boolean {
+  return dockSlots(width, total, hasTrailing, longest) < total || (hasTrailing && width < WIDE_FROM)
 }

@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render as draw, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { PurchaseRequestCard } from './PurchaseRequestCard'
 import { toPutRight } from '../test/putRight'
 import { unmarked } from '../test/required'
@@ -8,13 +11,13 @@ import type { Purchase, PurchaseStage, PurchaseViewer } from '../lib/purchases'
 
 /* One purchase request (0417): where it is, and what whoever it waits on does. */
 
-const db = vi.hoisted(() => ({ calls: [] as { fn: string; args?: unknown }[], fail: null as null | { fn: string; error: unknown } }))
+const db = vi.hoisted(() => ({ calls: [] as { fn: string; args?: unknown }[], fail: null as null | { fn: string; error: unknown }, people: [] as unknown[] }))
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     rpc: async (fn: string, args: unknown) => {
       db.calls.push({ fn, args })
-      return { data: null, error: db.fail?.fn === fn ? db.fail.error : null }
+      return { data: fn === 'purchase_people' ? db.people : null, error: db.fail?.fn === fn ? db.fail.error : null }
     },
     from: (table: string) => ({
       select: () => ({ eq: async () => ({ data: [{ path: 'p1/a.pdf' }], error: null }) }),
@@ -29,7 +32,18 @@ vi.mock('../lib/supabaseClient', () => ({
     },
   },
 }))
-beforeEach(() => Object.assign(db, { calls: [], fail: null }))
+const person = (id: string, name: string, part: string, over = {}) => ({ id, name, part, asked: false, has_it: false, ...over })
+beforeEach(() =>
+  Object.assign(db, {
+    calls: [],
+    fail: null,
+    people: [person('hana', 'Hana Head', 'Asked for it', { asked: true }), person('ben', 'Ben Thomas', 'Responsible for it, Team Head', { asked: true, has_it: true }), person('paul', 'Paul George', 'Secondary Approver')],
+  }),
+)
+const render = (ui: ReactElement) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return draw(ui, { wrapper: ({ children }) => <MemoryRouter><QueryClientProvider client={client}>{children}</QueryClientProvider></MemoryRouter> })
+}
 const did = () => db.calls.map((c) => c.fn)
 
 const stage = (mine: boolean): PurchaseStage => ({ request_id: 'p1', head_people: ['Asha Mathew', 'Ben Thomas'], second_people: ['Paul George'], buy_people: ['Mary Jacob'], mine })
@@ -194,18 +208,60 @@ describe('a purchase request', () => {
     db.fail = null
     await user.click(screen.getByRole('button', { name: 'Send the answer' }))
     await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument())
-    expect(db.calls.at(-1)).toEqual({ fn: 'purchase_answer', args: { p_request: 'p1', p_note: 'Black' } })
+    expect(db.calls.at(-1)).toEqual({ fn: 'purchase_answer', args: { p_request: 'p1', p_note: 'Black', p_to: null } })
   })
 
   it('lets whoever has it ask, and whoever asked for it write with no question waiting', async () => {
     const { user } = show(request())
     await user.click(screen.getByRole('button', { name: 'Ask a question' }))
+    // Whoever asked for it and is responsible are chosen to start with; anybody else with a part in it may be instead.
+    expect((await screen.findAllByRole('checkbox', { checked: true })).map((b) => b.closest('label')?.textContent)).toEqual(['Hana HeadAsked for it', 'Ben ThomasResponsible for it, Team Head'])
+    await user.click(screen.getByRole('checkbox', { name: /Hana Head/ }))
+    await user.click(screen.getByRole('checkbox', { name: /Ben Thomas/ }))
     await user.type(screen.getByRole('textbox', { name: /What would you like to know/ }), 'Why two?')
     await user.click(screen.getByRole('button', { name: 'Send the question' }))
-    await waitFor(() => expect(db.calls.at(-1)).toEqual({ fn: 'purchase_ask', args: { p_request: 'p1', p_note: 'Why two?' } }))
+    expect(screen.getByText('Choose who it goes to.')).toBeInTheDocument()
+    expect(did()).toEqual(['purchase_people'])
+    await user.click(screen.getByRole('checkbox', { name: /Paul George/ }))
+    await user.click(screen.getByRole('button', { name: 'Send the question' }))
+    await waitFor(() => expect(db.calls.at(-1)).toEqual({ fn: 'purchase_ask', args: { p_request: 'p1', p_note: 'Why two?', p_to: ['paul'] } }))
     cleanup()
     show(request({ stage: stage(false) }), viewer({ me: 'ben' }))
+    await user.click(screen.getByRole('button', { name: 'Write a message' }))
+    expect((await screen.findAllByRole('checkbox', { checked: true })).map((b) => b.closest('label')?.textContent)).toEqual(['Ben ThomasResponsible for it, Team Head'])
+  })
+
+  it('leaves a question put to somebody else to them, and still takes a message', async () => {
+    const asked = { id: 'q1', kind: 'asked', by_name: 'Asha Mathew', note: 'Is there money?', at: '2026-12-03T09:00:00Z', to_names: ['Paul George'] }
+    const open = request({ step: 'second', question_at: asked.at, question_to: ['paul'], stage: stage(false), events: [asked] })
+    show(open, viewer({ me: 'hana' }))
+    expect(screen.getByRole('region', { name: 'Messages about purchase request 7' })).toHaveTextContent('Asha Mathew asked Paul George')
+    expect(screen.getByText('There is a question about this request. It waits for an answer from Paul George.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Write a message' })).toBeInTheDocument()
+    cleanup()
+    show(open, viewer({ me: 'paul' }))
+    expect(screen.getByRole('button', { name: 'Answer' })).toBeInTheDocument()
+  })
+
+  it('sends it back to whoever asked, or to a step it has been through', async () => {
+    const { user } = show(request({ step: 'buying', head_total: 230 }))
+    await user.click(screen.getByRole('button', { name: 'Send back' }))
+    const where = screen.getAllByRole('radio')
+    expect(where.map((r) => r.closest('label')?.textContent)).toEqual([
+      'Whoever asked for itHana Head. They can change it and send it again, from the start.',
+      'The Team HeadAsha Mathew or Ben Thomas. To check the price again. The rest of the request stays as it is.',
+      'The Secondary ApproversPaul George. To look at it again before it is bought.',
+    ])
+    expect(where[0]).toBeChecked()
+    await user.click(where[1])
+    await user.type(screen.getByRole('textbox', { name: /Why it is sent back/ }), 'The price went up')
+    await user.click(within(screen.getByRole('form')).getByRole('button', { name: 'Send back' }))
+    await waitFor(() => expect(db.calls.at(-1)).toEqual({ fn: 'purchase_decline', args: { p_request: 'p1', p_note: 'The price went up', p_to: 'head' } }))
+    cleanup()
+    // With the Head there is only whoever asked to send it back to.
+    show(request())
+    await user.click(screen.getByRole('button', { name: 'Send back' }))
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
   it('takes its files out of the bucket before it is deleted', async () => {
@@ -213,5 +269,25 @@ describe('a purchase request', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(did()).toEqual(['remove', 'delete purchase_requests']))
+  })
+})
+
+describe('claiming back what was bought (0427)', () => {
+  const bought = (claim?: PurchaseStage['claim']) => request({ step: 'bought', bought_by: 'me', bought_at: '2026-12-05T09:00:00Z', paid_total: 230, stage: { ...stage(false), claim } })
+  const mayClaim = viewer({ can: (c) => c === 'claims.raise' })
+
+  it('goes to a claim filled in from the request', () => {
+    show(bought(), mayClaim)
+    expect(screen.getByRole('link', { name: 'Claim the money back' })).toHaveAttribute('href', '/expenses?purchase=p1')
+  })
+
+  it('says which claim has it, and links to it only for whoever may open that claim', () => {
+    show(bought({ id: 'c1', number: 12, by: 'Mary Jacob', status: 'approved', opens: true }), mayClaim)
+    expect(screen.getByRole('link', { name: 'Expense claim 12' })).toHaveAttribute('href', '/expenses?claim=c1')
+    expect(screen.queryByRole('link', { name: 'Claim the money back' })).not.toBeInTheDocument()
+    cleanup()
+    show(bought({ id: 'c1', number: 12, by: 'Mary Jacob', status: 'approved', opens: false }), mayClaim)
+    expect(screen.getByText(/Expense claim 12/)).toHaveTextContent('by Mary Jacob')
+    expect(screen.queryByRole('link', { name: 'Expense claim 12' })).not.toBeInTheDocument()
   })
 })

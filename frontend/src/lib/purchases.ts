@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
-import { eitherOf, formatPounds, uploadPaper } from './expenses'
+import { CLAIM_STATUSES, eitherOf, formatPounds, uploadPaper, type ClaimStart } from './expenses'
 import type { usePermissions } from './usePermissions'
 import { REQUEST_COLUMNS, STEP_LABEL, itemFromRequest, requestSchema, type PurchaseRequest, type PurchaseStep } from './purchaseRequest'
 import type { ExportSheet } from './volunteerExport'
@@ -32,14 +32,17 @@ const purchaseSchema = requestSchema.extend({
   head_note: z.string().nullable(),
   second_at: z.string().nullable(),
   second_note: z.string().nullable(),
+  bought_by: z.string().nullish(),
   bought_at: z.string().nullable(),
   paid_total: money,
   bought_note: z.string().nullable(),
   updated_at: z.string(),
   /** A question waiting for whoever asked for it (0420); its words are in the history. */
   question_at: z.string().nullable(),
+  /** Who it was put to by name (0426); nobody named is whoever asked for it or is responsible for it. */
+  question_to: z.array(z.string()).nullish(),
   files: z.array(z.object({ id: z.string(), kind: z.enum(FILE_KINDS), path: z.string(), file_name: z.string(), mime: z.string(), created_at: z.string() })),
-  events: z.array(z.object({ id: z.string(), kind: z.string(), by_name: z.string().nullable(), note: z.string().nullable(), at: z.string() })),
+  events: z.array(z.object({ id: z.string(), kind: z.string(), by_name: z.string().nullable(), note: z.string().nullable(), at: z.string(), to_names: z.array(z.string()).nullish() })),
 })
 
 /** Who each stage goes to, by name, and whether it waits on whoever is asking. */
@@ -49,11 +52,13 @@ const stageSchema = z.object({
   second_people: z.array(z.string()),
   buy_people: z.array(z.string()),
   mine: z.boolean(),
+  /** The expense claim that asks for it back (0427), and whether whoever is asking may open it. */
+  claim: z.object({ id: z.string(), number: z.number(), by: z.string().nullable(), status: z.enum(CLAIM_STATUSES), opens: z.boolean() }).nullish(),
 })
 export type PurchaseStage = z.infer<typeof stageSchema>
 export type Purchase = z.infer<typeof purchaseSchema> & { stage?: PurchaseStage }
 
-const PURCHASE_COLUMNS = `${REQUEST_COLUMNS}, updated_at, question_at, submitted_by, submitted_at, head_at, head_total, head_url, head_note, second_at, second_note, bought_at, paid_total, bought_note, files:purchase_request_files(id, kind, path, file_name, mime, created_at), events:purchase_request_events(id, kind, by_name, note, at)`
+const PURCHASE_COLUMNS = `${REQUEST_COLUMNS}, updated_at, question_at, question_to, submitted_by, submitted_at, head_at, head_total, head_url, head_note, second_at, second_note, bought_by, bought_at, paid_total, bought_note, files:purchase_request_files(id, kind, path, file_name, mime, created_at), events:purchase_request_events(id, kind, by_name, note, at, to_names)`
 
 /** Every purchase request this person may read, newest first; a wish not sent yet is the wishlist's. */
 export async function fetchPurchases(): Promise<Purchase[]> {
@@ -78,7 +83,7 @@ export async function fetchPurchases(): Promise<Purchase[]> {
 export const PURCHASE_STAGES: { key: string; label: string }[] = [
   { key: 'sent', label: 'Sent' },
   { key: 'head', label: 'Team check' },
-  { key: 'second', label: 'Approval' },
+  { key: 'second', label: 'Approve' },
   { key: 'buying', label: 'Buying' },
   { key: 'bought', label: 'Bought' },
 ]
@@ -99,7 +104,7 @@ export function purchaseProgress(
   const now = request.step === 'bought' ? PURCHASE_STAGES.length : PURCHASE_STAGES.findIndex((s) => s.key === request.step)
   const goes = (people: string[] | undefined, what: string, nobody = 'waits') => `This request ${people?.length ? `goes to ${eitherOf(people)}` : nobody} ${what}.`
   // Whoever sent it, and whoever is responsible: the people a question goes to.
-  const answerers = [...new Set([request.events.findLast((e) => e.kind === 'sent')?.by_name, request.responsible_name].filter((n): n is string => !!n))]
+  const answerers = request.events.findLast((e) => e.kind === 'asked')?.to_names ?? [...new Set([request.events.findLast((e) => e.kind === 'sent')?.by_name, request.responsible_name].filter((n): n is string => !!n))]
   const caption = request.question_at ? `There is a question about this request. It waits for an answer${answerers.length ? ` from ${eitherOf(answerers)}` : ''}.` : {
     head: goes(stage?.head_people, 'to check the price'),
     // With nobody else to approve it, the database asks the Owner.
@@ -123,11 +128,15 @@ export interface PurchaseViewer {
   headOf: string[]
   /** View as: the database answers for the real person, so whose turn it is comes from the previewed standing. */
   previewing: boolean
+  /** Overwatch reads every team's (0425). */
+  overwatch?: boolean
 }
 
 const asked = (r: Purchase, v: PurchaseViewer) => !!v.me && (r.requested_by === v.me || r.submitted_by === v.me)
 /** Whoever a question about it goes to, as purchase_answer() has them. */
 const theirs = (r: Purchase, v: PurchaseViewer) => asked(r, v) || (!!v.me && r.responsible_id === v.me)
+/** Whether the open question is theirs to answer; to anybody else it is somebody's they may still write about. */
+export const mayAnswer = (r: Purchase, v: PurchaseViewer) => !!r.question_at && (r.question_to ? !!v.me && r.question_to.includes(v.me) : theirs(r, v))
 const at = (r: Purchase, ...steps: PurchaseStep[]) => !!r.step && steps.includes(r.step)
 
 function isMine(r: Purchase, v: PurchaseViewer): boolean {
@@ -147,6 +156,7 @@ export function mayReadPurchase(r: Purchase, v: PurchaseViewer): boolean {
   const where = { departmentId: r.department_id }
   return (
     !v.previewing ||
+    !!v.overwatch ||
     asked(r, v) ||
     r.responsible_id === v.me ||
     v.can('inv.purchase_ask', where) ||
@@ -157,7 +167,7 @@ export function mayReadPurchase(r: Purchase, v: PurchaseViewer): boolean {
   )
 }
 
-export type PurchaseButton = 'check' | 'approve' | 'buy' | 'answer' | 'ask' | 'decline' | 'edit' | 'inventory' | 'receipt' | 'delete'
+export type PurchaseButton = 'check' | 'approve' | 'buy' | 'answer' | 'ask' | 'decline' | 'edit' | 'inventory' | 'claim' | 'receipt' | 'delete'
 const MOVES: Partial<Record<PurchaseStep, PurchaseButton>> = { head: 'check', second: 'approve', buying: 'buy' }
 
 /** The buttons a request gets for this person, the one that moves it on first. */
@@ -169,7 +179,7 @@ export function purchaseButtons(r: Purchase, v: PurchaseViewer): PurchaseButton[
   const moving = at(r, 'head', 'second', 'buying')
   // Their own to check, as its team's Head: nobody else has it, to ask, to write to or to send it back.
   const alone = move === 'check' && asked(r, v) && v.headOf.includes(r.department_id)
-  if (moving && theirs(r, v) && (!alone || r.question_at)) out.push('answer')
+  if (moving && (mayAnswer(r, v) || (theirs(r, v) && !alone))) out.push('answer')
   const withThem = (!!move && !alone) || (at(r, 'buying') && v.can('buy.approve'))
   if (withThem || (moving && v.isOwner && !theirs(r, v))) out.push('ask')
   if (withThem) out.push('decline')
@@ -177,6 +187,8 @@ export function purchaseButtons(r: Purchase, v: PurchaseViewer): PurchaseButton[
   // One sent back is changed by sending it again, which is for whoever may ask.
   if (open && (asked(r, v) || v.can('inv.purchase_decide', where)) && (at(r, 'head') || v.can('inv.purchase_ask', where))) out.push('edit')
   if (at(r, 'bought') && !r.inventory_item_id && v.can('inv.items', where) && v.can('inv.purchase_decide', where)) out.push('inventory')
+  // Bought with their own money (0427): once, by whoever had a part in it, as purchase_claimable() has it.
+  if (at(r, 'bought') && !r.stage?.claim && (theirs(r, v) || (!!v.me && r.bought_by === v.me) || v.isOwner) && v.can('claims.raise')) out.push('claim')
   // One more receipt, for the one that was wrong or could not be read.
   if (at(r, 'bought') && v.can('buy.purchase')) out.push('receipt')
   if (v.isOwner || (open && asked(r, v) && !r.events.some((e) => e.kind === 'approved'))) out.push('delete')
@@ -185,13 +197,20 @@ export function purchaseButtons(r: Purchase, v: PurchaseViewer): PurchaseButton[
 
 /** Theirs to answer or to move on, or their own sent back to put right. A question asked is waiting on whoever answers it. */
 export function purchaseNeedsMe(r: Purchase, v: PurchaseViewer): boolean {
-  if (r.question_at) return theirs(r, v)
+  if (r.question_at) return mayAnswer(r, v)
   return isMine(r, v) || (at(r, 'declined') && asked(r, v))
 }
 
 /** Files that count now: proof of a price is for this sending, not one before it. */
 export function hasPurchaseFile(r: Purchase, kind: 'price_check' | 'receipt'): boolean {
   return r.files.some((f) => f.kind === kind && (kind === 'receipt' || new Date(f.created_at) >= new Date(r.submitted_at ?? 0)))
+}
+
+/** The files to show: proof of the price from before it was sent again gives way to the new one, or the same picture is there twice. */
+export function purchaseFilesOf(r: Purchase, kind: PurchaseFileKind): Purchase['files'] {
+  const files = r.files.filter((f) => f.kind === kind)
+  if (kind !== 'price_check' || !hasPurchaseFile(r, kind)) return files
+  return files.filter((f) => new Date(f.created_at) >= new Date(r.submitted_at ?? 0))
 }
 
 /** Whoever did the last of this, by name as it was then. */
@@ -267,26 +286,75 @@ export async function approvePurchase(id: string): Promise<void> {
   if (error) throw error
 }
 
-export async function declinePurchase(id: string, note: string): Promise<void> {
-  const { error } = await supabase.rpc('purchase_decline', { p_request: id, p_note: note })
+export type SendBackTo = 'asked' | 'head' | 'second'
+
+/** Where it may be sent back to: whoever asked, or a step it has been through already. */
+export function sendBackChoices(r: Purchase): { to: SendBackTo; label: string; hint: string }[] {
+  const by = (people: string[] | undefined) => (people?.length ? `${eitherOf(people)}. ` : '')
+  return [
+    { to: 'asked' as const, label: 'Whoever asked for it', hint: `${by([purchaseBy(r, 'sent')].filter((n) => n !== null))}They can change it and send it again, from the start.` },
+    ...(at(r, 'second', 'buying') ? [{ to: 'head' as const, label: 'The Team Head', hint: `${by(r.stage?.head_people)}To check the price again. The rest of the request stays as it is.` }] : []),
+    ...(at(r, 'buying') ? [{ to: 'second' as const, label: 'The Secondary Approvers', hint: `${by(r.stage?.second_people)}To look at it again before it is bought.` }] : []),
+  ]
+}
+
+export async function declinePurchase(id: string, note: string, to: SendBackTo): Promise<void> {
+  const { error } = await supabase.rpc('purchase_decline', { p_request: id, p_note: note, p_to: to })
   if (error) throw error
 }
 
-/** A question for whoever asked for it (0420). */
-export async function askAboutPurchase(id: string, note: string): Promise<void> {
-  const { error } = await supabase.rpc('purchase_ask', { p_request: id, p_note: note })
+const personSchema = z.object({ id: z.string(), name: z.string(), part: z.string(), asked: z.boolean(), has_it: z.boolean() })
+/** Somebody who may be written to about a request, and what their part in it is (0426). */
+export type PurchasePerson = z.infer<typeof personSchema>
+
+export async function fetchPurchasePeople(id: string): Promise<PurchasePerson[]> {
+  const { data, error } = await supabase.rpc('purchase_people', { p_request: id })
+  if (error) throw error
+  return z.array(personSchema).parse(data ?? [])
+}
+
+/** A question for whoever is chosen (0420, 0426). */
+export async function askAboutPurchase(id: string, note: string, to: string[]): Promise<void> {
+  const { error } = await supabase.rpc('purchase_ask', { p_request: id, p_note: note, p_to: to })
   if (error) throw error
 }
 
-/** The answer to it; with no question waiting, a message to whoever the request is with. */
-export async function answerPurchase(id: string, note: string): Promise<void> {
-  const { error } = await supabase.rpc('purchase_answer', { p_request: id, p_note: note })
+/** The answer to it, which goes to whoever asked; or a message, to whoever is chosen. */
+export async function answerPurchase(id: string, note: string, to: string[] | null): Promise<void> {
+  const { error } = await supabase.rpc('purchase_answer', { p_request: id, p_note: note, p_to: to })
   if (error) throw error
 }
 
 export async function markPurchaseBought(id: string, paid: number, note: string | null): Promise<void> {
   const { error } = await supabase.rpc('purchase_bought', { p_request: id, p_paid: paid, p_note: note })
   if (error) throw error
+}
+
+/**
+ * A bought request as the start of an expense claim (0427): its team, what was paid and when, and its receipts, copied
+ * to go on the claim. One that would not copy is counted, so the form can say so. Null when it is not theirs to read.
+ */
+export async function fetchClaimStart(id: string): Promise<ClaimStart | null> {
+  const r = (await fetchPurchases()).find((p) => p.id === id)
+  if (!r || r.step !== 'bought' || !r.number) return null
+  const files: File[] = []
+  let missed = 0
+  for (const f of purchaseFilesOf(r, 'receipt')) {
+    const { data } = await supabase.storage.from(PURCHASE_BUCKET).download(f.path)
+    if (data) files.push(new File([data], f.file_name, { type: f.mime }))
+    else missed += 1
+  }
+  return {
+    purchaseId: r.id,
+    number: r.number,
+    claimed: r.stage?.claim?.number ?? null,
+    team: { id: r.department_id, name: r.department?.name ?? 'Its team' },
+    pounds: r.paid_total ?? 0,
+    spentOn: new Date(r.bought_at ?? Date.now()).toLocaleDateString('en-CA'),
+    whatFor: `${r.item_name}${r.quantity > 1 ? ` × ${r.quantity}` : ''} (purchase request ${r.number})`,
+    files,
+    missed,
+  }
 }
 
 /** A wish or a purchase request, for good. Its files first: once the row is gone nobody may take them out of the bucket. */

@@ -172,6 +172,9 @@ const claimSchema = z.object({
   items: z.array(itemSchema).optional(),
   /** Who gave the first approval (0416): not who gives the final one. */
   checked_by: z.string().nullable().optional(),
+  /** The purchase request it pays somebody back for (0427); its number only for whoever may read that request. */
+  purchase_id: z.string().nullish(),
+  purchase: z.object({ number: z.number() }).nullish(),
 })
 
 /** Who each stage of a claim goes to, by name, and whether somebody stands in for the Head (0416). */
@@ -198,7 +201,7 @@ export type ClaimFile = z.infer<typeof fileSchema>
 export type ClaimEvent = z.infer<typeof eventSchema>
 
 const CLAIM_COLUMNS =
-  'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, church_card, bank_wiped_at, status, held_status, reject_reason, decided_by, checked_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, payee_confirmed_at, certification, certified_by_name, certified_at, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at, item_id, kind), events:expense_claim_events(id, kind, by_id, by_name, note, at), items:expense_claim_items(id, position, kind, spent_on, what_for, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), department_id, team_name, amount_pence, no_receipt_reason, from_place, to_place, miles, return_trip, vehicle, passengers, rate_note)'
+  'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, church_card, bank_wiped_at, status, held_status, reject_reason, decided_by, checked_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, payee_confirmed_at, certification, certified_by_name, certified_at, created_at, paid_at, purchase_id, purchase:purchase_requests(number), files:expense_claim_files(id, path, file_name, mime, bytes, created_at, item_id, kind), events:expense_claim_events(id, kind, by_id, by_name, note, at), items:expense_claim_items(id, position, kind, spent_on, what_for, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), department_id, team_name, amount_pence, no_receipt_reason, from_place, to_place, miles, return_trip, vehicle, passengers, rate_note)'
 
 /**
  * Every claim this person may read: their own, and every one for the accounts
@@ -691,6 +694,24 @@ export interface ClaimDraft {
   payeeEmail?: string | null
   /** Its raiser's word that it is true, word for word (0404). */
   certification?: string | null
+  /** The bought purchase request it claims back (0427). */
+  purchaseId?: string | null
+}
+
+/** A claim filled in to start with, from a purchase request that was bought (0427). */
+export interface ClaimStart {
+  purchaseId: string
+  number: number
+  /** The claim that has it already. */
+  claimed: number | null
+  /** The request's team, which the claim is for whether or not they are on it. */
+  team: { id: string; name: string }
+  pounds: number
+  spentOn: string
+  whatFor: string
+  /** Its receipts, and how many of them could not be copied. */
+  files: File[]
+  missed: number
 }
 
 /**
@@ -738,6 +759,7 @@ export async function raiseClaim(d: ClaimDraft): Promise<{ id: string; itemIds: 
     p_hold: true,
     p_certification: d.certification ?? null,
     p_church_card: !!d.churchCard,
+    p_purchase: d.purchaseId ?? null,
   })
   if (error) throw error
   const raised = raisedSchema.parse(data)

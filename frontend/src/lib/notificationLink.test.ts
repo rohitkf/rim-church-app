@@ -35,6 +35,10 @@ describe('notificationHref', () => {
   it('deep-links to the team you were added to, when it says which', () => {
     expect(notificationHref('team_join_approved', 'dept-1')).toBe('/departments/dept-1')
     expect(notificationHref('team_join_approved', null)).toBe('/departments')
+    // Shut until pressed (0422), so the link opens the one it is about.
+    expect(notificationHref('expense_claim', 'c1')).toBe('/expenses?claim=c1')
+    expect(notificationHref('purchase_request', 'p1')).toBe('/purchases?request=p1')
+    expect(notificationHref('expense_claim', null)).toBe('/expenses')
   })
 
   it('sends an unrecognised type somewhere rather than nowhere', () => {

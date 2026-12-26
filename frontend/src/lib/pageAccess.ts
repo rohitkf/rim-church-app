@@ -250,7 +250,7 @@ export const PAGE_RULES: Record<string, PageRule> = {
     choices: ['owner'],
     enforcement: 'permission',
     by: ['inv.purchase_ask', 'inv.purchase_decide', 'buy.approve', 'buy.purchase', 'buy.office'],
-    note: 'Purchase requests (0417): the Owner, anybody on a team, whose Head checks the price, and whoever is on one of the three lists. A team sees its own requests; a Secondary Approver every request sent; the Purchasing Team what is approved; the Church Office what has been bought.',
+    note: 'Purchase requests (0417): the Owner, anybody on a team, whose Head checks the price, and whoever is on one of the three lists. A team sees its own requests; a Secondary Approver every request sent; the Purchasing Team what is approved; the Church Office what has been bought. Overwatch reads every one, where its room leaves the page open (0425).',
   },
   '/staff-rota': {
     default: 'owner',

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { CapabilityKey } from './permissions'
-import { hasPurchaseFile, mayReadPurchase, purchaseButtons, purchaseNeedsMe, purchaseProgress, purchasesSheet, putInInventory, type Purchase, type PurchaseStage, type PurchaseViewer } from './purchases'
+import { hasPurchaseFile, mayReadPurchase, purchaseButtons, purchaseFilesOf, purchaseNeedsMe, purchaseProgress, purchasesSheet, putInInventory, type Purchase, type PurchaseStage, type PurchaseViewer } from './purchases'
 
 const db = vi.hoisted(() => ({ insert: null as null | { code: string; message: string }, link: null as null | { code: string; message: string }, inserted: [] as Record<string, unknown>[], linked: [] as unknown[] }))
 vi.mock('./supabaseClient', () => ({
@@ -49,7 +49,7 @@ describe('where a purchase request is', () => {
 
   it('fills the line up to where it is, and ends it where it was sent back', () => {
     const states = (r: Purchase) => purchaseProgress(r, r.stage).steps.map((s) => `${s.label} ${s.state}`)
-    expect(states(request())).toEqual(['Sent done', 'Team check current', 'Approval todo', 'Buying todo', 'Bought todo'])
+    expect(states(request())).toEqual(['Sent done', 'Team check current', 'Approve todo', 'Buying todo', 'Bought todo'])
     expect(states(request({ step: 'bought' })).every((s) => s.endsWith('done'))).toBe(true)
     expect(states(request({ step: 'declined', head_at: '2026-12-03T09:00:00Z' }))).toEqual(['Sent done', 'Team check done', 'Sent back current'])
   })
@@ -62,6 +62,17 @@ describe('which buttons somebody gets', () => {
     expect(purchaseButtons(request({ stage: mine, step: 'second' }), viewer('paul', ['buy.approve']))).toEqual(['approve', 'ask', 'decline'])
     expect(purchaseButtons(request({ stage: mine, step: 'buying' }), viewer('mary', ['buy.purchase']))).toEqual(['buy', 'ask', 'decline'])
     expect(purchaseButtons(request({ step: 'buying' }), viewer('paul', ['buy.approve']))).toEqual(['ask', 'decline'])
+  })
+
+  it('offers a bought one to be claimed back, once, to whoever had a part in it and may claim (0427)', () => {
+    const bought = request({ step: 'bought', bought_by: 'mary' })
+    for (const who of [ASHA, BEN, 'mary']) expect(purchaseButtons(bought, viewer(who, ['claims.raise']))).toEqual(['claim'])
+    expect(purchaseButtons(bought, viewer('own', ['claims.raise'], { isOwner: true }))).toEqual(['claim', 'delete'])
+    expect(purchaseButtons(bought, viewer('paul', ['claims.raise', 'buy.approve']))).toEqual([])
+    expect(purchaseButtons(bought, viewer(ASHA))).toEqual([])
+    expect(purchaseButtons(request({ step: 'buying' }), viewer(ASHA, ['claims.raise']))).toEqual(['answer'])
+    const claim = { id: 'c1', number: 12, by: 'Mary', status: 'raised' as const, opens: false }
+    expect(purchaseButtons({ ...bought, stage: stage({ claim }) }, viewer(ASHA, ['claims.raise']))).toEqual([])
   })
 
   it('lets whoever asked change or delete it until it is approved, and not after', () => {
@@ -100,8 +111,20 @@ describe('which buttons somebody gets', () => {
     expect(purchaseButtons(owners, viewer('owner', ['inv.purchase_ask'], { previewing: true }))).toEqual([])
     expect(purchaseButtons(owners, viewer('owner', ['inv.purchase_decide'], { previewing: true, leads: ['media'] }))).toContain('check')
     expect(mayReadPurchase(request(), viewer('owner', ['buy.purchase'], { previewing: true }))).toBe(false)
+    // Overwatch reads every team's and has no button on any (0425).
+    const watching = viewer('watch', [], { previewing: true, overwatch: true })
+    expect(mayReadPurchase(request(), watching)).toBe(true)
+    expect(purchaseButtons(request(), watching)).toEqual([])
     expect(mayReadPurchase(request({ step: 'buying' }), viewer('owner', ['buy.purchase'], { previewing: true }))).toBe(true)
   })
+})
+
+it('shows the proof of this sending once there is one, not the picture from before it as well', () => {
+  const file = (id: string, created_at: string) => ({ id, kind: 'price_check' as const, path: id, file_name: 'a.jpg', mime: 'image/jpeg', created_at })
+  const old = file('old', '2026-12-01T10:00:00Z')
+  const now = file('new', '2026-12-02T10:00:00Z')
+  expect(purchaseFilesOf(request({ files: [old] }), 'price_check').map((f) => f.id)).toEqual(['old'])
+  expect(purchaseFilesOf(request({ files: [old, now] }), 'price_check').map((f) => f.id)).toEqual(['new'])
 })
 
 describe('a question about one', () => {
@@ -114,6 +137,14 @@ describe('a question about one', () => {
     expect(purchaseNeedsMe(asked({ stage: stage() }), viewer(ASHA))).toBe(true)
     expect(purchaseNeedsMe(asked({ stage: stage() }), viewer(BEN))).toBe(true)
     expect(purchaseNeedsMe(asked(), viewer('hana', ['inv.purchase_decide']))).toBe(false)
+  })
+
+  it('is for whoever it was put to by name, and nobody else', () => {
+    const put = asked({ step: 'second', question_to: ['paul'], stage: stage() })
+    expect(purchaseNeedsMe(put, viewer('paul'))).toBe(true)
+    expect(purchaseNeedsMe(put, viewer(ASHA))).toBe(false)
+    expect(purchaseButtons(put, viewer('paul'))).toEqual(['answer'])
+    expect(purchaseButtons(put, viewer(ASHA))).toEqual(['answer'])
   })
 
   it('is asked by whoever has the request, who may still move it on', () => {

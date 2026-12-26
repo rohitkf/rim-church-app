@@ -68,6 +68,10 @@ describe('Settings › Overwatch', () => {
     // Open to everyone signed in, so no switch to turn off.
     expect(within(list).queryByRole('switch', { name: /Service Planner/ })).toBeNull()
     expect(within(list).getByText('Service Planner').closest('li')).toHaveTextContent('Open')
+    // Purchase Requests reads its switch (0425). Expense Claims opens by a right of its own, so a switch would do nothing.
+    expect(within(list).getByRole('switch', { name: 'Overwatch can open Purchase Requests' })).toBeChecked()
+    expect(within(list).queryByRole('switch', { name: 'Overwatch can open Expense Claims' })).toBeNull()
+    expect(within(list).getByText('Expense Claims').closest('li')).toHaveTextContent('Opens by its own right')
   })
 
   it('saves a closed page to the settings, and a turned-off switch as Overwatch’s cell in the grid', async () => {

@@ -20,23 +20,24 @@ const people = {
   church: base,
   // A Pastor on no team: what the role alone opens (0214).
   pastor: { ...base, pastor: true },
+  overwatch: { ...base, overwatch: true },
 } satisfies Record<string, Holder>
 
-function opens(who: keyof typeof people, path: string, overrides: Overrides) {
+function opens(who: keyof typeof people, path: string, overrides: Overrides, settings = DEFAULT_SETTINGS) {
   const holder = people[who]
   const asked: PageWho = {
     myId: 'me',
     standing: holder.admin ? 'admin' : holder.ledTeams.length ? 'lead' : holder.memberTeams.length ? 'member' : 'church',
     isAdmin: holder.admin,
     isOwner: holder.owner,
-    isOverwatch: false,
+    isOverwatch: who === 'overwatch',
     isPastor: false,
     teamIds: holder.memberTeams,
     clockInViewer: false,
     prayerCarer: false,
     opens: (cap: CapabilityKey, where?: Where) => decide(overrides, holder, cap, where),
   }
-  return pageOpening(path, asked, DEFAULT_SETTINGS, levelsFrom(overrides)).open
+  return pageOpening(path, asked, settings, levelsFrom(overrides)).open
 }
 
 const everyone = ['owner', 'admin', 'head', 'member', 'church'] as const
@@ -46,6 +47,14 @@ describe('claims, purchases and the staff rota (0416 to 0418)', () => {
   it('open to everybody on a team, though asking for a purchase is only for their own team', () => {
     expect(who('/expenses', {})).toEqual(['owner', 'admin', 'head', 'member'])
     expect(who('/purchases', {})).toEqual(['owner', 'admin', 'head', 'member'])
+  })
+
+  it('open Purchase Requests to Overwatch by its switch (0425), and claims and the staff rota only by their own rights', () => {
+    expect(opens('overwatch', '/purchases', {})).toBe(true)
+    expect(opens('overwatch', '/purchases', {}, { ...DEFAULT_SETTINGS, overwatch_pages: { purchases: false } })).toBe(false)
+    expect(opens('overwatch', '/expenses', {})).toBe(false)
+    expect(opens('overwatch', '/expenses', { 'claims.handle': { overwatch: 'all' } })).toBe(true)
+    expect(opens('overwatch', '/staff-rota', {})).toBe(false)
   })
 
   it('keep the staff rota to the Owner and a Pastor until the Owner gives it', () => {

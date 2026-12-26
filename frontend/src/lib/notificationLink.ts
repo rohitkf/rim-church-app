@@ -187,6 +187,9 @@ export function notificationHref(type: string, referenceId?: string | null): str
   // opens the page at it.
   if (t === 'team_poll' && referenceId) return `/polls?poll=${referenceId}`
   if (t === 'church_update' && referenceId) return `/updates?update=${referenceId}`
+  // A claim and a purchase request are shut until pressed (0422): the link opens the one it is about.
+  if (t === 'expense_claim' && referenceId) return `/expenses?claim=${referenceId}`
+  if (t === 'purchase_request' && referenceId) return `/purchases?request=${referenceId}`
   if (t === 'service_issue' && referenceId) return `/issues?issue=${referenceId}`
   if ((t === 'feedback_received' || t === 'feedback_answered') && referenceId)
     return `/feedback?feedback=${referenceId}`

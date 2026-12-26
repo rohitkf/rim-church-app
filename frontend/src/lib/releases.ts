@@ -55,6 +55,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claim-a-purchase-back',
+    date: '2026-12-26',
+    title: 'Claim back what you bought, and choose who you write to',
+    lead: 'Purchase requests do a little more.',
+    points: [
+      'Bought it with your own money? Press Claim the money back on the request. The amount and the receipt are filled in.',
+      'Choose who a question or a message goes to.',
+      'Send a request back to whoever asked, the Team Head or the Secondary Approvers.',
+    ],
+    link: { to: '/purchases', label: 'Purchase Requests' },
+    page: '/purchases',
+  },
+  {
     key: 'bought-to-inventory',
     date: '2026-12-26',
     title: 'What is bought, and your own requests',

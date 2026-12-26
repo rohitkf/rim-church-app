@@ -23,15 +23,15 @@ import { writeWorkbook } from '../lib/writeWorkbook'
  * preview reads whose turn it is, and what may be seen, from the previewed standing (lib/purchases).
  */
 export function PurchaseRequestsPage() {
-  const { session, isAdmin, isSuperAdmin, ledDepartmentIds, hasRole, viewAs } = useAuth()
+  const { session, isAdmin, isSuperAdmin, isOverwatch, ledDepartmentIds, hasRole, viewAs } = useAuth()
   const { can } = usePermissions()
   const queryClient = useQueryClient()
   const myId = session?.user.id ?? null
   const viewer: PurchaseViewer = useMemo(
-    () => ({ me: myId, isOwner: isSuperAdmin, can, leads: ledDepartmentIds, headOf: ledDepartmentIds.filter((id) => hasRole('department_head', { departmentId: id })), previewing: !!viewAs }),
+    () => ({ me: myId, isOwner: isSuperAdmin, can, leads: ledDepartmentIds, headOf: ledDepartmentIds.filter((id) => hasRole('department_head', { departmentId: id })), previewing: !!viewAs, overwatch: isOverwatch }),
     // `hasRole` is made afresh each time, and changes when these do.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [myId, isSuperAdmin, can, ledDepartmentIds, viewAs],
+    [myId, isSuperAdmin, isOverwatch, can, ledDepartmentIds, viewAs],
   )
   const [params] = useSearchParams()
   const openedId = params.get('request')
