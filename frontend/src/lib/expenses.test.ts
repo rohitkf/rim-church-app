@@ -44,6 +44,8 @@ import {
   type ExpenseClaim,
   type ClaimViewer,
   claimProgress,
+  firstApprover,
+  routeLine,
   claimReceipts,
   eitherOf,
   mayChooseStandIn,
@@ -204,6 +206,33 @@ describe('the buttons each person is given', () => {
       // No Head to ask: straight to the final approvers.
       expect(line(claim({ stage: stage({ first_people: [] }) }))).toBe('Sent:done Final:current Paid:todo')
       expect(line(claim({ stage: stage({ first_people: [] }), church_card: true, status: 'closed' }))).toBe('Sent:done Final:done Closed:done')
+    })
+
+    it('goes to whoever approves its category before the raiser’s own team', () => {
+      const line = (c: ExpenseClaim) => claimProgress(c).steps.map((s) => `${s.label}:${s.state}`).join(' ')
+      const food = (done: boolean, over: Partial<NonNullable<ExpenseClaim['stage']>> = {}) => stage({ first_people: ['Fay Food'], categories: [{ id: 'f', name: 'Food and hospitality', done }], own_team: true, ...over })
+      const waiting = theirs({ stage: food(false, { first_mine: true }) })
+      expect(line(waiting)).toBe('Sent:done Food:current Team:todo Final:todo Paid:todo')
+      expect(claimProgress(waiting).caption).toBe('This request goes to Fay Food to approve for Food and hospitality.')
+      expect(stepsFor(waiting, head).find((s) => s.step === 'check')?.label).toBe('Approve for Food and hospitality')
+      expect(firstApprover(waiting)).toBe('whoever approves Food and hospitality')
+      const passed = theirs({ stage: food(true, { first_people: ['Hana Head'] }) })
+      expect(line(passed)).toBe('Sent:done Food:done Team:current Final:todo Paid:todo')
+      expect(firstApprover(passed)).toBe('the Team Head')
+      // Several categories, or a long name: one step, one short word.
+      const many = [{ id: 'f', name: 'Food and hospitality', done: true }, { id: 'o', name: 'Travel', done: false }]
+      expect(line(theirs({ stage: food(false, { categories: many }) }))).toBe('Sent:done Category:current Team:todo Final:todo Paid:todo')
+      expect(line(theirs({ stage: food(false, { categories: [many[1]] }) }))).toBe('Sent:done Travel:current Team:todo Final:todo Paid:todo')
+      // The raiser's own team has nobody to ask: from the category straight to the final approvers.
+      expect(line(theirs({ stage: food(false, { own_team: false }) }))).toBe('Sent:done Food:current Final:todo Paid:todo')
+      expect(line(theirs({ status: 'checked', stage: food(true, { first_people: [], own_team: false }) }))).toBe('Sent:done Food:done Final:current Paid:todo')
+    })
+
+    it('says the whole way round before it is sent', () => {
+      const way = { category: [], first: ['Hana'], final: ['Paul'] }
+      expect(routeLine(way)).toBe('This request goes to Hana first, then to Paul.')
+      expect(routeLine({ ...way, category: [{ name: 'Food and hospitality', people: ['Fay', 'Finn'] }] })).toBe('This request goes to Fay or Finn (Food and hospitality) first, then to Hana, then to Paul.')
+      expect(routeLine({ ...way, first: [] })).toBe('This team has nobody else to approve it first, so this request goes to Paul.')
     })
 
     it('names a few people, and counts the rest', () => {
@@ -468,9 +497,9 @@ describe('categories (0352)', () => {
   const HONORARIUM = { id: 'k5', name: 'Honorarium', receipt_expected: false, tax_declaration: true }
   const GIFTS = { id: 'k4', name: 'Gifts', receipt_expected: true, tax_declaration: false }
   const list: ClaimCategory[] = [
-    { ...GIFTS, position: 4, hidden: false },
-    { ...HONORARIUM, position: 5, hidden: false },
-    { id: 'k9', name: 'Old heading', receipt_expected: true, tax_declaration: false, position: 9, hidden: true },
+    { ...GIFTS, position: 4, hidden: false, approver_teams: [], approver_people: [], approver_pastors: false },
+    { ...HONORARIUM, position: 5, hidden: false, approver_teams: [], approver_people: [], approver_pastors: false },
+    { id: 'k9', name: 'Old heading', receipt_expected: true, tax_declaration: false, position: 9, hidden: true, approver_teams: [], approver_people: [], approver_pastors: false },
   ]
 
   it('approves an honorarium with no receipt and no reason, and still waits on a gift without one', () => {
@@ -701,8 +730,8 @@ describe('several things on one claim (0403)', () => {
   })
 
   it('adds up each category item by item, counting a claim once under each', () => {
-    const gifts: ClaimCategory = { id: 'k4', name: 'Gifts', receipt_expected: true, tax_declaration: false, position: 1, hidden: false }
-    const travel: ClaimCategory = { id: 'k6', name: 'Travel', receipt_expected: false, tax_declaration: false, position: 2, hidden: false }
+    const gifts: ClaimCategory = { id: 'k4', name: 'Gifts', receipt_expected: true, tax_declaration: false, position: 1, hidden: false, approver_teams: [], approver_people: [], approver_pastors: false }
+    const travel: ClaimCategory = { id: 'k6', name: 'Travel', receipt_expected: false, tax_declaration: false, position: 2, hidden: false, approver_teams: [], approver_people: [], approver_pastors: false }
     const sheet = claimsByCategorySheet(
       [claim({ status: 'paid', items: [item({ category_id: 'k4' }), journey({ category_id: 'k6' }), item({ id: 'i4', position: 3, category_id: 'k4', amount_pence: 750 })] })],
       [gifts, travel],

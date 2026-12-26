@@ -1,7 +1,7 @@
 import { usePageTitle } from '../lib/pageTitle'
 import { type FormEvent, useMemo, useState } from 'react'
 import { DBS_ROWS_KEY, dbsStanding, fetchDbsRows, type DbsRow, type DbsStanding } from '../lib/dbs'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import {
@@ -43,6 +43,7 @@ import {
   type DepartmentGuest,
 } from '../lib/guests'
 import { ageFrom } from '../lib/celebrations'
+import { teamKind } from '../lib/teamKind'
 import {
   departmentSchema,
   departmentMemberRowSchema,
@@ -216,6 +217,7 @@ export function DepartmentDetailPage() {
   })
   // The browser's tab is named for the team (lib/pageTitle).
   usePageTitle(deptQuery.data?.name)
+  const church = !!deptQuery.data && teamKind(deptQuery.data) === 'church'
 
   const membersQuery = useQuery({
     queryKey: ['department-members', id, seesContacts, seesAges],
@@ -402,7 +404,9 @@ export function DepartmentDetailPage() {
               onClick={() =>
                 ask({
                   title: toGuest ? `Make ${who} a guest?` : `Make ${who} a core member?`,
-                  body: toGuest
+                  body: church
+                    ? 'It says who the team is made of. Nothing else changes.'
+                    : toGuest
                     ? 'Guests are not counted when the team looks short.'
                     : 'Core members are counted when the team looks short. With no account, they are not asked for availability.',
                   confirmLabel: toGuest ? 'Make a guest' : 'Make core',
@@ -482,7 +486,9 @@ export function DepartmentDetailPage() {
         onClick={() =>
           ask({
             title: toGuest ? `Make ${who} a guest?` : `Make ${who} a core member?`,
-            body: toGuest
+            body: church
+              ? 'It says who the team is made of. Nothing else changes.'
+              : toGuest
               ? 'Guests are not counted when the team looks short, and are not chased for an answer on availability.'
               : 'Core members are counted when the team looks short, and are asked whether they can serve.',
             confirmLabel: toGuest ? 'Make a guest' : 'Make core',
@@ -543,7 +549,7 @@ export function DepartmentDetailPage() {
           <div className="min-w-0">
             <h1 className="text-headline-xl">{deptQuery.data?.name}</h1>
             <p className="mt-1 text-body-md text-on-surface-variant">
-              Who is on this team, who else can see it, and the roles it fills.
+              {church ? 'A church team: who is on it, and who else can see it.' : 'Who is on this team, who else can see it, and the roles it fills.'}
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
@@ -557,8 +563,13 @@ export function DepartmentDetailPage() {
                 {handbookLabel}
               </a>
             )}
-            {(canInvite || canEditTeam) && (
+            {(canInvite || canEditTeam || can('app.permissions')) && (
               <div className="flex flex-wrap items-center gap-2">
+                {can('app.permissions') && (
+                  <Link to={`/settings/access?tab=team&team=${id}`} className="tap inline-flex items-center rounded-full hairline bg-surface-lowest px-4 py-2 text-body-sm font-medium text-on-surface hover:border-secondary">
+                    What this team may do
+                  </Link>
+                )}
                 {/* Adding somebody who has no account yet is the commonest
                     dead end on this page: the roster only takes people who
                     already exist. */}
@@ -1026,7 +1037,8 @@ export function DepartmentDetailPage() {
           two are the pair that fits beside each other; this is the part of
           the page that needed the room.
         */}
-        {id && (
+        {/* Rota roles and their checklists are for a service (0421). */}
+        {id && !church && (
           <div className="mt-6">
             <DepartmentRolesCard
               departmentId={id}

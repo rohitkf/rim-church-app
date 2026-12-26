@@ -80,6 +80,7 @@ import { sessionAssigneeSchema } from '../lib/types'
 import { callTimeRowSchema, type CallTimeRow } from '../lib/callTimes'
 import { checklistWindow } from '../lib/checklistWindow'
 import { ROLE_NAME } from '../lib/roleNames'
+import { serviceTeams } from '../lib/teamKind'
 
 
 const roleChipTone: Record<RoleType, 'solid' | 'blue' | 'green' | 'indigo'> = {
@@ -408,7 +409,8 @@ export function DashboardPage() {
   // A head sees their own team's stats; a member sees the teams they're
   // on. Admins see everything.
   const visibleDepartments = useMemo(() => {
-    const all = departmentsQuery.data ?? []
+    // Who can serve is asked of the teams that serve (0421).
+    const all = serviceTeams(departmentsQuery.data ?? [])
     if (seesAllTeams) return all
     const mine = new Set([...ownMemberships.map((m) => m.department_id), ...ledDepartmentIds])
     return all.filter((d) => mine.has(d.id))

@@ -245,7 +245,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/departments',
         target: 'join-team',
         title: 'Find your team',
-        body: 'The rest of the app belongs to the teams: the rota, the checklists, the boards. Ask to join yours and your head will let you in.',
+        body: 'The rest of the app belongs to the teams: the rota, the checklists, the boards. Ask to join yours and its head will let you in. Service teams are on the rota; church teams do the rest of church life.',
         when: (ctx) => !ctx.onATeam,
       },
     ],
@@ -296,7 +296,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/departments',
         target: 'page-title',
         title: 'Teams',
-        body: 'Your team’s page has its roster, its handbook and the kit it looks after. Other teams’ pages show who is on them.',
+        body: 'Two tabs: the teams that serve at services, and the church’s other teams, like the office and food. Your team’s page has its roster, its handbook and the kit it looks after. Other teams’ pages show who is on them.',
       },
       {
         path: '/set-lists',
@@ -396,7 +396,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/expenses',
         target: 'page-title',
         title: 'Expense Claims',
-        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: each item with its receipt, or a journey by the mile, and where to pay it. Your Team Head approves it first, then a final approver, then it is paid and everybody in it is emailed. A bar shows where each claim is.',
+        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: each item with its receipt, or a journey by the mile, and where to pay it. Whoever approves that category comes first, if anybody does; then your Team Head and a final approver. A bar shows where it is.',
       },
       {
         path: '/purchases',
@@ -542,7 +542,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/departments',
         target: 'page-title',
         title: 'Teams',
-        body: 'Create a team, name its head, and set what it looks after.',
+        body: 'Create a team as a service team, on the rota and asked who can serve, or a church team, like the office or food, which never is. Name its head on its page. “What it may do” on its card opens its rights, and “Make a church team” changes its kind.',
       },
       {
         path: '/',

@@ -55,6 +55,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'church-teams',
+    date: '2026-12-26',
+    title: 'Church teams, apart from service teams',
+    lead: 'The office, food, missions and the rest now have a place.',
+    points: [
+      'The Teams page has two tabs. Church teams are never on the rota or asked to serve.',
+      'An expense category can have its own approvers. Any one of them approves the claim, then your Team Head.',
+    ],
+    link: { to: '/departments', label: 'Teams' },
+    page: '/departments',
+  },
+  {
     key: 'questions-on-purchases',
     date: '2026-12-26',
     title: 'Ask and answer on a purchase request',

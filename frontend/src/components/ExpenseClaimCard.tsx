@@ -63,10 +63,12 @@ const EVENT_WORD: Record<string, string> = {
   file_added: 'Receipt added',
   checked: 'Checked',
   first_approved: 'Approved for the team',
+  // Its note names the team (0421).
+  category_approved: 'Approved for its category',
   proof_added: 'Proof of payment added',
-  stand_in_asked: 'Said the Team Head is not available',
+  stand_in_asked: 'Said the Head is not available',
   stand_in_set: 'Chose who stands in',
-  stand_in_declined: 'Left it with the Team Head',
+  stand_in_declined: 'Left it with the Head',
   asked: 'Asked',
   answered: 'Answered',
   approved: 'Approved',
@@ -539,7 +541,7 @@ export function ExpenseClaimCard({
                 chosen={proof.length ? proof.map((f) => f.name).join(', ') : null}
                 disabled={busy}
               />
-              <p className="text-label-md text-on-surface-variant">Like a screenshot of the transfer. The final approvers and whoever raised it are emailed the claim and this. The Team Head is emailed that it is paid, without the bank details.</p>
+              <p className="text-label-md text-on-surface-variant">Like a screenshot of the transfer. The final approvers and whoever raised it are emailed the claim and this. The Heads who approved it are emailed that it is paid, without the bank details.</p>
             </div>
           )}
           <div className="flex flex-wrap gap-2">

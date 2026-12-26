@@ -58,6 +58,7 @@ import { AskToChangeAnswer, LateAnswerQueue } from '../components/LateAnswerRequ
 import { AnswerHistory } from '../components/AnswerHistory'
 import { fetchAvailabilityHistory, historyOf } from '../lib/availabilityHistory'
 import { fetchGuestAnswerHistory, fetchGuestAnswers, fetchTeamGuests, setGuestAnswer } from '../lib/guestAvailability'
+import { serviceTeams } from '../lib/teamKind'
 import {
   AVAILABILITY_REQUESTS_KEY,
   askToChangeAnswer,
@@ -259,7 +260,7 @@ export function AvailabilityPage() {
   const display = useDisplay()
 
   const servicesQuery = useQuery({ queryKey: ['services'], queryFn: fetchServices })
-  const departmentsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments })
+  const departmentsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments, select: serviceTeams })
   const ownDeptsQuery = useOwnMemberships()
 
   // Everything still to come, out to the look-ahead. Which of these have
@@ -1285,7 +1286,7 @@ export function AvailabilityPage() {
           </p>
         ) : myDepartments.length === 0 ? (
           <p className="mt-6 text-body-sm text-on-surface-variant">
-            You're not on a team yet — an Admin can add you to one.
+            You’re not on a team that serves at services yet — an Admin can add you to one.
           </p>
         ) : (
           <ServiceSections

@@ -1,7 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabaseClient'
 import { useErrorText } from '../lib/useErrorText'
+import { teamKind } from '../lib/teamKind'
+import { useConfirmAction } from './ConfirmAction'
 import { DEFAULT_DEPT_COLOR } from '../lib/deptBadge'
 import { Overlay } from './Surface'
 import { TeamColorSheet } from './TeamColorSheet'
@@ -16,12 +19,15 @@ export function TeamCardActions({
   dept,
   canEdit = true,
   canDelete = true,
+  canRights = false,
 }: {
   dept: Department
   /** Its name and colour (team.edit). */
   canEdit?: boolean
   /** Removing it (team.create). */
   canDelete?: boolean
+  /** What the team may do, kept in Settings (app.permissions). */
+  canRights?: boolean
 }) {
   const errorText = useErrorText()
   const queryClient = useQueryClient()
@@ -103,6 +109,20 @@ export function TeamCardActions({
     onError: (err: unknown) => setError(errorText(err, 'Could not save that colour.')),
   })
 
+  // Service team or church team (0421): what it changes is said before it is changed.
+  const church = teamKind(dept) === 'church'
+  const move = useMutation({
+    mutationFn: () => saveDepartment({ kind: church ? 'service' : 'church' }),
+    onSuccess: (updated) => {
+      applyToCache(updated)
+      done()
+    },
+    onError: (err: unknown) => setError(errorText(err, 'Could not move that team.')),
+  })
+  // The teams that sign off the running order and keep the set lists serve at services.
+  const canMove = canEdit && !dept.is_service_flow && !dept.is_worship
+  const { ask, dialog } = useConfirmAction()
+
   const remove = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from('departments').delete().eq('id', dept.id)
@@ -140,7 +160,31 @@ export function TeamCardActions({
           >
             Rename
           </button>
+          {canMove && (
+            <button
+              type="button"
+              disabled={move.isPending}
+              onClick={() =>
+                ask({
+                  title: `Make ${dept.name} a ${church ? 'service' : 'church'} team?`,
+                  body: church
+                    ? 'It joins the rota, and its core members are asked whether they can serve and told their call times.'
+                    : 'It leaves the rota: its members are no longer asked whether they can serve, nor told a call time. Its members, roles and rights are kept.',
+                  confirmLabel: church ? 'Make a service team' : 'Make a church team',
+                  onConfirm: () => move.mutate(),
+                })
+              }
+              className="tap rounded-full px-3.5 py-1.5 text-body-sm text-on-surface ring-1 ring-black/8 transition-[background-color,color,box-shadow,opacity,transform] duration-200 ease-[var(--ease-glide)] hover:ring-black/20 active:scale-[0.97] active:duration-[80ms] disabled:opacity-50 dark:ring-white/10 dark:hover:ring-white/25"
+            >
+              {church ? 'Make a service team' : 'Make a church team'}
+            </button>
+          )}
           </>
+          )}
+          {canRights && (
+            <Link to={`/settings/access?tab=team&team=${dept.id}`} className="tap inline-flex items-center px-1 py-1.5 text-body-sm text-accent-blue-soft hover:underline">
+              What it may do
+            </Link>
           )}
           {canDelete && (
           <button
@@ -186,6 +230,8 @@ export function TeamCardActions({
           </button>
         </form>
       )}
+
+      {dialog}
 
       {picking && (
         <TeamColorSheet

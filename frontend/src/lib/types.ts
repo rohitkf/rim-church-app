@@ -26,6 +26,8 @@ export const departmentSchema = z.object({
   // Which team keeps the set lists. A fact about the team rather than its
   // name, so renaming it to "Worship & Creative" changes nothing.
   is_worship: z.boolean(),
+  // On the rota and asked to serve, or a team of the church's other work (0421). lib/teamKind reads it.
+  kind: z.enum(['service', 'church']).optional(),
   created_at: z.string(),
   updated_at: z.string(),
 })

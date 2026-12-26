@@ -74,9 +74,9 @@ export function AudienceEditor({
           {rows.map((row) => (
             <li
               key={`${row.kind}:${row.id}`}
-              className="flex items-center gap-2 rounded-[var(--radius-row)] bg-raised px-4 py-2.5"
+              className="flex flex-wrap items-center gap-2 rounded-[var(--radius-row)] bg-raised px-4 py-2.5"
             >
-              <span className="min-w-0 flex-1 truncate text-body-sm text-on-surface">{row.name}</span>
+              <span className="min-w-32 flex-1 break-words text-body-sm text-on-surface">{row.name}</span>
               <Pill tone={row.kind === 'team' ? 'blue' : 'neutral'}>{row.kind === 'team' ? 'Team' : 'Person'}</Pill>
               {editable && (
                 <button
@@ -114,6 +114,8 @@ export function AudienceEditor({
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                // Inside a form (0421), Enter would save it half chosen.
+                onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
                 placeholder="Add a person…"
                 aria-label={`${label}: add a person`}
                 className={inputClasses}

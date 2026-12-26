@@ -283,7 +283,7 @@ describe('a claim its team approves first (0416)', () => {
 
   it('offers the Head nothing the database keeps for the accounts, once it is paid', () => {
     const paid = theirs({ status: 'paid', stage: stage({ first_mine: true }) })
-    show(paid, head, { onProof: vi.fn(async () => {}), onCategory: vi.fn(async () => {}), categories: [{ id: 'k', name: 'Travel', receipt_expected: true, tax_declaration: false, position: 1, hidden: false }] })
+    show(paid, head, { onProof: vi.fn(async () => {}), onCategory: vi.fn(async () => {}), categories: [{ id: 'k', name: 'Travel', receipt_expected: true, tax_declaration: false, position: 1, hidden: false, approver_teams: [], approver_people: [], approver_pastors: false }] })
     expect(screen.queryByText('Add proof of payment')).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Category' })).not.toBeInTheDocument()
   })

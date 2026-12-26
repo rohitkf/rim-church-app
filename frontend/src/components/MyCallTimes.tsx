@@ -18,6 +18,7 @@ import { IconBadge, Tile } from './Surface'
 import { TeamMark } from './TeamMark'
 import { TimerIcon } from './icons'
 import { DashboardFold, FoldHandle } from './DashboardFold'
+import { serviceTeams } from '../lib/teamKind'
 
 /** "English Service and Malayalam Service": no dot to start a wrapped line. */
 const inWords = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
@@ -72,7 +73,7 @@ export function MyCallTimes({ className = '' }: { className?: string }) {
 
   const today = todayIso()
   const servicesQuery = useQuery({ queryKey: ['services'], queryFn: fetchServices, enabled: wanted })
-  const departmentsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments, enabled: wanted })
+  const departmentsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments, select: serviceTeams, enabled: wanted })
   const ahead = useMemo(() => {
     const last = addDays(today, settings.days)
     return (servicesQuery.data ?? []).filter((s) => s.date >= today && s.date <= last)

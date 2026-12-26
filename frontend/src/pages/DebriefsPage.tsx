@@ -46,6 +46,7 @@ import {
   type DebriefItem,
 } from "../lib/debriefs";
 import { formatRange } from "../lib/dateRange";
+import { serviceTeams } from "../lib/teamKind";
 
 /**
  * What each team said after the service.
@@ -321,6 +322,8 @@ export function DebriefsPage() {
   const departmentsQuery = useQuery({
     queryKey: ["departments"],
     queryFn: fetchDepartments,
+    // Written after a service, by the teams that served at it (0421).
+    select: serviceTeams,
   });
 
   /*
