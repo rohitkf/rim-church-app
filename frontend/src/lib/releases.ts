@@ -55,6 +55,40 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claims-for-everybody-and-purchases',
+    date: '2026-12-26',
+    title: 'Claims for every team, and purchase requests',
+    lead: 'Anybody on a team can claim money back, or ask for something to be bought.',
+    points: [
+      'Your Team Head approves first, then a final approver. A bar shows where each one is and who has it.',
+      'Turn a wish from your team’s inventory into a purchase request, with what, why and where.',
+    ],
+    link: { to: '/expenses', label: 'Expense Claims' },
+    page: '/expenses',
+  },
+  {
+    key: 'five-more-looks',
+    date: '2026-12-26',
+    title: 'Five new looks, and one of your own',
+    lead: 'Choose how the app looks on your own screen.',
+    points: [
+      'Focus, Hearth, Aurora, Paper and Studio join the first four.',
+      'Each has its own light, dark and colour.',
+      'Leave it on Church’s to follow what the church uses.',
+    ],
+    link: { to: '/settings/appearance', label: 'Appearance' },
+  },
+  {
+    key: 'church-staff-rota',
+    date: '2026-12-26',
+    title: 'A rota for the church’s staff',
+    lead: 'Plan the week, keep time sheets, and sign each week off.',
+    points: ['Holidays and sick days beside the shifts.', 'Hours planned and worked, added up for each person.', 'Export the time sheets as a spreadsheet.'],
+    link: { to: '/staff-rota', label: 'Church Staff Rota' },
+    page: '/staff-rota',
+    holds: ['staff.manage'],
+  },
+  {
     key: 'weather-and-season-colours',
     date: '2026-12-26',
     title: 'The weather, and the season’s colours',

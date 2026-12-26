@@ -1,0 +1,68 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { PurchaseRequestsPage } from './PurchaseRequestsPage'
+import type { Purchase } from '../lib/purchases'
+
+const state = vi.hoisted(() => ({ rows: [] as unknown[], caps: [] as string[], viewAs: null as unknown }))
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, isAdmin: false, isSuperAdmin: false, ledDepartmentIds: [], viewAs: state.viewAs }) }))
+vi.mock('../lib/usePermissions', () => ({ PERMISSIONS_KEY: ['p'], usePermissions: () => ({ can: (c: string) => state.caps.includes(c), grants: [] }) }))
+vi.mock('../lib/queries', () => ({ fetchDepartments: async () => [{ id: 'media', name: 'Media' }] }))
+vi.mock('../lib/purchases', async (original) => ({ ...(await original<typeof import('../lib/purchases')>()), fetchPurchases: async () => state.rows }))
+vi.mock('../lib/supabaseClient', () => ({ supabase: { from: () => ({}), rpc: async () => ({ data: [], error: null }) } }))
+
+const row = (over: Partial<Purchase>): Purchase => ({
+  id: 'a', department_id: 'media', requested_by: 'u2', item_name: 'Radio mic', kind: 'asset', quantity: 1, estimated_cost: 120, product_url: null, reason: 'Broken', decision_note: null, decided_at: null, created_at: '2026-12-01T09:00:00Z',
+  inventory_item_id: null, status: 'requested', step: 'head', number: 1, specs: 'Handheld', supplier: 'Argos', insurance: 'None', responsible_id: 'b', responsible_name: 'Ben', location: 'Shelf', requester: null, decider: null, department: { name: 'Media', color: null },
+  submitted_by: 'u2', submitted_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00.123456+00:00', head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null, bought_at: null, paid_total: null, bought_note: null, files: [], events: [], ...over,
+})
+const mine = { request_id: 'a', head_people: [], second_people: [], buy_people: [], mine: true }
+
+beforeEach(() => Object.assign(state, { caps: ['inv.purchase_ask'], viewAs: null, rows: [row({ stage: mine }), row({ id: 'b', item_name: 'Lamp', step: 'buying' }), row({ id: 'c', item_name: 'X'.repeat(160), step: 'bought', status: 'purchased' })] }))
+function show(at = '/purchases') {
+  render(
+    <MemoryRouter initialEntries={[at]}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <PurchaseRequestsPage />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  )
+  return userEvent.setup()
+}
+
+describe('Purchase Requests', () => {
+  it('puts what waits on you first, then what is going on, then what is finished', async () => {
+    show()
+    expect(within(await screen.findByRole('region', { name: 'Waiting on you' })).getByText('Radio mic')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'In progress' })).getByText('Lamp')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Finished' })).getAllByRole('article')).toHaveLength(1)
+    expect(screen.queryByText('Who requests go to')).not.toBeInTheDocument()
+  })
+
+  it('opens and goes to the one a bell names', async () => {
+    const went = vi.fn()
+    Element.prototype.scrollIntoView = went
+    show('/purchases?request=b')
+    const card = (await screen.findByText('Lamp')).closest('article')!
+    expect(card.querySelector('details')).toHaveAttribute('open')
+    expect(went.mock.contexts[0]).toHaveAttribute('id', 'purchase-b')
+  })
+
+  it('hides in a preview what the previewed standing could not see or do', async () => {
+    Object.assign(state, { viewAs: { as: 'pastor' }, caps: ['buy.purchase'] })
+    show()
+    expect(await screen.findByText('Lamp')).toBeInTheDocument()
+    expect(screen.queryByText('Radio mic')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New purchase request' })).not.toBeInTheDocument()
+  })
+
+  it('shows the three lists to whoever may give out rights, and says when one is empty', async () => {
+    state.caps = ['app.permissions']
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: /Who requests go to/ }))
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent).slice(0, 3)).toEqual(['Secondary Approvers', 'Purchasing Team', 'Church Office'])
+    expect(screen.getAllByText(/^Nobody is named here\./)).toHaveLength(2)
+  })
+})

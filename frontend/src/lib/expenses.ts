@@ -6,10 +6,12 @@ import { fitWithin, loadImage } from './logoImage'
 import type { ExportSheet } from './volunteerExport'
 
 /**
- * Expense claims (0343): money a team's Head spent for the church, asked
- * back. Raised by Team Heads and Assisting Heads (`claims.raise`), dealt
- * with by the accounts (`claims.handle`: check, ask, pay) and the Pastor
- * (`claims.decide`: all of that, and approve, reject, close).
+ * Expense claims (0343): money somebody spent for the church, asked back.
+ * Raised by anybody on a team (`claims.raise`, 0416) and approved twice:
+ * first by the team's Head or an Assisting Head, or whoever a final
+ * approver chose to stand in for them; then by a final approver
+ * (`claims.decide`, who also reject and close). The accounts
+ * (`claims.handle`) ask and pay.
  *
  * The database decides who may do what; this decides which buttons to
  * draw, and reads what somebody types into the shape the database holds.
@@ -31,7 +33,8 @@ export type ClaimStatus = (typeof CLAIM_STATUSES)[number]
 
 export const STATUS_LABEL: Record<ClaimStatus, string> = {
   raised: 'Waiting',
-  checked: 'Checked',
+  // The first approval, given by the team (0416).
+  checked: 'Approved by the team',
   question: 'Question asked',
   approved: 'Approved',
   rejected: 'Not approved',
@@ -59,6 +62,8 @@ const fileSchema = z.object({
   created_at: z.string(),
   // The item it is for (0403); none, the claim's. Absent from an answer older than that.
   item_id: z.string().nullable().optional(),
+  /** A receipt, or proof the claim was paid (0416). Absent or null, a receipt. */
+  kind: z.string().nullable().optional(),
 })
 
 const eventSchema = z.object({
@@ -161,26 +166,54 @@ const claimSchema = z.object({
   events: z.array(eventSchema),
   // What it is for, item by item (0403). Absent from an answer older than that: claimItems() makes its one.
   items: z.array(itemSchema).optional(),
+  /** Who gave the first approval (0416): not who gives the final one. */
+  checked_by: z.string().nullable().optional(),
 })
 
-export type ExpenseClaim = z.infer<typeof claimSchema>
+/** Who each stage of a claim goes to, by name, and whether somebody stands in for the Head (0416). */
+const stageSchema = z.object({
+  claim_id: z.string(),
+  first_people: z.array(z.string()),
+  /** Whether the first approval is this person's to give. */
+  first_mine: z.boolean(),
+  final_people: z.array(z.string()),
+  pay_people: z.array(z.string()),
+  stand_in_status: z.enum(['asked', 'set']).nullable(),
+  stand_in_reason: z.string().nullable(),
+  stand_in_suggested: z.string().nullable(),
+  stand_in_suggested_name: z.string().nullable(),
+  stand_in_name: z.string().nullable(),
+})
+export type ClaimStages = z.infer<typeof stageSchema>
+
+export type ExpenseClaim = z.infer<typeof claimSchema> & { stage?: ClaimStages }
 export type ClaimFile = z.infer<typeof fileSchema>
 export type ClaimEvent = z.infer<typeof eventSchema>
 
-/** Every claim the database lets this person read: their own, or every one for the accounts and the Pastor. */
+const CLAIM_COLUMNS =
+  'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, church_card, bank_wiped_at, status, held_status, reject_reason, decided_by, checked_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, payee_confirmed_at, certification, certified_by_name, certified_at, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at, item_id, kind), events:expense_claim_events(id, kind, by_id, by_name, note, at), items:expense_claim_items(id, position, kind, spent_on, what_for, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), department_id, team_name, amount_pence, no_receipt_reason, from_place, to_place, miles, return_trip, vehicle, passengers, rate_note)'
+
+/**
+ * Every claim this person may read: their own, and every one for the accounts
+ * and the final approvers, from the table; and the ones their team waits for
+ * them to approve first (0416), which come without the bank details.
+ */
 export async function fetchExpenseClaims(): Promise<ExpenseClaim[]> {
-  const { data, error } = await supabase
-    .from('expense_claims')
-    .select(
-      'id, number, raised_by, raised_by_name, owed_to, owed_guest, owed_to_name, department_id, team_name, amount_pence, spent_on, what_for, account_name, sort_code, account_number, account_last4, church_card, bank_wiped_at, status, held_status, reject_reason, decided_by, no_receipt_reason, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), tax_declaration, tax_declared_by_name, tax_declared_at, payee_email, status_token, payee_confirmed_at, certification, certified_by_name, certified_at, created_at, paid_at, files:expense_claim_files(id, path, file_name, mime, bytes, created_at, item_id), events:expense_claim_events(id, kind, by_id, by_name, note, at), items:expense_claim_items(id, position, kind, spent_on, what_for, category_id, category:expense_claim_categories(id, name, receipt_expected, tax_declaration), department_id, team_name, amount_pence, no_receipt_reason, from_place, to_place, miles, return_trip, vehicle, passengers, rate_note)',
-    )
-    .order('created_at', { ascending: false })
+  const [table, team, stages] = await Promise.all([
+    supabase.from('expense_claims').select(CLAIM_COLUMNS).order('created_at', { ascending: false }),
+    supabase.rpc('expense_claims_to_approve').select(CLAIM_COLUMNS),
+    supabase.rpc('expense_claim_stages'),
+  ])
+  const error = table.error ?? team.error ?? stages.error
   if (error) throw error
-  return z
-    .array(claimSchema)
-    .parse(data)
+  const stageOf = new Map(z.array(stageSchema).parse(stages.data ?? []).map((s) => [s.claim_id, s]))
+  const own = z.array(claimSchema).parse(table.data ?? [])
+  const have = new Set(own.map((c) => c.id))
+  return [...own, ...z.array(claimSchema).parse(team.data ?? []).filter((c) => !have.has(c.id))]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .map((c) => ({
       ...c,
+      stage: stageOf.get(c.id),
       files: [...c.files].sort((a, b) => a.created_at.localeCompare(b.created_at)),
       events: [...c.events].sort((a, b) => a.at.localeCompare(b.at)),
       items: [...(c.items ?? [])].sort((a, b) => a.position - b.position),
@@ -226,10 +259,15 @@ export function hasItemList(claim: ExpenseClaim): boolean {
   return items.length > 1 || items.some((i) => i.kind === 'journey')
 }
 
+/** What was bought, shown: every file but the proof it was paid (0416). */
+export const claimReceipts = (claim: Pick<ExpenseClaim, 'files'>): ClaimFile[] => claim.files.filter((f) => f.kind !== 'payment_proof')
+/** Proof the claim was paid (0416): a transfer's screenshot, say. */
+export const paymentProofs = (claim: Pick<ExpenseClaim, 'files'>): ClaimFile[] => claim.files.filter((f) => f.kind === 'payment_proof')
+
 /** The receipts for one item: its own, and — on a claim of one item — any that name no item. */
 export function itemFiles(claim: ExpenseClaim, item: ClaimItem): ClaimFile[] {
   const lone = claimItems(claim).length === 1
-  return claim.files.filter((f) => (item.id && f.item_id === item.id) || (lone && !f.item_id))
+  return claimReceipts(claim).filter((f) => (item.id && f.item_id === item.id) || (lone && !f.item_id))
 }
 
 /** An item still wanting its receipt (0403), as expense_claim_receipt_missing() has it. */
@@ -333,12 +371,12 @@ export async function setItemNoReceiptReason(itemId: string, reason: string | nu
 
 // -- what somebody types ---------------------------------------------------------------
 
-/** "£12.50", "12.5", "1,200" → pence. Nothing for what is not an amount, for 0, or for more than £100,000. */
-export function parsePounds(text: string): number | null {
+/** "£12.50", "12.5", "1,200" → pence. Nothing for what is not an amount, for 0, or for more than the most it may be. */
+export function parsePounds(text: string, most = 100_000): number | null {
   const t = text.trim().replace(/^£/, '').replace(/,/g, '').trim()
   if (!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(t)) return null
   const pence = Math.round(Number(t) * 100)
-  return pence >= 1 && pence <= 10_000_000 ? pence : null
+  return pence >= 1 && pence <= most * 100 ? pence : null
 }
 
 export function formatPounds(pence: number): string {
@@ -384,7 +422,7 @@ export interface StepButton {
 
 const BUTTON: Record<ClaimStep, Omit<StepButton, 'step'>> = {
   approve: { label: 'Approve', note: 'none', tone: 'primary' },
-  check: { label: 'Mark checked', note: 'none', tone: 'quiet' },
+  check: { label: 'Approve for the team', note: 'none', tone: 'primary' },
   pay: { label: 'Mark paid', note: 'optional', tone: 'primary' },
   close: { label: 'Close', note: 'none', tone: 'primary' },
   ask: { label: 'Ask a question', note: 'required', tone: 'quiet' },
@@ -394,8 +432,9 @@ const BUTTON: Record<ClaimStep, Omit<StepButton, 'step'>> = {
 
 /**
  * The buttons a claim gets for this person, the one that moves it on
- * first. The same rules as expense_claim_step(): the accounts check, ask
- * and pay; the Pastor does all of that and approves, rejects and closes;
+ * first. The same rules as expense_claim_step(): the team's Head approves,
+ * asks or rejects first (0416); then a final approver, who is not the same
+ * person, approves, rejects and closes; the accounts ask and pay;
  * nobody deals with a claim they raised or are owed, bar the Owner; and
  * whoever raised it answers a question. What the church card paid has
  * nothing to pay back (0413): once approved, it is closed.
@@ -404,17 +443,90 @@ export function stepsFor(claim: ExpenseClaim, viewer: ClaimViewer): StepButton[]
   const out: ClaimStep[] = []
   const own = !!viewer.me && (claim.raised_by === viewer.me || claim.owed_to === viewer.me)
   if (claim.status === 'question' && claim.raised_by === viewer.me) out.push('answer')
-  const deals = (viewer.handles || viewer.decides) && (!own || viewer.isOwner)
+  const team = waitsForTeam(claim)
+  const first = team && (!!claim.stage?.first_mine || viewer.isOwner)
+  const deals = (viewer.handles || viewer.decides || first) && (!own || viewer.isOwner)
   if (deals) {
     const s = claim.status
-    if (viewer.decides && (s === 'raised' || s === 'checked') && !waitsForReceipt(claim) && !waitsForTaxDeclaration(claim)) out.push('approve')
-    if (s === 'raised') out.push('check')
-    if (s === 'approved' && !claim.church_card && !approvedBy(claim, viewer)) out.push('pay')
+    if (first && s === 'raised' && !waitsForReceipt(claim)) out.push('check')
+    const gaveFirst = !!viewer.me && claim.checked_by === viewer.me && !viewer.isOwner
+    if (viewer.decides && !team && !gaveFirst && (s === 'raised' || s === 'checked') && !waitsForReceipt(claim) && !waitsForTaxDeclaration(claim)) out.push('approve')
+    if ((viewer.handles || viewer.decides) && s === 'approved' && !claim.church_card && !approvedBy(claim, viewer)) out.push('pay')
     if (viewer.decides && s === (claim.church_card ? 'approved' : 'paid')) out.push('close')
     if (s === 'raised' || s === 'checked' || s === 'approved') out.push('ask')
-    if (viewer.decides && (s === 'raised' || s === 'checked' || s === 'approved' || s === 'question')) out.push('reject')
+    if ((viewer.decides || first) && (s === 'raised' || s === 'checked' || s === 'approved' || s === 'question')) out.push('reject')
   }
   return out.map((step) => ({ step, ...BUTTON[step] }))
+}
+
+/** Whether a claim still waits for its team's approval (0416), one asked about meanwhile included. No Head to give it: no. */
+export function waitsForTeam(claim: ExpenseClaim): boolean {
+  return (claim.stage?.first_people.length ?? 0) > 0 && (claim.status === 'raised' || (claim.status === 'question' && claim.held_status === 'raised'))
+}
+
+/** "Asha", "Asha or Ben", "Asha, Ben or Chris"; past five, how many more. */
+export function eitherOf(names: string[], most = 5): string {
+  const shown = names.length > most ? [...names.slice(0, most - 1), `${names.length - most + 1} others`] : names
+  return shown.length < 2 ? shown.join('') : `${shown.slice(0, -1).join(', ')} or ${shown[shown.length - 1]}`
+}
+
+/**
+ * Where a claim has got to, as a line of steps, and who it goes to next
+ * (0416). A claim with no Head to approve it, or approved before the team
+ * had a say, has no team's step to show.
+ */
+export function claimProgress(claim: ExpenseClaim): { steps: { key: string; label: string; state: 'done' | 'current' | 'todo' }[]; caption: string } {
+  const at = claim.status === 'question' ? (claim.held_status ?? 'raised') : claim.status
+  const byTeam = !!standingStep(claim, 'first_approved') || !!standingStep(claim, 'checked')
+  const team = byTeam || at === 'checked' || waitsForTeam(claim)
+  const keys = ['sent', ...(team ? ['team'] : []), 'final', claim.church_card ? 'closed' : 'paid']
+  // Before 0416 the accounts checked a claim, and no team approved it.
+  const LABEL: Record<string, string> = { sent: 'Sent', team: standingStep(claim, 'checked') && !standingStep(claim, 'first_approved') ? 'Checked' : 'Team', final: 'Final', paid: 'Paid', closed: 'Closed' }
+  if (at === 'rejected') {
+    const past = keys.slice(0, byTeam ? 2 : 1)
+    return {
+      steps: [...past.map((key) => ({ key, label: LABEL[key], state: 'done' as const })), { key: 'rejected', label: 'Not approved', state: 'current' }],
+      caption: 'This request was not approved, and goes no further.',
+    }
+  }
+  const now = at === 'raised' ? 1 : at === 'checked' ? keys.indexOf('final') : at === 'approved' ? keys.length - 1 : keys.length
+  const steps = keys.map((key, i) => ({ key, label: LABEL[key], state: i < now ? ('done' as const) : i === now ? ('current' as const) : ('todo' as const) }))
+  const s = claim.stage
+  const goes = (people: string[] | undefined, what: string) => (people?.length ? `This request goes to ${eitherOf(people)} ${what}.` : `This request waits ${what}.`)
+  const caption =
+    claim.status === 'question'
+      ? `Waiting for ${claim.raised_by_name} to answer a question.`
+      : at === 'raised' && team
+        ? goes(s?.first_people, 'for the team’s approval') + (s?.stand_in_status === 'asked' ? ' The final approvers have been asked to choose somebody to stand in.' : '')
+        : at === 'raised' || at === 'checked'
+          ? goes(s?.final_people, 'for the final approval')
+          : at === 'approved'
+            ? claim.church_card
+              ? 'Approved. The church card paid, so there is nothing to pay back.'
+              : goes(s?.pay_people, 'to be paid')
+            : claim.church_card
+              ? 'Approved and closed.'
+              : 'Paid. Nothing more to do.'
+  return { steps, caption }
+}
+
+/** Where a claim not sent yet would go (0416): the team's Head first, if there is one to ask, then the final approvers. */
+export async function fetchClaimRoute(departmentId: string, owedTo: string | null): Promise<{ first: string[]; final: string[]; not_owed: string[] } | null> {
+  const { data, error } = await supabase.rpc('expense_claim_route', { p_department: departmentId, p_owed_to: owedTo })
+  if (error) throw error
+  return z.object({ first: z.array(z.string()), final: z.array(z.string()), not_owed: z.array(z.string()) }).nullable().parse(data)
+}
+
+/** The raiser says the Team Head is not available, and may suggest somebody (0416): the final approvers choose. */
+export async function askStandIn(claimId: string, reason: string, suggested: string | null): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_ask_stand_in', { p_claim: claimId, p_reason: reason, p_suggested: suggested })
+  if (error) throw error
+}
+
+/** A final approver chooses who gives the first approval; null leaves it with the Team Head (0416). */
+export async function setStandIn(claimId: string, who: string | null): Promise<void> {
+  const { error } = await supabase.rpc('expense_claim_set_stand_in', { p_claim: claimId, p_who: who })
+  if (error) throw error
 }
 
 /**
@@ -443,8 +555,19 @@ export function approvedBy(claim: ExpenseClaim, viewer: ClaimViewer): boolean {
  */
 export function claimNeedsMe(claim: ExpenseClaim, viewer: ClaimViewer): boolean {
   const steps = stepsFor(claim, viewer)
+  if (waitsForTeam(claim)) {
+    // With its team: theirs, and a final approver's only once somebody has to be chosen to stand in (0416).
+    if (claim.stage?.stand_in_status === 'asked' && mayChooseStandIn(claim, viewer)) return true
+    return !!claim.stage?.first_mine && steps.some((s) => s.step === 'check' || s.step === 'ask')
+  }
   if (steps.some((s) => s.step !== 'ask' && s.step !== 'reject')) return true
   return viewer.decides && waitsForReceipt(claim) && (claim.status === 'raised' || claim.status === 'checked') && steps.some((s) => s.step === 'ask')
+}
+
+/** Whether this person may choose who stands in for the Team Head (0416), as expense_claim_set_stand_in() has it. */
+export function mayChooseStandIn(claim: ExpenseClaim, viewer: ClaimViewer): boolean {
+  const own = !!viewer.me && (claim.raised_by === viewer.me || claim.owed_to === viewer.me)
+  return viewer.decides && waitsForTeam(claim) && (!own || viewer.isOwner)
 }
 
 /**
@@ -890,19 +1013,30 @@ export async function shrinkReceipt(file: File): Promise<Blob> {
   }
 }
 
-/** Put a receipt on a claim: into the bucket under the claim's id, then onto the claim. */
-export async function attachReceipt(claimId: string, file: File, itemId: string | null = null): Promise<void> {
+/** A photo, a screenshot or a PDF into a private bucket, under the id of what it is for: answers its path. */
+export async function uploadPaper(bucket: string, id: string, file: File): Promise<string> {
   const kind = receiptKind(file)
   if (!kind) throw new Error(`${file.name} is not a photo, a screenshot or a PDF.`)
   const body = kind === 'image' ? await shrinkReceipt(file) : file
   if (body.size > RECEIPT_MAX_BYTES) throw new Error(`${file.name} is over 5 MB.`)
   const ext = kind === 'pdf' ? 'pdf' : body.type === 'image/jpeg' ? 'jpg' : (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace('jpeg', 'jpg')
-  const path = `${claimId}/${crypto.randomUUID()}.${ext}`
-  const { error: upload } = await supabase.storage
-    .from(RECEIPT_BUCKET)
-    .upload(path, body, { contentType: kind === 'pdf' ? 'application/pdf' : body.type || file.type })
-  if (upload) throw upload
+  const path = `${id}/${crypto.randomUUID()}.${ext}`
+  const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType: kind === 'pdf' ? 'application/pdf' : body.type || file.type })
+  if (error) throw error
+  return path
+}
+
+/** Put a receipt on a claim: into the bucket under the claim's id, then onto the claim. */
+export async function attachReceipt(claimId: string, file: File, itemId: string | null = null): Promise<void> {
+  const path = await uploadPaper(RECEIPT_BUCKET, claimId, file)
   const { error } = await supabase.rpc('expense_claim_add_file', { p_claim: claimId, p_path: path, p_name: file.name, p_item: itemId })
+  if (error) throw error
+}
+
+/** Proof that a claim was paid (0416), by whoever pays it: once approved, or after. */
+export async function attachPaymentProof(claimId: string, file: File): Promise<void> {
+  const path = await uploadPaper(RECEIPT_BUCKET, claimId, file)
+  const { error } = await supabase.rpc('expense_claim_add_file', { p_claim: claimId, p_path: path, p_name: file.name, p_kind: 'payment_proof' })
   if (error) throw error
 }
 
@@ -1013,7 +1147,7 @@ const UNDONE = 'Changed after it was '
  * The step of this kind that still stands on a claim: its last, unless a
  * change made since sent the claim back to be approved again (0351).
  */
-export function standingStep(c: Pick<ExpenseClaim, 'events'>, kind: 'checked' | 'approved' | 'paid'): ClaimEvent | null {
+export function standingStep(c: Pick<ExpenseClaim, 'events'>, kind: 'first_approved' | 'checked' | 'approved' | 'paid'): ClaimEvent | null {
   let at = -1
   c.events.forEach((e, i) => {
     if (e.kind === kind) at = i
@@ -1042,7 +1176,7 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
       { label: 'Category', width: 20 },
       { label: 'Amount (£)', width: 11 },
       { label: 'Status', width: 14 },
-      { label: 'Checked by', width: 18 },
+      { label: 'First approval by', width: 18 },
       { label: 'Approved by', width: 18 },
       { label: 'Approved', width: 11 },
       { label: 'Paid by', width: 18 },
@@ -1054,9 +1188,11 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
       { label: 'Reason not approved', width: 30 },
       { label: 'Tax declaration', width: 30 },
       { label: 'Confirmed true', width: 30 },
+      { label: 'Proof of payment', width: 16 },
     ],
     rows: claims.map((c) => {
-      const checked = standingStep(c, 'checked')
+      // 'checked' is a claim from before the team approved first (0416).
+      const checked = standingStep(c, 'first_approved') ?? standingStep(c, 'checked')
       // An approval counts while the claim is still approved or on from there; a later refusal ends it.
       const approved = c.status === 'approved' || c.status === 'paid' || c.status === 'closed' || (c.status === 'question' && c.held_status === 'approved') ? standingStep(c, 'approved') : null
       const paid = c.status === 'paid' || c.status === 'closed' ? standingStep(c, 'paid') : null
@@ -1079,13 +1215,14 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
         day(c.paid_at),
         paid?.note ?? '',
         c.church_card ? '' : `${c.account_name} ••••${c.account_last4}`,
-        c.files.length,
-        c.files.length || !receiptExpected(c) ? '' : (c.no_receipt_reason ?? ''),
+        claimReceipts(c).length,
+        claimReceipts(c).length || !receiptExpected(c) ? '' : (c.no_receipt_reason ?? ''),
         c.reject_reason ?? '',
         // Who accepted it and when (0355); 'Not accepted' where one is needed and missing.
         c.tax_declared_at ? `Accepted by ${c.tax_declared_by_name ?? 'the raiser'}, ${day(c.tax_declared_at)}` : claimNeedsTaxDeclaration(c) ? 'Not accepted' : '',
         // Its raiser's word that it is true (0404); a claim from before that has none.
         c.certified_at ? `By ${c.certified_by_name ?? c.raised_by_name}, ${day(c.certified_at)}` : '',
+        paymentProofs(c).length ? 'Yes' : '',
       ]
     }),
   }

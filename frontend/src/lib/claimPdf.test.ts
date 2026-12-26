@@ -152,15 +152,23 @@ describe('who checked, approved and paid it (0361)', () => {
 
   it('says who did each, when, and the payment’s reference', () => {
     expect(pdf.signOff(facts({ status: 'paid', paid_at: '2026-12-02T09:30:00Z', history }), 'church')).toEqual([
-      ['Checked', 'Ada Accounts, 1 Dec 2026, 11:00'],
+      ['First approval', 'Ada Accounts, 1 Dec 2026, 11:00'],
       ['Approved', 'Paul Pastor, 1 Dec 2026, 12:00'],
       ['Paid', 'Ada Accounts, 2 Dec 2026, 09:30 · Faster payment 991'],
     ])
   })
 
+  it('names the Team Head who approved it first, or says none was needed (0416)', async () => {
+    const first = [history[0], { at: '2026-12-01T10:30:00Z', kind: 'first_approved', by: 'Hana Head', note: null }, history[2], history[3], { at: '2026-12-02T10:00:00Z', kind: 'proof_added', by: 'Ada Accounts', note: 'transfer.jpg' }]
+    const paid = facts({ status: 'paid', paid_at: '2026-12-02T09:30:00Z', history: first })
+    expect(pdf.signOff(paid, 'church')[0]).toEqual(['First approval', 'Hana Head, 1 Dec 2026, 10:30'])
+    expect((await pdf.claimPdf(lib, paid, { church, reader: 'church', made })).length).toBeGreaterThan(1000)
+    expect(pdf.signOff(facts({ status: 'approved', history: [history[0], history[2]] }), 'church')[0]).toEqual(['First approval', 'Not needed'])
+  })
+
   it('says what is still to come', () => {
     expect(pdf.signOff(facts({ status: 'checked', history: history.slice(0, 2) }), 'church')).toEqual([
-      ['Checked', 'Ada Accounts, 1 Dec 2026, 11:00'],
+      ['First approval', 'Ada Accounts, 1 Dec 2026, 11:00'],
       ['Approved', 'Not yet'],
       ['Paid', 'Not yet'],
     ])

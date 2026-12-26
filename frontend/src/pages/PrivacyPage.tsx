@@ -104,7 +104,8 @@ export function PrivacyPage() {
             <li>Everybody signed in sees names, and the teams and services people are on. That is how a rota works.</li>
             <li>Email addresses, phone numbers and families are for the Owner of the app, and for whoever the Owner has given them to.</li>
             <li>DBS and visa details are yours, the Owner’s and a Pastor’s.</li>
-            <li>An expense claim is seen by you and by whoever deals with claims: the Pastor, the accounts, the Admins and the Owner.</li>
+            <li>An expense claim is seen by you, by whoever approves it for your team (without your bank details), and by whoever deals with claims: the Pastor, the accounts, the Admins and the Owner.</li>
+            <li>The church staff’s rota and hours are seen by the Pastor and the Owner.</li>
             <li>A private prayer request is read by the pastors it was sent to. A team’s chat is read by that team.</li>
             <li>Nobody outside the church is given any of it, and none of it is sold or used for advertising.</li>
           </ul>

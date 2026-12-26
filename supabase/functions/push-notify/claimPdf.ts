@@ -129,7 +129,10 @@ export function signOff(f: PdfFacts, reader: PdfReader): [string, string][] {
   if (at === 'rejected') return [['Not approved', said('rejected')]]
   const reached = (steps: string[]) => steps.includes(at)
   const rows: [string, string][] = []
-  if (!guest) rows.push(['Checked', reached(['checked', 'approved', 'paid', 'closed']) && last('checked') ? said('checked') : 'Not yet'])
+  // The team's approval (0416), or the accounts' check on a claim from before it. Straight to the final approvers when there is no Head.
+  const first = last('first_approved') ? 'first_approved' : 'checked'
+  const passed = reached(['checked', 'approved', 'paid', 'closed'])
+  if (!guest) rows.push(['First approval', passed ? (last(first) ? said(first) : 'Not needed') : 'Not yet'])
   rows.push(['Approved', reached(['approved', 'paid', 'closed']) ? said('approved') : 'Not yet'])
   const paidAt = at === 'paid' || (at === 'closed' && f.paid_at !== null)
   rows.push(['Paid', f.church_card ? 'With the church card' : paidAt ? said('paid', true) : 'Not yet'])
@@ -175,7 +178,7 @@ export function winAnsi(text: string): string {
 
 const STANDS: Record<string, string> = {
   raised: 'Waiting for approval',
-  checked: 'Checked, ready to approve',
+  checked: 'Approved by the team, waiting for the final approval',
   question: 'A question to answer',
   approved: 'Approved, ready to pay',
   rejected: 'Not approved',
@@ -199,6 +202,11 @@ const HAPPENED: Record<string, string> = {
   edited: 'Changed',
   file_added: 'Receipt added',
   checked: 'Checked',
+  first_approved: 'Approved for the team',
+  proof_added: 'Proof of payment added',
+  stand_in_asked: 'Team Head said not to be available',
+  stand_in_set: 'Stand-in chosen',
+  stand_in_declined: 'Left with the Team Head',
   asked: 'Question asked',
   answered: 'Question answered',
   approved: 'Approved',

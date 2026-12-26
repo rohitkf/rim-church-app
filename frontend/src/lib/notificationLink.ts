@@ -46,6 +46,7 @@ export const NOTIFICATION_TYPES = [
   'session_description',
   'celebration_wish',
   'expense_claim',
+  'purchase_request',
   'call_request',
   'diary_booking',
   'guest_pastor',
@@ -130,6 +131,8 @@ const NOTIFICATIONS: Record<NotificationType, { label: string; href: string }> =
   // Somebody wished you a happy birthday or anniversary (0342). The sentence says who; only here, never on the Dashboard.
   celebration_wish: { label: 'Somebody wished you a happy day', href: '/' },
   expense_claim: { label: 'An expense claim', href: '/expenses' },
+  // A purchase request at one of its steps (0417). Carries its own sentence.
+  purchase_request: { label: 'A purchase request', href: '/purchases' },
   call_request: { label: 'Somebody asked the Pastor to call them', href: '/calls' },
   // A meeting asked for in the Pastor's diary, answered, moved or cancelled (0362). Each carries its own sentence.
   diary_booking: { label: 'About a meeting in the Pastor’s diary', href: '/diary' },

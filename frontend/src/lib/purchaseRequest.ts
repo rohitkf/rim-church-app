@@ -206,6 +206,19 @@ export function groupByTeam<T extends TeamRow>(rows: T[]): TeamGroup<T>[] {
  * way.
  */
 
+/** Where a purchase request is (0417). A wish has none, nor has a row from before there were steps. */
+export const PURCHASE_STEPS = ['head', 'second', 'buying', 'bought', 'declined'] as const
+export type PurchaseStep = (typeof PURCHASE_STEPS)[number]
+
+/** `status` stays 'requested' until a request is bought, so what is said of one with a step is this. */
+export const STEP_LABEL: Record<PurchaseStep, string> = {
+  head: 'Price check',
+  second: 'Waiting for approval',
+  buying: 'Being bought',
+  bought: 'Bought',
+  declined: 'Sent back',
+}
+
 export const requestSchema = z.object({
   id: z.string(),
   department_id: z.string(),
@@ -230,14 +243,21 @@ export const requestSchema = z.object({
   decided_at: z.string().nullable(),
   created_at: z.string(),
   inventory_item_id: z.string().nullable(),
+  step: z.enum(PURCHASE_STEPS).nullable().optional(),
+  number: z.number().nullable().optional(),
+  specs: z.string().nullable().optional(),
+  supplier: z.string().nullable().optional(),
+  insurance: z.string().nullable().optional(),
+  responsible_id: z.string().nullable().optional(),
+  responsible_name: z.string().nullable().optional(),
   requester: z.object({ first_name: z.string(), last_name: z.string() }).nullable(),
   decider: z.object({ first_name: z.string(), last_name: z.string() }).nullable(),
   department: z.object({ name: z.string(), color: z.string().nullable() }).nullable(),
 })
 export type PurchaseRequest = z.infer<typeof requestSchema>
 
-const REQUEST_COLUMNS =
-  'id, department_id, requested_by, item_name, kind, quantity, estimated_cost, product_url, reason, brand, model, serial_number, location, category, category_id, reorder_level, status, decision_note, decided_at, created_at, inventory_item_id, requester:profiles!purchase_requests_requested_by_fkey(first_name, last_name), decider:profiles!purchase_requests_decided_by_fkey(first_name, last_name), department:departments(name, color)'
+export const REQUEST_COLUMNS =
+  'id, department_id, requested_by, item_name, kind, quantity, estimated_cost, product_url, reason, brand, model, serial_number, location, category, category_id, reorder_level, status, decision_note, decided_at, created_at, inventory_item_id, step, number, specs, supplier, insurance, responsible_id, responsible_name, requester:profiles!purchase_requests_requested_by_fkey(first_name, last_name), decider:profiles!purchase_requests_decided_by_fkey(first_name, last_name), department:departments(name, color)'
 
 export async function fetchRequests(departmentId: string | null): Promise<PurchaseRequest[]> {
   let query = supabase

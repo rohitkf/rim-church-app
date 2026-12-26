@@ -17,6 +17,8 @@ import {
   certificationText,
   claimItems,
   editSendsBack,
+  eitherOf,
+  fetchClaimRoute,
   fetchClaimCategories,
   formatPounds,
   itemFiles,
@@ -217,9 +219,18 @@ export function ExpenseClaimForm({
   })
   // The guest list (0346): a visiting worship leader or preacher has no account to be owed through.
   const guestRoll = useGuests()
+  const owedGuest = owed.startsWith(GUEST) ? owed.slice(GUEST.length) : null
+  // Who it will go to, said before it is sent (0416).
+  const route = useQuery({
+    queryKey: ['expense-claim-route', team, owed],
+    queryFn: () => fetchClaimRoute(team, owed === 'me' || card || owedGuest ? null : owed),
+    enabled: !!team && !editing,
+  })
+  // A Team Head sends their own: they could not approve one that pays them.
+  const notOwed = route.data?.not_owed
   const owedOptions = useMemo(() => {
     const team = (members.data ?? [])
-      .filter((m) => m.user_id !== myId && m.profiles)
+      .filter((m) => m.user_id !== myId && m.profiles && !notOwed?.includes(m.user_id))
       .map((m) => ({ value: m.user_id, label: `${m.profiles!.first_name} ${m.profiles!.last_name}`.trim() }))
       .sort((a, b) => a.label.localeCompare(b.label))
     const guests = pickable(guestRoll.data ?? [])
@@ -231,8 +242,7 @@ export function ExpenseClaimForm({
       ...(team.length ? [{ label: 'On the team', options: team }] : []),
       ...(guests.length ? [{ label: 'Guests', options: guests }] : []),
     ]
-  }, [members.data, myId, guestRoll.data])
-  const owedGuest = owed.startsWith(GUEST) ? owed.slice(GUEST.length) : null
+  }, [members.data, myId, guestRoll.data, notOwed])
   const owedCount = (members.data?.length ?? 0) + (guestRoll.data?.length ?? 0)
   // Who is paid, by name, for the declaration's words: null when it is the raiser.
   const owedGuestRow = owedGuest ? (guestRoll.data ?? []).find((g) => g.id === owedGuest) : undefined
@@ -279,7 +289,9 @@ export function ExpenseClaimForm({
   const say = (n: number, words: string) => (listed ? `Item ${n + 1}: ${words.charAt(0).toLowerCase()}${words.slice(1)}` : words)
 
   const problems: { spot: Spot; text: string }[] = []
-  if (!editing && owed !== 'me' && !card && !owedGuest && !team) problems.push({ spot: 'team', text: 'Choose the team, to claim for somebody on it.' })
+  // Somebody on a team says which (0416): its Head approves it first.
+  if (!editing && !team && !anyTeam && teamOptions.length > 0) problems.push({ spot: 'team', text: 'Choose the team it was for: its Head approves it first.' })
+  else if (!editing && owed !== 'me' && !card && !owedGuest && !team) problems.push({ spot: 'team', text: 'Choose the team, to claim for somebody on it.' })
   items.forEach((item, n) => {
     const r = read[n]
     const at = (field: string) => `${item.key}:${field}`
@@ -706,7 +718,7 @@ export function ExpenseClaimForm({
       {!editing && (
         <div data-tour="claim-owed" className="grid gap-4 sm:grid-cols-2">
           <div ref={at('team')} className="flex flex-col gap-2">
-            <Field required={owed !== 'me' && !card && !owedGuest} label="Team">
+            <Field required={(!anyTeam && teamOptions.length > 0) || (owed !== 'me' && !card && !owedGuest)} label="Team">
               <Select
                 value={team}
                 onChange={(v) => {
@@ -721,6 +733,13 @@ export function ExpenseClaimForm({
               />
             </Field>
             {under('team')}
+            {route.data && (
+              <p className="text-label-md text-on-surface-variant">
+                {route.data.first.length > 0
+                  ? `This request goes to ${eitherOf(route.data.first)} first, then to ${eitherOf(route.data.final) || 'the final approvers'}.`
+                  : `This team has nobody else to approve it first, so this request goes to ${eitherOf(route.data.final) || 'the final approvers'}.`}
+              </p>
+            )}
           </div>
           <Field
             label="Who is owed"

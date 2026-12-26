@@ -195,6 +195,16 @@ export function ReceiptIcon(props: IconProps) {
   )
 }
 
+export function CartIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M2.5 3.5h2.2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1l1.8-7.3H5.6" />
+      <circle cx="9.5" cy="20" r="1.2" />
+      <circle cx="16.5" cy="20" r="1.2" />
+    </svg>
+  )
+}
+
 export function ClipboardUserIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

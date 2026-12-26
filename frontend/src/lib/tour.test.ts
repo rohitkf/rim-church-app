@@ -178,8 +178,8 @@ describe('the tour keeps up with the app', () => {
 describe('the chapter cut by a right', () => {
   const events = TOUR_CHAPTERS.find((c) => c.key === 'events')!
 
-  /** The five pages that open by a right and by nothing else. */
-  const BY_RIGHT = ['/registrations', '/door', '/families', '/dbs', '/expenses', '/diary']
+  /** The pages that open by a right and by nothing else. */
+  const BY_RIGHT = ['/registrations', '/door', '/families', '/dbs', '/expenses', '/purchases', '/staff-rota', '/diary']
   const opens = (...pages: string[]) => ({ ...everyone, canOpen: (p: string) => !BY_RIGHT.includes(p) || pages.includes(p), roomOpen: () => false })
 
   it('is shown to nobody who cannot open any of its pages', () => {
@@ -211,7 +211,7 @@ describe('the chapter cut by a right', () => {
   })
 
   it('shows whoever opens all of them all of it', () => {
-    expect(stepsOf(events, everyone).map((s) => s.title)).toEqual(['Registrations', 'Reception', 'Who works the door', 'Families', 'DBS Checks', 'Expense Claims', 'Pastor’s Diary'])
+    expect(stepsOf(events, everyone).map((s) => s.title)).toEqual(['Registrations', 'Reception', 'Who works the door', 'Families', 'DBS Checks', 'Expense Claims', 'Purchase Requests', 'Church Staff Rota', 'Pastor’s Diary'])
   })
 })
 

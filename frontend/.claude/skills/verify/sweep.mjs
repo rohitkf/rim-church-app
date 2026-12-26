@@ -216,6 +216,69 @@ T.expense_claims = [
     events: [claimEvent('e10', 'raised', 'Grace Mensah', null, -2)] },
 ]
 
+// Who each is with (0416): one with the team's Head, one whose Head is said to be away, the rest with the final approvers.
+const claimStage = (claim_id, over = {}) => ({ claim_id, first_people: [], first_mine: false, final_people: ['Dariya Test', 'Paul Pastor', 'Rohit Test'], pay_people: ['Ada Accounts', 'Paul Pastor'],
+  stand_in_status: null, stand_in_reason: null, stand_in_suggested: null, stand_in_suggested_name: null, stand_in_name: null, ...over })
+RPC.expense_claim_stages = [
+  claimStage('ec1', { first_people: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], first_mine: process.env.TEAMHEAD === '1' }), claimStage('ec2'), claimStage('ec3'), claimStage('ec4'),
+  claimStage('ec5', { first_people: ['Hana Head'], stand_in_status: 'asked', stand_in_reason: 'Both of them are away at the conference until the 14th, and the shop holds the price until Friday', stand_in_suggested: 'u3', stand_in_suggested_name: 'Paul Pastor' }),
+  claimStage('ec6'), claimStage('ec7'), claimStage('ec-card'),
+]
+RPC.expense_claim_route = { first: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], final: ['Dariya Test', 'Paul Pastor', 'Rohit Test'], not_owed: [] }
+RPC.expense_claims_to_approve = []
+
+// Purchase requests (0417): one at each step, one sent back, one wish. Files and events come embedded in the row.
+const buyEvent = (id, kind, by, note, h) => ({ id, kind, by_name: by, note, at: at(0, h) })
+const buyFile = (id, kind, file_name, mime, h) => ({ id, kind, path: `pr/${file_name}`, file_name, mime, created_at: at(0, h) })
+const LONG = 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'
+const buy = (id, over = {}) => ({
+  id, department_id: 'd1', requested_by: 'u9', item_name: 'Wireless handheld microphone', kind: 'asset', quantity: 2, estimated_cost: 249.99, product_url: 'https://www.gear4music.com/wireless-handheld-microphone',
+  reason: 'The old one drops out in the middle of worship, and the spare is on loan to the youth team', unit: null, brand: 'Shure', model: 'BLX24/SM58', serial_number: null, location: 'Media cupboard, second shelf',
+  category: null, category_id: null, reorder_level: null, decision_note: null, decided_at: null, created_at: at(-4, 0), inventory_item_id: null, status: 'requested', step: 'head', number: 1,
+  specs: 'Handheld, UK band (Channel 38), with its own receiver and a hard case. It has to work with the X32 desk.', supplier: 'Gear4music', insurance: '3-year guarantee offered for £35; covered by the church policy once it is on the inventory',
+  responsible_id: 'p-long', responsible_name: LONG, requester: { first_name: 'Grace', last_name: 'Mensah' }, decider: null, department: { name: 'Media', color: '#a855f7' },
+  submitted_by: 'u9', submitted_at: at(-3, 0), updated_at: at(-3, 0), head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null, bought_at: null, paid_total: null, bought_note: null,
+  files: [buyFile(`${id}-f1`, 'detail', 'Gear4music quote 2026-12 (with VAT breakdown and delivery).pdf', 'application/pdf', -72)], events: [buyEvent(`${id}-e1`, 'sent', 'Grace Mensah', null, -72)], ...over })
+const checked = { head_at: at(-2, 0), head_total: 479.98, head_url: 'https://www.thomann.de/gb/shure-blx24', head_note: 'Compared four shops. Thomann is £20 less than Gear4music and the delivery is free.' }
+const checkedFile = (id) => buyFile(`${id}-f2`, 'price_check', 'prices-compared.png', 'image/png', -48)
+const checkedEvent = (id) => buyEvent(`${id}-e2`, 'head_approved', 'Hana Head', checked.head_note, -48)
+const approved = { second_at: at(-1, 0), second_note: 'Yes, before Easter please', decided_at: at(-1, 0), decider: { first_name: 'Paul', last_name: 'Pastor' } }
+const approvedEvent = (id) => buyEvent(`${id}-e3`, 'approved', 'Paul Pastor', approved.second_note, -24)
+T.purchase_requests = [
+  buy('pr1'),
+  buy('pr2', { number: 2, item_name: 'Projector lamp', quantity: 1, step: 'second', ...checked, files: [checkedFile('pr2')], events: [...buy('pr2').events, checkedEvent('pr2')] }),
+  buy('pr3', { number: 3, item_name: 'Two 10-metre HDMI cables with locking connectors, a USB-C adaptor and a wall plate for the projector at the back of the main hall', quantity: 1, step: 'buying', ...checked, ...approved,
+    files: [checkedFile('pr3')], events: [...buy('pr3').events, checkedEvent('pr3'), approvedEvent('pr3')] }),
+  buy('pr4', { number: 4, item_name: 'Guitar stands', quantity: 4, estimated_cost: 18.5, step: 'bought', status: 'purchased', ...checked, head_total: 74, ...approved, bought_at: at(0, -3), paid_total: 79.99, bought_note: 'Delivery was £5.99 more by the time it was ordered',
+    files: [checkedFile('pr4'), buyFile('pr4-f3', 'receipt', 'receipt.pdf', 'application/pdf', -3)], events: [...buy('pr4').events, checkedEvent('pr4'), approvedEvent('pr4'), buyEvent('pr4-e4', 'bought', 'Mary Jacob', 'Delivery was £5.99 more by the time it was ordered', -3)] }),
+  buy('pr5', { number: 5, item_name: 'Haze machine', quantity: 1, step: 'declined', status: 'declined', decision_note: 'It sets the fire alarm off. Is there one the building allows?', decided_at: at(-1, 0), decider: { first_name: 'Paul', last_name: 'Pastor' }, ...checked,
+    files: [checkedFile('pr5')], events: [...buy('pr5').events, checkedEvent('pr5'), buyEvent('pr5-e3', 'declined', 'Paul Pastor', 'It sets the fire alarm off. Is there one the building allows?', -24)] }),
+  // A wish, not sent.
+  buy('pr6', { number: null, item_name: 'Spare XLR cables', kind: 'consumable', quantity: 10, estimated_cost: 6, step: null, specs: null, supplier: null, insurance: null, responsible_id: null, responsible_name: null, submitted_by: null, submitted_at: null, files: [], events: [] }),
+]
+const buyStage = (request_id, over = {}) => ({ request_id, head_people: [LONG, 'Hana Head'], second_people: ['Dariya Test', 'Paul Pastor'], buy_people: ['Mary Jacob', 'Rohit Test'], mine: false, ...over })
+RPC.purchase_stages = [buyStage('pr1', { mine: true }), buyStage('pr2', { mine: true }), buyStage('pr3', { mine: true }), buyStage('pr4'), buyStage('pr5')]
+
+// The church staff's rota (0418): a week signed off, one part filled in with a very long name, somebody with no shifts, and one taken off.
+const mon = (n) => day(n - ((new Date().getDay() + 6) % 7))
+const staffShift = (id, staff_id, n, over = {}) => ({ id, staff_id, day: mon(n), kind: 'work', starts: '09:00:00', ends: '17:00:00', break_minutes: 30, note: null, worked_starts: null, worked_ends: null, worked_break: null, created_at: at(0, 0), ...over })
+const worked = { worked_starts: '09:00:00', worked_ends: '17:15:00', worked_break: 30 }
+const away = (kind, note = null) => ({ kind, starts: null, ends: null, break_minutes: 0, note })
+T.church_staff = [
+  { id: 'cs1', user_id: 'u3', name: 'Paul Pastor', job_title: 'Pastor', weekly_hours: 37.5, active: true, created_at: at(0, 0) },
+  { id: 'cs2', user_id: null, name: 'Oluwaseun Adéyemí-Featherstonehaugh Venkatanarasimharajuvaripeta', job_title: 'Church administrator and bookings', weekly_hours: 20, active: true, created_at: at(0, 0) },
+  { id: 'cs3', user_id: null, name: 'Ruth Mathew', job_title: 'Caretaker', weekly_hours: null, active: true, created_at: at(0, 0) },
+  { id: 'cs4', user_id: null, name: 'Tom Jacob', job_title: 'Youth worker', weekly_hours: 16, active: false, created_at: at(0, 0) },
+]
+T.staff_shifts = [
+  staffShift('ss1', 'cs1', 0, worked), staffShift('ss2', 'cs1', 1, worked), staffShift('ss3', 'cs1', 2, away('holiday')), staffShift('ss4', 'cs1', 3, worked), staffShift('ss5', 'cs1', 4, away('off')),
+  staffShift('ss6', 'cs1', 6, { starts: '08:30:00', ends: '13:30:00', break_minutes: 0, worked_starts: '08:15:00', worked_ends: '14:00:00', worked_break: 0, note: 'Both services' }),
+  staffShift('ss7', 'cs2', 0, { ends: '12:00:00', break_minutes: 0, worked_starts: '09:00:00', worked_ends: '12:30:00', worked_break: 0 }),
+  staffShift('ss8', 'cs2', 0, { starts: '18:00:00', ends: '20:00:00', break_minutes: 0, note: 'Trustees’ meeting, taking the minutes' }),
+  staffShift('ss9', 'cs2', 1, away('sick', 'Rang in at eight')), staffShift('ss10', 'cs2', 3),
+]
+T.staff_weeks = [{ staff_id: 'cs1', week: mon(0), approved_by: 'u3', approved_name: 'Paul Pastor', approved_at: at(0, 0) }]
+
 // Categories (0352): the seeded seven, one hidden; two claims filed under one, one an honorarium (no receipt expected).
 T.expense_claim_categories = [
   ['cat1', 'Supplies and equipment', true], ['cat2', 'Food and hospitality', true], ['cat3', 'Travel', true], ['cat4', 'Gifts', true],
@@ -622,7 +685,7 @@ if (process.env.GRID) T.role_permissions = [...(T.role_permissions ?? []), ...pr
 
 const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists', '/debriefs', '/issues', '/set-lists',
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
-  '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/guest-register/cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
+  '/volunteers', '/families', '/dbs', '/expenses', '/purchases', '/staff-rota', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/guest-register/cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
   '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/look', '/settings/logo',
   '/settings/data',

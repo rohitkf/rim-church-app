@@ -59,6 +59,8 @@ export const SAVE_ONCE_TABLES: ReadonlySet<string> = new Set([
   'call_categories',
   // The church's sessions to pick from (0402): kept from Service Templates.
   'session_kinds',
+  // The church staff's rota (0418).
+  'church_staff', 'staff_shifts',
 ])
 
 /**
@@ -71,6 +73,8 @@ export const NOT_INSERTED_BY_THE_APP: ReadonlySet<string> = new Set([
   'activity', 'announcements', 'app_feedback', 'attendance', 'availability_history', 'church_updates',
   // Expense claims (0343): raised, stepped and filed only through their functions.
   'expense_claims', 'expense_claim_events', 'expense_claim_files', 'expense_claim_items',
+  // Emails to the approvers and buyers (0416), and what is on a purchase request (0417): only through their functions.
+  'staff_mail', 'purchase_request_files', 'purchase_request_events',
   // A written poll's answers (0407): only through poll_answer_set().
   'team_poll_answers',
   // Call requests (0353): asked, stepped and withdrawn only through their functions.

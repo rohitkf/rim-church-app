@@ -539,19 +539,26 @@ The things kept on purpose, or changed on purpose, where the HIG would not insis
 
 The Owner, 25 December 2026, asked for themes for the seasons, colours for
 people to choose from, and three "best voted or used or award winning"
-looks of which only the Owner chooses. Everything above describes the app
+looks of which only the Owner chooses. A day later he asked for five more,
+drawn after "the best designs used by Amazing companies", that "people can
+choose from ... as well" (0419). Everything above describes the app
 with none of them set. All three are attributes on `<html>`, stamped by
 `lib/looks.ts` before the first paint and drawn by `src/looks.css`; no
 component asks which is on.
 
 | What | Attribute | Whose | Choices |
 |---|---|---|---|
-| Colour | `data-palette` | each person, this browser | Season (the season's own, the default), Blue, Frost, Violet, Rose, Ocean, Bronze, Graphite |
+| Colour | `data-palette` | each person, this browser | Season (the season's own, the default), Look (the look's own), Blue, Frost, Violet, Rose, Ocean, Bronze, Graphite |
 | Season | `data-season` | each person, this browser | Auto (the calendar's, the default), Spring, Summer, Autumn, Winter, Off |
-| Look | `data-look` | the church; the Owner alone sets it (0414) | Classic, Glass, Expressive, Crisp |
+| Look | `data-look` | each person, this browser; until they choose, the church's, which the Owner alone sets (0414, 0419) | Church's (the default), Classic, Glass, Expressive, Crisp, Focus, Hearth, Aurora, Paper, Studio |
 
 - **A colour takes blue's place and no other's.** Green, amber, red and
   indigo keep their meanings, so no palette is green, amber or red.
+- **The five later looks each have a colour of their own**, a palette with
+  the look's name that Colour wears on Look. Choosing one of them for
+  yourself puts Colour there; it can be changed straight after. Hearth's
+  coral sits on the pink side, and a test holds it clear of the red of a
+  refusal and the amber of a warning.
 - **The season brings its colour** (the Owner, 26 December 2026: "the
   colors must change as per the season as well not just the animations"):
   frost in winter, rose in spring, ocean in summer, bronze in autumn, and
@@ -568,14 +575,34 @@ component asks which is on.
 - **Crisp** is after shadcn/ui (the most used component library of its
   kind in State of React 2025). Neutral ground, one line, small corners.
 
-Nobody publishes a vote on interface styles; those three are the best
-evidence there was, one for each word the Owner used.
+- **Focus** is after Linear. Near-black panels, one hairline with a lit top
+  edge, small corners, type a notch smaller and closer set, tiles with less
+  room in them. The dock is a toolbar: where you are is a raised key. Its
+  colour is a lavender blue.
+- **Hearth** is after Airbnb. Cream and white, large soft corners, more room
+  in a tile and a button, and a shadow in three layers in place of a line.
+  Coral.
+- **Aurora** is after Stripe. Navy ink, a mesh of light across the top of
+  every page (`body::before`, drawn with a season or without), thin titles
+  set close, blue in the shadow. Indigo.
+- **Paper** is after Notion. One warm sheet, no shadow, pastel tags with
+  square corners, a segmented control that is underlined rather than
+  filled, long lines given room. Aubergine.
+- **Studio** is after Spotify. Charcoal in layers with no lines, the
+  heaviest titles, pills and circles, and a black dock in both themes.
+  Fuchsia, because green already means done.
+
+Nobody publishes a vote on interface styles; the first three are the best
+evidence there was, one for each word the Owner used. The five are drawn
+after the notes on each product in github.com/voltagent/awesome-design-md:
+the ideas, in the device's own typeface, with nobody's font, logo or name
+on a screen but in the line that says what a look is after.
 
 **What a component must do so that every look can draw it:**
 
 - Take an edge from `hairline` / `hairline-strong`, a corner from a radius
   token, a button from `buttonClasses`. A number written by hand is the
-  same in all four looks, which is wrong in three.
+  same in all nine looks, which is wrong in eight.
 - A page's frame that paints `bg-background` also wears `ground`, so the
   light behind it is seen.
 - Every pairing of ink and ground clears 4.5:1 in every look, colour,

@@ -140,9 +140,9 @@ describe('the menu’s headings', () => {
     expect(under('Pastoral Care')).toEqual(['Prayer Requests', 'Call Requests', 'Pastor’s Diary'])
     // Every page about money in one place: it was in three. Giving Records is a tab of Giving
     // since 10 December 2026, so it is not an entry of its own.
-    expect(under('Giving & Finance')).toEqual(['Giving', 'Expense Claims'])
+    expect(under('Giving & Finance')).toEqual(['Giving', 'Expense Claims', 'Purchases'])
     expect(under('Attendance')).toEqual(['Arrivals', 'Clock In'])
-    expect(under('People & Guests')).toEqual(['People', 'Families', 'Guest Pastors', 'Registrations'])
+    expect(under('People & Guests')).toEqual(['People', 'Families', 'Guest Pastors', 'Registrations', 'Staff Rota'])
   })
 
   // The Owner, 10 December 2026: "Let's have giving records as a 2nd tab in giving page."
@@ -165,7 +165,7 @@ describe('the menu’s headings', () => {
   // What only the Pastor, the Admins and the Owner open out of the box comes last, so
   // everybody else's menu is the same headings with nothing missing from the middle.
   it('end with the headings that are wholly the leaders’', () => {
-    const leaders = ['/on-my-way', '/clock-in', '/volunteers', '/families', '/dbs', '/guest-pastors', '/registrations', '/door']
+    const leaders = ['/on-my-way', '/clock-in', '/volunteers', '/families', '/dbs', '/guest-pastors', '/registrations', '/door', '/staff-rota']
     const tail = NAV_ITEMS.slice(-leaders.length).map((i) => i.to)
     expect([...tail].sort()).toEqual([...leaders].sort())
   })

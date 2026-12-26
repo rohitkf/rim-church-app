@@ -15,7 +15,10 @@ import type { ExpenseClaim } from '../lib/expenses'
 
 vi.mock('../lib/queries', () => ({
   fetchDepartments: async () => [{ id: 'd1', name: 'Media' }],
-  fetchMembersForDepartments: async () => [],
+  fetchMembersForDepartments: async () => [
+    { user_id: 'h1', profiles: { first_name: 'Hana', last_name: 'Head' } },
+    { user_id: 'm1', profiles: { first_name: 'Max', last_name: 'Media' } },
+  ],
 }))
 // One guest on the roll (0346), for a claim raised for somebody not in the app (0358).
 vi.mock('../lib/guests', () => {
@@ -30,7 +33,8 @@ vi.mock('../lib/supabaseClient', () => {
     { id: 'k5', name: 'Honorarium', receipt_expected: false, tax_declaration: true, position: 5, hidden: false },
   ]
   const chain = { select: () => chain, order: () => chain, then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(ok) }
-  return { supabase: { from: () => chain } }
+  // Who it goes to (0416): Hana leads the team, so a claim cannot name her as owed.
+  return { supabase: { from: () => chain, rpc: () => Promise.resolve({ data: { first: ['Hana Head'], final: ['Paul Pastor'], not_owed: ['h1'] }, error: null }) } }
 })
 
 const ME = '00000000-0000-4000-8000-0000000000b1'
@@ -63,6 +67,14 @@ const existing = (over: Partial<ExpenseClaim> = {}): ExpenseClaim => ({
 })
 
 describe('raising a claim', () => {
+  it('says who it goes to, and does not offer the Team Head as the one who is owed (0416)', async () => {
+    const { user } = show()
+    expect(await screen.findByText('This request goes to Hana Head first, then to Paul Pastor.')).toBeInTheDocument()
+    await user.click(screen.getByRole('combobox', { name: 'Who is owed' }))
+    expect(await screen.findByRole('option', { name: 'Max Media' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Hana Head' })).not.toBeInTheDocument()
+  })
+
   it('names every problem at once, rings each field, and sends nothing', async () => {
     const { user, submit } = show()
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))
@@ -84,7 +96,7 @@ describe('raising a claim', () => {
     const { user } = show()
     await screen.findByRole('combobox', { name: 'Category' })
     expect(markedLabels()).toEqual([
-      'Category', 'Amount', 'Spent on', 'What it was for', 'Why there is no receipt', 'Name on the account', 'Sort code', 'Account number',
+      'Team', 'Category', 'Amount', 'Spent on', 'What it was for', 'Why there is no receipt', 'Name on the account', 'Sort code', 'Account number',
       expect.stringMatching(/^I confirm this claim is true/),
     ])
     await user.click(screen.getByRole('button', { name: 'Send the claim' }))

@@ -7,6 +7,7 @@ import {
   grantedBy,
   isOverwatchOnly,
   type CapabilityKey,
+  type Where,
   type Granter,
   type Holder,
   type Overrides,
@@ -214,7 +215,7 @@ export function openingFor(
     regManager?: boolean
     doorWorker?: boolean
     levels?: PageAccess
-    opens?: (cap: CapabilityKey) => boolean
+    opens?: (cap: CapabilityKey, where?: Where) => boolean
     /** Named to give the final approval (0410): opens Checklists on no team (0411). */
     finalApprover?: boolean
   } = {},

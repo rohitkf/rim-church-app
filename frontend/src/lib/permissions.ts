@@ -900,14 +900,23 @@ export const CATALOG = {
   // The Owner's and a Pastor's out of the box since 0327; an Admin's cell is
   // still a choice, and no longer starts at yes.
   'people.family': { ...given('none'), pastor: offer('none all', 'all') },
-  // Expense claims (0343). Raising: a Team Head's and an Assisting Head's
-  // out of the box, and since 0352 an Admin's and a Pastor's too. Handling —
-  // the accounts: every claim, check, ask, mark paid — an Admin's. Deciding —
-  // approve, reject, close, and all the handling — an Admin's and a Pastor's.
+  // Expense claims (0343). Raising: anybody on a team (0416), an Admin and a
+  // Pastor out of the box. The first approval is the team's own Head's, and
+  // no right of its own. Handling — the accounts: every claim, ask, mark
+  // paid — an Admin's. Deciding — the final approval, reject, close, and all
+  // the handling — an Admin's and a Pastor's.
   // Any of the three by name or by team.
-  'claims.raise': { ...given('all', { head: 'all', assistant: 'all' }), pastor: offer('none all', 'all') },
+  'claims.raise': { ...given('all', { head: 'all', assistant: 'all', member: 'all' }), pastor: offer('none all', 'all') },
   'claims.handle': given('all'),
   'claims.decide': { ...given('all'), pastor: offer('none all', 'all') },
+  // Purchase requests (0417): the three lists, each given by name. The second
+  // approval, the buying, and the Church Office, who are told what was bought.
+  'buy.approve': { ...given('all'), pastor: offer('none all', 'all') },
+  'buy.purchase': given('all'),
+  'buy.office': given('all'),
+  // The church staff's rota and time sheets (0418): a Pastor's. An Admin's was
+  // taken away in the same migration, as the Owner asked, and can be given back.
+  'staff.manage': { ...given('all'), pastor: offer('none all', 'all') },
   // Call Requests (0353). Asking the Pastor to call: anybody's out of the
   // box. Taking the requests — every one, pushed the moment it comes, and
   // the steps that deal with it — a Pastor's out of the box.

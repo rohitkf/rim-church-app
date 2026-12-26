@@ -316,6 +316,7 @@ export function ActionButton({
   size = 'md',
   className = '',
   title,
+  autoFocus,
   'aria-label': ariaLabel,
   'aria-expanded': ariaExpanded,
   'aria-controls': ariaControls,
@@ -330,6 +331,8 @@ export function ActionButton({
   size?: 'sm' | 'md'
   className?: string
   title?: string
+  /** Takes the keyboard when it comes back: the button of a form just cancelled. */
+  autoFocus?: boolean
   'aria-label'?: string
   /** For a button that opens something: a disclosure is still a button. */
   'aria-expanded'?: boolean
@@ -343,6 +346,7 @@ export function ActionButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
+      autoFocus={autoFocus}
       aria-label={ariaLabel}
       aria-expanded={ariaExpanded}
       aria-controls={ariaControls}
@@ -720,7 +724,7 @@ export function IconBadge({
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center hairline ${box} ${BADGE_TONES[tone]} ${className}`}
+      className={`icon-badge inline-flex shrink-0 items-center justify-center hairline ${box} ${BADGE_TONES[tone]} ${className}`}
     >
       <Icon width={glyph} height={glyph} />
     </span>

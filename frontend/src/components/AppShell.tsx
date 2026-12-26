@@ -56,6 +56,8 @@ const WASH: Record<string, string> = {
   '/stage': 'var(--color-accent-blue)',
   '/giving': 'var(--color-accent-green)',
   '/registrations': 'var(--color-accent-green)',
+  '/purchases': 'var(--color-accent-green)',
+  '/staff-rota': 'var(--color-accent-indigo)',
   '/door': 'var(--color-accent-green)',
   '/departments': 'var(--color-accent-indigo)',
   '/volunteers': 'var(--color-accent-indigo)',

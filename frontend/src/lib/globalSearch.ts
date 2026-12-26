@@ -145,6 +145,8 @@ export const PAGE_WORDS: Record<string, { detail: string; also: string }> = {
   '/calls': { detail: 'Ask the Pastor to call you back', also: 'call calls phone ring pastor talk speak call back callback urgent emergency request' },
   '/diary': { detail: 'Your own diary: appointments, free and unavailable', also: 'diary pastor appointments availability available unavailable day off away calendar schedule' },
   '/expenses': { detail: 'Claim back what you spent for the church', also: 'expense expenses claim claims receipt receipts refund reimburse money spent pay back bank' },
+  '/purchases': { detail: 'Ask for something to be bought for your team', also: 'purchase purchases request requests buy buying bought wishlist wish list order shopping price quote approve purchasing' },
+  '/staff-rota': { detail: 'When the church’s staff work, and their time sheets', also: 'staff rota church staff timesheet time sheet hours worked holiday sick shift shifts wages payroll' },
   '/families': { detail: 'Who is linked to whom', also: 'family families husband wife spouse child children parents link tree household' },
   '/dbs': { detail: 'Everybody’s DBS, and marking one verified', also: 'dbs safeguarding certificate check verify verified compliance' },
   '/inventory': { detail: 'Equipment registers and value', also: 'inventory equipment kit assets stock gear' },

@@ -249,6 +249,10 @@ const router = createBrowserRouter(
             {/* Everybody's DBS, and marking one verified (0324): whoever holds people.compliance. */}
             <Route path="/dbs" lazy={page(() => import('./pages/DbsPage'), 'DbsPage')} />
             <Route path="/expenses" lazy={page(() => import('./pages/ExpenseClaimsPage'), 'ExpenseClaimsPage')} />
+            {/* What a team asks to be bought, approved in steps (0417). */}
+            <Route path="/purchases" lazy={page(() => import('./pages/PurchaseRequestsPage'), 'PurchaseRequestsPage')} />
+            {/* The church staff's rota and time sheets (0418): a Pastor's and the Owner's. */}
+            <Route path="/staff-rota" lazy={page(() => import('./pages/StaffRotaPage'), 'StaffRotaPage')} />
             {/* Asking the Pastor to call (0353): whoever may ask, or take the requests. */}
             <Route path="/guest-pastors" lazy={page(() => import('./pages/GuestPastorsPage'), 'GuestPastorsPage')} />
             <Route path="/guest-pastors/:id" lazy={page(() => import('./pages/GuestPastorPage'), 'GuestPastorPage')} />

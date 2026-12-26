@@ -3,7 +3,7 @@ import { levelOf, standingMayOpen, type AccessLevel, type PageAccess, type Stand
 import { overwatchOpens } from './overwatch'
 import { maySeeClockIns } from './clockIn'
 import { pageCapability } from './pageCells'
-import type { CapabilityKey } from './permissions'
+import type { CapabilityKey, Where } from './permissions'
 
 /** Who is asking, for the purpose of opening pages. */
 export interface PageWho {
@@ -28,7 +28,7 @@ export interface PageWho {
    * The grid's answer for a page's own capability (0215), grants
    * included — what opens a page to somebody its level does not.
    */
-  opens?: (cap: CapabilityKey) => boolean
+  opens?: (cap: CapabilityKey, where?: Where) => boolean
   /** Named to give the final approval on checklists (0410): opens Checklists whatever their standing (0411). */
   finalApprover?: boolean
 }
@@ -79,6 +79,18 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
     return who.isOwner || (['claims.raise', 'claims.handle', 'claims.decide'] as CapabilityKey[]).some((c) => !!who.opens?.(c))
       ? { open: true, via: 'grant', level }
       : { open: false, level }
+  }
+  // Purchase requests (0417): anybody on a team, and whoever is on one of its lists. Asking and
+  // deciding reach only their own teams out of the box, so each is asked for team by team as well.
+  if (path === '/purchases') {
+    const onTheirs = (c: CapabilityKey) => who.teamIds.some((departmentId) => !!who.opens?.(c, { departmentId }))
+    return who.isOwner || (['inv.purchase_ask', 'inv.purchase_decide', 'buy.approve', 'buy.purchase', 'buy.office'] as CapabilityKey[]).some((c) => !!who.opens?.(c) || onTheirs(c))
+      ? { open: true, via: 'grant', level }
+      : { open: false, level }
+  }
+  // The church staff's rota (0418): whoever keeps it, and the Owner.
+  if (path === '/staff-rota') {
+    return who.isOwner || !!who.opens?.('staff.manage') ? { open: true, via: 'grant', level } : { open: false, level }
   }
   // Giving Records (0364): whoever keeps them, and the Owner.
   if (path === '/giving-records') {

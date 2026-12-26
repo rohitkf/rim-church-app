@@ -121,6 +121,11 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'expense_claim_files', keys: ['expense-claims'] },
   { table: 'expense_claim_events', keys: ['expense-claims'] },
   { table: 'expense_claim_items', keys: ['expense-claims'] },
+  { table: 'purchase_request_files', keys: ['purchase-requests'] },
+  { table: 'purchase_request_events', keys: ['purchase-requests'] },
+  { table: 'church_staff', keys: ['staff-rota'] },
+  { table: 'staff_shifts', keys: ['staff-rota'] },
+  { table: 'staff_weeks', keys: ['staff-rota'] },
   // Call Requests (0353): a request asked or taken shows at once; the Dashboard's reminders read them too.
   { table: 'call_requests', keys: ['call-requests', 'my-requests'] },
   { table: 'call_request_events', keys: ['call-requests'] },

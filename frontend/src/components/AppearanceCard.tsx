@@ -4,9 +4,11 @@ import { useTeamStyle } from '../lib/useTeamStyle'
 import { usePageZoom } from '../lib/usePageZoom'
 import { THEME_CHOICES } from '../lib/theme'
 import { TEAM_STYLE_CHOICES } from '../lib/teamStyle'
-import { PALETTE_CHOICES, paletteShown, SEASON_CHOICES, seasonShown, type LookChoices } from '../lib/looks'
-import { chooseLook, useLookChoices } from '../lib/useLooks'
-import { CalendarIcon, MoonIcon, PaletteIcon, SearchIcon, SunIcon } from './icons'
+import { LOOKS, PALETTE_CHOICES, paletteShown, SEASON_CHOICES, seasonShown, type LookChoices } from '../lib/looks'
+import { radioKeys } from '../lib/radioKeys'
+import { chooseLook, useLookChoices, wearLook } from '../lib/useLooks'
+import { CalendarIcon, GridIcon, MoonIcon, PaletteIcon, SearchIcon, SunIcon } from './icons'
+import { LookChoice } from './LookChoice'
 import { Switch } from './SettingRows'
 import { SegmentedControl, Tile } from './Surface'
 
@@ -26,7 +28,8 @@ export function AppearanceCard() {
   const { preference, choose } = useTheme()
   const { teamStyle, choose: chooseTeamStyle } = useTeamStyle()
   const { zoomAllowed, setZoomAllowed } = usePageZoom()
-  const { palette, season } = useLookChoices()
+  const looks = useLookChoices()
+  const { season, look, own } = looks
 
   return (
     <div className="flex flex-col gap-4">
@@ -43,8 +46,17 @@ export function AppearanceCard() {
         />
       </Setting>
 
-      <Setting title="Colour" hint="Buttons, links and what is chosen, on every page. Season changes them with the season below." glyph={<PaletteIcon width={18} height={18} />}>
-        <PaletteChoice palette={palette} season={season} />
+      <Setting title="Look" hint="Corners, lines, shadows and titles, on every page." glyph={<GridIcon width={18} height={18} />}>
+        <LookChoice
+          label="Look"
+          value={own ?? 'church'}
+          onChange={(next) => wearLook(next === 'church' ? null : next)}
+          first={{ value: 'church', label: 'Church’s', blurb: `What the Owner has set: ${LOOKS.find((l) => l.value === look)?.label} now.`, sample: look }}
+        />
+      </Setting>
+
+      <Setting title="Colour" hint="Buttons, links and what is chosen, on every page. Season changes them with the season below; Look is the look’s own." glyph={<PaletteIcon width={18} height={18} />}>
+        <PaletteChoice looks={looks} />
       </Setting>
 
       <Setting
@@ -134,20 +146,21 @@ function Segmented<T extends string>({
   )
 }
 
-/** The colours, each under its name: a choice is never made by colour alone. Season wears the one it gives now. */
-function PaletteChoice({ palette, season }: Pick<LookChoices, 'palette' | 'season'>) {
+/** The colours, each under its name: a choice is never made by colour alone. Season and Look wear the one they give now. */
+function PaletteChoice({ looks }: { looks: LookChoices }) {
   return (
-    <div role="radiogroup" aria-label="Colour" className="grid grid-cols-4 gap-1 sm:grid-cols-8">
+    <div role="radiogroup" aria-label="Colour" onKeyDown={radioKeys} className="grid grid-cols-3 gap-1 min-[380px]:grid-cols-5 sm:grid-cols-9">
       {PALETTE_CHOICES.map((p) => {
-        const on = p.value === palette
+        const on = p.value === looks.palette
         return (
           <button
             key={p.value}
             type="button"
             role="radio"
             aria-checked={on}
+            tabIndex={on ? 0 : -1}
             onClick={() => chooseLook('palette', p.value)}
-            className={`palette-${paletteShown({ palette: p.value, season })} flex flex-col items-center gap-2 rounded-[var(--radius-row)] px-1 py-3 text-label-md transition-colors duration-200 ${
+            className={`palette-${paletteShown({ ...looks, palette: p.value })} flex flex-col items-center gap-2 rounded-[var(--radius-row)] px-1 py-3 text-label-md transition-colors duration-200 ${
               on ? 'bg-raised-strong font-medium text-on-surface' : 'text-on-surface-variant hover:bg-raised'
             }`}
           >

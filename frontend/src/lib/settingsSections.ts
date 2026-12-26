@@ -93,7 +93,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       {
         to: '/settings/appearance',
         label: 'Appearance',
-        blurb: 'Light or dark, your colour, the season, and pinch to zoom.',
+        blurb: 'Light or dark, your look and colour, the season, and pinch to zoom.',
         icon: PaletteIcon,
         tone: 'indigo',
         keywords: 'theme dark light mode colour color violet rose ocean bronze graphite blue accent season winter spring summer autumn snow leaves team style gradient dot zoom pinch bigger text',
@@ -306,7 +306,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
         // it is no row in the grid and there is no right to give (0414).
         to: '/settings/look',
         label: 'App Look',
-        blurb: 'How the app is drawn for everybody: four looks to choose from.',
+        blurb: 'How the app is drawn for everybody: nine looks to choose from.',
         icon: PaletteIcon,
         tone: 'indigo',
         needs: 'owner',
