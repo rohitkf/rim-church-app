@@ -44,6 +44,7 @@ import {
   type ExpenseClaim,
   type ClaimViewer,
   claimProgress,
+  type LeftOut,
   firstApprover,
   routeLine,
   claimReceipts,
@@ -200,6 +201,13 @@ describe('the buttons each person is given', () => {
       expect(line(theirs({ status: 'checked' }))).toBe('Sent:done Team:done Final:current Paid:todo')
       expect(claimProgress(theirs({ status: 'checked' })).caption).toBe('This request goes to Paul Pastor for the final approval.')
       expect(claimProgress(theirs({ status: 'approved' })).caption).toBe('This request goes to Ada Accounts to be paid.')
+      // A list ruled out of it is said, with why (0432).
+      const out = (status: ExpenseClaim['status'], left_out: LeftOut) => { const c = theirs({ status }); return claimProgress({ ...c, stage: { ...c.stage!, left_out } }).caption }
+      expect(out('approved', [{ list: 'Church Office', name: 'Dariya Test', why: 'approved' }])).toBe('This request goes to Ada Accounts to be paid. Not Church Office this time: Dariya Test approved it, so somebody else pays it.')
+      expect(out('checked', [{ list: 'Church Office', name: 'Dariya Test', why: 'first' }, { list: 'Church Office', name: 'Ben Bee', why: 'owed' }, { list: 'Asha Bee', name: 'Asha Bee', why: 'raised' }])).toBe(
+        'This request goes to Paul Pastor for the final approval. Not Church Office this time: Dariya Test gave the first approval, and it is owed to Ben Bee, so somebody else approves it. Not Asha Bee this time: they raised it, so somebody else approves it.',
+      )
+      expect(out('paid', [{ list: 'Church Office', name: 'Dariya Test', why: 'approved' }])).toBe('Paid. Nothing more to do.')
       expect(line(theirs({ status: 'paid' }))).toBe('Sent:done Final:done Paid:done')
       expect(claimProgress(theirs({ status: 'question', held_status: 'raised', raised_by_name: 'Mia Member' })).caption).toBe('Waiting for Mia Member to answer a question.')
       expect(line(theirs({ status: 'rejected' }))).toBe('Sent:done Not approved:current')
@@ -244,6 +252,9 @@ describe('the buttons each person is given', () => {
       expect(routeLine(way)).toBe('This request goes to Hana first, then to Paul.')
       expect(routeLine({ ...way, category: [{ name: 'Food and hospitality', people: ['Fay', 'Finn'] }] })).toBe('This request goes to Fay or Finn (Food and hospitality) first, then to Hana, then to Paul.')
       expect(routeLine({ ...way, first: [] })).toBe('This team has nobody else to approve it first, so this request goes to Paul.')
+      expect(routeLine({ ...way, left_out: [{ list: 'Church Office', name: 'Dariya Test', why: 'raised' }] })).toBe(
+        'This request goes to Hana first, then to Paul. Not Church Office this time: Dariya Test raised it, so somebody else gives the final approval.',
+      )
     })
 
     it('names a few people, and counts the rest', () => {

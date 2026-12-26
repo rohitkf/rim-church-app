@@ -36,6 +36,13 @@ describe('where a purchase request is', () => {
     expect(purchaseProgress(request(), stage()).caption).toBe('This request goes to Asha or Ben to check the price.')
     expect(purchaseProgress(request({ step: 'second' }), stage()).caption).toBe('This request goes to Paul to be approved.')
     expect(purchaseProgress(request({ step: 'second' }), stage({ second_people: [] })).caption).toBe('This request goes to the Owner to be approved.')
+    // Whoever is ruled out is said, with why (0432).
+    expect(purchaseProgress(request({ step: 'second' }), stage({ second_people: ['the Pastors'], left_out: [{ list: 'Church Office', name: 'Mary', why: 'checked' }] })).caption).toBe(
+      'This request goes to the Pastors to be approved. Not Church Office this time: Mary checked the price, so somebody else approves it.',
+    )
+    expect(purchaseProgress(request(), stage({ head_people: ['the Pastors'], left_out: [{ list: 'Mary', name: 'Mary', why: 'asked' }] })).caption).toBe(
+      'This request goes to the Pastors to check the price. Not Mary this time: they asked for it, so somebody else checks it.',
+    )
     expect(purchaseProgress(request({ step: 'buying' }), stage()).caption).toBe('This request goes to Mary to be bought.')
     expect(purchaseProgress(request({ step: 'buying' }), undefined).caption).toBe('This request waits to be bought.')
     expect((['head', 'second', 'buying', 'bought', 'declined'] as const).map((step) => purchaseProgress(request({ step }), stage()).status)).toEqual([
