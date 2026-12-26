@@ -265,6 +265,18 @@ T.purchase_requests = [
   buy('pr6', { number: null, item_name: 'Spare XLR cables', kind: 'consumable', quantity: 10, estimated_cost: 6, step: null, specs: null, supplier: null, insurance: null, responsible_id: null, responsible_name: null, submitted_by: null, submitted_at: null, files: [], events: [] }),
 ]
 const buyStage = (request_id, over = {}) => ({ request_id, head_people: [LONG, 'Hana Head'], second_people: ['Church Office', 'the Pastors'], buy_people: ['Purchase Team'], mine: false, ...over })
+// The Owner's breakdown (0431): one answer with what both pages read. A team nobody is on, a long name, thirteen teams.
+const who = (kind, people, asked = true, source = null) => ({ kind, source, asked, people })
+RPC.approval_breakdown = {
+  heads: ['Audio Visual', 'Children’s Ministry', 'Food Team', 'Hospitality and Welcome', 'Media', 'Prayer', 'Production', 'Reception', 'Transport', 'Ushers', 'Worship', 'Youth', 'Church Office']
+    .map((team, i) => ({ team, people: i % 3 === 2 ? [] : i === 4 ? [LONG, 'Hana Head', 'Dariya Test'] : ['Hana Head'] })),
+  categories: [{ category: 'Food and hospitality', ...who('team', [], true, 'Food Team') }, { category: 'Food and hospitality', ...who('person', [LONG]) }],
+  approve: [who('team', ['Mary Jacob'], true, 'Church Office'), who('person', ['Dariya Test']), who('pastors', ['Paul Pastor']), who('owner', ['Rohit Test'], false), who('admins', ['Ada Admin', LONG], false)],
+  pay: [who('owner', ['Rohit Test']), who('admins', ['Ada Admin', LONG])],
+  buy: [who('team', [], true, 'Purchase Team'), who('owner', ['Rohit Test']), who('admins', ['Ada Admin', LONG])],
+  office: [who('heads', ['Mary Jacob'], true, 'Church Office'), who('owner', ['Rohit Test'], false)],
+  pastors: ['Paul Pastor'], listed: ['Rohit Test'],
+}
 RPC.purchase_stages = [buyStage('pr1', { mine: true }), buyStage('pr2', { mine: true }), buyStage('pr3', { mine: true }), buyStage('pr4'), buyStage('pr5'), buyStage('pr7')]
 
 // The church staff's rota (0418): a week signed off, one part filled in with a very long name, somebody with no shifts, and one taken off.

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ListSearch } from '../components/ListSearch'
+import { ApprovalBreakdownCard } from '../components/ApprovalBreakdownCard'
 import { PurchaseListsCard } from '../components/PurchaseListsCard'
 import { PurchaseRequestCard } from '../components/PurchaseRequestCard'
 import { PurchaseRequestForm } from '../components/PurchaseRequestForm'
@@ -169,6 +170,8 @@ export function PurchaseRequestsPage() {
             )}
           </div>
         </QueryState>
+
+        <ApprovalBreakdownCard page="purchases" />
       </div>
     </div>
   )
