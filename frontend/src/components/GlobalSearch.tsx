@@ -92,7 +92,7 @@ export function GlobalSearch() {
         data-tour="search"
         aria-label={`Search — ${shortcutSpoken(platform)}`}
         aria-keyshortcuts={platform.platform && /mac|iphone|ipad/i.test(platform.platform) ? 'Meta+K' : 'Control+K'}
-        className="tap flex w-full min-w-0 max-w-sm items-center gap-2 rounded-full bg-surface-low px-3 py-2.5 min-[360px]:gap-2.5 min-[360px]:px-4 text-body-sm text-on-surface-variant ring-1 ring-inset ring-black/5 transition-shadow duration-200 ease-[var(--ease-glide)] hover:ring-secondary/50 dark:bg-surface-container dark:ring-white/10"
+        className="search-pill tap flex w-full min-w-0 max-w-sm items-center gap-2 rounded-full bg-surface-low px-3 py-2.5 min-[360px]:gap-2.5 min-[360px]:px-4 text-body-sm text-on-surface-variant ring-1 ring-inset ring-black/5 transition-shadow duration-200 ease-[var(--ease-glide)] hover:ring-secondary/50 dark:bg-surface-container dark:ring-white/10"
       >
         <SearchIcon width={16} height={16} className="shrink-0" />
         {/* One word, at every width. It said "Search anything…" where there

@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from './supabaseClient'
-import { applyLooks, isLook, readLookChoices, writeLookChoice, type Look, type LookChoices } from './looks'
+import { applyLooks, isLook, readLookChoices, withLook, writeLookChoice, type Look, type LookChoices } from './looks'
 
 // One copy for every control that shows it, as the theme is (lib/useTheme).
 let current: LookChoices = readLookChoices()
@@ -15,13 +15,20 @@ function subscribe(listener: () => void) {
 }
 
 function refresh() {
-  applyLooks({ ...current, look: trying ?? current.look })
+  applyLooks({ ...current, own: trying ?? current.own })
   for (const listener of listeners) listener()
 }
 
 export function chooseLook<K extends keyof LookChoices>(key: K, value: LookChoices[K]) {
   if (current[key] !== value) writeLookChoice(key, value)
   current = { ...current, [key]: value }
+  refresh()
+}
+
+/** A look for this person alone, or the church's again. */
+export function wearLook(own: Look | null) {
+  current = withLook(current, own)
+  for (const key of ['own', 'palette', 'before'] as const) writeLookChoice(key, current[key])
   refresh()
 }
 
@@ -36,7 +43,7 @@ export function tryLook(look: Look | null) {
   refresh()
 }
 
-/** The colour, the season and the church's look, as chosen. */
+/** The colour, the season, the church's look and a person's own, as chosen. */
 export function useLookChoices(): LookChoices {
   return useSyncExternalStore(subscribe, () => current)
 }

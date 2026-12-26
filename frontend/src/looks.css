@@ -4,7 +4,8 @@
  *
  *   data-palette  a person's own colour, or the season's (Settings › Appearance)
  *   data-season   the season drawn behind the page (Settings › Appearance)
- *   data-look     the church's look, the Owner's to set (Settings › App Look)
+ *   data-look     a person's own look (Settings › Appearance), or the church's,
+ *                 the Owner's to set (Settings › App Look)
  *
  * None of the three set is the app exactly as index.css draws it. Every
  * colour here is a hex mixed in srgb, so lib/looks.test.ts can work out what
@@ -58,6 +59,38 @@
   --p-bright: #848991;
   --p-soft: #9ea2a9;
 }
+/* And the colour each of the five later looks is drawn in: Colour, on "Look". */
+:root[data-palette='focus'],
+.palette-focus {
+  --p-fill: #5e6ad2;
+  --p-bright: #7b86ea;
+  --p-soft: #a3abf5;
+}
+/* Coral, held to the pink side: the red side of it is a refusal, the orange side is waiting. */
+:root[data-palette='hearth'],
+.palette-hearth {
+  --p-fill: #c64a63;
+  --p-bright: #ef7287;
+  --p-soft: #ff9fb0;
+}
+:root[data-palette='aurora'],
+.palette-aurora {
+  --p-fill: #5b47fb;
+  --p-bright: #7d6fff;
+  --p-soft: #b3acff;
+}
+:root[data-palette='paper'],
+.palette-paper {
+  --p-fill: #7a648e;
+  --p-bright: #a68cbb;
+  --p-soft: #cbb6dc;
+}
+:root[data-palette='studio'],
+.palette-studio {
+  --p-fill: #b52acb;
+  --p-bright: #d94df0;
+  --p-soft: #ea90f8;
+}
 
 :root[data-theme='light'],
 :root[data-theme='light'] .palette-blue {
@@ -101,11 +134,44 @@
   --p-bright: #62666f;
   --p-soft: #53575f;
 }
+:root[data-theme='light'][data-palette='focus'],
+:root[data-theme='light'] .palette-focus {
+  --p-fill: #5560c9;
+  --p-bright: #5560c9;
+  --p-soft: #434db0;
+}
+:root[data-theme='light'][data-palette='hearth'],
+:root[data-theme='light'] .palette-hearth {
+  --p-fill: #c64a63;
+  --p-bright: #c64a63;
+  --p-soft: #a03058;
+}
+:root[data-theme='light'][data-palette='aurora'],
+:root[data-theme='light'] .palette-aurora {
+  --p-fill: #533afd;
+  --p-bright: #533afd;
+  --p-soft: #4430d8;
+}
+:root[data-theme='light'][data-palette='paper'],
+:root[data-theme='light'] .palette-paper {
+  --p-fill: #58456a;
+  --p-bright: #7d5f95;
+  --p-soft: #6b4a83;
+}
+:root[data-theme='light'][data-palette='studio'],
+:root[data-theme='light'] .palette-studio {
+  --p-fill: #a81fc0;
+  --p-bright: #a81fc0;
+  --p-soft: #8a169d;
+}
 
 /* ------------------------------------------------------------------ *
- * Grounds: what each look stands on before the colour is mixed in.
+ * Grounds: what each look stands on before the colour is mixed in, and the
+ * inks written on it. A sample (at the end) stands on its own look's ground,
+ * whichever look the page is wearing.
  * ------------------------------------------------------------------ */
-:root {
+:root,
+.look-sample {
   --g-background: #000000;
   --g-lowest: #141418;
   --g-low: #1b1b20;
@@ -113,7 +179,8 @@
   --g-high: #2c2c32;
   --tint: 0%;
 }
-:root[data-theme='light'] {
+:root[data-theme='light'],
+:root[data-theme='light'] .look-sample {
   --g-background: #f2f2f7;
   --g-lowest: #ffffff;
   --g-low: #f7f7fa;
@@ -129,14 +196,17 @@
   --g-container: #f0f0f4;
 }
 
-:root[data-look='glass'] {
+:root[data-look='glass'],
+.look-sample[data-sample='glass'] {
   --g-background: #04050a;
 }
-:root[data-theme='light'][data-look='glass'] {
+:root[data-theme='light'][data-look='glass'],
+:root[data-theme='light'] .look-sample[data-sample='glass'] {
   --g-background: #eef1f8;
 }
 
-:root[data-look='expressive'] {
+:root[data-look='expressive'],
+.look-sample[data-sample='expressive'] {
   --g-background: #0e0d11;
   --g-lowest: #17161b;
   --g-low: #1d1c22;
@@ -144,7 +214,8 @@
   --g-high: #2d2c34;
   --tint: 10%;
 }
-:root[data-theme='light'][data-look='expressive'] {
+:root[data-theme='light'][data-look='expressive'],
+:root[data-theme='light'] .look-sample[data-sample='expressive'] {
   --g-background: #fdfcff;
   --g-lowest: #f8f6fb;
   --g-low: #fcfbfe;
@@ -153,7 +224,8 @@
   --tint: 6%;
 }
 
-:root[data-look='crisp'] {
+:root[data-look='crisp'],
+.look-sample[data-sample='crisp'] {
   --g-background: #09090b;
   --g-lowest: #101013;
   --g-low: #18181b;
@@ -161,13 +233,180 @@
   --g-high: #27272a;
   --tint: 0%;
 }
-:root[data-theme='light'][data-look='crisp'] {
+:root[data-theme='light'][data-look='crisp'],
+:root[data-theme='light'] .look-sample[data-sample='crisp'] {
   --g-background: #ffffff;
   --g-lowest: #ffffff;
   --g-low: #fafafa;
   --g-container: #f4f4f5;
   --g-high: #e4e4e7;
   --tint: 0%;
+}
+
+/* Words lie straight on a season's light and on Glass's, so the two quiet inks are firmer
+   over it. The looks below bring inks that already are. */
+:root:is([data-season], [data-look='glass']) {
+  --color-on-surface-variant: #b6b6bc;
+  --color-on-surface-faint: #adadb3;
+}
+:root[data-theme='light']:is([data-season], [data-look='glass']) {
+  --color-on-surface-variant: #4e4e54;
+  --color-on-surface-faint: #55555b;
+}
+
+:root[data-look='focus'],
+.look-sample[data-sample='focus'] {
+  --g-background: #08090a;
+  --g-lowest: #101113;
+  --g-low: #15161a;
+  --g-container: #1c1d21;
+  --g-high: #26282d;
+  --tint: 0%;
+  --color-on-background: #f7f8f8;
+  --color-on-surface: #f7f8f8;
+  --color-on-surface-variant: #b6bac3;
+  --color-on-surface-faint: #9297a1;
+  --color-border-subtle: rgb(255 255 255 / 0.08);
+  --color-outline-variant: rgb(255 255 255 / 0.13);
+}
+:root[data-theme='light'][data-look='focus'],
+:root[data-theme='light'] .look-sample[data-sample='focus'] {
+  --g-background: #eef0f4;
+  --g-lowest: #fbfbfd;
+  --g-low: #f5f6f9;
+  --g-container: #e9ebf1;
+  --g-high: #dde0e8;
+  --tint: 0%;
+  --color-on-background: #15171c;
+  --color-on-surface: #15171c;
+  --color-on-surface-variant: #4b505b;
+  --color-on-surface-faint: #575c68;
+  --color-border-subtle: rgb(20 24 40 / 0.1);
+  --color-outline-variant: rgb(20 24 40 / 0.16);
+}
+
+:root[data-look='hearth'],
+.look-sample[data-sample='hearth'] {
+  --g-background: #16110f;
+  --g-lowest: #221b18;
+  --g-low: #28201d;
+  --g-container: #302824;
+  --g-high: #3c322d;
+  --tint: 0%;
+  --color-on-background: #fbf4ef;
+  --color-on-surface: #fbf4ef;
+  --color-on-surface-variant: #cbbcb2;
+  --color-on-surface-faint: #b5a69c;
+  --color-border-subtle: rgb(255 232 214 / 0.09);
+  --color-outline-variant: rgb(255 232 214 / 0.15);
+}
+:root[data-theme='light'][data-look='hearth'],
+:root[data-theme='light'] .look-sample[data-sample='hearth'] {
+  --g-background: #fff8f3;
+  --g-lowest: #ffffff;
+  --g-low: #fdf9f6;
+  --g-container: #f7efe9;
+  --g-high: #eee2d9;
+  --tint: 0%;
+  --color-on-background: #2a211d;
+  --color-on-surface: #2a211d;
+  --color-on-surface-variant: #5f5149;
+  --color-on-surface-faint: #67584f;
+  --color-border-subtle: rgb(80 44 24 / 0.1);
+  --color-outline-variant: rgb(80 44 24 / 0.17);
+}
+
+:root[data-look='aurora'],
+.look-sample[data-sample='aurora'] {
+  --g-background: #0a0e27;
+  --g-lowest: #131939;
+  --g-low: #181f44;
+  --g-container: #1e264f;
+  --g-high: #283160;
+  --tint: 0%;
+  --color-on-background: #f3f5fe;
+  --color-on-surface: #f3f5fe;
+  --color-on-surface-variant: #c3cbe6;
+  --color-on-surface-faint: #b0bad9;
+  --color-border-subtle: rgb(190 200 255 / 0.11);
+  --color-outline-variant: rgb(190 200 255 / 0.18);
+}
+:root[data-theme='light'][data-look='aurora'],
+:root[data-theme='light'] .look-sample[data-sample='aurora'] {
+  --g-background: #f6f9fc;
+  --g-lowest: #ffffff;
+  --g-low: #fafbfe;
+  --g-container: #eef2f9;
+  --g-high: #dfe6f1;
+  --tint: 0%;
+  --color-on-background: #0d253d;
+  --color-on-surface: #0d253d;
+  --color-on-surface-variant: #384962;
+  --color-on-surface-faint: #42536d;
+  --color-border-subtle: rgb(0 55 112 / 0.1);
+  --color-outline-variant: rgb(0 55 112 / 0.17);
+}
+
+:root[data-look='paper'],
+.look-sample[data-sample='paper'] {
+  --g-background: #1b1917;
+  --g-lowest: #211f1c;
+  --g-low: #262320;
+  --g-container: #2c2925;
+  --g-high: #38342f;
+  --tint: 0%;
+  --color-on-background: #ece8e1;
+  --color-on-surface: #ece8e1;
+  --color-on-surface-variant: #bdb6aa;
+  --color-on-surface-faint: #a8a195;
+  --color-border-subtle: rgb(240 230 210 / 0.1);
+  --color-outline-variant: rgb(240 230 210 / 0.17);
+}
+:root[data-theme='light'][data-look='paper'],
+:root[data-theme='light'] .look-sample[data-sample='paper'] {
+  --g-background: #f7f4ec;
+  --g-lowest: #fdfcf8;
+  --g-low: #faf8f2;
+  --g-container: #f1ede3;
+  --g-high: #e6e0d3;
+  --tint: 0%;
+  --color-on-background: #37352f;
+  --color-on-surface: #37352f;
+  --color-on-surface-variant: #56524a;
+  --color-on-surface-faint: #5f5b51;
+  --color-border-subtle: rgb(70 58 36 / 0.13);
+  --color-outline-variant: rgb(70 58 36 / 0.21);
+}
+
+:root[data-look='studio'],
+.look-sample[data-sample='studio'] {
+  --g-background: #121212;
+  --g-lowest: #1d1d1d;
+  --g-low: #232323;
+  --g-container: #2a2a2a;
+  --g-high: #363636;
+  --tint: 0%;
+  --color-on-background: #ffffff;
+  --color-on-surface: #ffffff;
+  --color-on-surface-variant: #c0c0c0;
+  --color-on-surface-faint: #a8a8a8;
+  --color-border-subtle: rgb(255 255 255 / 0.1);
+  --color-outline-variant: rgb(255 255 255 / 0.2);
+}
+:root[data-theme='light'][data-look='studio'],
+:root[data-theme='light'] .look-sample[data-sample='studio'] {
+  --g-background: #ebebed;
+  --g-lowest: #fafafa;
+  --g-low: #f3f3f4;
+  --g-container: #e8e8ea;
+  --g-high: #d9d9dc;
+  --tint: 0%;
+  --color-on-background: #121212;
+  --color-on-surface: #121212;
+  --color-on-surface-variant: #48484b;
+  --color-on-surface-faint: #505054;
+  --color-border-subtle: rgb(0 0 0 / 0.1);
+  --color-outline-variant: rgb(0 0 0 / 0.2);
 }
 
 :root:is([data-palette], [data-look]) {
@@ -239,15 +478,6 @@
 }
 :root[data-look='glass'] {
   --wash-s: 28%;
-}
-/* Words lie straight on this light, so the two quiet inks are firmer over it. */
-:root:is([data-season], [data-look='glass']) {
-  --color-on-surface-variant: #b6b6bc;
-  --color-on-surface-faint: #adadb3;
-}
-:root[data-theme='light']:is([data-season], [data-look='glass']) {
-  --color-on-surface-variant: #4e4e54;
-  --color-on-surface-faint: #55555b;
 }
 :root[data-look='glass']:not([data-season]) {
   --wash-a: var(--p-bright);
@@ -358,7 +588,7 @@
   backdrop-filter: blur(28px) saturate(1.9);
 }
 :root[data-look='glass'] .dock-bar {
-  box-shadow: var(--edge-strong), var(--shadow-lifted);
+  box-shadow: var(--edge-strong, inset 0 0 0 1px var(--color-outline-variant)), var(--shadow-lifted);
 }
 :root[data-look='glass'] :is(.dock-pill, .rounded-button.bg-primary) {
   box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.1);
@@ -474,20 +704,467 @@
 }
 
 /* ------------------------------------------------------------------ *
+ * Five more, each after a product people know (DESIGN.md §11). The device's
+ * own typeface in all of them, so what tells them apart is the ground, the
+ * weight and tracking of a title, the corner, the edge, the shadow and the
+ * dock. Each keeps the season quieter than its own ground.
+ * ------------------------------------------------------------------ */
+
+/* A hand-written pill with words in it is a button here too, as in Crisp. */
+:root:is([data-look='focus'], [data-look='hearth'], [data-look='paper']) :is(button, a, select, input, label, summary).rounded-full[class*='px-']:not(.search-pill) {
+  border-radius: var(--radius-button);
+}
+:root:is([data-look='focus'], [data-look='paper']) .search-pill {
+  border-radius: 8px;
+}
+
+/* Focus: near-black panels, one hairline, close-set type, one lavender. */
+:root[data-look='focus'] {
+  --edge: inset 0 1px 0 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px var(--color-border-subtle);
+  --edge-strong: inset 0 1px 0 0 rgb(255 255 255 / 0.07), inset 0 0 0 1px var(--color-outline-variant);
+  --shadow-ambient: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-lifted: 0 8px 24px -6px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.4);
+  --color-segment: #3a3d46;
+  --wash-s: 9%;
+  --fleck: 0.6;
+  --radius-tile: 10px;
+  --radius-card: 10px;
+  --radius-panel: 8px;
+  --radius-row: 6px;
+  --radius-chip: 6px;
+  --radius-shell: 10px;
+  --radius-core: 8px;
+  --radius-button: 6px;
+  --radius-segment: 7px;
+  --radius-segment-on: 5px;
+  --text-headline-xl: 1.625rem;
+  --text-headline-xl--line-height: 2rem;
+  --text-headline-xl--letter-spacing: -0.024em;
+  --text-headline-xl--font-weight: 600;
+  --text-headline-lg: 1.375rem;
+  --text-headline-lg--line-height: 1.75rem;
+  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md: 1.125rem;
+  --text-headline-md--line-height: 1.5rem;
+  --text-headline-md--letter-spacing: -0.014em;
+  --text-headline-md--font-weight: 600;
+  --text-headline-sm: 1.0625rem;
+  --text-headline-sm--line-height: 1.375rem;
+  --text-headline-sm--letter-spacing: -0.012em;
+  --text-numeral: 2.25rem;
+  --text-numeral--line-height: 2.5rem;
+  --text-numeral--letter-spacing: -0.03em;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.375rem;
+  --text-body-md: 0.9375rem;
+  --text-body-md--line-height: 1.3125rem;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.25rem;
+  --text-label-md: 0.8125rem;
+  --text-label-md--line-height: 1.125rem;
+  --text-eyebrow--letter-spacing: 0.02em;
+}
+:root[data-theme='light'][data-look='focus'] {
+  --edge: inset 0 0 0 1px var(--color-border-subtle);
+  --edge-strong: inset 0 0 0 1px var(--color-outline-variant);
+  --shadow-ambient: 0 1px 2px rgb(20 24 40 / 0.06);
+  --shadow-lifted: 0 8px 24px -8px rgb(20 24 40 / 0.24), 0 2px 4px rgb(20 24 40 / 0.06);
+  --color-segment: #ffffff;
+}
+:root[data-look='focus'] #root [class*='--radius-tile'].p-6 {
+  padding: 1.125rem;
+}
+/* A tag is an outline, a button has a lit top edge. */
+:root[data-look='focus'] .rounded-pill {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
+}
+:root[data-look='focus'] .rounded-button.bg-primary {
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.3);
+}
+:root[data-look='focus'] .icon-badge {
+  border-radius: 7px;
+}
+/* The dock is a toolbar: where you are is a raised key, not a filled one. */
+:root[data-look='focus'] .dock-bar {
+  --glass: var(--color-surface-low);
+  border-radius: 14px;
+  box-shadow: var(--edge-strong, inset 0 0 0 1px var(--color-outline-variant)), var(--shadow-lifted);
+}
+:root[data-look='focus'] .dock-pill {
+  background-color: var(--color-surface-high);
+  box-shadow: var(--edge-strong, inset 0 0 0 1px var(--color-outline-variant));
+}
+:root[data-look='focus'] :is(.dock-pill, .dock-bar a, .dock-bar button) {
+  border-radius: 8px;
+}
+:root[data-look='focus'] .dock-bar [data-dock-active] {
+  color: var(--color-on-surface);
+}
+:root[data-look='focus'] .dock-bar [data-dock-active] svg {
+  color: var(--color-accent-blue-soft);
+}
+
+/* Hearth: a warm room. Large soft corners, room round everything, and a
+   shadow in three layers in place of a line. */
+:root[data-look='hearth'] {
+  --edge: inset 0 0 0 1px var(--color-border-subtle);
+  --edge-strong: inset 0 0 0 1px var(--color-outline-variant);
+  --lift: inset 0 1px 0 0 rgb(255 232 214 / 0.07), 0 0 0 1px rgb(0 0 0 / 0.24), 0 2px 6px rgb(0 0 0 / 0.26), 0 18px 36px -18px rgb(0 0 0 / 0.7);
+  --shadow-ambient: 0 2px 6px rgb(0 0 0 / 0.26), 0 18px 36px -18px rgb(0 0 0 / 0.7);
+  --shadow-lifted: 0 4px 10px rgb(0 0 0 / 0.3), 0 26px 56px -20px rgb(0 0 0 / 0.8);
+  --color-raised: rgb(255 232 214 / 0.05);
+  --color-raised-strong: rgb(255 232 214 / 0.09);
+  --color-segment: #6a5a51;
+  --color-track: rgb(255 232 214 / 0.1);
+  --wash-s: 7%;
+  --radius-tile: 28px;
+  --radius-card: 26px;
+  --radius-panel: 22px;
+  --radius-row: 18px;
+  --radius-chip: 14px;
+  --radius-button: 14px;
+  --radius-segment: 14px;
+  --radius-segment-on: 12px;
+  --text-headline-xl: 2rem;
+  --text-headline-xl--line-height: 2.5rem;
+  --text-headline-xl--letter-spacing: -0.02em;
+  --text-headline-xl--font-weight: 650;
+  --text-headline-lg: 1.625rem;
+  --text-headline-lg--letter-spacing: -0.016em;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md--letter-spacing: -0.012em;
+  --text-headline-md--font-weight: 600;
+  --text-headline-sm--letter-spacing: -0.008em;
+  --text-numeral--letter-spacing: -0.02em;
+  --text-body-md--line-height: 1.5rem;
+  --text-body-sm--line-height: 1.375rem;
+}
+:root[data-theme='light'][data-look='hearth'] {
+  --lift: 0 0 0 1px rgb(80 44 24 / 0.05), 0 2px 6px rgb(80 44 24 / 0.05), 0 14px 32px -14px rgb(80 44 24 / 0.2);
+  --shadow-ambient: 0 2px 6px rgb(80 44 24 / 0.05), 0 14px 32px -14px rgb(80 44 24 / 0.2);
+  --shadow-lifted: 0 0 0 1px rgb(80 44 24 / 0.04), 0 4px 12px rgb(80 44 24 / 0.08), 0 26px 52px -18px rgb(80 44 24 / 0.3);
+  --color-raised: rgb(120 70 40 / 0.05);
+  --color-raised-strong: rgb(120 70 40 / 0.1);
+  --color-segment: #ffffff;
+  --color-track: rgb(120 70 40 / 0.09);
+}
+:root[data-look='hearth'] #root [class*='--radius-tile']:is(.hairline, .hairline-strong) {
+  box-shadow: var(--lift);
+}
+:root[data-look='hearth'] #root [class*='--radius-tile'].p-6 {
+  padding: 1.625rem;
+}
+:root[data-look='hearth'] .rounded-button.py-3 {
+  padding: 0.875rem 1.5rem;
+}
+/* The second button of a pair is white with a line, so the coral is the only fill. */
+:root[data-theme='light'][data-look='hearth'] :is(button, a, label).bg-raised-strong.hairline-strong {
+  background-color: var(--color-surface-lowest);
+}
+/* The search box is the door: a white pill, and the glass in a coral disc. */
+:root[data-look='hearth'] .search-pill {
+  background-color: var(--color-surface-lowest);
+  box-shadow: var(--lift);
+}
+:root[data-look='hearth'] .search-pill > svg:first-child {
+  box-sizing: content-box;
+  margin: -0.5rem 0 -0.5rem -0.5rem;
+  padding: 0.4375rem;
+  border-radius: 99px;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+:root[data-look='hearth'] .dock-bar {
+  --glass: var(--color-surface-lowest);
+  background-color: color-mix(in srgb, var(--glass) 94%, transparent);
+  border-radius: 28px;
+  box-shadow: var(--lift), var(--shadow-lifted);
+}
+:root[data-look='hearth'] :is(.dock-pill, .dock-bar a, .dock-bar button) {
+  border-radius: 18px;
+}
+
+/* Aurora: navy ink, a mesh of light across the top of every page, thin
+   titles set close, and a shadow with blue in it. */
+:root[data-look='aurora'] {
+  --edge: inset 0 0 0 1px var(--color-border-subtle);
+  --edge-strong: inset 0 0 0 1px var(--color-outline-variant);
+  --lift: inset 0 1px 0 0 rgb(200 210 255 / 0.09), inset 0 0 0 1px var(--color-border-subtle), 0 18px 40px -22px rgb(0 2 20 / 0.9);
+  --shadow-ambient: 0 14px 32px -18px rgb(0 2 20 / 0.9);
+  --shadow-lifted: 0 4px 12px rgb(0 2 20 / 0.4), 0 26px 56px -20px rgb(0 2 20 / 0.95);
+  --color-raised: rgb(180 195 255 / 0.06);
+  --color-raised-strong: rgb(180 195 255 / 0.1);
+  --color-segment: #46518c;
+  --color-track: rgb(180 195 255 / 0.13);
+  --mesh-1: #4a35e8;
+  --mesh-2: #b32d9b;
+  --mesh-3: #12609a;
+  --mesh-4: #7038d2;
+  --mesh-s: 36%;
+  --radius-tile: 16px;
+  --radius-card: 16px;
+  --radius-panel: 14px;
+  --radius-row: 10px;
+  --radius-chip: 8px;
+  --radius-shell: 16px;
+  --radius-core: 12px;
+  --radius-segment: 20px;
+  --radius-segment-on: 18px;
+  --text-headline-xl: 2.375rem;
+  --text-headline-xl--line-height: 2.625rem;
+  --text-headline-xl--letter-spacing: -0.032em;
+  --text-headline-xl--font-weight: 300;
+  --text-headline-lg: 1.875rem;
+  --text-headline-lg--letter-spacing: -0.028em;
+  --text-headline-lg--font-weight: 300;
+  --text-headline-md: 1.5rem;
+  --text-headline-md--letter-spacing: -0.022em;
+  --text-headline-md--font-weight: 350;
+  --text-headline-sm--letter-spacing: -0.016em;
+  --text-headline-sm--font-weight: 400;
+  --text-numeral--letter-spacing: -0.04em;
+  --text-numeral--font-weight: 300;
+}
+:root[data-theme='light'][data-look='aurora'] {
+  --lift: inset 0 0 0 1px var(--color-border-subtle), 0 1px 3px rgb(0 55 112 / 0.06), 0 16px 36px -18px rgb(0 55 112 / 0.26);
+  --shadow-ambient: 0 2px 6px rgb(0 55 112 / 0.05), 0 12px 28px -14px rgb(0 55 112 / 0.22);
+  --shadow-lifted: 0 2px 8px rgb(0 55 112 / 0.08), 0 24px 52px -20px rgb(0 55 112 / 0.36);
+  --color-raised: rgb(0 55 112 / 0.04);
+  --color-raised-strong: rgb(0 55 112 / 0.075);
+  --color-segment: #ffffff;
+  --color-track: rgb(0 55 112 / 0.09);
+  --mesh-1: #bbaeff;
+  --mesh-2: #ff9fd2;
+  --mesh-3: #8fdcff;
+  --mesh-4: #ffc79a;
+  --mesh-s: 50%;
+}
+:root[data-look='aurora'] body::before {
+  background:
+    radial-gradient(38% 62% at 12% 4%, color-mix(in srgb, var(--mesh-4) var(--mesh-s), transparent), transparent),
+    radial-gradient(34% 74% at 44% -8%, color-mix(in srgb, var(--mesh-2) var(--mesh-s), transparent), transparent),
+    radial-gradient(40% 80% at 74% 6%, color-mix(in srgb, var(--mesh-1) var(--mesh-s), transparent), transparent),
+    radial-gradient(30% 70% at 102% 30%, color-mix(in srgb, var(--mesh-3) var(--mesh-s), transparent), transparent);
+  inset: 0 0 auto;
+  height: max(21rem, 46vh);
+  -webkit-mask-image: linear-gradient(174deg, #000 30%, transparent 88%);
+  mask-image: linear-gradient(174deg, #000 30%, transparent 88%);
+}
+:root[data-look='aurora'] .ground {
+  background-color: transparent;
+}
+:root[data-look='aurora'] #root [class*='--radius-tile']:is(.hairline, .hairline-strong) {
+  box-shadow: var(--lift);
+}
+:root[data-look='aurora'] :is(h2, h3, .rounded-button).font-semibold {
+  font-weight: 500;
+}
+/* A tinted button in the header lies on the brightest of the mesh, so its words are ink. */
+:root[data-look='aurora'] header [class*='accent-blue)_18%'] {
+  color: var(--color-on-surface);
+}
+:root[data-look='aurora'] .search-pill {
+  background-color: color-mix(in srgb, var(--color-surface-lowest) 78%, transparent);
+}
+:root[data-look='aurora'] :is(.dock-pill, .rounded-button.bg-primary) {
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--p-fill) 60%, #6a12c9));
+}
+:root[data-look='aurora'] .dock-bar {
+  --glass: var(--color-surface-lowest);
+  box-shadow: var(--lift), var(--shadow-lifted);
+}
+
+/* Paper: one warm sheet. No shadow, no fill but the page's own, a tab that
+   is underlined, a tag that is a pastel, and the words doing the work. */
+:root[data-look='paper'] {
+  --edge: inset 0 0 0 1px var(--color-border-subtle);
+  --edge-strong: inset 0 0 0 1px var(--color-outline-variant);
+  --shadow-ambient: 0 0 0 0 transparent;
+  --shadow-lifted: 0 6px 18px -6px rgb(0 0 0 / 0.5);
+  --color-raised: rgb(240 230 210 / 0.045);
+  --color-raised-strong: rgb(240 230 210 / 0.085);
+  --color-segment: #4a453e;
+  --wash-s: 6%;
+  --fleck: 0.6;
+  --radius-tile: 12px;
+  --radius-card: 12px;
+  --radius-panel: 10px;
+  --radius-row: 8px;
+  --radius-chip: 7px;
+  --radius-shell: 12px;
+  --radius-core: 10px;
+  --radius-button: 7px;
+  --radius-pill: 4px;
+  --radius-segment: 0px;
+  --radius-segment-on: 0px;
+  --text-headline-xl: 2.125rem;
+  --text-headline-xl--line-height: 2.5rem;
+  --text-headline-xl--letter-spacing: -0.022em;
+  --text-headline-lg: 1.75rem;
+  --text-headline-lg--letter-spacing: -0.016em;
+  --text-headline-md: 1.5rem;
+  --text-headline-md--line-height: 1.9375rem;
+  --text-headline-md--letter-spacing: -0.012em;
+  --text-headline-md--font-weight: 650;
+  --text-headline-sm--letter-spacing: -0.006em;
+  --text-body-lg--line-height: 1.625rem;
+  --text-body-md--line-height: 1.5rem;
+  --text-body-sm--line-height: 1.4375rem;
+}
+:root[data-theme='light'][data-look='paper'] {
+  --shadow-lifted: 0 6px 18px -8px rgb(70 58 36 / 0.28), 0 1px 3px rgb(70 58 36 / 0.08);
+  --color-raised: rgb(92 72 30 / 0.045);
+  --color-raised-strong: rgb(92 72 30 / 0.09);
+  --color-segment: #ffffff;
+}
+:root[data-look='paper'] .icon-badge {
+  box-shadow: none;
+  border-radius: 6px;
+}
+:root[data-look='paper'] :is(button, a, label).bg-raised-strong.hairline-strong {
+  background-color: transparent;
+}
+/* A tag drawn by hand is a pastel with the same corners. */
+:root[data-look='paper'] span.rounded-full[class*='px-2'] {
+  border-radius: var(--radius-pill);
+}
+:root[data-look='paper'] .rounded-segment.bg-track {
+  background-color: transparent;
+  box-shadow: inset 0 -1px 0 var(--color-outline-variant);
+}
+:root[data-look='paper'] .segment:is(.bg-segment, .bg-primary) {
+  background-color: transparent;
+  color: var(--color-on-surface);
+  box-shadow: inset 0 -2px 0 var(--color-on-surface);
+}
+:root[data-look='paper'] .dock-bar {
+  --glass: var(--color-surface-lowest);
+  background-color: var(--glass);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: 16px;
+  box-shadow: var(--edge-strong, inset 0 0 0 1px var(--color-outline-variant)), var(--shadow-lifted);
+}
+:root[data-look='paper'] .dock-pill {
+  background-color: var(--color-secondary-container);
+}
+:root[data-look='paper'] :is(.dock-pill, .dock-bar a, .dock-bar button) {
+  border-radius: 9px;
+}
+:root[data-look='paper'] .dock-bar [data-dock-active] {
+  color: var(--color-on-secondary-container);
+}
+/* Focus and Paper end the strip at the top in a line rather than a fade. */
+:root:is([data-look='focus'], [data-look='paper']) .scroll-edge::after {
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--color-border-subtle);
+}
+
+/* Studio: charcoal in layers, no lines, heavy titles, everything you press
+   a pill or a circle, and a black bar at the foot whichever theme it is. */
+:root[data-look='studio'] {
+  --edge: 0 0 0 0 transparent;
+  --edge-strong: 0 0 0 0 transparent;
+  --lift: 0 8px 24px -4px rgb(0 0 0 / 0.5);
+  --shadow-ambient: 0 8px 24px -4px rgb(0 0 0 / 0.5);
+  --shadow-lifted: 0 16px 40px -6px rgb(0 0 0 / 0.75);
+  --color-raised: rgb(255 255 255 / 0.09);
+  --color-raised-strong: rgb(255 255 255 / 0.14);
+  --color-segment: #4f4f4f;
+  --wash-s: 11%;
+  --radius-tile: 14px;
+  --radius-card: 16px;
+  --radius-panel: 12px;
+  --radius-row: 10px;
+  --radius-chip: 10px;
+  --radius-shell: 14px;
+  --radius-core: 10px;
+  --radius-segment: 20px;
+  --radius-segment-on: 18px;
+  --text-headline-xl: 2.125rem;
+  --text-headline-xl--line-height: 2.375rem;
+  --text-headline-xl--letter-spacing: -0.04em;
+  --text-headline-xl--font-weight: 800;
+  --text-headline-lg--letter-spacing: -0.03em;
+  --text-headline-lg--font-weight: 800;
+  --text-headline-md: 1.5rem;
+  --text-headline-md--letter-spacing: -0.025em;
+  --text-headline-md--font-weight: 800;
+  --text-headline-sm--letter-spacing: -0.02em;
+  --text-headline-sm--font-weight: 700;
+  --text-numeral--letter-spacing: -0.045em;
+  --text-numeral--font-weight: 800;
+}
+:root[data-theme='light'][data-look='studio'] {
+  --lift: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 26px -10px rgb(0 0 0 / 0.26);
+  --shadow-ambient: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 26px -10px rgb(0 0 0 / 0.26);
+  --shadow-lifted: 0 2px 6px rgb(0 0 0 / 0.1), 0 20px 44px -12px rgb(0 0 0 / 0.4);
+  --color-raised: rgb(0 0 0 / 0.045);
+  --color-raised-strong: rgb(0 0 0 / 0.085);
+  --color-segment: #ffffff;
+}
+:root[data-look='studio'] :is(.hairline, .hairline-strong):not([class^='bg-'], [class*=' bg-']) {
+  --edge: inset 0 0 0 1px var(--color-outline-variant);
+  --edge-strong: var(--edge);
+}
+:root[data-look='studio'] #root [class*='--radius-tile']:is(.hairline, .hairline-strong) {
+  box-shadow: var(--lift);
+}
+/* With no line to hold it, a box in a card is a layer up from the card. */
+:root[data-look='studio'] [class*='--radius-tile'] .bg-surface-lowest.hairline {
+  background-color: var(--color-surface-container);
+  box-shadow: none;
+}
+:root[data-look='studio'] .font-semibold {
+  font-weight: 700;
+}
+:root[data-look='studio'] .icon-badge {
+  border-radius: 99px;
+}
+:root[data-look='studio'] :is(button, a, label).bg-raised-strong.hairline-strong {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+}
+:root[data-look='studio'] .dock-bar {
+  --glass: #000000;
+  --color-on-surface: #ffffff;
+  --color-on-surface-variant: #b8b8b8;
+  --color-raised-strong: rgb(255 255 255 / 0.14);
+  --color-outline-variant: rgb(255 255 255 / 0.2);
+  --color-accent-indigo-soft: #b9b7ff;
+  background-color: color-mix(in srgb, var(--glass) 90%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), var(--shadow-lifted);
+}
+:root[data-look='studio'] .dock-pill {
+  background-color: #ffffff;
+}
+:root[data-look='studio'] .dock-bar [data-dock-active] {
+  color: #121212;
+}
+
+/* ------------------------------------------------------------------ *
  * What a device has asked for outranks every look.
  * ------------------------------------------------------------------ */
 @media (prefers-contrast: more) {
   :root[data-look] {
     --edge: initial;
     --edge-strong: initial;
+    --lift: inset 0 0 0 1px var(--color-border-subtle);
   }
-  :root:is([data-season], [data-look='glass']) {
-    --color-on-surface-variant: #c7c7cc;
-    --color-on-surface-faint: #aeaeb2;
+  :root:is([data-season], [data-look]) {
+    --color-on-surface-variant: #d2d2d7;
+    --color-on-surface-faint: #c2c2c7;
+    --color-outline-variant: rgb(255 255 255 / 0.4);
+    --color-border-subtle: rgb(255 255 255 / 0.28);
   }
-  :root[data-theme='light']:is([data-season], [data-look='glass']) {
+  :root[data-theme='light']:is([data-season], [data-look]) {
+    --lift: inset 0 0 0 1px var(--color-border-subtle);
     --color-on-surface-variant: #3a3a3c;
     --color-on-surface-faint: #48484a;
+    --color-outline-variant: rgb(0 0 0 / 0.45);
+    --color-border-subtle: rgb(0 0 0 / 0.3);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -499,22 +1176,34 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  :root[data-look] .dock-bar {
+    background-color: var(--glass);
+  }
+  :root[data-look='aurora'] .search-pill {
+    background-color: var(--color-surface-lowest);
+  }
+}
+@media print {
+  :root[data-look='aurora'] body::before {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------------------ *
- * Settings › App Look: each look in small, drawn beside the others
- * whichever one the page is wearing.
+ * Settings › Appearance and › App Look: each look in small, drawn beside
+ * the others whichever one the page is wearing.
  * ------------------------------------------------------------------ */
 .look-sample {
   display: block;
-  --s-ground: var(--color-background);
+  --s-ground: var(--g-background);
   --s-tile: var(--g-lowest);
   --s-line: inset 0 0 0 1px var(--color-border-subtle);
   --s-radius: 14px;
   --s-button: 99px;
   --s-pill: 99px;
+  --s-title: 0.625rem;
   position: relative;
-  height: 7.5rem;
+  height: 6.75rem;
   overflow: hidden;
   border-radius: var(--radius-chip);
   background: var(--s-ground);
@@ -523,7 +1212,7 @@
 .look-sample[data-sample='glass'] {
   --s-ground:
     radial-gradient(80% 90% at 0% 0%, color-mix(in srgb, var(--p-bright) 60%, transparent), transparent),
-    radial-gradient(70% 90% at 100% 20%, rgb(64 200 224 / 0.45), transparent), var(--color-background);
+    radial-gradient(70% 90% at 100% 20%, rgb(64 200 224 / 0.45), transparent), var(--g-background);
   --s-tile: color-mix(in srgb, var(--g-lowest) 55%, transparent);
   --s-line: inset 0 1px 0 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.18);
 }
@@ -534,6 +1223,7 @@
   --s-radius: 20px;
   --s-button: 10px;
   --s-pill: 5px;
+  --s-title: 0.875rem;
 }
 .look-sample[data-sample='crisp'] {
   --s-line: inset 0 0 0 1px var(--color-outline-variant);
@@ -541,12 +1231,43 @@
   --s-button: 4px;
   --s-pill: 3px;
 }
+.look-sample[data-sample='focus'] {
+  --s-line: inset 0 0 0 1px var(--color-outline-variant);
+  --s-radius: 5px;
+  --s-button: 3px;
+  --s-title: 0.4375rem;
+}
+.look-sample[data-sample='hearth'] {
+  --s-line: 0 0 0 1px rgb(80 44 24 / 0.06), 0 2px 5px rgb(80 44 24 / 0.1), 0 8px 18px rgb(80 44 24 / 0.16);
+  --s-radius: 18px;
+  --s-button: 8px;
+}
+.look-sample[data-sample='aurora'] {
+  --s-ground:
+    radial-gradient(60% 90% at 0% 0%, rgb(255 159 210 / 0.75), transparent),
+    radial-gradient(70% 90% at 60% -20%, rgb(123 99 255 / 0.75), transparent),
+    radial-gradient(60% 90% at 110% 20%, rgb(80 190 245 / 0.7), transparent), var(--g-background);
+  --s-line: 0 0 0 1px var(--color-border-subtle), 0 6px 14px -4px rgb(0 40 100 / 0.3);
+  --s-radius: 8px;
+  --s-title: 0.3125rem;
+}
+.look-sample[data-sample='paper'] {
+  --s-radius: 8px;
+  --s-button: 4px;
+  --s-pill: 3px;
+  --s-title: 0.75rem;
+}
+.look-sample[data-sample='studio'] {
+  --s-line: 0 6px 16px rgb(0 0 0 / 0.4);
+  --s-radius: 7px;
+  --s-title: 0.875rem;
+}
 .look-sample > span {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.4375rem;
   position: absolute;
-  inset: 0.875rem 0.875rem -0.75rem;
+  inset: 0.75rem 0.75rem -0.75rem;
   padding: 0.75rem;
   border-radius: var(--s-radius);
   background: var(--s-tile);
@@ -554,30 +1275,27 @@
 }
 .look-sample i {
   display: block;
-  height: 0.375rem;
+  height: 0.3125rem;
   border-radius: 99px;
   background: var(--color-on-surface-faint);
   opacity: 0.45;
 }
 .look-sample i:first-child {
-  height: 0.625rem;
+  height: var(--s-title);
   background: var(--color-on-surface);
   opacity: 1;
 }
-.look-sample[data-sample='expressive'] i:first-child {
-  height: 0.875rem;
-}
 .look-sample b {
   display: inline-block;
-  width: 3.5rem;
-  height: 1.25rem;
+  width: 2.75rem;
+  height: 1.125rem;
   border-radius: var(--s-button);
   background: var(--p-fill);
 }
 .look-sample b + b {
-  width: 2rem;
-  height: 0.875rem;
-  margin-left: 0.5rem;
+  width: 1.5rem;
+  height: 0.75rem;
+  margin-left: 0.4375rem;
   border-radius: var(--s-pill);
   background: color-mix(in srgb, var(--color-accent-green) 40%, transparent);
 }

@@ -37,11 +37,55 @@ describe('Appearance', () => {
     expect(zoom).not.toBeChecked()
   })
 
+  it('wears a look of one’s own, in its own colour, until the church’s is taken back', async () => {
+    const user = userEvent.setup()
+    render(<AppearanceCard />)
+    const { dataset } = document.documentElement
+    const look = screen.getByRole('radiogroup', { name: 'Look' })
+    const colour = screen.getByRole('radiogroup', { name: 'Colour' })
+    expect(within(look).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Church’s', 'Classic', 'Glass', 'Expressive', 'Crisp', 'Focus', 'Hearth', 'Aurora', 'Paper', 'Studio'])
+    expect(within(look).getByRole('radio', { name: 'Church’s' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(within(look).getByRole('radio', { name: 'Hearth' }))
+    expect([dataset.look, dataset.palette, localStorage.getItem('rim-own-look')]).toEqual(['hearth', 'hearth', 'hearth'])
+    expect(within(colour).getByRole('radio', { name: 'Look' })).toHaveAttribute('aria-checked', 'true')
+    // The colour is theirs to change straight after, and one of the first four looks leaves it be.
+    await user.click(within(colour).getByRole('radio', { name: 'Ocean' }))
+    await user.click(within(look).getByRole('radio', { name: 'Crisp' }))
+    expect([dataset.look, dataset.palette]).toEqual(['crisp', 'ocean'])
+    await user.click(within(look).getByRole('radio', { name: 'Church’s' }))
+    expect([dataset.look, localStorage.getItem('rim-own-look'), localStorage.getItem('rim-look')]).toEqual([undefined, null, null])
+  })
+
+  it('gives back the colour from before when the church’s look is taken back', async () => {
+    const user = userEvent.setup()
+    render(<AppearanceCard />)
+    const { dataset } = document.documentElement
+    const look = screen.getByRole('radiogroup', { name: 'Look' })
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Colour' })).getByRole('radio', { name: 'Ocean' }))
+    await user.click(within(look).getByRole('radio', { name: 'Hearth' }))
+    await user.click(within(look).getByRole('radio', { name: 'Studio' }))
+    expect(dataset.palette).toBe('studio')
+    await user.click(within(look).getByRole('radio', { name: 'Church’s' }))
+    expect([dataset.look, dataset.palette, localStorage.getItem('rim-palette-before')]).toEqual([undefined, 'ocean', null])
+  })
+
+  it('goes through the looks with the arrow keys', async () => {
+    const user = userEvent.setup()
+    render(<AppearanceCard />)
+    const look = screen.getByRole('radiogroup', { name: 'Look' })
+    within(look).getByRole('radio', { name: 'Church’s' }).focus()
+    await user.keyboard('{ArrowRight}{ArrowDown}')
+    expect(within(look).getByRole('radio', { name: 'Glass' })).toHaveFocus()
+    expect(within(look).getByRole('radio', { name: 'Glass' })).toBeChecked()
+    await user.keyboard('{ArrowLeft}{ArrowLeft}')
+    expect(within(look).getByRole('radio', { name: 'Church’s' })).toBeChecked()
+  })
+
   it('gives the app a colour, and takes it back to blue', async () => {
     const user = userEvent.setup()
     render(<AppearanceCard />)
     const colour = screen.getByRole('radiogroup', { name: 'Colour' })
-    expect(within(colour).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Season', 'Blue', 'Frost', 'Violet', 'Rose', 'Ocean', 'Bronze', 'Graphite'])
+    expect(within(colour).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Season', 'Look', 'Blue', 'Frost', 'Violet', 'Rose', 'Ocean', 'Bronze', 'Graphite'])
     await user.click(within(colour).getByRole('radio', { name: 'Rose' }))
     expect(within(colour).getByRole('radio', { name: 'Rose' })).toHaveAttribute('aria-checked', 'true')
     expect(document.documentElement.dataset.palette).toBe('rose')

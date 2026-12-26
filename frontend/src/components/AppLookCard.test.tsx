@@ -19,7 +19,7 @@ vi.mock('../lib/supabaseClient', () => ({
 
 import { AppLookCard } from './AppLookCard'
 import { AppLook } from './SeasonLayer'
-import { chooseLook } from '../lib/useLooks'
+import { chooseLook, wearLook } from '../lib/useLooks'
 
 const show = () =>
   render(
@@ -41,7 +41,7 @@ describe('Settings › App Look', () => {
   it('wears a look on this screen when it is tapped, and puts the church’s own back on leaving', async () => {
     const user = userEvent.setup()
     const { unmount } = show()
-    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Classic', 'Glass', 'Expressive', 'Crisp'])
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Classic', 'Glass', 'Expressive', 'Crisp', 'Focus', 'Hearth', 'Aurora', 'Paper', 'Studio'])
     await user.click(screen.getByRole('radio', { name: 'Crisp' }))
     expect(worn()).toBe('crisp')
     expect(state.updates).toEqual([])
@@ -74,10 +74,33 @@ describe('Settings › App Look', () => {
     expect(localStorage.getItem('rim-look')).toBeNull()
   })
 
+  it('tries a look over the Owner’s own choice, the church’s current one included, and gives the choice back', async () => {
+    const user = userEvent.setup()
+    wearLook('paper')
+    const { unmount } = show()
+    await user.click(screen.getByRole('radio', { name: 'Classic' }))
+    expect(worn()).toBeUndefined()
+    expect(screen.getByRole('button', { name: 'Save for everybody' })).toBeDisabled()
+    unmount()
+    expect(worn()).toBe('paper')
+    wearLook(null)
+  })
+
   it('is not there for anybody but the Owner, an Admin and the Owner’s own previews included', () => {
     state.owner = false
     show()
     expect(screen.queryByRole('radiogroup', { name: 'App look' })).toBeNull()
+  })
+
+  it('does not change the screen of somebody who chose their own', async () => {
+    state.owner = false
+    state.church = 'expressive'
+    wearLook('focus')
+    show()
+    await waitFor(() => expect(localStorage.getItem('rim-look')).toBe('expressive'))
+    expect(worn()).toBe('focus')
+    wearLook(null)
+    expect(worn()).toBe('expressive')
   })
 
   it('wears what the church has chosen as soon as it is heard', async () => {
