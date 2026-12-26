@@ -1057,6 +1057,12 @@ rule, the Owner, 2 December 2026: "Owner should by default be able to see
 everything and have all the permissions. Admins also could have the same
 permissions but owner can remove them if needed. Remember this from now
 on.").** For every new page, right, room or button:
+- **One setting is the Owner's alone: how the app looks for everybody**
+  (`app_settings.ui_look`, 0414, Settings › App Look). The Owner asked for
+  it that way ("only for owner", 25 December 2026), so it is no row in the
+  grid, and `app_settings_guard_rooms()` asks `is_super_admin()`. A
+  person's own colour and season are in their browser and need no right
+  (`lib/looks.ts`, DESIGN.md §11).
 - **The Owner always sees it and may do it.** Never write a rule — a page
   opener, a `may()` row, a policy, a filter, a menu or tab placement — that
   leaves the Owner out or makes them hunt for it. Where a new page opens by
@@ -2127,6 +2133,14 @@ one-line commit). This file wins; `rim-toolbox` lists the collisions.
   (`frontend/.claude/skills/verify`) stays the check before a pull request.
   The app cannot be signed in to from here (no `.env`; CLAUDE.md's
   seventh), so on the live site it reaches the pages anybody may open.
+- **`ecc` is a plugin and not a folder here** (the Owner, 25 December
+  2026). `.claude/settings.json` names its marketplace and turns it on; a
+  machine that has not got it runs `claude plugin install ecc@ecc --scope
+  project --config hooks_enabled=false`. Scanned at `88e768f5` (v2.2.3):
+  no CRITICAL, 177 HIGH, and those read were documentation quoting a
+  command, or its own tests. Its hooks stay off: about thirty of them run
+  on every tool call and one writes to `~/.claude`. `rim-toolbox` says
+  which of its 329 skills are for here.
 - **Nothing is fetched when a session starts.** To take a newer version
   of a set, copy the new commit in, read the difference, and update its
   `SOURCE.md`. Their auto-running hooks are left out on purpose; the one

@@ -91,7 +91,7 @@ describe('what is waiting on me, on the dashboard', () => {
     ]
     show()
     const note = await screen.findByRole('note')
-    const tags = [...note.querySelectorAll('span.rounded-full')].map((t) => t.textContent)
+    const tags = [...note.querySelectorAll('span.rounded-pill')].map((t) => t.textContent)
     expect(tags).toHaveLength(3)
     expect(tags[0]).toMatch(/25/)
     expect(tags.slice(1)).toEqual(['Media', 'Worship'])

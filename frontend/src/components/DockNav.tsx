@@ -165,7 +165,7 @@ export function DockNav({
         // Under 380px every pixel between the icons is given to the one
         // label: "Church Updates" and "Service Planner" lost their last
         // letters to an ellipsis on a 360px phone.
-        className="glass pointer-events-auto relative flex max-w-full items-center gap-1.5 rounded-full p-2.5 shadow-[inset_0_0_0_1px_var(--color-outline-variant),var(--shadow-lifted)] max-[380px]:gap-1 max-[380px]:p-2"
+        className="dock-bar glass pointer-events-auto relative flex max-w-full items-center gap-1.5 rounded-full p-2.5 shadow-[inset_0_0_0_1px_var(--color-outline-variant),var(--shadow-lifted)] max-[380px]:gap-1 max-[380px]:p-2"
       >
         {/*
           The highlight, as one travelling object.
@@ -188,7 +188,7 @@ export function DockNav({
         {pill && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-2.5 h-11 rounded-full bg-primary max-[380px]:top-2"
+            className="dock-pill pointer-events-none absolute top-2.5 h-11 rounded-full bg-primary max-[380px]:top-2"
             style={{
               left: pill.left,
               width: pill.width,

@@ -29,6 +29,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
 import { UpdateNotice } from './components/UpdateNotice'
+import { AppLook } from './components/SeasonLayer'
 import { ChurchSettingsRedirect } from './pages/ChurchSettingsRedirect'
 import { watchHeldSaves } from './lib/heldSaves'
 
@@ -41,7 +42,7 @@ import { watchHeldSaves } from './lib/heldSaves'
  */
 function PageLoading() {
   return (
-    <div className="flex min-h-[100svh] items-center justify-center bg-background text-body-sm text-on-surface-variant">
+    <div className="ground flex min-h-[100svh] items-center justify-center bg-background text-body-sm text-on-surface-variant">
       Loading…
     </div>
   )
@@ -202,6 +203,7 @@ const router = createBrowserRouter(
             <Route path="clock-in" lazy={page(() => import('./pages/SettingsPage'), 'ClockInSettingsPane')} />
             <Route path="prayer" lazy={page(() => import('./pages/SettingsPage'), 'PrayerSettingsPane')} />
             <Route path="calls" lazy={page(() => import('./pages/SettingsPage'), 'CallSettingsPane')} />
+            <Route path="look" lazy={page(() => import('./pages/SettingsPage'), 'AppLookPane')} />
             <Route path="logo" lazy={page(() => import('./pages/SettingsPage'), 'AppLogoPane')} />
             <Route path="video" lazy={page(() => import('./pages/SettingsPage'), 'VideoTutorialPane')} />
             <Route path="data" lazy={page(() => import('./pages/SettingsPage'), 'EraseDataPane')} />
@@ -304,6 +306,8 @@ function App() {
               has gone stale is stale on the sign-in page too. A line at
               the top with Reload on it; it holds nothing up. */}
           <UpdateNotice />
+          {/* The church's look and the season behind every page, signed in or not. */}
+          <AppLook />
         </AuthProvider>
       </QueryClientProvider>
     </ErrorBoundary>

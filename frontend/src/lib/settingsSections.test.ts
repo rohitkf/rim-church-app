@@ -45,19 +45,22 @@ describe('every room of Settings is a row in the grid (0277)', () => {
   const mine = ['/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account']
   const rooms = (s: ReturnType<typeof standing>) => visibleGroups(s).flatMap((g) => g.sections.map((x) => x.to))
 
-  it('gives every room but your own four a permission', () => {
+  // How the app looks for everybody (0414): asked for as the Owner's only, so no right opens it.
+  const ownersOnly = '/settings/look'
+
+  it('gives every room but your own four, and the Owner’s App Look, a permission', () => {
     for (const section of SETTINGS_SECTIONS) {
-      if (mine.includes(section.to)) expect(section.capability, section.to).toBeUndefined()
+      if (mine.includes(section.to) || section.to === ownersOnly) expect(section.capability, section.to).toBeUndefined()
       else expect(section.capability, section.to).toBeDefined()
     }
   })
 
-  it('opens every room to an Admin while nothing is changed (0361), and only your own to anybody else', () => {
+  it('opens every room but App Look to an Admin while nothing is changed (0361), and only your own to anybody else', () => {
     expect(rooms(standing({}))).toEqual(mine)
     expect(rooms(standing({ ledTeams: ['media'], memberTeams: ['media'] }))).toEqual(mine)
     // The Owner's old rooms — App Notices, the logo, the video, Feedback, App Health, Data — included.
     const admin = rooms(standing({ admin: true }))
-    expect(admin).toEqual(SETTINGS_SECTIONS.map((s) => s.to))
+    expect(admin).toEqual(SETTINGS_SECTIONS.map((s) => s.to).filter((to) => to !== ownersOnly))
     expect(rooms(standing({ owner: true, admin: true }))).toEqual(SETTINGS_SECTIONS.map((s) => s.to))
   })
 

@@ -21,6 +21,8 @@
  *   HEIGHT=1800      its height (1000 unless set): a long sheet, whole
  *   NAV=<file>       a saved menu (the nav_layout JSON), served as the church’s own
  *   SCHEME=dark      light unless set
+ *   LOOK=glass       the look the Owner has set for the church (classic unless set)
+ *   PALETTE=rose     this person's own colour, and SEASON=winter (or off) their own season
  *   TOUCH=0 or 1     a mouse or a finger (a finger up to 1024px unless set)
  *   ONLY=/,/rota     these pages only
  *   SHOTS=0          no screenshots (faster)
@@ -47,6 +49,7 @@ const S = process.env.S ?? '.'
 const BASE = process.env.BASE ?? 'http://localhost:4411'
 const WIDTH = Number(process.env.WIDTH ?? 360)
 const SCHEME = process.env.SCHEME === 'dark' ? 'dark' : 'light'
+const { LOOK = 'classic', PALETTE = '', SEASON = '' } = process.env
 const TOUCH = process.env.TOUCH ? process.env.TOUCH === '1' : WIDTH <= 1024
 const SHOTS = process.env.SHOTS !== '0'
 const ANDROID = process.env.FONT === 'android'
@@ -54,7 +57,7 @@ const ANDROID = process.env.FONT === 'android'
 const VIEW = process.env.VIEW || ''
 // TOUR=1: walk the whole tour instead of the pages (TOUR=events,owner: those parts only). See the end of the file.
 const TOUR = process.env.TOUR || ''
-const TAG = `${WIDTH}${SCHEME === 'dark' ? '_dark' : ''}${TOUCH ? '' : '_mouse'}${ANDROID ? '_android' : ''}${VIEW ? `_as-${VIEW}` : ''}`
+const TAG = `${WIDTH}${SCHEME === 'dark' ? '_dark' : ''}${TOUCH ? '' : '_mouse'}${ANDROID ? '_android' : ''}${VIEW ? `_as-${VIEW}` : ''}${[LOOK === 'classic' ? '' : LOOK, PALETTE, SEASON].filter(Boolean).map((v) => `_${v}`).join('')}`
 const now = new Date().toISOString()
 const day = (n) => {
   const d = new Date()
@@ -619,7 +622,7 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
   '/volunteers', '/families', '/dbs', '/expenses', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/guest-register/cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
-  '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/logo',
+  '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/look', '/settings/logo',
   '/settings/data',
   // Every other page and room App.tsx has, so none of them goes unlooked-at.
   '/service-planner/templates', '/service-planner/n1', '/checklists/d1/n1', '/inventory/d1', '/stage/n1',
@@ -643,6 +646,11 @@ if (VIEW) {
   const view = ['head', 'assistant', 'member', 'coordinator'].includes(VIEW) ? { as: VIEW, departmentId: 'd1', departmentName: 'Media' } : { as: VIEW }
   await ctx.addInitScript((v) => sessionStorage.setItem('rim-view-as', v), JSON.stringify(view))
 }
+if (PALETTE || SEASON) await ctx.addInitScript(([palette, season]) => {
+  if (location.protocol === 'about:') return
+  if (palette) localStorage.setItem('rim-palette', palette)
+  if (season) localStorage.setItem('rim-season', season)
+}, [PALETTE, SEASON])
 await ctx.addInitScript(([u]) => {
   // A blank page between two of Page by Page's sections has no storage of its own to sign in to.
   if (location.protocol === 'about:') return
@@ -724,6 +732,7 @@ await ctx.route('http://supabase.test/**', async (route) => {
     if (fn === 'dbs_of' && req.postDataJSON()?.p_person === 'u7') return route.fulfill({ json: DBS_OF_WHOLE })
     // Recently deleted answers by kind (0373): a claim under Expense Claims, a pastor and a visit under Guest Pastors.
     if (fn === 'recycle_bin_list' && String(req.postDataJSON()?.p_kind).startsWith('guest_')) return route.fulfill({ json: BIN_GUESTS.filter((b) => b.kind === req.postDataJSON().p_kind) })
+    if (fn === 'church_look') return route.fulfill({ json: LOOK })
     if (fn === 'church_logo_path') return route.fulfill({ json: process.env.LOGO === '1' ? 'logo/church.svg' : null })
     if (rows === null && fn in RPC) return route.fulfill({ json: RPC[fn] })
     if (rows === null) return route.fulfill({ json: url.includes('can_edit_set_list') ? true : null })

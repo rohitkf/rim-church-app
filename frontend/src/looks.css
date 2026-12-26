@@ -1,0 +1,571 @@
+/*
+ * What may be chosen about how the app looks (DESIGN.md §11), on top of the
+ * tokens in index.css. Three layers, each its own attribute on <html>:
+ *
+ *   data-palette  a person's own colour (Settings › Appearance)
+ *   data-season   the season drawn behind the page (Settings › Appearance)
+ *   data-look     the church's look, the Owner's to set (Settings › App Look)
+ *
+ * None of the three set is the app exactly as index.css draws it. Every
+ * colour here is a hex mixed in srgb, so lib/looks.test.ts can work out what
+ * reaches the eye and hold every pairing of ink and ground to 4.5:1.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Colour: a fill that carries white, a brighter one for dots and rings, a
+ * soft one for words. No green, amber or red: those three already mean
+ * done, waiting and refused.
+ * ------------------------------------------------------------------ */
+:root,
+.palette-blue {
+  --p-fill: #0071e3;
+  --p-bright: #0a84ff;
+  --p-soft: #409cff;
+}
+:root[data-palette='violet'],
+.palette-violet {
+  --p-fill: #9351d8;
+  --p-bright: #a969f1;
+  --p-soft: #bc8bf9;
+}
+:root[data-palette='rose'],
+.palette-rose {
+  --p-fill: #c44085;
+  --p-bright: #dd589b;
+  --p-soft: #eb7fb1;
+}
+:root[data-palette='ocean'],
+.palette-ocean {
+  --p-fill: #077f8a;
+  --p-bright: #0997a3;
+  --p-soft: #47b0bb;
+}
+:root[data-palette='bronze'],
+.palette-bronze {
+  --p-fill: #946a45;
+  --p-bright: #ab805a;
+  --p-soft: #be9b7c;
+}
+:root[data-palette='graphite'],
+.palette-graphite {
+  --p-fill: #6f737c;
+  --p-bright: #848991;
+  --p-soft: #9ea2a9;
+}
+
+:root[data-theme='light'],
+:root[data-theme='light'] .palette-blue {
+  --p-fill: #0066cc;
+  --p-bright: #0066cc;
+  --p-soft: #0058b3;
+}
+:root[data-theme='light'][data-palette='violet'],
+:root[data-theme='light'] .palette-violet {
+  --p-fill: #8643ca;
+  --p-bright: #8643ca;
+  --p-soft: #7731b8;
+}
+:root[data-theme='light'][data-palette='rose'],
+:root[data-theme='light'] .palette-rose {
+  --p-fill: #b53178;
+  --p-bright: #b53178;
+  --p-soft: #a21c68;
+}
+:root[data-theme='light'][data-palette='ocean'],
+:root[data-theme='light'] .palette-ocean {
+  --p-fill: #08717b;
+  --p-bright: #08717b;
+  --p-soft: #026169;
+}
+:root[data-theme='light'][data-palette='bronze'],
+:root[data-theme='light'] .palette-bronze {
+  --p-fill: #865d38;
+  --p-bright: #865d38;
+  --p-soft: #764e29;
+}
+:root[data-theme='light'][data-palette='graphite'],
+:root[data-theme='light'] .palette-graphite {
+  --p-fill: #62666f;
+  --p-bright: #62666f;
+  --p-soft: #53575f;
+}
+
+/* ------------------------------------------------------------------ *
+ * Grounds: what each look stands on before the colour is mixed in.
+ * ------------------------------------------------------------------ */
+:root {
+  --g-background: #000000;
+  --g-lowest: #141418;
+  --g-low: #1b1b20;
+  --g-container: #24242a;
+  --g-high: #2c2c32;
+  --tint: 0%;
+}
+:root[data-theme='light'] {
+  --g-background: #f2f2f7;
+  --g-lowest: #ffffff;
+  --g-low: #f7f7fa;
+  --g-container: #ebebf0;
+  --g-high: #e1e1e8;
+}
+:root[data-palette] {
+  --tint: 6%;
+}
+:root[data-theme='light'][data-palette] {
+  --tint: 4%;
+  /* Lighter by what the tint takes, or the faintest words on it fall under 4.5:1. */
+  --g-container: #f0f0f4;
+}
+
+:root[data-look='glass'] {
+  --g-background: #04050a;
+}
+:root[data-theme='light'][data-look='glass'] {
+  --g-background: #eef1f8;
+}
+
+:root[data-look='expressive'] {
+  --g-background: #0e0d11;
+  --g-lowest: #17161b;
+  --g-low: #1d1c22;
+  --g-container: #25242b;
+  --g-high: #2d2c34;
+  --tint: 10%;
+}
+:root[data-theme='light'][data-look='expressive'] {
+  --g-background: #fdfcff;
+  --g-lowest: #f8f6fb;
+  --g-low: #fcfbfe;
+  --g-container: #f3f1f7;
+  --g-high: #e6e4ea;
+  --tint: 6%;
+}
+
+:root[data-look='crisp'] {
+  --g-background: #09090b;
+  --g-lowest: #101013;
+  --g-low: #18181b;
+  --g-container: #202024;
+  --g-high: #27272a;
+  --tint: 0%;
+}
+:root[data-theme='light'][data-look='crisp'] {
+  --g-background: #ffffff;
+  --g-lowest: #ffffff;
+  --g-low: #fafafa;
+  --g-container: #f4f4f5;
+  --g-high: #e4e4e7;
+  --tint: 0%;
+}
+
+:root:is([data-palette], [data-look]) {
+  --color-primary: var(--p-fill);
+  --color-secondary: var(--p-fill);
+  --color-secondary-container: color-mix(in srgb, var(--p-bright) 16%, transparent);
+  --color-on-secondary-container: var(--p-soft);
+  --color-accent-blue: var(--p-bright);
+  --color-accent-blue-soft: var(--p-soft);
+
+  --color-background: color-mix(in srgb, var(--p-fill) var(--tint), var(--g-background));
+  --color-surface: var(--color-background);
+  --color-surface-lowest: color-mix(in srgb, var(--p-fill) var(--tint), var(--g-lowest));
+  --color-surface-low: color-mix(in srgb, var(--p-fill) var(--tint), var(--g-low));
+  --color-surface-container: color-mix(in srgb, var(--p-fill) var(--tint), var(--g-container));
+  --color-surface-high: color-mix(in srgb, var(--p-fill) var(--tint), var(--g-high));
+}
+/* True black stays black: an OLED phone's ground is off, whatever the colour. */
+:root[data-palette]:not([data-look]):not([data-theme='light']) {
+  --color-background: #000000;
+}
+
+/* ------------------------------------------------------------------ *
+ * Season: two lights on the ground, and what drifts behind the page
+ * (components/SeasonLayer). The accents keep their meanings.
+ * ------------------------------------------------------------------ */
+:root[data-season='winter'] {
+  --wash-a: #428fd2;
+  --wash-b: #8a86e8;
+  --motif: #dcecff;
+}
+:root[data-season='spring'] {
+  --wash-a: #d8659a;
+  --wash-b: #4fae62;
+  --motif: #f7b3d0;
+}
+:root[data-season='summer'] {
+  --wash-a: #cf9117;
+  --wash-b: #2b9fc9;
+  --motif: #ffd66b;
+}
+:root[data-season='autumn'] {
+  --wash-a: #d06a24;
+  --wash-b: #a8442f;
+  --motif: #f0995a;
+}
+:root[data-theme='light'][data-season='winter'] {
+  --wash-a: #8fc4f0;
+  --wash-b: #b9c3f5;
+  --motif: #5f9bd1;
+}
+:root[data-theme='light'][data-season='spring'] {
+  --wash-a: #f6b3cf;
+  --wash-b: #afe0b2;
+  --motif: #e07fa9;
+}
+:root[data-theme='light'][data-season='summer'] {
+  --wash-a: #ffdb85;
+  --wash-b: #9bdcf6;
+  --motif: #e3a51f;
+}
+:root[data-theme='light'][data-season='autumn'] {
+  --wash-a: #f6b888;
+  --wash-b: #eeb39b;
+  --motif: #c8702f;
+}
+:root[data-season] {
+  --wash-s: 22%;
+}
+:root[data-look='glass'] {
+  --wash-s: 28%;
+}
+/* Words lie straight on this light, so the two quiet inks are firmer over it. */
+:root:is([data-season], [data-look='glass']) {
+  --color-on-surface-variant: #b6b6bc;
+  --color-on-surface-faint: #adadb3;
+}
+:root[data-theme='light']:is([data-season], [data-look='glass']) {
+  --color-on-surface-variant: #4e4e54;
+  --color-on-surface-faint: #55555b;
+}
+:root[data-look='glass']:not([data-season]) {
+  --wash-a: var(--p-bright);
+  --wash-b: #40c8e0;
+}
+:root[data-theme='light'][data-look='glass']:not([data-season]) {
+  --wash-a: color-mix(in srgb, var(--p-bright) 45%, #ffffff);
+  --wash-b: #a5e2ee;
+}
+
+:root:is([data-season], [data-look='glass']) body::before {
+  background:
+    radial-gradient(70rem 44rem at 6% -14%, color-mix(in srgb, var(--wash-a) var(--wash-s), transparent), transparent 64%),
+    radial-gradient(56rem 38rem at 102% 6%, color-mix(in srgb, var(--wash-b) calc(var(--wash-s) * 0.85), transparent), transparent 64%),
+    radial-gradient(64rem 36rem at 50% 118%, color-mix(in srgb, var(--wash-a) calc(var(--wash-s) * 0.7), transparent), transparent 66%);
+}
+/* Glass needs light under all of it: a pane over nothing is only a dark card. */
+:root[data-look='glass'] body::before {
+  background:
+    radial-gradient(60rem 48rem at 0% -10%, color-mix(in srgb, var(--wash-a) var(--wash-s), transparent), transparent 70%),
+    radial-gradient(48rem 44rem at 108% 36%, color-mix(in srgb, var(--wash-b) calc(var(--wash-s) * 0.85), transparent), transparent 70%),
+    radial-gradient(56rem 44rem at 10% 112%, color-mix(in srgb, var(--wash-a) calc(var(--wash-s) * 0.85), transparent), transparent 72%);
+}
+/* A page's frame stands aside so the light behind it is seen. */
+:root:is([data-season], [data-look='glass']) .ground {
+  background-color: transparent;
+}
+
+.season-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--motif);
+}
+.season-fleck {
+  position: absolute;
+  top: -8%;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  opacity: calc(var(--fade) * var(--fleck, 1));
+  animation: rim-season-fall var(--fall) linear var(--start) infinite;
+}
+.season-fleck > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: rim-season-sway calc(var(--fall) / 4) ease-in-out var(--start) infinite alternate;
+}
+/* Summer's motes rise with the warm air. */
+.season-layer[data-motif='summer'] .season-fleck {
+  animation-direction: reverse;
+}
+@keyframes rim-season-fall {
+  to {
+    transform: translate3d(0, 118vh, 0);
+  }
+}
+@keyframes rim-season-sway {
+  from {
+    transform: translate3d(calc(var(--sway) * -1), 0, 0) rotate(-24deg);
+  }
+  to {
+    transform: translate3d(var(--sway), 0, 0) rotate(32deg);
+  }
+}
+/* Less motion: the same flecks, holding still where they are. */
+@media (prefers-reduced-motion: reduce) {
+  .season-fleck {
+    top: var(--y);
+    animation: none !important;
+  }
+  .season-fleck > svg {
+    animation: none !important;
+  }
+}
+@media print {
+  .season-layer {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Look: Glass. Panes over a lit ground. Only what floats blurs what is
+ * under it (the dock, the top strip, menus): a blur on every card costs a
+ * phone its smooth scroll, and behind a card there is only soft light.
+ * ------------------------------------------------------------------ */
+:root[data-look='glass'] {
+  --edge: inset 0 1px 0 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --edge-strong: inset 0 1px 0 0 rgb(255 255 255 / 0.26), inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  --pane: 52%;
+  /* Fainter, for they are seen through the panes and so behind words. */
+  --fleck: 0.55;
+}
+:root[data-theme='light'][data-look='glass'] {
+  --edge: inset 0 0 0 1px rgb(255 255 255 / 0.85), 0 0 0 1px rgb(15 23 42 / 0.05), 0 10px 28px -18px rgb(15 23 42 / 0.28);
+  --edge-strong: inset 0 0 0 1px rgb(255 255 255 / 0.9), 0 0 0 1px rgb(15 23 42 / 0.12);
+  --pane: 68%;
+}
+:root[data-look='glass'] #root [class*='--radius-tile'].bg-surface-lowest {
+  background-color: color-mix(in srgb, var(--color-surface-lowest) var(--pane), transparent);
+}
+:root[data-look='glass'] .glass {
+  background-color: color-mix(in srgb, var(--glass) 74%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.9);
+  backdrop-filter: blur(28px) saturate(1.9);
+}
+:root[data-look='glass'] .dock-bar {
+  box-shadow: var(--edge-strong), var(--shadow-lifted);
+}
+:root[data-look='glass'] :is(.dock-pill, .rounded-button.bg-primary) {
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+/* ------------------------------------------------------------------ *
+ * Look: Expressive. Colour in every surface, heavy titles, no lines, and
+ * a button that changes shape under the finger.
+ * ------------------------------------------------------------------ */
+:root[data-look='expressive'] {
+  --edge: 0 0 0 0 transparent;
+  --edge-strong: 0 0 0 0 transparent;
+  --color-raised: color-mix(in srgb, var(--p-bright) 9%, transparent);
+  --color-raised-strong: color-mix(in srgb, var(--p-bright) 20%, transparent);
+  --color-segment: color-mix(in srgb, var(--p-fill) 46%, #3a3942);
+  --color-track: transparent;
+  --radius-tile: 36px;
+  --radius-card: 32px;
+  --radius-panel: 26px;
+  --radius-row: 18px;
+  --radius-chip: 16px;
+  --radius-button: 26px;
+  --radius-pill: 9px;
+  --radius-segment: 14px;
+  --radius-segment-on: 16px;
+  --text-headline-xl: 2.5rem;
+  --text-headline-xl--line-height: 2.75rem;
+  --text-headline-xl--font-weight: 800;
+  --text-headline-lg--font-weight: 800;
+  --text-headline-md: 1.5rem;
+  --text-headline-md--font-weight: 800;
+  --text-headline-sm--font-weight: 700;
+  --text-numeral--font-weight: 800;
+}
+:root[data-theme='light'][data-look='expressive'] {
+  --color-raised: color-mix(in srgb, var(--p-bright) 6%, transparent);
+  --color-raised-strong: color-mix(in srgb, var(--p-bright) 13%, transparent);
+  --color-segment: color-mix(in srgb, var(--p-fill) 22%, #ffffff);
+}
+/* No line where colour says where a thing ends. What has no colour of its own keeps its line. */
+:root[data-look='expressive'] :is(.hairline, .hairline-strong):not([class^='bg-'], [class*=' bg-']) {
+  --edge: inset 0 0 0 1px var(--color-outline-variant);
+  --edge-strong: var(--edge);
+}
+/* A tile standing on a tile is a step up from it, or the two are one shape. */
+:root[data-look='expressive'] [class*='--radius-tile'].bg-surface-lowest [class*='--radius-'].bg-surface-lowest {
+  background-color: var(--color-surface-container);
+}
+:root[data-look='expressive'] .segment:not(.bg-segment):not(.bg-primary) {
+  background-color: var(--color-raised);
+  border-radius: 10px;
+}
+:root[data-look='expressive'] :is(button, a):is(.rounded-button, .rounded-full[class*='px-']) {
+  border-radius: var(--radius-button);
+  transition-property: transform, background-color, color, box-shadow, opacity, border-radius;
+}
+:root[data-look='expressive'] :is(button, a):is(.rounded-button, .rounded-full[class*='px-']):active {
+  border-radius: 12px;
+}
+:root[data-look='expressive'] .dock-bar {
+  --glass: color-mix(in srgb, var(--p-fill) 24%, var(--g-container));
+  border-radius: 30px;
+  box-shadow: var(--shadow-lifted);
+}
+:root[data-look='expressive'] .dock-pill {
+  border-radius: 20px;
+}
+
+/* ------------------------------------------------------------------ *
+ * Look: Crisp. Neutral ground, one thin line, small corners, tight titles.
+ * ------------------------------------------------------------------ */
+:root[data-look='crisp'] {
+  --edge: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  --edge-strong: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  --radius-tile: 12px;
+  --radius-card: 12px;
+  --radius-panel: 10px;
+  --radius-row: 8px;
+  --radius-chip: 8px;
+  --radius-shell: 12px;
+  --radius-core: 10px;
+  --radius-button: 8px;
+  --radius-pill: 6px;
+  --radius-segment: 8px;
+  --radius-segment-on: 6px;
+  --text-headline-xl: 1.875rem;
+  --text-headline-xl--line-height: 2.25rem;
+  --text-headline-xl--letter-spacing: -0.025em;
+  --text-headline-xl--font-weight: 650;
+  --text-headline-lg: 1.5rem;
+  --text-headline-lg--line-height: 1.875rem;
+  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md: 1.25rem;
+  --text-headline-md--line-height: 1.625rem;
+  --text-headline-md--letter-spacing: -0.015em;
+  --text-headline-md--font-weight: 600;
+  --text-numeral--letter-spacing: -0.03em;
+}
+:root[data-theme='light'][data-look='crisp'] {
+  --edge: inset 0 0 0 1px #e4e4e7, 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --edge-strong: inset 0 0 0 1px #d4d4d8, 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+/* A hand-written pill with words in it is a button; a round icon is not. */
+:root[data-look='crisp'] :is(button, a, select, input, label, summary).rounded-full[class*='px-'] {
+  border-radius: var(--radius-button);
+}
+:root[data-look='crisp'] :is(.dock-bar, .dock-pill, .dock-bar a, .dock-bar button) {
+  border-radius: 10px;
+}
+:root[data-look='crisp'] .dock-bar {
+  border-radius: 18px;
+}
+
+/* ------------------------------------------------------------------ *
+ * What a device has asked for outranks every look.
+ * ------------------------------------------------------------------ */
+@media (prefers-contrast: more) {
+  :root[data-look] {
+    --edge: initial;
+    --edge-strong: initial;
+  }
+  :root:is([data-season], [data-look='glass']) {
+    --color-on-surface-variant: #c7c7cc;
+    --color-on-surface-faint: #aeaeb2;
+  }
+  :root[data-theme='light']:is([data-season], [data-look='glass']) {
+    --color-on-surface-variant: #3a3a3c;
+    --color-on-surface-faint: #48484a;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-look='glass'] {
+    --pane: 100%;
+  }
+  :root[data-look='glass'] .glass {
+    background-color: var(--glass);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Settings › App Look: each look in small, drawn beside the others
+ * whichever one the page is wearing.
+ * ------------------------------------------------------------------ */
+.look-sample {
+  display: block;
+  --s-ground: var(--color-background);
+  --s-tile: var(--g-lowest);
+  --s-line: inset 0 0 0 1px var(--color-border-subtle);
+  --s-radius: 14px;
+  --s-button: 99px;
+  --s-pill: 99px;
+  position: relative;
+  height: 7.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-chip);
+  background: var(--s-ground);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+}
+.look-sample[data-sample='glass'] {
+  --s-ground:
+    radial-gradient(80% 90% at 0% 0%, color-mix(in srgb, var(--p-bright) 60%, transparent), transparent),
+    radial-gradient(70% 90% at 100% 20%, rgb(64 200 224 / 0.45), transparent), var(--color-background);
+  --s-tile: color-mix(in srgb, var(--g-lowest) 55%, transparent);
+  --s-line: inset 0 1px 0 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+.look-sample[data-sample='expressive'] {
+  --s-ground: color-mix(in srgb, var(--p-fill) 12%, var(--g-background));
+  --s-tile: color-mix(in srgb, var(--p-fill) 26%, var(--g-lowest));
+  --s-line: none;
+  --s-radius: 20px;
+  --s-button: 10px;
+  --s-pill: 5px;
+}
+.look-sample[data-sample='crisp'] {
+  --s-line: inset 0 0 0 1px var(--color-outline-variant);
+  --s-radius: 6px;
+  --s-button: 4px;
+  --s-pill: 3px;
+}
+.look-sample > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: absolute;
+  inset: 0.875rem 0.875rem -0.75rem;
+  padding: 0.75rem;
+  border-radius: var(--s-radius);
+  background: var(--s-tile);
+  box-shadow: var(--s-line);
+}
+.look-sample i {
+  display: block;
+  height: 0.375rem;
+  border-radius: 99px;
+  background: var(--color-on-surface-faint);
+  opacity: 0.45;
+}
+.look-sample i:first-child {
+  height: 0.625rem;
+  background: var(--color-on-surface);
+  opacity: 1;
+}
+.look-sample[data-sample='expressive'] i:first-child {
+  height: 0.875rem;
+}
+.look-sample b {
+  display: inline-block;
+  width: 3.5rem;
+  height: 1.25rem;
+  border-radius: var(--s-button);
+  background: var(--p-fill);
+}
+.look-sample b + b {
+  width: 2rem;
+  height: 0.875rem;
+  margin-left: 0.5rem;
+  border-radius: var(--s-pill);
+  background: color-mix(in srgb, var(--color-accent-green) 40%, transparent);
+}

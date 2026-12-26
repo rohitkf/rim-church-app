@@ -72,7 +72,8 @@ them. Adding a route means adding one line to `WASH`.
 
 ## 3. Colour
 
-Blue is the only colour that means "act on this" or "this is live".
+Blue is the only colour that means "act on this" or "this is live" (or
+the colour somebody has chosen in its place: §11, same tokens).
 Everything else carries a fixed meaning and nothing else.
 
 | Token | Meaning |
@@ -128,7 +129,9 @@ gains a stage, add a token — don't reuse an accent.
 | `--radius-panel` | 24 | a panel nested in a tile |
 | `--radius-row` | 20 | a row in a list |
 | `--radius-chip` | 16 | an input, a small chip |
-| `999px` | — | **every** button, pill and badge |
+| `--radius-button` | 999 | **every** button (`rounded-button`) |
+| `--radius-pill` | 999 | a badge (`rounded-pill`) |
+| `--radius-segment`, `-on` | 9, 7 | a segmented control, and the segment chosen |
 
 A nested thing is never rounder than its parent.
 
@@ -156,8 +159,9 @@ own sheets move on. Nothing in the interface uses `linear` or
   420ms (on a wide screen, where the sheet is centred, it grows like a
   dialog). A component inside one needs no entrance of its own.
 - **Nothing loops to be noticed.** No glow, no glisten, no sheen on a
-  control or a card. The one thing that is allowed to keep moving is the
-  galaxy behind today's event, which is a sky.
+  control or a card. Two things are allowed to keep moving: the galaxy
+  behind today's event, which is a sky, and the season behind the page
+  (§11), which anybody can turn off.
 - **Nothing springs.** The dock's highlight slides to the page you chose
   on the same curve as everything else, stretching a little while it is
   in flight; it does not overshoot and settle back, and it throws no
@@ -528,3 +532,50 @@ The things kept on purpose, or changed on purpose, where the HIG would not insis
   Apple's are; a button says what it does the way a person would ("Change
   answer", "Keep “Yes”"), and the whole app does it the same way, which is
   the rule that matters.
+
+---
+
+## 11. Looks, colours and seasons
+
+The Owner, 25 December 2026, asked for themes for the seasons, colours for
+people to choose from, and three "best voted or used or award winning"
+looks of which only the Owner chooses. Everything above describes the app
+with none of them set. All three are attributes on `<html>`, stamped by
+`lib/looks.ts` before the first paint and drawn by `src/looks.css`; no
+component asks which is on.
+
+| What | Attribute | Whose | Choices |
+|---|---|---|---|
+| Colour | `data-palette` | each person, this browser | Blue, Violet, Rose, Ocean, Bronze, Graphite |
+| Season | `data-season` | each person, this browser | Auto (the calendar's, the default), Spring, Summer, Autumn, Winter, Off |
+| Look | `data-look` | the church; the Owner alone sets it (0414) | Classic, Glass, Expressive, Crisp |
+
+- **A colour takes blue's place and no other's.** Green, amber, red and
+  indigo keep their meanings, so no palette is green, amber or red.
+- **A season is light and a few drifting shapes behind the page**
+  (`SeasonLayer`), never colour on a tile and never over words. It holds
+  still for somebody who has asked for less motion and is not printed.
+- **Glass** is after Apple's Liquid Glass (four awards from the Art
+  Directors Club in 2026). Only what floats blurs what is under it: a blur
+  on every card costs a phone its smooth scroll.
+- **Expressive** is after Google's Material 3 Expressive (46 studies, more
+  than 18,000 people). Colour in every surface, no hairline, heavy titles,
+  and a button that changes shape under the finger.
+- **Crisp** is after shadcn/ui (the most used component library of its
+  kind in State of React 2025). Neutral ground, one line, small corners.
+
+Nobody publishes a vote on interface styles; those three are the best
+evidence there was, one for each word the Owner used.
+
+**What a component must do so that every look can draw it:**
+
+- Take an edge from `hairline` / `hairline-strong`, a corner from a radius
+  token, a button from `buttonClasses`. A number written by hand is the
+  same in all four looks, which is wrong in three.
+- A page's frame that paints `bg-background` also wears `ground`, so the
+  light behind it is seen.
+- Every pairing of ink and ground clears 4.5:1 in every look, colour,
+  theme and season: `lib/looks.test.ts` works them out from the
+  stylesheets themselves. Change the colour, never the number.
+- Sweep a changed primitive in each look (`LOOK=`, `PALETTE=`, `SEASON=`
+  in `frontend/.claude/skills/verify`).

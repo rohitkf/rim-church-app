@@ -56,7 +56,7 @@ export interface SettingsSection {
   /**
    * The room's own row in the church's grid (0277): it opens to whoever
    * holds it — a role's cell, or a team or a person given it by name —
-   * Admin or not. Only your own four rooms have none. `needs` is who that
+   * Admin or not. Only your own four rooms and App Look have none. `needs` is who that
    * is out of the box, and what is asked while the grid is not known.
    */
   capability?: CapabilityKey
@@ -93,10 +93,10 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       {
         to: '/settings/appearance',
         label: 'Appearance',
-        blurb: 'Light or dark, how teams are drawn, and pinch to zoom.',
+        blurb: 'Light or dark, your colour, the season, and pinch to zoom.',
         icon: PaletteIcon,
         tone: 'indigo',
-        keywords: 'theme dark light mode team style gradient dot zoom pinch bigger text',
+        keywords: 'theme dark light mode colour color violet rose ocean bronze graphite blue accent season winter spring summer autumn snow leaves team style gradient dot zoom pinch bigger text',
       },
       {
         to: '/settings/notifications',
@@ -301,6 +301,17 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     heading: 'The app itself',
     sections: [
+      {
+        // The Owner's and nobody else's: asked for that way (25 December 2026), so
+        // it is no row in the grid and there is no right to give (0414).
+        to: '/settings/look',
+        label: 'App Look',
+        blurb: 'How the app is drawn for everybody: four looks to choose from.',
+        icon: PaletteIcon,
+        tone: 'indigo',
+        needs: 'owner',
+        keywords: 'look ui theme design style skin classic glass liquid expressive material crisp shadcn appearance',
+      },
       {
         to: '/settings/logo',
         label: 'App Logo',

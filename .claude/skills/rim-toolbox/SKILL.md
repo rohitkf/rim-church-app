@@ -29,6 +29,7 @@ A skill that says MUST is still fourth. The collisions that matter:
 | Write a plan or a spec to a file | Only when the Owner asks for the file. Otherwise the plan is said and tracked in the task list. |
 | Point Claude Code at Headroom's proxy, or install its hooks, band or MCP server (`headroom:headroom`, upstream's README) | Not from this repository: `.claude/skills/headroom/SOURCE.md` says why. Here Headroom is `scripts/hr`, and the skill is for an app's own calls to a model. |
 | Pick a theme, a typeface or a new look (`hallmark`, `impeccable`, `unslop`) | The app has a design system (`DESIGN.md`, AGENTS §5): the device's own typeface, the app's tokens. Use these skills to judge and polish against it, never to replace it. `unslop` says the same of itself: a product with a real brand gets polish mode. Where a skill's rule and `DESIGN.md` disagree (capital labels, pills, a greeting), it is the Owner's choice: list it, do not change it. |
+| Turn on ECC's hooks, commit at each test stage, make a task branch (`ecc:tdd-workflow`, `ecc:git-workflow`), or run its story, publishing, payment or learning skills | Not here. Its hooks are off, `develop` is the only branch, and nothing is published or paid for from this repository (AGENTS §12). |
 
 The voice modes (`caveman`, `ultracave`, `megacave`, `i-have-adhd`, ponytail's reply style) shape
 replies in the chat. They never touch what is kept: the app's own wording, code comments, commit
@@ -45,6 +46,7 @@ messages, PR bodies, migrations, `AGENTS.md`.
 | A bug or a failing test | `superpowers:systematic-debugging` first. A hard one or a slow path: `mattpocock-skills:diagnosing-bugs` |
 | A screen that looks wrong | `frontend:verify` sweep to see it, then `impeccable:impeccable audit` and `critique` on the page, fix with the app's tokens, `impeccable:impeccable polish`, sweep again |
 | A screen that looks machine-made | `unslop:unslop` for its list of signs (`references/signs.md`), in polish mode; then `impeccable`'s detector (`scripts/impeccable detect --json <files>`) on what changed |
+| A look, a colour, a season (`src/looks.css`) | DESIGN.md §11, then `ecc:frontend-design-direction`, `ecc:design-system` and `ecc:make-interfaces-feel-better` for the direction and the finish, `ecc:frontend-a11y` and `ecc:motion-foundations` for contrast and movement; sweep it in every look |
 | A new public page (registration, ticket) | `hallmark:hallmark` in its audit or redesign verb as a second opinion; the app's tokens still decide |
 | A database rule (policy, `may()`, a grant) | AGENTS §6 route, a per-role behaviour script, then `security-audit` on what changed |
 | Before saying it is done | `verify-work` (the Owner's own rule), then `superpowers:verification-before-completion`, which here means AGENTS §2's four commands, `frontend:verify`, and for a migration the local run and the dry run |

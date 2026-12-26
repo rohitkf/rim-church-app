@@ -249,7 +249,7 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'purchase_requests', keys: ['purchase-requests'] },
 
   /* ---- settings everyone reads ------------------------------------ */
-  { table: 'app_settings', keys: ['app-settings', 'nav-layout', 'my-requests'] },
+  { table: 'app_settings', keys: ['app-settings', 'nav-layout', 'church-look', 'my-requests'] },
   // A notice posted, changed or ended, and with it whether the app is closed (0278).
   { table: 'app_notices', keys: ['app-notices', 'my-standing'] },
   // An account blocked or unblocked (0279): the People page for whoever is

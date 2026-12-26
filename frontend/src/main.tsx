@@ -2,6 +2,7 @@
 import './lib/zodSetup'
 import { StrictMode } from 'react'
 import { applyTheme, readThemePreference } from './lib/theme'
+import { applyLooks, readLookChoices } from './lib/looks'
 import { applyPageZoom, readPageZoom } from './lib/pageZoom'
 import { initPwa, isStandalone } from './lib/pwa'
 import { noteAtStart } from './lib/installedIdentity'
@@ -9,9 +10,12 @@ import { pointPageAtPublishedIcons } from './lib/appIcon'
 import { installErrorReporting } from './lib/clientErrors'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './looks.css'
 import App from './App.tsx'
 
 applyTheme(readThemePreference())
+// The colour, the season and the church's look, before anything is drawn (lib/looks).
+applyLooks(readLookChoices())
 
 // Pinch-zoom is off unless this browser's person turned it on (lib/pageZoom).
 applyPageZoom(readPageZoom())
