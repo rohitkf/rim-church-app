@@ -221,13 +221,13 @@ T.expense_claims = [
 
 // Who each is with (0416): one with the team's Head, one whose Head is said to be away, the rest with the final approvers.
 const claimStage = (claim_id, over = {}) => ({ claim_id, first_people: [], first_mine: false, final_people: ['Church Office', 'the Pastors', 'Dariya Test'], pay_people: ['Church Office', 'the Pastors'],
-  stand_in_status: null, stand_in_reason: null, stand_in_suggested: null, stand_in_suggested_name: null, stand_in_name: null, categories: [], own_team: true, ...over })
+  stand_in_status: null, stand_in_reason: null, stand_in_suggested: null, stand_in_suggested_name: null, stand_in_name: null, categories: [], own_team: true, left_out: [], ...over })
 RPC.expense_claim_stages = [
-  claimStage('ec1', { first_people: ['Food Team', 'the Pastors', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'], first_mine: process.env.TEAMHEAD === '1', categories: [{ id: 'cat2', name: 'Food and hospitality', done: false }] }), claimStage('ec2'), claimStage('ec3'), claimStage('ec4'),
+  claimStage('ec1', { first_people: ['Food Team', 'the Pastors', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'], first_mine: process.env.TEAMHEAD === '1', categories: [{ id: 'cat2', name: 'Food and hospitality', done: false }] }), claimStage('ec2'), claimStage('ec3'), claimStage('ec4', { pay_people: ['the Pastors'], left_out: [{ list: 'Church Office', name: 'Dariya Test', why: 'approved' }] }),
   claimStage('ec5', { first_people: ['Hana Head'], stand_in_status: 'asked', stand_in_reason: 'Both of them are away at the conference until the 14th, and the shop holds the price until Friday', stand_in_suggested: 'u3', stand_in_suggested_name: 'Paul Pastor' }),
   claimStage('ec6'), claimStage('ec7'), claimStage('ec-card'),
 ]
-RPC.expense_claim_route = { category: [{ name: 'Food and hospitality', people: ['Food Team', 'the Pastors'] }], first: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], final: ['Church Office', 'the Pastors', 'Dariya Test'], not_owed: [] }
+RPC.expense_claim_route = { category: [{ name: 'Food and hospitality', people: ['Food Team', 'the Pastors'] }], first: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], final: ['Church Office', 'the Pastors', 'Dariya Test'], left_out: [{ list: 'Mary Jacob', name: 'Mary Jacob', why: 'owed' }], not_owed: [] }
 RPC.expense_claims_to_approve = []
 
 // Purchase requests (0417): one at each step, one sent back, one wish. Files and events come embedded in the row.
@@ -277,7 +277,7 @@ RPC.approval_breakdown = {
   office: [who('heads', ['Mary Jacob'], true, 'Church Office'), who('owner', ['Rohit Test'], false)],
   pastors: ['Paul Pastor'], listed: ['Rohit Test'],
 }
-RPC.purchase_stages = [buyStage('pr1', { mine: true }), buyStage('pr2', { mine: true }), buyStage('pr3', { mine: true }), buyStage('pr4'), buyStage('pr5'), buyStage('pr7')]
+RPC.purchase_stages = [buyStage('pr1', { mine: true, head_people: ['the Pastors'], left_out: [{ list: 'Church Office', name: 'Grace Mensah', why: 'asked' }] }), buyStage('pr2', { mine: true }), buyStage('pr3', { mine: true }), buyStage('pr4'), buyStage('pr5'), buyStage('pr7')]
 
 // The church staff's rota (0418): a week signed off, one part filled in with a very long name, somebody with no shifts, and one taken off.
 const mon = (n) => day(n - ((new Date().getDay() + 6) % 7))

@@ -177,6 +177,10 @@ const claimSchema = z.object({
   purchase: z.object({ number: z.number() }).nullish(),
 })
 
+/** A list the step at hand passes over, the person on it who is ruled out, and why (0432). */
+export const leftOutSchema = z.array(z.object({ list: z.string(), name: z.string(), why: z.enum(['approved', 'first', 'raised', 'owed', 'checked', 'asked', 'sent']) }))
+export type LeftOut = z.infer<typeof leftOutSchema>
+
 /** Who each stage of a claim goes to, by name, and whether somebody stands in for the Head (0416). */
 const stageSchema = z.object({
   claim_id: z.string(),
@@ -193,6 +197,7 @@ const stageSchema = z.object({
   /** Its categories with approvers of their own, in turn (0421), and whether its own team has somebody to ask after them. */
   categories: z.array(z.object({ id: z.string(), name: z.string(), done: z.boolean(), whole_teams: z.array(z.string()).optional() })).optional(),
   own_team: z.boolean().optional(),
+  left_out: leftOutSchema.nullish(),
 })
 export type ClaimStages = z.infer<typeof stageSchema>
 
@@ -492,6 +497,24 @@ export function eitherOf(names: string[], most = 5): string {
   return shown.length < 2 ? shown.join('') : `${shown.slice(0, -1).join(', ')} or ${shown[shown.length - 1]}`
 }
 
+const RULED_OUT: Record<LeftOut[number]['why'], (who: string, whom: string) => string> = {
+  approved: (who) => `${who} approved it`,
+  first: (who) => `${who} gave the first approval`,
+  raised: (who) => `${who} raised it`,
+  owed: (_, whom) => `it is owed to ${whom}`,
+  checked: (who) => `${who} checked the price`,
+  asked: (who) => `${who} asked for it`,
+  sent: (who) => `${who} sent it`,
+}
+
+/** Why a list that has this step is not named for it: " Not Church Office this time: Dariya approved it, so somebody else pays it." */
+export function leftOutLine(out: LeftOut | null | undefined, does: string): string {
+  const lists = [...new Set((out ?? []).map((o) => o.list))]
+  return lists
+    .map((list) => ` Not ${list} this time: ${out!.filter((o) => o.list === list).map((o) => (o.name === list ? RULED_OUT[o.why]('they', 'them') : RULED_OUT[o.why](o.name, o.name))).join(', and ')}, so somebody else ${does}.`)
+    .join('')
+}
+
 /**
  * Where a claim has got to, as a line of steps, and who it goes to next
  * (0416). A claim with no Head to approve it, or approved before the team
@@ -529,11 +552,11 @@ export function claimProgress(claim: ExpenseClaim): { steps: { key: string; labe
       : at === 'raised' && (withCategory || team)
         ? goes(s?.first_people, withCategory ? `to approve for ${withCategory.name}` : 'for the team’s approval') + (s?.stand_in_status === 'asked' ? ' The final approvers have been asked to choose somebody to stand in.' : '')
         : at === 'raised' || at === 'checked'
-          ? goes(s?.final_people, 'for the final approval')
+          ? goes(s?.final_people, 'for the final approval') + leftOutLine(s?.left_out, 'approves it')
           : at === 'approved'
             ? claim.church_card
               ? 'Approved. The church card paid, so there is nothing to pay back.'
-              : goes(s?.pay_people, 'to be paid')
+              : goes(s?.pay_people, 'to be paid') + leftOutLine(s?.left_out, 'pays it')
             : claim.church_card
               ? 'Approved and closed.'
               : 'Paid. Nothing more to do.'
@@ -560,16 +583,18 @@ const routeSchema = z.object({
   category: z.array(z.object({ name: z.string(), people: z.array(z.string()) })).optional().default([]),
   first: z.array(z.string()),
   final: z.array(z.string()),
+  left_out: leftOutSchema.nullish(),
   not_owed: z.array(z.string()),
 })
 export type ClaimRoute = z.infer<typeof routeSchema>
 
 /** That route as a sentence, for the form. */
-export function routeLine(route: Pick<ClaimRoute, 'category' | 'first' | 'final'>): string {
+export function routeLine(route: Pick<ClaimRoute, 'category' | 'first' | 'final' | 'left_out'>): string {
+  const not = leftOutLine(route.left_out, 'gives the final approval')
   const final = eitherOf(route.final) || 'the final approvers'
-  if (route.category.length === 0 && route.first.length === 0) return `This team has nobody else to approve it first, so this request goes to ${final}.`
+  if (route.category.length === 0 && route.first.length === 0) return `This team has nobody else to approve it first, so this request goes to ${final}.${not}`
   const [start, ...rest] = [...route.category.map((t) => `${eitherOf(t.people)} (${t.name})`), ...(route.first.length ? [eitherOf(route.first)] : []), final]
-  return `This request goes to ${start} first, ${rest.map((who) => `then to ${who}`).join(', ')}.`
+  return `This request goes to ${start} first, ${rest.map((who) => `then to ${who}`).join(', ')}.${not}`
 }
 
 /** The raiser says the Team Head is not available, and may suggest somebody (0416): the final approvers choose. */

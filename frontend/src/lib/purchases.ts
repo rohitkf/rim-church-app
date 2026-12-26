@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
-import { CLAIM_STATUSES, eitherOf, formatPounds, uploadPaper, type ClaimStart } from './expenses'
+import { CLAIM_STATUSES, eitherOf, formatPounds, leftOutLine, leftOutSchema, uploadPaper, type ClaimStart } from './expenses'
 import type { usePermissions } from './usePermissions'
 import { REQUEST_COLUMNS, STEP_LABEL, itemFromRequest, requestSchema, type PurchaseRequest, type PurchaseStep } from './purchaseRequest'
 import type { ExportSheet } from './volunteerExport'
@@ -52,6 +52,7 @@ const stageSchema = z.object({
   second_people: z.array(z.string()),
   buy_people: z.array(z.string()),
   mine: z.boolean(),
+  left_out: leftOutSchema.nullish(),
   /** The expense claim that asks for it back (0427), and whether whoever is asking may open it. */
   claim: z.object({ id: z.string(), number: z.number(), by: z.string().nullable(), status: z.enum(CLAIM_STATUSES), opens: z.boolean() }).nullish(),
 })
@@ -106,9 +107,9 @@ export function purchaseProgress(
   // Whoever sent it, and whoever is responsible: the people a question goes to.
   const answerers = request.events.findLast((e) => e.kind === 'asked')?.to_names ?? [...new Set([request.events.findLast((e) => e.kind === 'sent')?.by_name, request.responsible_name].filter((n): n is string => !!n))]
   const caption = request.question_at ? `There is a question about this request. It waits for an answer${answerers.length ? ` from ${eitherOf(answerers)}` : ''}.` : {
-    head: goes(stage?.head_people, 'to check the price'),
+    head: goes(stage?.head_people, 'to check the price') + leftOutLine(stage?.left_out, 'checks it'),
     // With nobody else to approve it, the database asks the Owner.
-    second: goes(stage?.second_people, 'to be approved', stage ? 'goes to the Owner' : 'waits'),
+    second: goes(stage?.second_people, 'to be approved', stage ? 'goes to the Owner' : 'waits') + leftOutLine(stage?.left_out, 'approves it'),
     buying: goes(stage?.buy_people, 'to be bought'),
     bought: 'Bought. Nothing more to do.',
   }[request.step ?? 'head']
