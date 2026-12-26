@@ -2,7 +2,7 @@
  * What may be chosen about how the app looks (DESIGN.md §11), on top of the
  * tokens in index.css. Three layers, each its own attribute on <html>:
  *
- *   data-palette  a person's own colour (Settings › Appearance)
+ *   data-palette  a person's own colour, or the season's (Settings › Appearance)
  *   data-season   the season drawn behind the page (Settings › Appearance)
  *   data-look     the church's look, the Owner's to set (Settings › App Look)
  *
@@ -21,6 +21,12 @@
   --p-fill: #0071e3;
   --p-bright: #0a84ff;
   --p-soft: #409cff;
+}
+:root[data-palette='frost'],
+.palette-frost {
+  --p-fill: #2f76ab;
+  --p-bright: #4a95cf;
+  --p-soft: #78b4e2;
 }
 :root[data-palette='violet'],
 .palette-violet {
@@ -58,6 +64,12 @@
   --p-fill: #0066cc;
   --p-bright: #0066cc;
   --p-soft: #0058b3;
+}
+:root[data-theme='light'][data-palette='frost'],
+:root[data-theme='light'] .palette-frost {
+  --p-fill: #286d9f;
+  --p-bright: #286d9f;
+  --p-soft: #1b5b89;
 }
 :root[data-theme='light'][data-palette='violet'],
 :root[data-theme='light'] .palette-violet {

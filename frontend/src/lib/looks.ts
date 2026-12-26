@@ -2,7 +2,7 @@
  * The three things that may be chosen about how the app looks, beside light
  * and dark (looks.css draws them all):
  *
- *   a colour   each person's own, this browser's
+ *   a colour   each person's own, this browser's; Season turns with the season
  *   a season   each person's own, this browser's; Auto follows the calendar
  *   a look     the church's, and the Owner's alone to set (0414)
  *
@@ -11,6 +11,7 @@
  */
 export const PALETTES = [
   { value: 'blue', label: 'Blue' },
+  { value: 'frost', label: 'Frost' },
   { value: 'violet', label: 'Violet' },
   { value: 'rose', label: 'Rose' },
   { value: 'ocean', label: 'Ocean' },
@@ -18,9 +19,12 @@ export const PALETTES = [
   { value: 'graphite', label: 'Graphite' },
 ] as const
 export type Palette = (typeof PALETTES)[number]['value']
+export type PaletteChoice = Palette | 'season'
+export const PALETTE_CHOICES: { value: PaletteChoice; label: string }[] = [{ value: 'season', label: 'Season' }, ...PALETTES]
 
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn'
 export type SeasonChoice = Season | 'auto' | 'off'
+const SEASON_PALETTE: Record<Season, Palette> = { winter: 'frost', spring: 'rose', summer: 'ocean', autumn: 'bronze' }
 export const SEASON_CHOICES: { value: SeasonChoice; label: string }[] = [
   { value: 'auto', label: 'Auto' },
   { value: 'spring', label: 'Spring' },
@@ -39,15 +43,15 @@ export const LOOKS = [
 export type Look = (typeof LOOKS)[number]['value']
 
 export interface LookChoices {
-  palette: Palette
+  palette: PaletteChoice
   season: SeasonChoice
   look: Look
 }
-export const PLAIN: LookChoices = { palette: 'blue', season: 'auto', look: 'classic' }
+export const PLAIN: LookChoices = { palette: 'season', season: 'auto', look: 'classic' }
 
 const KEYS: Record<keyof LookChoices, string> = { palette: 'rim-palette', season: 'rim-season', look: 'rim-look' }
 const ALLOWED: Record<keyof LookChoices, readonly string[]> = {
-  palette: PALETTES.map((p) => p.value),
+  palette: PALETTE_CHOICES.map((p) => p.value),
   season: SEASON_CHOICES.map((s) => s.value),
   look: LOOKS.map((l) => l.value),
 }
@@ -89,6 +93,13 @@ export function seasonShown(choice: SeasonChoice, today = new Date()): Season | 
   return choice === 'auto' ? seasonOn(today) : choice
 }
 
+/** The colour on the screen: the season's own unless one was picked, and blue with the season off. */
+export function paletteShown({ palette, season }: Pick<LookChoices, 'palette' | 'season'>, today = new Date()): Palette {
+  if (palette !== 'season') return palette
+  const shown = seasonShown(season, today)
+  return shown ? SEASON_PALETTE[shown] : 'blue'
+}
+
 /** Stamp the choices on <html>, which is what looks.css keys off. */
 export function applyLooks({ palette, season, look }: LookChoices, today = new Date()) {
   const { dataset } = document.documentElement
@@ -96,7 +107,8 @@ export function applyLooks({ palette, season, look }: LookChoices, today = new D
     if (value) dataset[key] = value
     else delete dataset[key]
   }
-  set('palette', palette === 'blue' ? null : palette)
+  const colour = paletteShown({ palette, season }, today)
+  set('palette', colour === 'blue' ? null : colour)
   set('season', seasonShown(season, today))
   set('look', look === 'classic' ? null : look)
 }

@@ -55,13 +55,25 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'weather-and-season-colours',
+    date: '2026-12-26',
+    title: 'The weather, and the season’s colours',
+    lead: 'The Dashboard has the weather at church, and the app’s colours turn with the season.',
+    points: [
+      'Tap Weather on the Dashboard for the week ahead.',
+      'Colours: frost in winter, rose in spring, ocean in summer, bronze in autumn.',
+      'Want one colour all year? Choose it in Appearance.',
+    ],
+    link: { to: '/settings/appearance', label: 'Appearance' },
+  },
+  {
     key: 'seasons-and-colours',
     date: '2026-12-26',
     title: 'Seasons, and a colour of your own',
     lead: 'The app now follows the season, and you can pick its colour.',
     points: [
-      'Snow in winter, petals in spring, sunlight in summer, leaves in autumn. Choose one, or turn it off.',
-      'Six colours: blue, violet, rose, ocean, bronze and graphite.',
+      'Snow in winter, flowers in spring, sunlight in summer, leaves in autumn. Choose one, or turn it off.',
+      'Blue, frost, violet, rose, ocean, bronze or graphite.',
       'Both are only for you, on this phone or computer.',
     ],
     link: { to: '/settings/appearance', label: 'Choose yours' },

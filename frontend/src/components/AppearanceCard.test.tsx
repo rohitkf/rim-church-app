@@ -41,7 +41,7 @@ describe('Appearance', () => {
     const user = userEvent.setup()
     render(<AppearanceCard />)
     const colour = screen.getByRole('radiogroup', { name: 'Colour' })
-    expect(within(colour).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Blue', 'Violet', 'Rose', 'Ocean', 'Bronze', 'Graphite'])
+    expect(within(colour).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Season', 'Blue', 'Frost', 'Violet', 'Rose', 'Ocean', 'Bronze', 'Graphite'])
     await user.click(within(colour).getByRole('radio', { name: 'Rose' }))
     expect(within(colour).getByRole('radio', { name: 'Rose' })).toHaveAttribute('aria-checked', 'true')
     expect(document.documentElement.dataset.palette).toBe('rose')
@@ -57,6 +57,9 @@ describe('Appearance', () => {
     expect(within(season).getByRole('radio', { name: 'Auto' })).toHaveAttribute('aria-checked', 'true')
     await user.click(within(season).getByRole('radio', { name: 'Autumn' }))
     expect(document.documentElement.dataset.season).toBe('autumn')
+    // The colours turn with it, once Colour is on Season.
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Colour' })).getByRole('radio', { name: 'Season' }))
+    expect(document.documentElement.dataset.palette).toBe('bronze')
     await user.click(within(season).getByRole('radio', { name: 'Off' }))
     expect(document.documentElement.dataset.season).toBeUndefined()
     await user.click(within(season).getByRole('radio', { name: 'Auto' }))

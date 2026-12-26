@@ -512,7 +512,7 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
       label: panel.label,
       controlLabel: `Show ${panel.label}`,
       summary: panel.hint,
-      help: 'On a service’s card on the Dashboard. Off only hides the panel; the page it summarises is unchanged.',
+      help: 'On the Dashboard. Off only hides the panel; the page it summarises is unchanged.',
       affects: ['/'],
     }),
   ),

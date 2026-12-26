@@ -55,6 +55,7 @@ import {
 } from '../lib/upcomingServices'
 import { eventsOnDay, fetchEvents } from '../lib/churchEvents'
 import { TodayEvents } from '../components/TodayEvents'
+import { WeatherCard } from '../components/WeatherCard'
 import { CelebrationsPanel } from '../components/CelebrationsPanel'
 import { FoldGrid } from '../components/DashboardFold'
 import { ServiceLinkPill } from '../components/ServiceLinkControl'
@@ -519,7 +520,8 @@ export function DashboardPage() {
         sessions you are on (0339), your call time, who on your team is
         here and Clock in (0337, 0192), requests to be clocked in (0194),
         what is waiting on you (0178), family requests, what is on today,
-        and birthdays and anniversaries where the church put them above.
+        birthdays and anniversaries where the church put them above, and
+        the weather at church (0415).
         A card with nothing to say is not there at all.
       */}
       <FoldGrid className="mb-6">
@@ -531,6 +533,7 @@ export function DashboardPage() {
         <FamilyRequests />
         {show.todayEvents && <TodayEvents events={eventsToday} />}
         {display.celebrations.show && display.celebrations.place === 'above' && <CelebrationsPanel settings={display.celebrations} />}
+        {show.weather && <WeatherCard clock={clock} />}
       </FoldGrid>
 
       <QueryState isLoading={isLoading} error={error}>
