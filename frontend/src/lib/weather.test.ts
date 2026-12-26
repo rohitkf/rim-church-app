@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchWeather, readWeather, skyOf } from './weather'
+import { fetchWeather, readWeather, skyOf, townOfTheChurch, townOfThisPhone } from './weather'
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }))
 vi.mock('./supabaseClient', () => ({ supabase: { rpc } }))
@@ -46,41 +46,33 @@ describe('the weather', () => {
   })
   const asked = (fetcher: { mock: { calls: unknown[][] } }) => String(fetcher.mock.calls[0][0])
 
-  it('is for where the phone is once location is allowed, told only to about ten kilometres', async () => {
+  it('is told where the phone is only to about ten kilometres', async () => {
     const fetcher = vi.fn(async () => new Response(JSON.stringify(answer)))
-    expect((await fetchWeather(true, fetcher, phone(53.480759, -2.242631)))?.here).toBe(true)
+    expect((await fetchWeather(() => townOfThisPhone(phone(53.480759, -2.242631)), fetcher))?.now.words).toBe('Snow')
     expect(asked(fetcher)).toContain('latitude=53.5&longitude=-2.2&')
     expect(asked(fetcher)).not.toContain('53.48')
     expect(rpc).not.toHaveBeenCalled()
   })
 
-  it('never reads the phone until location is allowed', async () => {
-    const mine = phone(53.48, -2.24)
-    rpc.mockResolvedValue({ data: { latitude: 51.5, longitude: -0.1 }, error: null })
-    expect((await fetchWeather(false, async () => new Response(JSON.stringify(answer)), mine))?.here).toBe(false)
-    expect(mine.getCurrentPosition).not.toHaveBeenCalled()
-  })
-
-  it.each([1, 3])('falls back to the church’s town when the phone cannot say (%i)', async (code) => {
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(answer)))
-    rpc.mockResolvedValue({ data: { latitude: 51.5, longitude: -0.1 }, error: null })
-    expect((await fetchWeather(true, fetcher, lost(code)))?.here).toBe(false)
-    expect(asked(fetcher)).toContain('latitude=51.5&longitude=-0.1&')
+  it.each([1, 3])('has nothing to say for a phone that cannot be found (%i)', async (code) => {
+    const fetcher = vi.fn()
+    expect(await fetchWeather(() => townOfThisPhone(lost(code)), fetcher)).toBeNull()
+    expect(fetcher).not.toHaveBeenCalled()
   })
 
   it('asks for the place the database gives, and for nothing when there is none', async () => {
     const fetcher = vi.fn(async () => new Response(JSON.stringify(answer)))
     rpc.mockResolvedValueOnce({ data: null, error: null })
-    expect(await fetchWeather(false, fetcher)).toBeNull()
+    expect(await fetchWeather(townOfTheChurch, fetcher)).toBeNull()
     expect(fetcher).not.toHaveBeenCalled()
     rpc.mockResolvedValueOnce({ data: { latitude: 51.5, longitude: -0.1 }, error: null })
-    expect((await fetchWeather(false, fetcher))?.now.words).toBe('Snow')
+    expect((await fetchWeather(townOfTheChurch, fetcher))?.now.words).toBe('Snow')
     expect(asked(fetcher)).toContain('latitude=51.5&longitude=-0.1&')
   })
 
   it('refuses an answer that is not a forecast', async () => {
     rpc.mockResolvedValue({ data: { latitude: 51.5, longitude: -0.1 }, error: null })
-    await expect(fetchWeather(false, async () => new Response('{}', { status: 429 }))).rejects.toThrow('429')
-    await expect(fetchWeather(false, async () => new Response('{"current":{}}'))).rejects.toThrow()
+    await expect(fetchWeather(townOfTheChurch, async () => new Response('{}', { status: 429 }))).rejects.toThrow('429')
+    await expect(fetchWeather(townOfTheChurch, async () => new Response('{"current":{}}'))).rejects.toThrow()
   })
 })

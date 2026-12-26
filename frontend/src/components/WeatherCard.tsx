@@ -1,33 +1,32 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useLocationPermission } from '../lib/locationPermission'
 import { READER_LOCALE } from '../lib/readerLocale'
-import { fetchWeather, type Sky } from '../lib/weather'
+import { fetchWeather, townOfTheChurch, townOfThisPhone, type Sky, type Weather } from '../lib/weather'
 import { DashboardFold, FoldHandle } from './DashboardFold'
 import { CloudIcon, FogIcon, MoonIcon, RainIcon, SnowIcon, StormIcon, SunIcon } from './icons'
 import { IconBadge, Tile } from './Surface'
 
 const ICONS = { clear: SunIcon, cloud: CloudIcon, fog: FogIcon, rain: RainIcon, snow: SnowIcon, storm: StormIcon } satisfies Record<Sky, unknown>
 const QUARTER = 15 * 60_000
+const OFTEN = { staleTime: QUARTER, refetchInterval: QUARTER }
 
 /**
  * The weather where the person is, now and for the week ahead. Nothing else
  * on the Dashboard waits for it: with no answer, no place or no signal the
  * tile is simply not there, and a reading an hour old is no longer "now".
- * With location off it is the church's town (0415), and the foot of the open
- * tile says how to have their own.
+ * With location off, or until the phone is found, it is the church's town
+ * (0415), and the foot of the open tile says so without naming the church.
  */
 export function WeatherCard({ clock }: { clock: number }) {
   const near = useLocationPermission() === 'granted'
-  const { data, isPlaceholderData } = useQuery({
-    queryKey: ['weather', near],
-    queryFn: () => fetchWeather(near),
-    // The tile stays while the phone is found.
-    placeholderData: keepPreviousData,
-    staleTime: QUARTER,
-    refetchInterval: QUARTER,
-  })
-  if (!data || clock - data.at > 4 * QUARTER) return null
+  const fresh = (query: { data?: Weather | null; dataUpdatedAt: number }) => (clock - query.dataUpdatedAt > 4 * QUARTER ? null : query.data)
+  const mine = useQuery({ ...OFTEN, queryKey: ['weather', 'here'], queryFn: () => fetchWeather(townOfThisPhone), enabled: near })
+  const here = near ? fresh(mine) : null
+  // Asked as well until the phone is found, which can take some seconds, so the tile is not late for it.
+  const church = useQuery({ ...OFTEN, queryKey: ['weather', 'church'], queryFn: () => fetchWeather(townOfTheChurch), enabled: !here })
+  const data = here ?? fresh(church)
+  if (!data) return null
   const { now, days } = data
   const icon = now.sky === 'clear' && !now.isDay ? MoonIcon : ICONS[now.sky]
   const rain = days[0]?.rain
@@ -70,9 +69,11 @@ export function WeatherCard({ clock }: { clock: number }) {
             )
           })}
         </ul>
-        {!data.here && !isPlaceholderData && (
+        {!here && (
           <p className="mt-2 text-body-sm text-on-surface-variant">
-            {near ? (
+            {mine.isFetching ? (
+              'Finding the weather where you are…'
+            ) : near ? (
               'Your phone couldn’t say where you are, so this may be for another town.'
             ) : (
               <>

@@ -8,12 +8,10 @@ import { forgetLocationPermission, reportLocation } from '../lib/locationPermiss
 import { FoldGrid } from './DashboardFold'
 import { WeatherCard } from './WeatherCard'
 
-const { fetchWeather } = vi.hoisted(() => ({ fetchWeather: vi.fn() }))
-vi.mock('../lib/weather', () => ({ fetchWeather }))
+const { fetchWeather, townOfThisPhone, townOfTheChurch } = vi.hoisted(() => ({ fetchWeather: vi.fn(), townOfThisPhone: vi.fn(), townOfTheChurch: vi.fn() }))
+vi.mock('../lib/weather', () => ({ fetchWeather, townOfThisPhone, townOfTheChurch }))
 
 const snowing: Weather = {
-  at: Date.now(),
-  here: true,
   now: { temperature: 1, feelsLike: -3, wind: 9, words: 'Snow', sky: 'snow', isDay: true, clock: '09:30' },
   days: [
     { date: '2026-12-26', words: 'Snow', sky: 'snow', high: 2, low: -1, rain: 80 },
@@ -42,6 +40,7 @@ describe('the weather on the Dashboard', () => {
   })
 
   it('is a tile, and the week ahead when tapped', async () => {
+    reportLocation('granted')
     fetchWeather.mockResolvedValue(snowing)
     show()
     await userEvent.click(await screen.findByRole('button', { name: /Weather.*1° Snow/ }))
@@ -52,26 +51,41 @@ describe('the weather on the Dashboard', () => {
     expect(screen.queryByRole('link', { name: 'Allow location' })).toBeNull()
   })
 
-  it('offers their own when it is not for where they are, and turns to it once location is allowed', async () => {
-    let found: (w: Weather) => void = () => undefined
-    fetchWeather.mockImplementation((near: boolean) => (near ? new Promise((resolve) => (found = resolve)) : Promise.resolve({ ...snowing, here: false })))
+  const drizzle: Weather = { ...snowing, now: { ...snowing.now, temperature: 9, words: 'Drizzle', sky: 'rain' } }
+  /** The church's town answers at once; the phone when it is told to. */
+  function phoneIsSlow() {
+    let found: (w: Weather | null) => void = () => undefined
+    fetchWeather.mockImplementation((where: unknown) => (where === townOfThisPhone ? new Promise((resolve) => (found = resolve)) : Promise.resolve(snowing)))
+    return (w: Weather | null) => act(async () => found(w))
+  }
+
+  it('never reads the phone until location is allowed, and offers it', async () => {
+    phoneIsSlow()
     show()
     await userEvent.click(await screen.findByRole('button', { name: /Weather.*1° Snow/ }))
     expect(screen.getByRole('link', { name: 'Allow location' })).toHaveAttribute('href', '/location')
-    act(() => reportLocation('granted'))
-    expect(screen.getByRole('heading', { name: '1° Snow' })).toBeInTheDocument()
-    await act(async () => found({ ...snowing, now: { ...snowing.now, temperature: 9, words: 'Drizzle', sky: 'rain' } }))
-    expect(await screen.findByRole('heading', { name: '9° Drizzle' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Allow location' })).toBeNull()
+    expect(fetchWeather).not.toHaveBeenCalledWith(townOfThisPhone)
   })
 
-  it('says so when location is allowed and the phone still could not find itself', async () => {
+  it('does not wait for the phone to be found, and turns to it when it is', async () => {
     reportLocation('granted')
-    fetchWeather.mockResolvedValue({ ...snowing, here: false })
+    const found = phoneIsSlow()
     show()
     await userEvent.click(await screen.findByRole('button', { name: /Weather.*1° Snow/ }))
-    expect(screen.getByText(/may be for another town/)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Allow location' })).toBeNull()
+    expect(screen.getByText('Finding the weather where you are…')).toBeInTheDocument()
+    await found(drizzle)
+    expect(await screen.findByRole('heading', { name: '9° Drizzle' })).toBeInTheDocument()
+    expect(screen.queryByText(/Finding|another town|Allow location/)).toBeNull()
+  })
+
+  it('says so when the phone could not be found', async () => {
+    reportLocation('granted')
+    const found = phoneIsSlow()
+    show()
+    await userEvent.click(await screen.findByRole('button', { name: /Weather.*1° Snow/ }))
+    await found(null)
+    expect(await screen.findByText(/may be for another town/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '1° Snow' })).toBeInTheDocument()
   })
 
   it.each([
@@ -81,7 +95,7 @@ describe('the weather on the Dashboard', () => {
   ])('is not there when %s', async (_why, answers, later) => {
     answers()
     const client = show(Date.now() + later)
-    await waitFor(() => expect(client.getQueryState(['weather', false])?.status).not.toBe('pending'))
+    await waitFor(() => expect(client.getQueryState(['weather', 'church'])?.status).not.toBe('pending'))
     expect(screen.queryByRole('button')).toBeNull()
   })
 })
