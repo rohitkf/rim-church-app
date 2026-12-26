@@ -129,7 +129,7 @@ export function PrivacyPage() {
           <p>
             The app’s database is in Ireland, in the European Union, with Supabase. The pages are served by Vercel.
             Emails about event registrations are sent through Resend, and notifications through the service your phone
-            or browser uses for them. The weather on the Dashboard is asked of Open-Meteo by your own phone or browser: it is told roughly where the church is, not who or where you are, and sees your internet address as any website does. Everything travels encrypted, and the database is encrypted where it is stored.
+            or browser uses for them. The weather on the Dashboard is asked of Open-Meteo by your own phone or browser: if you have allowed location, it is told roughly where you are, to about ten kilometres (your town, not your address); if not, roughly where the church is. It is never told who you are, the app does not keep it, and it sees your internet address as any website does. Everything travels encrypted, and the database is encrypted where it is stored.
           </p>
         </Part>
 

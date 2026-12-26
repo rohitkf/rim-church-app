@@ -1,4 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { useLocationPermission } from '../lib/locationPermission'
 import { READER_LOCALE } from '../lib/readerLocale'
 import { fetchWeather, type Sky } from '../lib/weather'
 import { DashboardFold, FoldHandle } from './DashboardFold'
@@ -9,25 +11,30 @@ const ICONS = { clear: SunIcon, cloud: CloudIcon, fog: FogIcon, rain: RainIcon, 
 const QUARTER = 15 * 60_000
 
 /**
- * The weather at church, now and for the week ahead (0415). Nothing else on
- * the Dashboard waits for it: with no answer, no place set or no signal the
+ * The weather where the person is, now and for the week ahead. Nothing else
+ * on the Dashboard waits for it: with no answer, no place or no signal the
  * tile is simply not there, and a reading an hour old is no longer "now".
+ * With location off it is the church's town (0415), and the foot of the open
+ * tile says how to have their own.
  */
 export function WeatherCard({ clock }: { clock: number }) {
-  const { data, dataUpdatedAt } = useQuery({
-    queryKey: ['church-weather'],
-    queryFn: () => fetchWeather(),
+  const near = useLocationPermission() === 'granted'
+  const { data, isPlaceholderData } = useQuery({
+    queryKey: ['weather', near],
+    queryFn: () => fetchWeather(near),
+    // The tile stays while the phone is found.
+    placeholderData: keepPreviousData,
     staleTime: QUARTER,
     refetchInterval: QUARTER,
   })
-  if (!data || clock - dataUpdatedAt > 4 * QUARTER) return null
+  if (!data || clock - data.at > 4 * QUARTER) return null
   const { now, days } = data
   const icon = now.sky === 'clear' && !now.isDay ? MoonIcon : ICONS[now.sky]
   const rain = days[0]?.rain
 
   return (
     <DashboardFold title="Weather" summary={`${now.temperature}° ${now.words}`} icon={icon}>
-      <Tile as="section" aria-label="Weather at church">
+      <Tile as="section" aria-label="Weather">
         <div className="flex items-start gap-3">
           <FoldHandle>
             <IconBadge icon={icon} tone="blue" />
@@ -37,7 +44,7 @@ export function WeatherCard({ clock }: { clock: number }) {
               {now.temperature}° {now.words}
             </h2>
             <p className="mt-0.5 text-body-sm text-on-surface-variant">
-              At church at {now.clock}. Feels like {now.feelsLike}°, wind {now.wind} mph
+              At {now.clock}. Feels like {now.feelsLike}°, wind {now.wind} mph
               {typeof rain === 'number' && `, ${rain}% chance of ${days[0].sky === 'snow' ? 'snow' : 'rain'} today`}.
             </p>
           </div>
@@ -63,6 +70,20 @@ export function WeatherCard({ clock }: { clock: number }) {
             )
           })}
         </ul>
+        {!data.here && !isPlaceholderData && (
+          <p className="mt-2 text-body-sm text-on-surface-variant">
+            {near ? (
+              'Your phone couldn’t say where you are, so this may be for another town.'
+            ) : (
+              <>
+                Not where you are?{' '}
+                <Link to="/location" className="text-accent-blue-soft">
+                  Allow location
+                </Link>
+              </>
+            )}
+          </p>
+        )}
         <p className="mt-2 text-label-sm text-on-surface-faint">
           Weather data by{' '}
           <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-accent-blue-soft">

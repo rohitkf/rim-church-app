@@ -533,7 +533,7 @@ export function DashboardPage() {
         here and Clock in (0337, 0192), requests to be clocked in (0194),
         family requests, what is on today,
         birthdays and anniversaries where the church put them above, and
-        the weather at church (0415).
+        the weather where they are (0415).
         A card with nothing to say is not there at all.
         What is waiting on you (0178, 0422) is above them and never folded
         (the Owner, 26 December 2026).

@@ -1,10 +1,12 @@
 import { z } from 'zod'
+import { reportLocation } from './locationPermission'
 import { supabase } from './supabaseClient'
 
 /*
- * The weather at church, for the Dashboard (0415): Open-Meteo, which is free
- * for a church, needs no key and answers the browser itself. It is told the
- * church's place to about ten kilometres, never where the person is. Its data
+ * The weather where the person is, for the Dashboard: Open-Meteo, which is
+ * free for a church, needs no key and answers the browser itself. It is told
+ * the place to about ten kilometres, a town and not an address, and nothing
+ * about who asks. With location off it is the church's town (0415). Its data
  * is CC BY 4.0, so the card names it.
  */
 const placeSchema = z.object({ latitude: z.number(), longitude: z.number() }).nullable()
@@ -30,6 +32,10 @@ const answerSchema = z.object({
 export type Sky = 'clear' | 'cloud' | 'fog' | 'rain' | 'snow' | 'storm'
 
 export interface Weather {
+  /** When it was read, by this phone's clock. */
+  at: number
+  /** For where the phone is; otherwise for the church's town. */
+  here: boolean
   now: { temperature: number; feelsLike: number; wind: number; words: string; sky: Sky; isDay: boolean; clock: string }
   days: { date: string; words: string; sky: Sky; high: number; low: number; rain: number | null }[]
 }
@@ -52,7 +58,7 @@ export function skyOf(code: number): { words: string; sky: Sky } {
 /** Math.round(-0.4) is -0, which would be said as "-0°". */
 const whole = (n: number) => Math.round(n) + 0
 
-export function readWeather(answer: unknown): Weather {
+export function readWeather(answer: unknown): Omit<Weather, 'at' | 'here'> {
   const { current, daily } = answerSchema.parse(answer)
   return {
     now: {
@@ -73,11 +79,48 @@ export function readWeather(answer: unknown): Weather {
   }
 }
 
-/** Null until the church's spot is set (Settings › Clock in). */
-export async function fetchWeather(fetcher: typeof fetch = (...args) => fetch(...args)): Promise<Weather | null> {
+type Place = z.infer<typeof placeSchema>
+
+/** One decimal place, as the database rounds the church's (0415). */
+const toTheTown = (degrees: number) => Math.round(degrees * 10) / 10 + 0
+
+/** Where the phone is, to the town; null when it cannot say. */
+function townOfThisPhone(geolocation: Pick<Geolocation, 'getCurrentPosition'> | undefined): Promise<Place> {
+  if (!geolocation) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    geolocation.getCurrentPosition(
+      ({ coords }) => {
+        reportLocation('granted')
+        resolve({ latitude: toTheTown(coords.latitude), longitude: toTheTown(coords.longitude) })
+      },
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) reportLocation('denied')
+        resolve(null)
+      },
+      // A town is near enough, so an old and rough reading will do.
+      { enableHighAccuracy: false, maximumAge: 30 * 60_000, timeout: 10_000 },
+    )
+  })
+}
+
+async function townOfTheChurch(): Promise<Place> {
   const { data, error } = await supabase.rpc('church_weather_spot')
   if (error) throw error
-  const place = placeSchema.parse(data)
+  return placeSchema.parse(data)
+}
+
+/**
+ * `near` is whether the phone may be read: only once location is allowed, so
+ * the weather never raises the phone's question itself. Null with location
+ * off and the church's spot not set (Settings › Clock in).
+ */
+export async function fetchWeather(
+  near: boolean,
+  fetcher: typeof fetch = (...args) => fetch(...args),
+  geolocation: Pick<Geolocation, 'getCurrentPosition'> | undefined = typeof navigator !== 'undefined' ? navigator.geolocation : undefined,
+): Promise<Weather | null> {
+  const mine = near ? await townOfThisPhone(geolocation) : null
+  const place = mine ?? (await townOfTheChurch())
   if (!place) return null
   const res = await fetcher(
     `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}` +
@@ -86,5 +129,5 @@ export async function fetchWeather(fetcher: typeof fetch = (...args) => fetch(..
       '&wind_speed_unit=mph&timezone=auto&forecast_days=7',
   )
   if (!res.ok) throw new Error(`The weather service answered ${res.status}.`)
-  return readWeather(await res.json())
+  return { ...readWeather(await res.json()), at: Date.now(), here: mine !== null }
 }
