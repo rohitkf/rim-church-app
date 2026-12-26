@@ -78,7 +78,7 @@ describe('Purchase Requests', () => {
     state.caps = ['app.permissions']
     const user = show()
     await user.click(await screen.findByRole('button', { name: /Who requests go to/ }))
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent).slice(0, 3)).toEqual(['Secondary Approvers', 'Purchasing Team', 'Church Office'])
+    for (const name of ['Secondary Approvers Nobody yet', 'Purchasing Team Nobody yet', 'Church Office Nobody yet']) await user.click(screen.getByRole('button', { name, expanded: false }))
     expect(screen.getAllByText(/^Nobody is named here\./)).toHaveLength(2)
   })
 })
