@@ -118,6 +118,19 @@ describe('dockSlots', () => {
     expect(dockSlots(768, 27, true)).toBe(8)
   })
 
+  // "Purchase Requests" is 118 to 122px of text and was given 111, so a full bar cut it short.
+  it('leaves the longest name its room, whatever a church has called its pages', () => {
+    for (const longest of [17, 28]) {
+      for (const width of [768, 1024, 1280, 1440, 1536]) {
+        const slots = dockSlots(width, 30, true, longest)
+        const more = slots < 30 ? 50 : 0
+        const used = 59 + longest * 7.8 + (slots - 1) * 50 + more + 105
+        expect(used, `${longest} letters at ${width}px`).toBeLessThanOrEqual(width - 44)
+      }
+    }
+    expect(dockSlots(1100, 27, true, 15)).toBe(dockSlots(1100, 27, true))
+  })
+
   it('has nothing to show when there is nothing', () => {
     expect(dockSlots(1024, 0)).toBe(0)
   })

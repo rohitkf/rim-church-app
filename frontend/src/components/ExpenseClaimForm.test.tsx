@@ -66,6 +66,34 @@ const existing = (over: Partial<ExpenseClaim> = {}): ExpenseClaim => ({
   ...over,
 })
 
+describe('claiming back what a purchase request bought (0427)', () => {
+  const from = {
+    purchaseId: 'p1', number: 7, claimed: null, team: { id: 'd9', name: 'Hospitality' }, pounds: 97.5, spentOn: '2026-12-05', whatFor: 'Radio mic × 2 (purchase request 7)',
+    files: [new File(['x'], 'receipt.pdf', { type: 'application/pdf' })], missed: 0,
+  }
+
+  it('starts from what was bought, for its team though they are not on it, and says which request it is for', async () => {
+    const { user, submit } = show({ from })
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveValue('97.50')
+    expect(screen.getByRole('textbox', { name: 'What it was for' })).toHaveValue('Radio mic × 2 (purchase request 7)')
+    expect(screen.getByText('receipt.pdf')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Team' })).toHaveTextContent('Hospitality')
+    await pickCategory(user, 'Gifts')
+    await user.type(screen.getByRole('textbox', { name: 'Name on the account' }), 'M Jacob')
+    await user.type(screen.getByRole('textbox', { name: 'Sort code' }), '123456')
+    await user.type(screen.getByRole('textbox', { name: 'Account number' }), '12345678')
+    await confirmTrue(user)
+    await user.click(screen.getByRole('button', { name: 'Send the claim' }))
+    await waitFor(() => expect(submit).toHaveBeenCalled())
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ purchaseId: 'p1', departmentId: 'd9', items: [expect.objectContaining({ amountPence: 9750, spentOn: '2026-12-05' })] }), [from.files])
+  })
+
+  it('says when a receipt could not be copied', () => {
+    show({ from: { ...from, files: [], missed: 1 } })
+    expect(screen.getByText(/A receipt could not be copied: add it below/)).toBeInTheDocument()
+  })
+})
+
 describe('raising a claim', () => {
   it('says who it goes to, and does not offer the Team Head as the one who is owed (0416)', async () => {
     const { user } = show()

@@ -142,6 +142,7 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
   // and then on whoever said so until it is done.
   call_request: {
     eyebrow: 'Asked for a call',
+    takes: 'calls.take',
     action: 'Open',
     href: () => '/calls',
     detail: (r) => r.detail ?? undefined,
@@ -157,6 +158,7 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
   // the request or send it back. The detail says who called; the report itself is on the page.
   call_report: {
     eyebrow: 'A call report to read',
+    takes: 'calls.oversee',
     action: 'Read it',
     href: () => '/calls',
     detail: (r) => r.detail ?? undefined,
@@ -175,6 +177,7 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
   // Giving Records, above the gifts.
   gift_report: {
     eyebrow: 'Gifts to confirm',
+    takes: 'giving.records',
     action: 'Open',
     href: () => '/giving-records',
     detail: (r) => r.detail ?? undefined,

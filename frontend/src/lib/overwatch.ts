@@ -29,6 +29,14 @@ export function overwatchOpens(path: string, pages: Record<string, boolean>): bo
   return !(OVERWATCH_PAGE_DEFAULT_CLOSED as readonly string[]).includes(key)
 }
 
+/**
+ * Whether its room's switch for a page does anything. A page that opens by a row of its own
+ * (Expense Claims, Families) opens to Overwatch by that row too; these two read the switch.
+ */
+export function overwatchHasSwitch(path: string): boolean {
+  return ruleFor(path)?.rule.enforcement !== 'permission' || path === '/clock-in' || path === '/purchases'
+}
+
 export type OverwatchAct = 'board' | 'chat' | 'polls' | 'issues' | 'debriefs'
 
 /**

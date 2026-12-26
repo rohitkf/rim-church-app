@@ -141,6 +141,26 @@ describe('DockNav on a screen too narrow for every destination', () => {
     expect(screen.getByRole('button', { name: /more|all destinations/i })).toBeInTheDocument()
   })
 
+  it('gives a long name the place of its icon on the smallest phones, and only a long one', () => {
+    const iconOf = (path: string) => {
+      const { container, unmount } = render(
+        <MemoryRouter initialEntries={[path]}>
+          <DockNav
+            items={[
+              { to: '/purchases', label: 'Purchase Requests', icon: GridIcon },
+              { to: '/planner', label: 'Service Planner', icon: CalendarIcon },
+            ]}
+          />
+        </MemoryRouter>,
+      )
+      const hides = [...container.querySelectorAll('a svg')].map((s) => s.classList.contains('max-[350px]:hidden'))
+      unmount()
+      return hides
+    }
+    expect(iconOf('/purchases')).toEqual([true, false])
+    expect(iconOf('/planner')).toEqual([false, false])
+  })
+
   // The planner's pages are reached from the Calendar (lib/navItems'
   // `within`), so on a running order the Calendar is where you are.
   it('lights an entry on the pages it stands for', () => {

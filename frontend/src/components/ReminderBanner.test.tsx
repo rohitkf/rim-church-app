@@ -186,7 +186,7 @@ describe('what is waiting on me, on the dashboard', () => {
   })
 
   it('shows a preview only what its role is asked', async () => {
-    state.rows = [money('claim_question', 'c1', 'q', ''), money('claim_first', 'c2', 'first', ''), money('claim_pay', 'c3', 'pay', ''), money('purchase_approve', 'p1', 'buy', '')]
+    state.rows = [money('claim_question', 'c1', 'q', ''), money('claim_first', 'c2', 'first', ''), money('claim_pay', 'c3', 'pay', ''), money('purchase_approve', 'p1', 'buy', ''), money('call_report', 'r1', 'report', ''), money('gift_report', 'g1', 'gifts', '')]
     state.viewAs = { as: 'head' }
     state.leads = ['media']
     state.caps = ['buy.approve']

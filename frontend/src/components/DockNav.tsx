@@ -34,13 +34,13 @@ const onResize = (notify: () => void) => {
 }
 
 /** How many destinations this screen's bar has room for (lib/dockWindow). */
-function useDockSlots(total: number, hasTrailing: boolean): number {
-  return useSyncExternalStore(onResize, () => dockSlots(window.innerWidth, total, hasTrailing))
+function useDockSlots(total: number, hasTrailing: boolean, longest: number): number {
+  return useSyncExternalStore(onResize, () => dockSlots(window.innerWidth, total, hasTrailing, longest))
 }
 
 /** Whether this screen's bar needs More beside them. */
-function useDockHasMore(total: number, hasTrailing: boolean): boolean {
-  return useSyncExternalStore(onResize, () => dockHasMore(window.innerWidth, total, hasTrailing))
+function useDockHasMore(total: number, hasTrailing: boolean, longest: number): boolean {
+  return useSyncExternalStore(onResize, () => dockHasMore(window.innerWidth, total, hasTrailing, longest))
 }
 
 /**
@@ -105,10 +105,11 @@ export function DockNav({
 
   // The window that slides. Always the same number of slots at one width,
   // so the dock never grows or shrinks as you walk along it.
-  const slots = useDockSlots(items.length, trailing != null)
+  const longest = Math.max(0, ...items.map((item) => item.label.length))
+  const slots = useDockSlots(items.length, trailing != null, longest)
   const shown = new Set(dockWindow(items.length, activeIndex, slots))
   const onBar = (index: number) => shown.has(index)
-  const hasMore = useDockHasMore(items.length, trailing != null)
+  const hasMore = useDockHasMore(items.length, trailing != null, longest)
 
   /*
    * Measure, then move.
@@ -225,7 +226,8 @@ export function DockNav({
                 const isActive = onIt || isCurrent(item)
                 return (
                 <>
-                  <Icon className="shrink-0" width={19} height={19} />
+                  {/* The smallest phones have room for about 15 letters beside the icon: a longer name takes its place. */}
+                  <Icon className={`shrink-0 ${isActive && item.label.length > 15 ? 'max-[350px]:hidden' : ''}`} width={19} height={19} />
                   {/* Only the current destination spells its name, so the
                       dock stays one line however much the app grows. */}
                   {isActive && (

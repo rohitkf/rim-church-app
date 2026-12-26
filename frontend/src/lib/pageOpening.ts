@@ -86,7 +86,10 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
     const onTheirs = (c: CapabilityKey) => who.teamIds.some((departmentId) => !!who.opens?.(c, { departmentId }))
     return who.isOwner || (['inv.purchase_ask', 'inv.purchase_decide', 'buy.approve', 'buy.purchase', 'buy.office'] as CapabilityKey[]).some((c) => !!who.opens?.(c) || onTheirs(c))
       ? { open: true, via: 'grant', level }
-      : { open: false, level }
+      : // Overwatch looks at every team's and changes none (0425), where its room leaves the page open.
+        who.isOverwatch && overwatchOpens(path, settings.overwatch_pages)
+        ? { open: true, via: 'overwatch', level }
+        : { open: false, level }
   }
   // The church staff's rota (0418): whoever keeps it, and the Owner.
   if (path === '/staff-rota') {

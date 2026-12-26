@@ -56,6 +56,7 @@ import {
   type ExpenseClaim,
   categoryNow,
 } from '../lib/expenses'
+import { PURCHASES_KEY, fetchClaimStart } from '../lib/purchases'
 import { showToast } from '../lib/toast'
 import { EXPENSE_CLAIM_GUIDE } from '../lib/guides'
 import { startTour, subscribeTour } from '../lib/tour'
@@ -132,6 +133,27 @@ export function ExpenseClaimsPage() {
       }),
     [setParams],
   )
+  // Claiming back what was bought for a purchase request (0427): its address names the request, and the form starts from it.
+  const buyingId = raises ? params.get('purchase') : null
+  const start = useQuery({
+    queryKey: ['claim-start', buyingId],
+    queryFn: () => fetchClaimStart(buyingId ?? ''),
+    enabled: !!buyingId && !!myId,
+    // Read once: read again, it would take away what has been typed since.
+    staleTime: Infinity,
+    gcTime: 0,
+  })
+  const closeForm = () => {
+    setRaising(false)
+    setEditing(null)
+    endGuide()
+    if (buyingId) setParams({}, { replace: true })
+  }
+  const formOpen = !!editing || !!buyingId
+  // Change is pressed on a claim further down, and a request sends them here: the form is up at the top.
+  useEffect(() => {
+    if (formOpen) document.getElementById('claim-form')?.scrollIntoView?.({ block: 'start' })
+  }, [formOpen, editing])
   // The claim whose PDF is open to look at (0361).
   const [previewing, setPreviewing] = useState<ExpenseClaim | null>(null)
   const [show, setShow] = useState<Show>('todo')
@@ -217,6 +239,7 @@ export function ExpenseClaimsPage() {
     // Its receipts are on it (or could not be): now everybody is told, and the email carries them (0347).
     // If this does not get through, the database announces the claim itself within five minutes.
     await announceClaim(id).catch(() => undefined)
+    if (draft.purchaseId) void queryClient.invalidateQueries({ queryKey: PURCHASES_KEY })
     await refresh()
     showToast(
       failed.length
@@ -384,26 +407,30 @@ export function ExpenseClaimsPage() {
         <div className="flex flex-col gap-8">
           {raises && myId && (
             <section aria-label="Your claims" className="flex flex-col gap-4">
-              {raising || editing || guided ? (
-                <SectionTile title={editing ? `Change claim ${editing.number}` : 'Raise a claim'}>
+              {buyingId && !editing && (!start.data || start.data.claimed !== null) ? (
+                <SectionTile id="claim-form" title="Claim it back">
+                  <QueryState isLoading={start.isLoading} error={start.error}>
+                    <p className="text-body-md text-on-surface">
+                      {start.data ? `Purchase request ${start.data.number} is claimed back already, on expense claim ${start.data.claimed}.` : 'That purchase request is not here, or it has not been bought yet.'}
+                    </p>
+                  </QueryState>
+                  <ActionButton tone="quiet" className="mt-4" onClick={closeForm}>
+                    Close
+                  </ActionButton>
+                </SectionTile>
+              ) : raising || editing || guided || buyingId ? (
+                <SectionTile id="claim-form" title={editing ? `Change claim ${editing.number}` : start.data ? `Claim back purchase request ${start.data.number}` : 'Raise a claim'}>
                   <ExpenseClaimForm
-                    key={editing?.id ?? 'new'}
+                    key={editing?.id ?? buyingId ?? 'new'}
                     myId={myId}
                     myTeamIds={myTeams}
                     anyTeam={sees}
                     editing={editing ?? undefined}
+                    from={editing ? undefined : (start.data ?? undefined)}
                     submit={editing ? submitEdit : submitNew}
                     guestEmails={lastGuestEmails(query.data ?? [])}
-                    onDone={() => {
-                      setRaising(false)
-                      setEditing(null)
-                      endGuide()
-                    }}
-                    onCancel={() => {
-                      setRaising(false)
-                      setEditing(null)
-                      endGuide()
-                    }}
+                    onDone={closeForm}
+                    onCancel={closeForm}
                   />
                 </SectionTile>
               ) : (
@@ -416,7 +443,7 @@ export function ExpenseClaimsPage() {
                 {mine.length > 0 ? (
                   <ul className="flex flex-col gap-3">{mine.map(card)}</ul>
                 ) : (
-                  !raising && !guided && <p className="text-body-md text-on-surface-variant">Nothing claimed yet.</p>
+                  !raising && !guided && !buyingId && <p className="text-body-md text-on-surface-variant">Nothing claimed yet.</p>
                 )}
               </div>
             </section>
@@ -431,7 +458,8 @@ export function ExpenseClaimsPage() {
                 <p className="text-body-md text-on-surface-variant">Nothing waiting on you.</p>
               )}
               {teamRest.length > 0 && (
-                <details>
+                // Opened when a link names one of them, so there is something to go to.
+                <details open={teamRest.some((c) => c.id === openedId)}>
                   <summary className="tap w-fit cursor-pointer text-label-md text-on-surface-variant hover:text-on-surface">Not waiting on you · {teamRest.length}</summary>
                   <ul className="mt-3 flex flex-col gap-3">{teamRest.map(card)}</ul>
                 </details>

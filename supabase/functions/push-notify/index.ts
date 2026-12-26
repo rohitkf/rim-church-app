@@ -472,6 +472,40 @@ async function attachmentsFor(files: ClaimFile[]): Promise<{ attached: { id: str
   return { attached, left }
 }
 
+/** An email as Resend takes it. */
+type Mail = { from: string; to: string[]; subject: string; text: string; html: string; attachments?: { filename: string; content: string }[] }
+
+/**
+ * One email through Resend. Told to slow down, or not answered, it waits and asks again, three times in all: nobody
+ * else will send this one. `id` is the row it is for: Resend keeps it for a day, so the same email asked for twice goes once.
+ */
+async function sendMail(key: string, id: string, mail: Mail): Promise<{ ok: boolean; detail: string | null }> {
+  let detail = 'not sent'
+  for (let tries = 1; tries <= 3; tries += 1) {
+    let wait = tries * 1000
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': id },
+        body: JSON.stringify(mail),
+        signal: AbortSignal.timeout(20_000),
+      })
+      if (res.ok) return { ok: true, detail: null }
+      const said = await res.text().catch(() => '')
+      // It went already, and only its attachment was drawn afresh since.
+      if (res.status === 409 && said.includes('invalid_idempotent_request')) return { ok: true, detail: null }
+      detail = `resend ${res.status}: ${said.slice(0, 200)}`
+      if (res.status !== 429 && res.status !== 409 && res.status < 500) break
+      wait = Math.min(Number(res.headers.get('retry-after')) || tries, 5) * 1000
+    } catch (err) {
+      detail = `could not reach resend: ${String(err).slice(0, 200)}`
+    }
+    if (tries < 3) await new Promise((r) => setTimeout(r, wait))
+  }
+  console.error('an email was not sent', id, detail)
+  return { ok: false, detail }
+}
+
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 /**
@@ -495,7 +529,6 @@ async function emailClaims(ids: string[]): Promise<number> {
     return 0
   }
   const site = (Deno.env.get('SITE_URL') ?? 'https://rim-church-app.vercel.app').replace(/\/+$/, '')
-  const link = `${site}/expenses`
   let sent = 0
   let failed = 0
   for (const row of data as ClaimEmail[]) {
@@ -509,35 +542,25 @@ async function emailClaims(ids: string[]): Promise<number> {
     ]
       .filter(Boolean)
       .join(' ')
+    const link = `${site}/expenses${row.claim && row.reference_id ? `?claim=${row.reference_id}` : ''}`
     const mail = claimEmail(row, link, about)
-    try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from,
-          to: row.emails,
-          subject: mail.subject,
-          text: mail.text,
-          html: mail.html,
-          ...(attached.length > 0 || pdf
-            ? { attachments: [...(pdf ? [pdf] : []), ...attached.map((a) => ({ filename: a.filename, content: a.content }))] }
-            : {}),
-        }),
-      })
-      if (res.ok) {
-        sent += 1
-        // Each receipt once to each person: say which have gone, so the next email does not carry them again.
-        if (attached.length > 0 && row.user_id) {
-          await supabase.rpc('expense_claim_files_emailed', { p_user: row.user_id, p_files: attached.map((a) => a.id) }).then(() => undefined, () => undefined)
-        }
-      } else {
-        failed += 1
-        console.error('resend refused a claim email', res.status, (await res.text().catch(() => '')).slice(0, 300))
-      }
-    } catch (err) {
+    const attachments = [...(pdf ? [pdf] : []), ...attached.map((a) => ({ filename: a.filename, content: a.content }))]
+    const { ok } = await sendMail(key, `claim-mail/${row.notification_id}`, {
+      from,
+      to: row.emails,
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
+      ...(attachments.length ? { attachments } : {}),
+    })
+    if (!ok) {
       failed += 1
-      console.error('could not reach resend for a claim email', err)
+      continue
+    }
+    sent += 1
+    // Each receipt once to each person: say which have gone, so the next email does not carry them again.
+    if (attached.length > 0 && row.user_id) {
+      await supabase.rpc('expense_claim_files_emailed', { p_user: row.user_id, p_files: attached.map((a) => a.id) }).then(() => undefined, () => undefined)
     }
   }
   if (failed > 0) {
@@ -569,19 +592,7 @@ async function emailPayees(ids: string[]): Promise<number> {
     // Their copy of the claim when it is sent and approved; once paid, their payment confirmation (0360).
     const pdf = row.claim_id && ['sent', 'approved', 'paid'].includes(row.kind) ? await pdfFor(row.claim_id, null, 'guest', 'guest', site) : null
     const mail = payeeEmail(row.kind, row.facts, site, CHURCH_NAME, pdf !== null)
-    let ok = false
-    let detail: string | null = null
-    try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from, to: [row.email], subject: mail.subject, text: mail.text, html: mail.html, ...(pdf ? { attachments: [pdf] } : {}) }),
-      })
-      ok = res.ok
-      if (!ok) detail = `resend ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`
-    } catch (err) {
-      detail = `could not reach resend: ${String(err).slice(0, 200)}`
-    }
+    const { ok, detail } = await sendMail(key, `payee-mail/${row.id}`, { from, to: [row.email], subject: mail.subject, text: mail.text, html: mail.html, ...(pdf ? { attachments: [pdf] } : {}) })
     await supabase.rpc('expense_claim_payee_news_done', { p_id: row.id, p_ok: ok, p_detail: detail }).then(() => undefined, () => undefined)
     if (ok) sent += 1
     else failed += 1
@@ -621,27 +632,8 @@ async function emailStaff(ids: string[]): Promise<number> {
     const pdf = row.claim_id && row.to_user ? await pdfFor(row.claim_id, row.to_user, 'email', 'church') : null
     const mail = staffEmail(row.facts, site, CHURCH_NAME, { files: attached.length, left, pdf: pdf !== null })
     const attachments = [...(pdf ? [pdf] : []), ...attached.map((a) => ({ filename: a.filename, content: a.content }))]
-    let ok = false
-    let detail: string | null = null
-    // Told to slow down, it waits and asks once more: nobody else will send this one.
-    for (let tries = 0; tries < 2 && !ok; tries += 1) {
-      try {
-        const res = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          // The row's own id: the same email asked for twice goes once.
-          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `staff-mail/${row.id}` },
-          body: JSON.stringify({ from, to: [row.email], subject: mail.subject, text: mail.text, html: mail.html, ...(attachments.length ? { attachments } : {}) }),
-        })
-        ok = res.ok
-        if (!ok) detail = `resend ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`
-        if (res.status !== 429) break
-        await new Promise((r) => setTimeout(r, 1500))
-      } catch (err) {
-        detail = `could not reach resend: ${String(err).slice(0, 200)}`
-        break
-      }
-    }
-    await supabase.rpc('staff_mail_done', { p_id: row.id, p_ok: ok, p_detail: ok ? null : detail }).then(() => undefined, () => undefined)
+    const { ok, detail } = await sendMail(key, `staff-mail/${row.id}`, { from, to: [row.email], subject: mail.subject, text: mail.text, html: mail.html, ...(attachments.length ? { attachments } : {}) })
+    await supabase.rpc('staff_mail_done', { p_id: row.id, p_ok: ok, p_detail: detail }).then(() => undefined, () => undefined)
     if (ok) sent += 1
     else failed += 1
   }
@@ -670,19 +662,7 @@ async function emailGuestPastors(ids: string[]): Promise<number> {
   let failed = 0
   for (const row of data as { id: string; kind: GuestMailKind; email: string; facts: GuestFacts }[]) {
     const mail = guestEmail(row.kind, row.facts, site, CHURCH_NAME)
-    let ok = false
-    let detail: string | null = null
-    try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from, to: [row.email], subject: mail.subject, text: mail.text, html: mail.html }),
-      })
-      ok = res.ok
-      if (!ok) detail = `resend ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`
-    } catch (err) {
-      detail = `could not reach resend: ${String(err).slice(0, 200)}`
-    }
+    const { ok, detail } = await sendMail(key, `guest-pastor-mail/${row.id}`, { from, to: [row.email], subject: mail.subject, text: mail.text, html: mail.html })
     await supabase.rpc('guest_pastor_mail_done', { p_id: row.id, p_ok: ok, p_detail: detail }).then(() => undefined, () => undefined)
     if (ok) sent += 1
     else failed += 1
@@ -834,6 +814,9 @@ function deepLink(type: string, referenceId: string | null | undefined): string 
   // opens the page at it.
   if (type === 'team_poll') return `/polls?poll=${referenceId}`
   if (type === 'church_update') return `/updates?update=${referenceId}`
+  // Shut until pressed (0422): the link opens the one it is about.
+  if (type === 'expense_claim') return `/expenses?claim=${referenceId}`
+  if (type === 'purchase_request') return `/purchases?request=${referenceId}`
   if (type === 'service_issue') return `/issues?issue=${referenceId}`
   if (type === 'feedback_received' || type === 'feedback_answered') return `/feedback?feedback=${referenceId}`
   return null

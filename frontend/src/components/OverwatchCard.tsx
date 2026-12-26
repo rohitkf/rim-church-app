@@ -6,7 +6,7 @@ import { pageName } from '../lib/settingsCatalog'
 import { SETTINGS_PAGES } from '../lib/pageSettings'
 import { levelOf } from '../lib/pageAccess'
 import { levelsFrom } from '../lib/pageCells'
-import { OVERWATCH_ACTS, overwatchOpens, overwatchPageKey, type OverwatchAct } from '../lib/overwatch'
+import { OVERWATCH_ACTS, overwatchHasSwitch, overwatchOpens, overwatchPageKey, type OverwatchAct } from '../lib/overwatch'
 import { reachOf } from '../lib/permissions'
 import { usePermissionDraft } from '../lib/usePermissionDraft'
 import { QueryState } from './QueryState'
@@ -121,17 +121,23 @@ export function OverwatchCard() {
                   const everyone = levelOf(page.to, levels, draft.issues_raise_scope) === 'everyone'
                   const open = everyone || overwatchOpens(page.to, draft.overwatch_pages)
                   const label = names[page.to] ?? page.label
+                  const byRow = !overwatchHasSwitch(page.to)
                   return (
                     <li key={page.key} className="flex items-center gap-3 px-2 py-2.5">
                       <span className="min-w-0 flex-1">
                         <span className="block text-body-sm font-medium text-on-surface">{label}</span>
-                        {everyone && (
+                        {everyone && !byRow && (
                           <span className="block text-label-md text-on-surface-faint">
                             Open to everyone signed in, so always open to Overwatch.
                           </span>
                         )}
+                        {byRow && (
+                          <span className="block text-label-md text-on-surface-faint">
+                            Opens by its own right, in Access &amp; Privileges.
+                          </span>
+                        )}
                       </span>
-                      {everyone ? (
+                      {byRow ? null : everyone ? (
                         <span className="rounded-full bg-raised px-3 py-1 font-mono text-label-sm text-on-surface-variant">
                           Open
                         </span>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { CheckIcon, MailIcon } from './icons'
 import { RequestTile } from './RequestTile'
 import { ActionButton, Steps, inputClasses } from './Surface'
@@ -353,6 +354,11 @@ export function ExpenseClaimCard({
           {claim.team_name && <> · {claim.team_name}</>}
           {!listed && <> · spent {date(claim.spent_on)}</>}
         </p>
+        {claim.purchase_id && claim.purchase && (
+          <Link to={`/purchases?request=${claim.purchase_id}`} className="tap w-fit text-label-md text-accent-blue-soft hover:underline">
+            For purchase request {claim.purchase.number}
+          </Link>
+        )}
         {owedToGuest(claim) && (mine || office) && <GuestUpdates claim={claim} canChange={!!onEdit} />}
         {owedToGuest(claim) && (mine || deals) && <GuestConfirmed claim={claim} />}
       </div>

@@ -1,15 +1,20 @@
-import { type FormEvent, type ReactNode, useState } from 'react'
+import { type FormEvent, type ReactNode, useId, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { Receipt } from './ExpenseClaimCard'
 import { FileButton } from './FileButton'
 import { PurchaseFilePick } from './PurchaseFiles'
 import { PutRight, Reason, Refused } from './PutRight'
+import { QueryState } from './QueryState'
 import { RequestTile } from './RequestTile'
-import { ActionButton, Field, FieldGroup, Steps, inputClasses } from './Surface'
+import { ActionButton, ActionLink, Field, FieldGroup, Steps, inputClasses } from './Surface'
 import { useConfirmAction } from './ConfirmAction'
-import { RECEIPT_ACCEPT, parsePounds } from '../lib/expenses'
+import { RECEIPT_ACCEPT, STATUS_LABEL, parsePounds } from '../lib/expenses'
+import { namesList } from '../lib/familyLinks'
 import { STEP_LABEL, type PurchaseStep } from '../lib/purchaseRequest'
 import {
   MOST_POUNDS,
+  PURCHASES_KEY,
   answerPurchase,
   approvePurchase,
   askAboutPurchase,
@@ -17,18 +22,24 @@ import {
   checkPurchase,
   declinePurchase,
   deletePurchase,
+  fetchPurchasePeople,
   hasPurchaseFile,
   markPurchaseBought,
+  mayAnswer,
   pounds,
   purchaseBy,
   purchaseButtons,
   purchaseFileUrl,
+  purchaseFilesOf,
   purchaseProgress,
   purchaseTotal,
   putInInventory,
+  sendBackChoices,
   type Purchase,
   type PurchaseFileKind,
+  type PurchasePerson,
   type PurchaseViewer,
+  type SendBackTo,
 } from '../lib/purchases'
 import { READER_LOCALE } from '../lib/readerLocale'
 import { showToast } from '../lib/toast'
@@ -50,6 +61,8 @@ const EVENT_WORD: Record<string, string> = {
   head_approved: 'Price checked',
   approved: 'Approved',
   declined: 'Sent back',
+  back_head: 'Sent back to the Team Head',
+  back_second: 'Sent back to the Secondary Approvers',
   bought: 'Bought',
   file_added: 'File added',
   asked: 'Asked',
@@ -57,12 +70,13 @@ const EVENT_WORD: Record<string, string> = {
   message: 'Wrote',
   in_inventory: 'Put in the inventory',
   not_inventory: 'Left out of the inventory',
+  claimed: 'Claimed back',
   emailed: 'Emailed',
   email_failed: 'The email did not go to',
 }
 
 /** What was said about it, back and forth (0420): shown on the card itself, not only in its history. */
-const SAID: Record<string, string> = { asked: 'asked', answered: 'answered', message: 'wrote' }
+const SAID: Record<string, string> = { asked: 'asked', answered: 'answered', message: 'wrote', back_head: 'sent it back to the Team Head', back_second: 'sent it back to the Secondary Approvers' }
 
 const FILES: { kind: PurchaseFileKind; label: string }[] = [
   { kind: 'detail', label: 'Pictures and quotes' },
@@ -123,11 +137,14 @@ export function PurchaseRequestCard({
   // Somebody else can move it on while a panel is open: then the panel goes, and why it was refused is said.
   const panel = opened && buttons.includes(opened) ? opened : null
   const progress = purchaseProgress(request, request.stage)
+  const backTo = sendBackChoices(request)
   const step = request.step ?? 'head'
   const said = request.events.filter((e) => e.kind in SAID)
   const question = request.question_at ? said.findLast((e) => e.kind === 'asked') : undefined
+  const answering = !!question && mayAnswer(request, viewer)
   const checker = request.head_at ? purchaseBy(request, 'head_approved') : null
   const approver = request.second_at ? purchaseBy(request, 'approved') : null
+  const claim = request.stage?.claim
   const buyer = request.bought_at ? purchaseBy(request, 'bought') : null
 
   /** Whatever it came to, the request is read again; every button waits until it has been. */
@@ -158,7 +175,7 @@ export function PurchaseRequestCard({
       amount={pounds(request.paid_total ?? request.head_total ?? purchaseTotal(request))}
       who={purchaseBy(request, 'sent') ?? request.department?.name ?? ''}
       steps={progress.steps}
-      status={question && buttons.includes('answer') ? 'Waiting for your answer' : progress.status}
+      status={answering ? 'Waiting for your answer' : progress.status}
       alert={request.step === 'declined' ? 'stopped' : question ? 'question' : undefined}
       defaultOpen={open}
     >
@@ -192,7 +209,8 @@ export function PurchaseRequestCard({
           {said.map((e) => (
             <div key={e.id} className={`rounded-[var(--radius-chip)] px-3.5 py-3 text-body-sm ${e === question ? 'bg-accent-orange/10' : 'bg-raised'}`}>
               <p className="text-on-surface-variant [overflow-wrap:anywhere]">
-                <span className="font-semibold text-on-surface">{e.by_name ?? 'Somebody'}</span> {SAID[e.kind]} · <span className="font-mono text-label-sm">{when(e.at)}</span>
+                <span className="font-semibold text-on-surface">{e.by_name ?? 'Somebody'}</span> {SAID[e.kind]}
+                {!!e.to_names?.length && !e.kind.startsWith('back_') && ` ${e.kind === 'message' ? 'to ' : ''}${namesList(e.to_names)}`} · <span className="font-mono text-label-sm">{when(e.at)}</span>
               </p>
               <p className="mt-0.5 whitespace-pre-line text-on-surface [overflow-wrap:anywhere]">{e.note}</p>
             </div>
@@ -242,9 +260,22 @@ export function PurchaseRequestCard({
               {request.bought_note && `\n${request.bought_note}`}
             </Fact>
           )}
+          {claim && (
+            <Fact label="Claimed back">
+              {claim.opens ? (
+                <Link to={`/expenses?claim=${claim.id}`} className="text-accent-blue-soft underline underline-offset-2">
+                  Expense claim {claim.number}
+                </Link>
+              ) : (
+                `Expense claim ${claim.number}`
+              )}
+              {claim.by && ` by ${claim.by}`}
+              {`\n${STATUS_LABEL[claim.status]}`}
+            </Fact>
+          )}
         </dl>
         {FILES.map(({ kind, label }) => {
-          const files = request.files.filter((f) => f.kind === kind)
+          const files = purchaseFilesOf(request, kind)
           return (
             files.length > 0 && (
               <div key={kind} className="mt-4">
@@ -276,14 +307,15 @@ export function PurchaseRequestCard({
         <NotePanel
           title="Send it back"
           label="Why it is sent back"
-          hint="Whoever asked reads this, and can change it and send it again."
+          hint={backTo.length > 1 ? 'Everybody who had a part in it is told, with this.' : 'Whoever asked reads this, and can change it and send it again.'}
+          backTo={backTo}
           missing="Say why it is sent back."
           button="Send back"
           danger
           busy={busy}
           error={error}
           onCancel={close}
-          onSend={(why) => void run(() => declinePurchase(request.id, why), 'Sent back', 'It was not sent back. Try again.')}
+          onSend={(why, _, to) => void run(() => declinePurchase(request.id, why, to), 'Sent back', 'It was not sent back. Try again.')}
         />
       )}
 
@@ -291,32 +323,35 @@ export function PurchaseRequestCard({
         <NotePanel
           title="Ask a question"
           label="What would you like to know?"
-          hint="Whoever asked for it, and whoever will be responsible, are told and emailed."
+          hint="Whoever you choose is told and emailed, and can answer it."
+          people={{ requestId: request.id, usual: (p) => p.asked }}
           missing="Write the question."
           button="Send the question"
           busy={busy}
           error={error}
           onCancel={close}
-          onSend={(note) => void run(() => askAboutPurchase(request.id, note), 'Question sent', 'The question was not sent. Try again.')}
+          onSend={(note, to) => void run(() => askAboutPurchase(request.id, note, to), 'Question sent', 'The question was not sent. Try again.')}
         />
       )}
       {panel === 'answer' && (
         <NotePanel
-          title={question ? 'Answer the question' : 'Write a message'}
-          label={question ? 'Your answer' : 'Your message'}
-          hint={question ? 'Whoever asked is told and emailed.' : 'Whoever has the request now is told and emailed.'}
-          missing={question ? 'Write your answer.' : 'Write your message.'}
-          button={question ? 'Send the answer' : 'Send the message'}
+          title={answering ? 'Answer the question' : 'Write a message'}
+          label={answering ? 'Your answer' : 'Your message'}
+          hint={answering ? 'Whoever asked is told and emailed.' : 'Whoever you choose is told and emailed.'}
+          people={answering ? undefined : { requestId: request.id, usual: (p) => p.has_it }}
+          missing={answering ? 'Write your answer.' : 'Write your message.'}
+          button={answering ? 'Send the answer' : 'Send the message'}
           busy={busy}
           error={error}
           onCancel={close}
-          onSend={(note) => void run(() => answerPurchase(request.id, note), question ? 'Answer sent' : 'Message sent', 'It was not sent. Try again.')}
+          onSend={(note, to) => void run(() => answerPurchase(request.id, note, answering ? null : to), answering ? 'Answer sent' : 'Message sent', 'It was not sent. Try again.')}
         />
       )}
 
       {!panel && (
         <>
           <Refused text={error} />
+          {buttons.includes('claim') && <p className="text-body-sm text-on-surface-variant">Paid with your own money and not the church card? Claim it back: the receipt and the amount go with it.</p>}
           {buttons.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {buttons.includes('check') && (
@@ -338,8 +373,8 @@ export function PurchaseRequestCard({
                 </ActionButton>
               )}
               {buttons.includes('answer') && (
-                <ActionButton autoFocus={back === 'answer'} tone={question ? 'primary' : 'quiet'} disabled={busy} onClick={() => setPanel('answer')}>
-                  {question ? 'Answer' : 'Write a message'}
+                <ActionButton autoFocus={back === 'answer'} tone={answering ? 'primary' : 'quiet'} disabled={busy} onClick={() => setPanel('answer')}>
+                  {answering ? 'Answer' : 'Write a message'}
                 </ActionButton>
               )}
               {buttons.includes('ask') && (
@@ -354,6 +389,11 @@ export function PurchaseRequestCard({
                 >
                   Put it in the inventory
                 </ActionButton>
+              )}
+              {buttons.includes('claim') && (
+                <ActionLink as={Link} to={`/expenses?purchase=${request.id}`} tone="quiet">
+                  Claim the money back
+                </ActionLink>
               )}
               {buttons.includes('edit') && (
                 <ActionButton tone={request.step === 'declined' ? 'primary' : 'quiet'} disabled={busy} onClick={onEdit}>
@@ -400,7 +440,8 @@ export function PurchaseRequestCard({
           {request.events.map((e) => (
             <li key={e.id} className="text-on-surface-variant [overflow-wrap:anywhere]">
               <span className="text-on-surface">{EVENT_WORD[e.kind] ?? e.kind}</span>
-              {e.by_name && <> by {e.by_name}</>} · <span className="font-mono text-label-sm">{when(e.at)}</span>
+              {e.by_name && <> by {e.by_name}</>}
+              {!!e.to_names?.length && <> to {namesList(e.to_names)}</>} · <span className="font-mono text-label-sm">{when(e.at)}</span>
               {e.note && <p className="whitespace-pre-line text-on-surface">{e.note}</p>}
             </li>
           ))}
@@ -559,13 +600,29 @@ interface NotePanelProps {
   busy: boolean
   error: string | null
   onCancel: () => void
-  onSend: (note: string) => void
+  /** Who it may go to, and who it goes to unless somebody else is chosen. */
+  people?: { requestId: string; usual: (p: PurchasePerson) => boolean }
+  /** Where it may be sent back to. With only one there is nothing to choose. */
+  backTo?: ReturnType<typeof sendBackChoices>
+  onSend: (note: string, people: string[], backTo: SendBackTo) => void
 }
 
+const CHOICE = 'flex cursor-pointer items-start gap-3 rounded-[var(--radius-chip)] px-3 py-2.5 hairline'
+
 /** A few words to somebody: a question, an answer, or why it is sent back. */
-function NotePanel({ title, label, hint, missing, button, danger = false, busy, error, onCancel, onSend }: NotePanelProps) {
+function NotePanel({ title, label, hint, missing, button, danger = false, busy, error, people, backTo = [], onCancel, onSend }: NotePanelProps) {
   const [why, setWhy] = useState('')
-  const form = usePutRight(why.trim() ? [] : [{ spot: 'why' as const, text: missing }])
+  const [picked, setPicked] = useState<string[] | null>(null)
+  const [back, setBack] = useState<SendBackTo>('asked')
+  const group = useId()
+  const query = useQuery({ queryKey: [...PURCHASES_KEY, 'people', people?.requestId], queryFn: () => fetchPurchasePeople(people?.requestId ?? ''), enabled: !!people })
+  const all = query.data ?? []
+  // Somebody who can no longer open it goes from the list, and from what was chosen.
+  const chosen = all.filter((p) => (picked ? picked.includes(p.id) : people?.usual(p))).map((p) => p.id)
+  const faults: Fault<'who' | 'why'>[] = []
+  if (people && !chosen.length) faults.push({ spot: 'who', text: 'Choose who it goes to.' })
+  if (!why.trim()) faults.push({ spot: 'why', text: missing })
+  const form = usePutRight(faults)
   return (
     <form
       aria-label={title}
@@ -573,9 +630,47 @@ function NotePanel({ title, label, hint, missing, button, danger = false, busy, 
       className={PANEL}
       onSubmit={(e) => {
         e.preventDefault()
-        if (form.check()) onSend(why.trim())
+        if (form.check()) onSend(why.trim(), chosen, back)
       }}
     >
+      {people && (
+        <div ref={form.at('who')} className="flex flex-col gap-2">
+          <FieldGroup required label="Who it goes to">
+            <QueryState isLoading={query.isLoading} error={query.error} isEmpty={all.length === 0} emptyMessage="Nobody else can open this request yet.">
+              {all.map((p) => (
+                <label key={p.id} className={CHOICE}>
+                  <input
+                    type="checkbox"
+                    checked={chosen.includes(p.id)}
+                    onChange={(e) => setPicked(e.target.checked ? [...chosen, p.id] : chosen.filter((id) => id !== p.id))}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
+                    {...form.marked('who')}
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-body-md text-on-surface [overflow-wrap:anywhere]">{p.name}</span>
+                    <span className="block text-label-md text-on-surface-variant">{p.part}</span>
+                  </span>
+                </label>
+              ))}
+            </QueryState>
+          </FieldGroup>
+          <Reason id={form.reasonId('who')} text={form.of('who')} />
+        </div>
+      )}
+      {backTo.length > 1 && (
+        <div role="radiogroup" aria-label="Who it goes back to" className="flex flex-col gap-2">
+          <p className="text-label-md text-on-surface-variant">Who it goes back to</p>
+          {backTo.map((c) => (
+            <label key={c.to} className={CHOICE}>
+              <input type="radio" name={group} checked={back === c.to} onChange={() => setBack(c.to)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]" />
+              <span className="min-w-0">
+                <span className="block text-body-md text-on-surface">{c.label}</span>
+                <span className="block text-label-md text-on-surface-variant [overflow-wrap:anywhere]">{c.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
       <div ref={form.at('why')} className="flex flex-col gap-2">
         <Field required label={label} hint={hint}>
           <textarea autoFocus value={why} maxLength={1000} rows={3} onChange={(e) => setWhy(e.target.value)} className={`${inputClasses} resize-y ${form.of('why') ? 'field-error' : ''}`} {...form.marked('why')} />

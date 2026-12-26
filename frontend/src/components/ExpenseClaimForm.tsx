@@ -37,6 +37,7 @@ import {
   type ClaimCategory,
   type ClaimDraft,
   type ClaimFile,
+  type ClaimStart,
   type ExpenseClaim,
   type ItemDraft,
   type Vehicle,
@@ -110,7 +111,8 @@ function blankItem(kind: 'spend' | 'journey', categoryId = ''): ItemState {
   }
 }
 
-function itemsOf(editing: ExpenseClaim | undefined): ItemState[] {
+function itemsOf(editing: ExpenseClaim | undefined, from?: ClaimStart): ItemState[] {
+  if (from) return [{ ...blankItem('spend'), amount: from.pounds.toFixed(2), spentOn: from.spentOn, whatFor: from.whatFor.slice(0, 500), files: from.files.slice(0, RECEIPTS_ON_RAISE) }]
   if (!editing) return [blankItem('spend')]
   return claimItems(editing).map((i) => ({
     key: newKey(),
@@ -158,6 +160,7 @@ export function ExpenseClaimForm({
   myTeamIds,
   anyTeam,
   editing,
+  from,
   onDone,
   onCancel,
   submit,
@@ -169,6 +172,8 @@ export function ExpenseClaimForm({
   /** Whoever deals with claims may claim for any team. */
   anyTeam: boolean
   editing?: ExpenseClaim
+  /** Filled in to start with, from what was bought (0427). */
+  from?: ClaimStart
   onDone: () => void
   onCancel: () => void
   /** The claim, and the receipts to put on each of its items, in the items' order. */
@@ -179,12 +184,12 @@ export function ExpenseClaimForm({
   const errorText = useErrorText()
   const ids = useId()
   const rates = mileageRates(useAppSettings())
-  const [team, setTeam] = useState(editing?.department_id ?? (myTeamIds.length === 1 ? myTeamIds[0] : ''))
+  const [team, setTeam] = useState(editing?.department_id ?? from?.team.id ?? (myTeamIds.length === 1 ? myTeamIds[0] : ''))
   // Whose it is as kept, for changing a claim: its raiser's, unless it is owed to somebody else.
   const owedAsKept = editing?.owed_to && editing.owed_to !== myId ? editing.owed_to : 'me'
   const [owed, setOwed] = useState(editing?.church_card ? CARD : owedAsKept)
   const card = owed === CARD
-  const [items, setItems] = useState<ItemState[]>(() => itemsOf(editing))
+  const [items, setItems] = useState<ItemState[]>(() => itemsOf(editing, from))
   const [accountName, setAccountName] = useState(editing?.account_name ?? '')
   const [sortCode, setSortCode] = useState(editing?.sort_code ? showSortCode(editing.sort_code) : '')
   const [accountNumber, setAccountNumber] = useState(editing?.account_number ?? '')
@@ -207,10 +212,13 @@ export function ExpenseClaimForm({
   const categoryOf = (id: string) => (categories.data ?? []).find((c) => c.id === id)
   const teamOptions = useMemo(
     () =>
-      (departments.data ?? [])
-        .filter((d) => anyTeam || myTeamIds.includes(d.id))
-        .map((d) => ({ value: d.id, label: d.name })),
-    [departments.data, anyTeam, myTeamIds],
+      // What was bought for a team is claimed for that team, by whoever paid.
+      from
+        ? [{ value: from.team.id, label: from.team.name }]
+        : (departments.data ?? [])
+            .filter((d) => anyTeam || myTeamIds.includes(d.id))
+            .map((d) => ({ value: d.id, label: d.name })),
+    [departments.data, anyTeam, myTeamIds, from],
   )
   const members = useQuery({
     queryKey: ['expense-claim-members', team],
@@ -403,6 +411,7 @@ export function ExpenseClaimForm({
           taxDeclaration: declaring ? taxDeclarationText(declares) : null,
           payeeEmail: forGuest ? payeeEmail.trim() || null : null,
           certification: certificationText(payee, undefined, card),
+          purchaseId: from?.purchaseId ?? null,
         },
         items.map((i) => i.files),
       )
@@ -718,6 +727,12 @@ export function ExpenseClaimForm({
       }}
     >
       <RequiredKey />
+      {from && (
+        <p className="text-body-md text-on-surface-variant">
+          Filled in from what was bought. Check it, and say where to pay you.
+          {from.missed > 0 && <span className="text-on-surface"> {from.missed === 1 ? 'A receipt' : `${from.missed} receipts`} could not be copied: add {from.missed === 1 ? 'it' : 'them'} below.</span>}
+        </p>
+      )}
       {!editing && (
         <div data-tour="claim-owed" className="grid gap-4 sm:grid-cols-2">
           <div ref={at('team')} className="flex flex-col gap-2">

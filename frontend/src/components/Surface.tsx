@@ -458,7 +458,7 @@ export function Steps({ steps, caption, label = 'Progress', className = '' }: { 
               {step.state === 'done' ? <CheckIcon aria-hidden="true" width={16} height={16} strokeWidth={3} /> : i + 1}
             </span>
             <span
-              className={`max-w-full px-0.5 text-label-md [overflow-wrap:anywhere] ${
+              className={`max-w-full text-label-sm sm:px-0.5 sm:text-label-md [overflow-wrap:anywhere] ${
                 step.state === 'current' ? 'font-semibold text-on-surface' : step.state === 'done' ? 'text-on-surface-variant' : 'text-on-surface-faint'
               }`}
             >
