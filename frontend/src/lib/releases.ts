@@ -183,7 +183,7 @@ export const RELEASES: Release[] = [
     key: 'weather-and-season-colours',
     date: '2026-12-26',
     title: 'The weather, and the season’s colours',
-    lead: 'The Dashboard has the weather at church, and the app’s colours turn with the season.',
+    lead: 'The Dashboard has the weather, and the app’s colours turn with the season.',
     points: [
       'Tap Weather on the Dashboard for the week ahead.',
       'Colours: frost in winter, rose in spring, ocean in summer, bronze in autumn.',

@@ -35,7 +35,7 @@ export function LocationPage() {
     <div className="w-full max-w-[720px]">
       <PageHeader
         title="Allow location"
-        description="Clocking in on Sunday reads where your phone is, once, when you press Clock in. It is never read in the background."
+        description="Clocking in on Sunday reads where your phone is, once, when you press Clock in. It also gives you the weather for your town. It is never read in the background."
       />
 
       <div className="flex flex-col gap-5">
