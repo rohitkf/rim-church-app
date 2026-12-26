@@ -10,6 +10,7 @@ import { useErrorText } from '../lib/useErrorText'
 import { QueryState } from './QueryState'
 import { Select } from './Select'
 import { Tile, inputClasses } from './Surface'
+import { Named } from './Named'
 
 /**
  * Access & Privileges › History (0216): who changed which rule, and when.
@@ -107,10 +108,10 @@ export function PermissionLogCard() {
                   const canPutBack = editable && stillHere(row) && putBack(row) !== null
                   return (
                     <li key={row.id} className="flex flex-col gap-0.5 border-t border-border-subtle py-2.5 first:border-t-0">
-                      <span className="text-body-sm text-on-surface">{sentence}</span>
+                      <span className="text-body-sm text-on-surface"><Named text={sentence} /></span>
                       <span className="flex flex-wrap items-center gap-x-1 font-mono text-label-sm text-on-surface-faint">
                         <span>
-                          {WHEN.format(new Date(row.changed_at))} · {row.changed_by ? personName(row.changed_by) : 'The app itself'}
+                          {WHEN.format(new Date(row.changed_at))} · <Named text={row.changed_by ? personName(row.changed_by) : 'The app itself'} />
                         </span>
                         {row.user_id && (
                           <>

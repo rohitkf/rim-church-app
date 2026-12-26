@@ -12,6 +12,7 @@ import { formatTime } from '../lib/time'
 import { useErrorText } from '../lib/useErrorText'
 import type { Department } from '../lib/types'
 import { TeamAvatar } from './TeamMark'
+import { Named } from './Named'
 
 const teamMessageSchema = z.object({
   id: z.string(),
@@ -267,7 +268,7 @@ export function TeamBoard({
                   className="mt-1.5 text-body-sm text-on-surface"
                 />
                 <div className="mt-1.5 font-mono text-label-sm text-on-surface-faint">
-                  {message.author ? `${message.author.first_name} ${message.author.last_name}` : ''}
+                  {message.author && <Named text={`${message.author.first_name} ${message.author.last_name}`} />}
                 </div>
               </div>
             )
@@ -290,7 +291,7 @@ export function TeamBoard({
               <div className="max-w-[78%] min-w-0">
                 {!mine && (
                   <div className="mb-1 text-label-md text-on-surface-faint">
-                    {message.author?.first_name} · {stamp}
+                    {message.author && <Named text={message.author.first_name} id={message.author.id} />} · {stamp}
                   </div>
                 )}
 

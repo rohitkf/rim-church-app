@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabaseClient'
 import { keysFor } from './liveTables'
+import { reportOnline } from './online'
 
 /**
  * One socket, and the whole app stops going stale.
@@ -46,6 +47,11 @@ import { keysFor } from './liveTables'
  * coming back is the normal rhythm of using a phone, and a socket that
  * tore itself down and rebuilt each time would spend its life rejoining.
  * Realtime rate-limits channel joins as strictly as messages.
+ *
+ * ## And who else is looking
+ *
+ * Being on this channel is being online (0435, lib/online): each app says
+ * whose it is as it joins, and is gone when the socket closes.
  */
 
 /** Collect a burst into one invalidation rather than twenty. */
@@ -59,7 +65,7 @@ const SETTLE_MS = 120
  */
 export const IDLE_DISCONNECT_MS = 60 * 1000
 
-export function useLiveData() {
+export function useLiveData(myId: string | undefined) {
   const queryClient = useQueryClient()
 
   useEffect(() => {
@@ -70,6 +76,9 @@ export function useLiveData() {
     let settleTimer: number | undefined
     let idleTimer: number | undefined
     let channel: ReturnType<typeof supabase.channel> | null = null
+    let joined = false
+
+    const whoIsHere = () => reportOnline(channel && joined && navigator.onLine ? [...Object.keys(channel.presenceState()), ...(myId ? [myId] : [])] : null)
 
     const flush = () => {
       settleTimer = undefined
@@ -87,12 +96,21 @@ export function useLiveData() {
 
     const open = () => {
       if (channel) return
-      channel = supabase
-        .channel('live', { config: { private: true } })
+      const opening = supabase.channel('live', { config: { private: true, presence: { key: myId } } })
+      channel = opening
+      opening
+        .on('presence', { event: 'sync' }, whoIsHere)
         .on('broadcast', { event: 'changed' }, ({ payload }: { payload?: { table?: unknown } }) => {
           if (typeof payload?.table === 'string') stale(payload.table)
         })
-        .subscribe()
+        .subscribe((status) => {
+          if (channel !== opening) return
+          joined = status === 'SUBSCRIBED'
+          // Again after every reconnection: Realtime forgets an app the moment it is gone.
+          if (joined) void opening.track({})
+          // Who is here arrives by itself once joined; until then nobody can be called offline.
+          else whoIsHere()
+        })
     }
 
     const close = () => {
@@ -100,6 +118,8 @@ export function useLiveData() {
       if (!channel) return
       void supabase.removeChannel(channel)
       channel = null
+      joined = false
+      whoIsHere()
       // Anything queued belongs to a socket that is going; the catch-up
       // on the way back in is what covers it.
       pending = new Set()
@@ -129,12 +149,17 @@ export function useLiveData() {
     if (document.visibilityState === 'visible') open()
     else idleTimer = window.setTimeout(close, IDLE_DISCONNECT_MS)
     document.addEventListener('visibilitychange', onVisibility)
+    // The socket takes half a minute to notice the signal has gone; the phone knows at once.
+    window.addEventListener('offline', whoIsHere)
+    window.addEventListener('online', whoIsHere)
 
     return () => {
       document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('offline', whoIsHere)
+      window.removeEventListener('online', whoIsHere)
       if (settleTimer !== undefined) window.clearTimeout(settleTimer)
       if (idleTimer !== undefined) window.clearTimeout(idleTimer)
       close()
     }
-  }, [queryClient])
+  }, [queryClient, myId])
 }

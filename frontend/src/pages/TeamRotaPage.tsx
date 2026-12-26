@@ -64,6 +64,7 @@ import {
   type RotaAssignment,
   type RotaReleaseRequest,
 } from '../lib/types'
+import { Named } from '../components/Named'
 
 /** " (Shadow)" — the tags someone's existing assignment carries, for a greyed name. */
 function tagNote(tags: { name: string; shown: boolean; sort_order: number }[]): string {
@@ -941,7 +942,7 @@ export function TeamRotaPage() {
                                               {mine
                                                 ? 'You'
                                                 : a.profile
-                                                  ? `${a.profile.first_name} ${a.profile.last_name}`
+                                                  ? <Named text={`${a.profile.first_name} ${a.profile.last_name}`} id={a.user_id} />
                                                   : 'Unknown'}
                                               {noteOf(a.user_id) && (
                                                 <span
@@ -1228,7 +1229,7 @@ export function TeamRotaPage() {
                               <p className="text-body-sm text-on-surface">
                                 <span className="font-medium">
                                   {clash.profile
-                                    ? `${clash.profile.first_name} ${clash.profile.last_name}`
+                                    ? <Named text={`${clash.profile.first_name} ${clash.profile.last_name}`} />
                                     : 'That volunteer'}
                                 </span>{' '}
                                 is already <span className="font-medium">{clash.role_label}</span> for{' '}
@@ -1340,7 +1341,7 @@ export function TeamRotaPage() {
                   would like{' '}
                   <span className="font-medium">
                     {r.assignment?.profile
-                      ? `${r.assignment.profile.first_name} ${r.assignment.profile.last_name}`
+                      ? <Named text={`${r.assignment.profile.first_name} ${r.assignment.profile.last_name}`} />
                       : 'a volunteer'}
                   </span>{' '}
                   as <span className="font-medium">{r.requested_role_label}</span>. They're currently{' '}

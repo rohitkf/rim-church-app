@@ -36,6 +36,7 @@ import {
   type StaffMember,
   type StaffShift,
 } from '../lib/staffRota'
+import { Named } from '../components/Named'
 
 interface Editing {
   person: StaffMember
@@ -170,7 +171,7 @@ export function StaffRotaPage() {
               <ul className="flex flex-col divide-y divide-border-subtle">
                 {left.map((m) => (
                   <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-                    <span className="min-w-0 text-body-md text-on-surface [overflow-wrap:anywhere]">{m.name}</span>
+                    <span className="min-w-0 text-body-md text-on-surface [overflow-wrap:anywhere]"><Named text={m.name} /></span>
                     <ActionButton
                       tone="quiet"
                       size="sm"
@@ -239,7 +240,7 @@ function PersonWeek({
     <Tile as="li" aria-label={person.name} padded={false} className="p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">
-          <h3 className="text-body-lg font-semibold text-on-surface [overflow-wrap:anywhere]">{person.name}</h3>
+          <h3 className="text-body-lg font-semibold text-on-surface [overflow-wrap:anywhere]"><Named text={person.name} /></h3>
           {person.job_title && <p className="text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">{person.job_title}</p>}
           {!person.active && <p className="text-body-sm text-on-surface-variant">No longer on the list</p>}
         </div>
@@ -317,7 +318,7 @@ function PersonWeek({
             Signed off
           </Pill>
           <p className="min-w-0 text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
-            {signed.approved_name ? `By ${signed.approved_name}, ` : ''}
+            {signed.approved_name && <Named text={`By ${signed.approved_name}, `} />}
             {shortServiceDay(signedOn!)} at {formatTimeValue(churchClock(signed.approved_at, timeZone))}
           </p>
           <ActionButton

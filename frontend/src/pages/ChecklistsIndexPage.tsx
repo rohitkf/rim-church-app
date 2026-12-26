@@ -52,6 +52,7 @@ import { showToast } from '../lib/toast'
 import { formatMinutes } from '../lib/lifespan'
 import { callTimeRowSchema, type CallTimeRow } from '../lib/callTimes'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from '../components/Named'
 
 export function ChecklistsIndexPage() {
   const { session, isAdmin, isSuperAdmin, isDepartmentHead, previewCoordinates } = useAuth()
@@ -642,7 +643,7 @@ export function ChecklistsIndexPage() {
                                     {rank === 0
                                       ? 'You'
                                       : assignment.profile
-                                        ? `${assignment.profile.first_name} ${assignment.profile.last_name}`
+                                        ? <Named text={`${assignment.profile.first_name} ${assignment.profile.last_name}`} />
                                         : 'Unassigned'}
                                   </span>
                                 </span>

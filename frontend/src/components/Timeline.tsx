@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatCountdown } from '../lib/countdown'
 import { minutesShort, minutesWords } from '../lib/serviceClock'
+import { Named } from './Named'
 
 export type TimelineTone = 'plain' | 'now' | 'warning'
 
@@ -223,7 +224,7 @@ export function AssigneePill({
   substitute = false,
   translator = false,
 }: {
-  name: ReactNode
+  name: string
   initials: string
   /** What is kept about a guest, said under their name: "Note: pastor from Harlow". */
   note?: string | null
@@ -262,7 +263,7 @@ export function AssigneePill({
         {initials}
       </span>
       <span className="min-w-0 break-words text-label-md text-on-surface">
-        {name}
+        <Named text={name} />
         {note?.trim() && <span className="block text-label-sm font-normal text-on-surface-variant">Note: {note.trim()}</span>}
       </span>
     </span>

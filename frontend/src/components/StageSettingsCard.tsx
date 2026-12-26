@@ -33,6 +33,7 @@ import { TeamMark } from './TeamMark'
 import { useConfirmAction } from './ConfirmAction'
 import { formatRelativeTime } from '../lib/relativeTime'
 import { sameValue } from '../lib/sameValue'
+import { Named } from './Named'
 
 /**
  * Settings › Stage Layout.
@@ -259,7 +260,7 @@ export function StageSettingsCard() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-body-sm font-medium text-on-surface">{r.name}</span>
                     <span className="block font-mono text-label-sm text-on-surface-faint">
-                      {r.blocks.length} {r.blocks.length === 1 ? 'block' : 'blocks'} · {personName(r.requester)} · {formatRelativeTime(r.requested_at)}
+                      {r.blocks.length} {r.blocks.length === 1 ? 'block' : 'blocks'} · <Named text={personName(r.requester)} /> · {formatRelativeTime(r.requested_at)}
                     </span>
                   </span>
                   <ActionButton size="sm" onClick={() => decide.mutate({ id: r.id, approve: true })} disabled={decide.isPending}>

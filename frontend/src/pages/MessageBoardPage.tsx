@@ -23,6 +23,7 @@ import { useErrorText } from '../lib/useErrorText'
 import { Link } from 'react-router-dom'
 import { Select, selectPillClasses } from '../components/Select'
 import { BoardPostBadge } from '../components/BoardPostBadge'
+import { Named } from '../components/Named'
 
 /**
  * The board's own countdown: to the next clear, on the day App settings
@@ -309,7 +310,7 @@ export function MessageBoardPage() {
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="flex flex-wrap items-baseline gap-2">
                     <span className="font-medium text-on-surface">
-                      {m.author ? `${m.author.first_name} ${m.author.last_name}` : 'Unknown'}
+                      {m.author ? <Named text={`${m.author.first_name} ${m.author.last_name}`} /> : 'Unknown'}
                     </span>
                     <BoardPostBadge message={m} />
                   </span>

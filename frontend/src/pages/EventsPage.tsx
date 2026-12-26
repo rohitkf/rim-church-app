@@ -46,6 +46,7 @@ import { ShowMore } from '../components/ShowMore'
 import { FIRST_PAGE, NEXT_PAGE, firstDays, moreWords } from '../lib/showMore'
 import { PutRight, Reason, Refused } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
+import { Named } from '../components/Named'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -177,13 +178,13 @@ function DiaryRow({
         )}
       </div>
       <span className="min-w-0 break-words text-body-md font-medium text-on-surface">
-        {entry.couple[0]} <span className="text-on-surface-variant">&amp;</span> {entry.couple[1]}
+        <Named text={entry.couple[0]} /> <span className="text-on-surface-variant">&amp;</span> <Named text={entry.couple[1]} />
       </span>
     </div>
   ) : (
     <div className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-1">
       <span className="min-w-0 break-words text-body-md font-medium text-on-surface">
-        {entry.title}
+        <Named text={entry.title} />
       </span>
       <span
         className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-label-sm ${KIND_TONE[categoryOf(entry)].chip}`}
@@ -1701,7 +1702,7 @@ export function EventsPage() {
                     Added by
                   </dt>
                   <dd className="mt-0.5 text-body-md text-on-surface-variant">
-                    {reading.creator.first_name} {reading.creator.last_name}
+                    <Named text={`${reading.creator.first_name} ${reading.creator.last_name}`} />
                   </dd>
                 </div>
               )}

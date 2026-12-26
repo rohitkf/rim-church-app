@@ -53,6 +53,7 @@ import {
   type MemberType,
   type SensitiveByUser,
 } from '../lib/types'
+import { Named } from '../components/Named'
 
 async function fetchDepartment(id: string): Promise<Department | null> {
   const { data, error } = await supabase.from('departments').select('*').eq('id', id).maybeSingle()
@@ -669,7 +670,7 @@ export function DepartmentDetailPage() {
                     <li key={m.id} className="rounded-[var(--radius-row)] bg-raised p-3.5 hairline">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                         <span className="min-w-0 break-words text-body-md font-medium text-on-surface">
-                          {m.profiles ? `${m.profiles.first_name} ${m.profiles.last_name}` : 'Unknown user'}
+                          {m.profiles ? <Named text={`${m.profiles.first_name} ${m.profiles.last_name}`} id={m.user_id} /> : 'Unknown user'}
                         </span>
                         {minors.has(m.user_id) && <Under18Mark />}
                         {rank !== 'member' && (
@@ -758,7 +759,7 @@ export function DepartmentDetailPage() {
                           <td className="py-3 pr-4 font-medium text-on-surface">
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                               <span className="min-w-0 break-words">
-                                {m.profiles ? `${m.profiles.first_name} ${m.profiles.last_name}` : 'Unknown user'}
+                                {m.profiles ? <Named text={`${m.profiles.first_name} ${m.profiles.last_name}`} id={m.user_id} /> : 'Unknown user'}
                               </span>
                               {minors.has(m.user_id) && <Under18Mark />}
                             </span>
@@ -847,7 +848,7 @@ export function DepartmentDetailPage() {
 
                   {picked && (
                     <p className="text-label-sm text-accent-blue-soft">
-                      Adding {picked.first_name} {picked.last_name}
+                      Adding <Named text={`${picked.first_name} ${picked.last_name}`} id={picked.id} />
                     </p>
                   )}
 
@@ -889,7 +890,7 @@ export function DepartmentDetailPage() {
                                 className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-surface-container"
                               >
                                 <span className="text-body-sm font-medium text-on-surface">
-                                  {p.first_name} {p.last_name}
+                                  <Named text={`${p.first_name} ${p.last_name}`} id={p.id} />
                                 </span>
                               </button>
                             </li>
@@ -967,7 +968,7 @@ export function DepartmentDetailPage() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm font-medium text-on-surface">
                           <span className="min-w-0 break-words">
-                            {m.profiles ? `${m.profiles.first_name} ${m.profiles.last_name}` : 'Unknown user'}
+                            {m.profiles ? <Named text={`${m.profiles.first_name} ${m.profiles.last_name}`} id={m.user_id} /> : 'Unknown user'}
                           </span>
                           {minors.has(m.user_id) && <Under18Mark />}
                         </div>

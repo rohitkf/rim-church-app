@@ -21,6 +21,7 @@ import { LinkedText } from '../components/LinkedText'
 import { PutRight, Reason, Refused } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from '../components/Named'
 
 const TITLE_MAX = 120
 const BODY_MAX = 5000
@@ -180,7 +181,7 @@ export function ChurchUpdatesPage() {
                       </Pill>
                       <span className="font-mono text-label-sm text-on-surface-faint">
                         {update.author
-                          ? `${update.author.first_name} ${update.author.last_name} · `
+                          ? <Named text={`${update.author.first_name} ${update.author.last_name} · `} />
                           : ''}
                         {formatRelativeTime(update.created_at)}
                         {update.updated_at !== update.created_at &&

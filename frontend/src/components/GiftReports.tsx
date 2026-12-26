@@ -23,6 +23,7 @@ import {
   type GiftReport,
   type ReportState,
 } from '../lib/giftReports'
+import { Named } from './Named'
 
 const STATE_TONE: Record<ReportState, string> = {
   waiting: 'bg-accent-orange/15 text-accent-orange-soft',
@@ -247,7 +248,7 @@ function ReportRow({ report: r, giver, likely, now, onDone }: { report: GiftRepo
   return (
     <li aria-label={`${name}, ${pounds(r.amount_pence)}`} className="flex flex-col gap-2 py-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
-        <span className="min-w-0 break-words text-body-md font-semibold text-on-surface">{name}</span>
+        <span className="min-w-0 break-words text-body-md font-semibold text-on-surface"><Named text={name} /></span>
         <span className="font-mono tabular text-body-md text-on-surface">{pounds(r.amount_pence)}</span>
         <span className="col-span-2 min-w-0 text-body-sm text-on-surface-variant">
           {reportLine(r)} · said {agoWords(r.created_at, now)}

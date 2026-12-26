@@ -45,6 +45,7 @@ import type { SetListItem } from '../lib/types'
 import { Select } from '../components/Select'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { SONG_LIBRARY_KEY, fetchSongLibrary, suggestSongs, type LibrarySong } from '../lib/songLibrary'
+import { Named } from '../components/Named'
 
 /**
  * What we are singing, and who is leading it.
@@ -649,7 +650,7 @@ function SongRow({
           </span>
           {song.leader ? (
             <span className="min-w-0 break-words text-body-sm text-on-surface-variant sm:shrink-0">
-              {song.leader.first_name} {song.leader.last_name}
+              <Named text={`${song.leader.first_name} ${song.leader.last_name}`} />
             </span>
           ) : canEdit ? (
             // Not a shrug: the commonest reason a song has nobody against it

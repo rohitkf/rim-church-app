@@ -21,6 +21,7 @@ import {
   setRolePermanent,
   type RolePermanent,
 } from '../lib/rolePermanents'
+import { Named } from './Named'
 
 /**
  * Who holds a role as a matter of course, under its name on the team's
@@ -144,7 +145,7 @@ export function RolePermanentsPanel({
             const name = personName(p.person)
             return (
               <li key={p.id} aria-label={name} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-chip)] bg-raised/50 px-3 py-2">
-                <span className="min-w-0 flex-1 basis-40 break-words text-body-sm font-medium text-on-surface">{name}</span>
+                <span className="min-w-0 flex-1 basis-40 break-words text-body-sm font-medium text-on-surface"><Named text={name} /></span>
                 {canEdit ? (
                   <>
                     <span className="w-full min-w-40 sm:w-56">

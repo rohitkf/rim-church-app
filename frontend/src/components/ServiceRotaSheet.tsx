@@ -6,6 +6,7 @@ import { QueryState } from './QueryState'
 import { fetchDepartmentRoles, fetchRoleGroupsFor, fetchRotaAssignments } from '../lib/queries'
 import { fetchGuestRota } from '../lib/guestRota'
 import { serviceRotaByTeam } from '../lib/serviceRota'
+import { Named } from './Named'
 
 /**
  * Who the rota has on this service, one team at a time, to read beside
@@ -60,7 +61,7 @@ export function ServiceRotaSheet({ serviceId, serviceName, onClose }: { serviceI
                           <li key={`${p.role}-${p.name}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2">
                             <span className="text-body-sm text-on-surface-variant">{p.role}</span>
                             <span className="flex flex-wrap items-center gap-1.5 text-body-md font-medium text-on-surface">
-                              {p.name}
+                              <Named text={p.name} />
                               {p.guest && <Pill>Guest</Pill>}
                               {p.tags.map((t) => (
                                 <Pill key={t}>{t}</Pill>

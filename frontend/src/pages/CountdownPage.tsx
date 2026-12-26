@@ -14,6 +14,7 @@ import { nextServiceToStart, startDay, startFace, startWords } from '../lib/serv
 import { combinedClock, namesJoined, type CombinedClock } from '../lib/combinedClock'
 import { namesOn } from '../lib/sessionAssignees'
 import { sessionAssigneeSchema } from '../lib/types'
+import { Named } from '../components/Named'
 
 /*
  * The service's clock, large, for whoever is keeping time.
@@ -318,7 +319,7 @@ function ClockTile({ service, counting, now }: { service: ServiceRow; counting: 
       </p>
       {also.length > 0 && (
         <p className="mt-2 text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
-          Counting on through {namesJoined(also)}: {takers.length > 0 ? namesJoined(takers) : 'the same people'}{' '}
+          Counting on through {namesJoined(also)}: <Named text={takers.length > 0 ? namesJoined(takers) : 'the same people'} />{' '}
           {takers.length === 1 ? 'takes' : 'take'} {joined.length === 2 ? 'both' : `all ${joined.length}`}.
         </p>
       )}

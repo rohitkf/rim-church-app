@@ -256,6 +256,7 @@ isn't here, add it here rather than inline — that is the whole mechanism.
 | `Statistic` | a headline figure with its unit |
 | `StackedBar` | parts of a whole, in the order they happen |
 | `LiveDot` | the pulsing green dot: this is happening now |
+| `Named` | words with a person's name in them, and after each name whether they are online: a small still green dot, or a grey ring. Every name drawn on a page goes through it; `OnlineSign` with `word` says it as well, on the person's own page |
 | `Field` / `inputClasses` | a labelled control. `required` draws the red `*` after its label, for a box the form will not go without |
 | `RequiredKey` | one line saying what the `*` means, at the top of a long form or a stranger's |
 | `Overlay` | anything covering the page: a sheet, a confirmation, a picker. `align`: `center` \| `sheet` |

@@ -9,6 +9,7 @@ import { useTeamStyle } from '../lib/useTeamStyle'
 import type { JoinRequest, MemberType } from '../lib/types'
 import { Panel } from './Surface'
 import { UsersIcon } from './icons'
+import { Named } from './Named'
 
 interface JoinRequestsPanelProps {
   requests: JoinRequest[]
@@ -114,7 +115,7 @@ export function JoinRequestsPanel({ requests }: JoinRequestsPanelProps) {
                 )}
 
                 <span className="min-w-0">
-                  <span className="block break-words text-body-md font-medium text-on-surface">{name}</span>
+                  <span className="block break-words text-body-md font-medium text-on-surface"><Named text={name} /></span>
                   <span className="block break-words text-label-sm text-on-surface-variant">
                     {request.department?.name ?? 'a team'} · asked {formatRelativeTime(request.created_at)}
                   </span>

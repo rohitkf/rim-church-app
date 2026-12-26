@@ -35,6 +35,7 @@ import { SCHEMA_NEEDS } from '../lib/schemaNeeds'
 import { useConfirmAction } from './ConfirmAction'
 import { QueryState } from './QueryState'
 import { ActionButton, Pill, Row, SectionTile, type PillTone } from './Surface'
+import { Named } from './Named'
 
 /**
  * Settings › App Health: what has gone wrong, in one place (0284).
@@ -188,7 +189,7 @@ export function AppHealthCard() {
                     {group.rows.slice(0, 20).map((row) => (
                       <li key={row.id} className="min-w-0">
                         <p className="text-body-sm text-on-surface [overflow-wrap:anywhere]">
-                          <span className="font-medium">{reporterName(row)}</span> · {agoWords(row.last_at, now)}
+                          <span className="font-medium"><Named text={reporterName(row)} /></span> · {agoWords(row.last_at, now)}
                           {row.times > 1 ? ` · ${timesWords(row.times)}` : ''}
                         </p>
                         <p className="text-label-md text-on-surface-faint [overflow-wrap:anywhere]">

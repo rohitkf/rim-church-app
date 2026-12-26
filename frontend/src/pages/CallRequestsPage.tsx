@@ -48,6 +48,7 @@ import { useNow } from '../lib/timeLeft'
 import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
 import { usePermissions } from '../lib/usePermissions'
+import { Named } from '../components/Named'
 
 type Show = 'open' | 'yours' | 'others' | 'reports' | 'done'
 
@@ -361,7 +362,7 @@ function TakerCard({
           <p className="font-mono text-label-sm text-on-surface-faint">
             Request {r.number} · asked {agoWords(r.created_at, now)}
           </p>
-          <p className="mt-1 break-words text-body-lg font-semibold text-on-surface">{r.asked_by_name}</p>
+          <p className="mt-1 break-words text-body-lg font-semibold text-on-surface"><Named text={r.asked_by_name} /></p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {r.category && <Chip className="bg-raised-strong text-on-surface-variant">{r.category.name}</Chip>}
@@ -387,8 +388,8 @@ function TakerCard({
       {stages && <Steps steps={stages} label={`Where ${r.asked_by_name}’s request stands`} className="py-1" />}
       {r.status === 'taken' && (
         <p className="text-body-sm text-on-surface-variant">
-          {mine ? 'You are to call' : `${r.taken_by_name ?? 'Somebody'} is to call`}
-          {r.assigned_by_name && <> · handed over by {r.assigned_by_name}</>}
+          <Named text={mine ? 'You are to call' : `${r.taken_by_name ?? 'Somebody'} is to call`} />
+          {r.assigned_by_name && <> · handed over by <Named text={r.assigned_by_name} /></>}
           {r.taken_at && <> · {agoWords(r.taken_at, now)}</>}
         </p>
       )}
@@ -400,14 +401,14 @@ function TakerCard({
       {tracking?.followUp && <p className="-mt-2 whitespace-pre-line break-words text-body-sm text-on-surface">Still to do: {tracking.followUp}</p>}
       {r.status === 'reported' && (
         <p className="text-body-sm text-on-surface-variant">
-          Called by {r.taken_by_name ?? 'somebody'}
+          Called by <Named text={r.taken_by_name ?? 'somebody'} />
           {r.reported_at && <> · {agoWords(r.reported_at, now)}</>}
           {!viewer.oversees && <> · waiting for the Pastor to read the report</>}
         </p>
       )}
       {report && r.status !== 'waiting' && r.status !== 'taken' && (
         <div className="rounded-[var(--radius-row)] bg-raised px-4 py-3">
-          <p className="text-label-md text-on-surface-variant">Report{report.by_name ? ` by ${report.by_name}` : ''}</p>
+          <p className="text-label-md text-on-surface-variant">Report{report.by_name && <Named text={` by ${report.by_name}`} />}</p>
           <p className="mt-1 whitespace-pre-line break-words text-body-md text-on-surface">{report.note}</p>
         </div>
       )}
@@ -522,10 +523,10 @@ function TakerCard({
               <li key={e.id} className="text-on-surface-variant">
                 <span className="text-on-surface">{EVENT_WORD[e.kind] ?? e.kind}</span>
                 {/* A handing over is "to" somebody, and that name is its note. */}
-                {(e.kind === 'assigned' || e.kind === 'unassigned') && e.note && <> {e.kind === 'assigned' ? 'to' : 'from'} {e.note}</>}
+                {(e.kind === 'assigned' || e.kind === 'unassigned') && e.note && <> {e.kind === 'assigned' ? 'to' : 'from'} <Named text={e.note} /></>}
                 {/* A reminder is of somebody, and that name is its note. */}
-                {e.kind === 'reminded' && e.note && <> {e.note}</>}
-                {e.by_name && <> by {e.by_name}</>} · <span className="font-mono text-label-sm">{agoWords(e.at, now)}</span>
+                {e.kind === 'reminded' && e.note && <> <Named text={e.note} /></>}
+                {e.by_name && <> by <Named text={e.by_name} /></>} · <span className="font-mono text-label-sm">{agoWords(e.at, now)}</span>
                 {e.note && e.kind !== 'assigned' && e.kind !== 'unassigned' && e.kind !== 'reminded' && <p className="whitespace-pre-line break-words text-on-surface">{e.note}</p>}
               </li>
             ))}

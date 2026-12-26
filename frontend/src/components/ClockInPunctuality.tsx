@@ -18,6 +18,7 @@ import { QueryState } from './QueryState'
 import { TableScroll } from './Surface'
 import { HEAD_IN_BOX, ON_CARD } from '../lib/stickyHead'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from './Named'
 
 /** How many people are listed before "Show everybody". */
 const FIRST = 12
@@ -115,7 +116,7 @@ function Person({
         className="tap flex w-full items-center gap-3 rounded-[var(--radius-row)] text-left"
       >
         <span className="min-w-0 flex-1">
-          <span className="block break-words text-body-sm font-medium text-on-surface">{person.name}</span>
+          <span className="block break-words text-body-sm font-medium text-on-surface"><Named text={person.name} /></span>
           <span className="block text-label-md text-on-surface-variant">
             {/* Late said in words and in colour, never in colour alone. */}
             <span className={person.late > 0 ? 'font-semibold text-error' : ''}>{recordWords(person)}</span>

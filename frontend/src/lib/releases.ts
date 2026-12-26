@@ -55,6 +55,17 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'online-offline',
+    date: '2026-12-26',
+    title: 'See who is online',
+    lead: 'Beside a person’s name, wherever it appears.',
+    points: [
+      'Green: they are using the app now. A grey ring: they are not.',
+      'It changes by itself, about a minute after somebody puts the app away.',
+      'Everybody signed in sees it. When you were last on is not kept.',
+    ],
+  },
+  {
     key: 'self-sponsored',
     date: '2026-12-26',
     title: 'Self sponsored',

@@ -52,6 +52,7 @@ import {
 } from '../lib/inventory'
 import { departmentSchema, inventoryItemSchema, type Department, type InventoryItem } from '../lib/types'
 import { CheckIcon } from '../components/icons'
+import { Named } from '../components/Named'
 
 async function fetchDepartment(id: string): Promise<Department | null> {
   const { data, error } = await supabase.from('departments').select('*').eq('id', id).maybeSingle()
@@ -445,7 +446,7 @@ export function InventoryPage() {
               const overdue = isOverdue(item, today)
               const whereWho =
                 status === 'on_loan' && item.holder
-                  ? `${item.holder.first_name} ${item.holder.last_name}`
+                  ? <Named text={`${item.holder.first_name} ${item.holder.last_name}`} />
                   : (item.location ?? '—')
 
               return (
@@ -652,7 +653,7 @@ export function InventoryPage() {
 
                       <td className="px-4 py-3 align-top text-body-sm text-on-surface-variant">
                         {status === 'on_loan' && item.holder
-                          ? `${item.holder.first_name} ${item.holder.last_name}`
+                          ? <Named text={`${item.holder.first_name} ${item.holder.last_name}`} />
                           : (item.location ?? '—')}
                         {item.due_back && status === 'on_loan' && (
                           <div className="font-mono text-label-sm">due {item.due_back}</div>

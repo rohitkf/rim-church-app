@@ -49,6 +49,7 @@ import { useConfirmAction } from './ConfirmAction'
 import { READER_LOCALE } from '../lib/readerLocale'
 import { useCopied } from '../lib/useCopied'
 import { showToast } from '../lib/toast'
+import { Named } from './Named'
 
 const CHIP: Record<(typeof STATUS_TONE)[keyof typeof STATUS_TONE], string> = {
   blue: 'bg-accent-blue/15 text-accent-blue-soft',
@@ -340,11 +341,11 @@ export function ExpenseClaimCard({
       <div className="flex flex-col gap-1">
         {!listed && <p className="whitespace-pre-line break-words text-body-md text-on-surface">{claim.what_for}</p>}
         <p className="text-body-sm text-on-surface-variant">
-          {raiser}
+          <Named text={raiser} />
           {forSomebody && (
             <>
               {' '}
-              for {claim.owed_to_name}
+              for <Named text={claim.owed_to_name} />
               {owedToGuest(claim) && ' (a guest)'}
             </>
           )}
@@ -472,7 +473,7 @@ export function ExpenseClaimCard({
       {claim.certified_at && claim.certification && (
         <details className="text-body-sm text-on-surface-variant">
           <summary className="tap cursor-pointer">
-            Confirmed true by {claim.certified_by_name ?? claim.raised_by_name}, {new Date(claim.certified_at).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}
+            Confirmed true by <Named text={claim.certified_by_name ?? claim.raised_by_name} />, {new Date(claim.certified_at).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}
           </summary>
           <p className="mt-2 rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-on-surface">{claim.certification}</p>
         </details>
@@ -480,7 +481,7 @@ export function ExpenseClaimCard({
       {claim.tax_declared_at ? (
         <details className="text-body-sm text-on-surface-variant">
           <summary className="tap cursor-pointer">
-            Tax declaration accepted by {claim.tax_declared_by_name ?? claim.raised_by_name}, {new Date(claim.tax_declared_at).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}
+            Tax declaration accepted by <Named text={claim.tax_declared_by_name ?? claim.raised_by_name} />, {new Date(claim.tax_declared_at).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}
           </summary>
           <p className="mt-2 whitespace-pre-line rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-on-surface">{claim.tax_declaration}</p>
         </details>
@@ -538,7 +539,7 @@ export function ExpenseClaimCard({
       )}
       {question && (
         <p className="rounded-[var(--radius-chip)] bg-accent-orange/10 px-3 py-2 text-body-sm text-on-surface">
-          <span className="font-medium">{question.by_name ?? 'Somebody'} asks:</span> {question.note}
+          <span className="font-medium"><Named text={question.by_name ?? 'Somebody'} /> asks:</span> {question.note}
         </p>
       )}
 
@@ -715,7 +716,7 @@ export function ExpenseClaimCard({
           {claim.events.map((e) => (
             <li key={e.id} className="text-on-surface-variant">
               <span className="text-on-surface">{EVENT_WORD[e.kind] ?? e.kind}</span>
-              {e.by_name && <> by {e.by_name}</>} · <span className="font-mono text-label-sm">{when(e.at)}</span>
+              {e.by_name && <> by <Named text={e.by_name} /></>} · <span className="font-mono text-label-sm">{when(e.at)}</span>
               {e.note && e.kind !== 'file_added' && e.kind !== 'proof_added' && <p className="whitespace-pre-line break-words text-on-surface">{e.note}</p>}
               {e.note && (e.kind === 'file_added' || e.kind === 'proof_added') && <> · {e.note}</>}
             </li>
@@ -938,14 +939,14 @@ function GuestConfirmed({ claim }: { claim: ExpenseClaim }) {
       <p className="flex items-start gap-1.5 text-body-sm text-on-surface-variant">
         <CheckIcon aria-hidden="true" width={16} height={16} className="mt-0.5 shrink-0 text-accent-green-soft" />
         <span>
-          {claim.owed_to_name} confirmed their details,{' '}
+          <Named text={claim.owed_to_name} /> confirmed their details,{' '}
           {new Date(claim.payee_confirmed_at).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}
         </span>
       </p>
     )
   }
   if (claim.status === 'rejected' || claim.status === 'closed' || claim.status === 'paid') return null
-  return <p className="text-body-sm text-on-surface-faint">{claim.owed_to_name} hasn’t confirmed their details yet. It isn’t needed to pay it.</p>
+  return <p className="text-body-sm text-on-surface-faint"><Named text={claim.owed_to_name} /> hasn’t confirmed their details yet. It isn’t needed to pay it.</p>
 }
 
 /**

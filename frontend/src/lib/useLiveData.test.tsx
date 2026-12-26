@@ -1,15 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { IDLE_DISCONNECT_MS, useLiveData } from './useLiveData'
 import { LIVE_TABLES, keysFor } from './liveTables'
+import { useOnline } from './online'
 
 /** The channels the hook opened, and what each listened for. */
 const opened: { topic: string; config: unknown }[] = []
 const bound: { type: string; event: string; fire: (message: { payload?: unknown }) => void }[] = []
 const removeChannel = vi.fn()
 const subscribe = vi.fn()
+/** Who the pretend Realtime says is on the channel, and whether this app said it is. */
+let present: Record<string, unknown[]> = {}
+const track = vi.fn(() => Promise.resolve('ok'))
 
 vi.mock('./supabaseClient', () => ({
   supabase: {
@@ -20,6 +24,8 @@ vi.mock('./supabaseClient', () => ({
           bound.push({ type, event: filter.event, fire: handler })
           return channel
         },
+        presenceState: () => present,
+        track,
         subscribe: (...args: unknown[]) => {
           subscribe(...args)
           return channel
@@ -37,7 +43,7 @@ function harness() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  const view = renderHook(() => useLiveData(), { wrapper })
+  const view = renderHook(() => (useLiveData('me'), useOnline().here), { wrapper })
   return { ...view, invalidate }
 }
 
@@ -60,6 +66,8 @@ function looking(visible: boolean) {
 beforeEach(() => {
   opened.length = 0
   bound.length = 0
+  present = {}
+  track.mockClear()
   removeChannel.mockReset()
   subscribe.mockReset()
   Object.defineProperty(document, 'visibilityState', {
@@ -69,18 +77,74 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
 })
 
+/** What Realtime answers when the app asks to join. */
+const answer = (status: string) => act(() => (subscribe.mock.calls.at(-1)![0] as (status: string) => void)(status))
+const sync = (ids: string[]) => {
+  present = Object.fromEntries(ids.map((id) => [id, [{}]]))
+  act(() => bound.at(-2)!.fire({}))
+}
+
+describe('who is using the app now', () => {
+  it('says this app is here once it has joined, and hears who else is', () => {
+    const { result } = harness()
+    expect(track).not.toHaveBeenCalled()
+    expect(result.current).toBeNull()
+
+    answer('SUBSCRIBED')
+    expect(track).toHaveBeenCalledTimes(1)
+    sync(['grace'])
+    expect([...result.current!].sort()).toEqual(['grace', 'me'])
+    sync(['joel'])
+    expect([...result.current!].sort()).toEqual(['joel', 'me'])
+  })
+
+  it('knows nothing, rather than calling everybody offline, while it is not connected', () => {
+    const { result } = harness()
+    answer('SUBSCRIBED')
+    sync(['grace'])
+    answer('CHANNEL_ERROR')
+    expect(result.current).toBeNull()
+  })
+
+  it('knows nothing the moment the phone loses its signal, and again when it is back', () => {
+    const { result } = harness()
+    answer('SUBSCRIBED')
+    sync(['grace'])
+    const signal = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    act(() => void window.dispatchEvent(new Event('offline')))
+    expect(result.current).toBeNull()
+    signal.mockReturnValue(true)
+    act(() => void window.dispatchEvent(new Event('online')))
+    expect(result.current!.has('grace')).toBe(true)
+    signal.mockRestore()
+  })
+
+  it('is no longer here once nobody has looked for a minute', async () => {
+    const { result } = harness()
+    answer('SUBSCRIBED')
+    sync(['grace'])
+    act(() => looking(false))
+    await act(() => vi.advanceTimersByTimeAsync(IDLE_DISCONNECT_MS + 1000))
+    expect(removeChannel).toHaveBeenCalledTimes(1)
+    expect(result.current).toBeNull()
+  })
+})
+
 describe('useLiveData', () => {
   it('listens for "this table changed" on the private live topic, and opens it', () => {
     harness()
-    expect(opened).toEqual([{ topic: 'live', config: { private: true } }])
-    expect(bound).toEqual([expect.objectContaining({ type: 'broadcast', event: 'changed' })])
+    expect(opened).toEqual([{ topic: 'live', config: { private: true, presence: { key: 'me' } } }])
+    expect(bound).toEqual([
+      expect.objectContaining({ type: 'presence', event: 'sync' }),
+      expect.objectContaining({ type: 'broadcast', event: 'changed' }),
+    ])
     expect(subscribe).toHaveBeenCalledTimes(1)
   })
 
   it('ignores a message that does not name a table', async () => {
     const { invalidate } = harness()
-    bound[0].fire({ payload: {} })
-    bound[0].fire({})
+    bound.at(-1)!.fire({ payload: {} })
+    bound.at(-1)!.fire({})
     await vi.advanceTimersByTimeAsync(200)
     expect(invalidate).not.toHaveBeenCalled()
   })

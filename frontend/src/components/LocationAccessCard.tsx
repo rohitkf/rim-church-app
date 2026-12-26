@@ -18,6 +18,7 @@ import { ActionButton, SectionTile, SegmentedControl, inputClasses } from './Sur
 import { QueryState } from './QueryState'
 import { useConfirmAction } from './ConfirmAction'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from './Named'
 
 /**
  * Settings › Clock In: whose phone allows location (0228), and asking the
@@ -194,7 +195,7 @@ export function LocationAccessCard() {
                   />
                   <span className="flex min-w-0 flex-col">
                     <span className="break-words">
-                      {p.first_name} {p.last_name}
+                      <Named text={`${p.first_name} ${p.last_name}`} id={p.id} />
                     </span>
                     {detail && <span className="font-mono text-label-sm text-on-surface-faint">{detail}</span>}
                   </span>

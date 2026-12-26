@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { ActionButton, inputClasses } from './Surface'
 import { COMMENT_MAX, commentProblem, writerName, type SessionComment } from '../lib/sessionComments'
 import { formatRelativeTime } from '../lib/relativeTime'
+import { Named } from './Named'
 
 /**
  * The comments on one session of the running order (0308), inside its
@@ -83,7 +84,7 @@ export function SessionComments({
                 <p className="whitespace-pre-wrap break-words text-body-sm text-on-surface">{comment.body}</p>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-1">
                   <p className="text-label-sm text-on-surface-faint">
-                    {who} · <time dateTime={comment.created_at}>{formatRelativeTime(comment.created_at)}</time>
+                    <Named text={who} /> · <time dateTime={comment.created_at}>{formatRelativeTime(comment.created_at)}</time>
                   </p>
                   {comment.author !== null && comment.author === myId && (
                     <ActionButton size="sm" tone="ghost" className="-my-1.5 -ml-2.5" onClick={() => onDelete(comment)} disabled={busy} aria-label={`Delete your comment on ${sessionName}`}>

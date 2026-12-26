@@ -38,6 +38,7 @@ import {
   type PersonCore,
   type PersonServing,
 } from '../lib/personProfile'
+import { Named, OnlineSign } from '../components/Named'
 
 /**
  * One person, whole (lib/personProfile): everything the church knows about
@@ -166,6 +167,7 @@ function Whole({ core }: { core: PersonCore }) {
             {minors.has(id) && <Under18Mark />}
             {block && <Pill tone="red">Blocked</Pill>}
             {id === session?.user.id && <Pill tone="green">You</Pill>}
+            <OnlineSign id={id} word />
           </div>
           <p className="mt-2 text-body-sm text-on-surface-variant">
             {coreTeams.length === 0 ? 'Not on a team yet.' : coreTeams.map((t) => teamName(t)).join(', ')}
@@ -356,7 +358,7 @@ function Whole({ core }: { core: PersonCore }) {
                         <span className="flex flex-col gap-0.5">
                           {linked.map((p) => (
                             <Link key={p.id} to={`/volunteers/${p.id}`} className={linkClasses}>
-                              {fullName(p)}
+                              <Named text={fullName(p)} id={p.id} />
                             </Link>
                           ))}
                           {written.map((p) => (
@@ -408,7 +410,7 @@ function Whole({ core }: { core: PersonCore }) {
                           <Fact label="Surname on it">{d.surname}</Fact>
                           {d.update_service !== null && <Fact label="Update Service">{d.update_service ? 'Yes' : 'No'}</Fact>}
                           <Fact label="Verified">
-                            {d.verified_at ? [dbsMoment(d.verified_at), d.verified_by_name ? `by ${d.verified_by_name}` : '', dbsChecksText(d)].filter(Boolean).join(' · ') : 'Not yet'}
+                            <Named text={d.verified_at ? [dbsMoment(d.verified_at), d.verified_by_name ? `by ${d.verified_by_name}` : '', dbsChecksText(d)].filter(Boolean).join(' · ') : 'Not yet'} />
                           </Fact>
                         </>
                       )}

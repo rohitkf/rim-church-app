@@ -5,6 +5,7 @@ import { POLLS_KEY } from '../lib/pollAudience'
 import { REMINDERS_KEY } from '../lib/reminders'
 import { POLL_ANSWER_MAX, answerProblem, setPollAnswer, type PollWritten } from '../lib/pollWritten'
 import { useErrorText } from '../lib/useErrorText'
+import { Named } from './Named'
 
 /**
  * A poll answered in the person's own words (0407), on its card: the box to
@@ -136,7 +137,7 @@ export function PollWrittenAnswers({
               <li key={a.id} className="rounded-[var(--radius-row)] bg-raised px-3 py-2.5 hairline">
                 <p className="whitespace-pre-wrap break-words text-body-sm text-on-surface">{a.answer}</p>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-label-sm text-on-surface-faint">
-                  <span>{a.name ?? 'Anonymous'}</span>
+                  <span><Named text={a.name ?? 'Anonymous'} /></span>
                   {a.mine && <Pill tone="neutral">You</Pill>}
                 </p>
               </li>

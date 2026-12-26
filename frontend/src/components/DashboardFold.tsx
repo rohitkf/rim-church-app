@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { IconBadge } from './Surface'
 import { ChevronRightIcon } from './icons'
+import { Named } from './Named'
 
 /**
  * The Dashboard's top cards, folded into small tiles that open on a tap.
@@ -137,7 +138,7 @@ export function DashboardFold({
         <span className="block w-full">
           <span className="block text-label-md font-semibold text-on-surface">{title}</span>
           <span className={`mt-0.5 line-clamp-2 block break-words text-label-md ${attention ? 'text-accent-blue-soft' : 'text-on-surface-variant'}`}>
-            {summary}
+            <Named text={summary} />
           </span>
         </span>
       </button>

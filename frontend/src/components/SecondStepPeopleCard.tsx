@@ -7,6 +7,7 @@ import { useErrorText } from '../lib/useErrorText'
 import { useConfirmAction } from './ConfirmAction'
 import { QueryState } from './QueryState'
 import { ActionButton, Row, SectionTile } from './Surface'
+import { Named } from './Named'
 
 /**
  * Settings › Your account, for the Owner: who has a second step, and
@@ -54,7 +55,7 @@ export function SecondStepPeopleCard() {
           <ul className="flex flex-col gap-2">
             {rows.map((person) => (
               <Row as="li" key={person.id}>
-                <span className="min-w-0 flex-1 text-body-md text-on-surface [overflow-wrap:anywhere]">{person.name}</span>
+                <span className="min-w-0 flex-1 text-body-md text-on-surface [overflow-wrap:anywhere]"><Named text={person.name} id={person.id} /></span>
                 <ActionButton
                   tone="quiet"
                   size="sm"

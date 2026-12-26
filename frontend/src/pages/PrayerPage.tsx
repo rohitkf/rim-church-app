@@ -44,6 +44,7 @@ import {
   type PrayerRequest,
   type PrayerResponse,
 } from '../lib/prayer'
+import { Named } from '../components/Named'
 
 type Tab = 'requests' | 'mine' | 'testimonies' | 'assigned' | 'lists' | 'inbox'
 
@@ -318,7 +319,7 @@ function AskSheet({ onClose, onSent }: { onClose: () => void; onSent: (message: 
 function Meta({ request: r }: { request: PrayerRequest }) {
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label-md text-on-surface-variant">
-      <span className="font-medium text-on-surface">{whoAsked(r)}</span>
+      <span className="font-medium text-on-surface"><Named text={whoAsked(r)} /></span>
       <span aria-hidden="true">·</span>
       <span>{formatRelativeTime(r.created_at)}</span>
       {r.kind === 'private' && <Pill tone="indigo">Private</Pill>}
@@ -412,7 +413,7 @@ function RequestCard({
     <article className="rounded-[var(--radius-card)] bg-surface-lowest p-4 hairline sm:p-5">
       {r.assigned_to_me && (
         <p className="mb-2 rounded-[var(--radius-row)] bg-[color-mix(in_oklab,var(--color-accent-indigo)_12%,transparent)] px-3 py-2 text-label-md text-on-surface">
-          {r.assigned_to_me.by ? `${r.assigned_to_me.by.first_name} ${r.assigned_to_me.by.last_name}` : 'A pastor'} asked you to
+          {r.assigned_to_me.by ? <Named text={`${r.assigned_to_me.by.first_name} ${r.assigned_to_me.by.last_name}`} /> : 'A pastor'} asked you to
           pray for this{r.assigned_to_me.note ? `: “${r.assigned_to_me.note}”` : '.'}
         </p>
       )}
@@ -466,7 +467,7 @@ function RequestCard({
           <ul className="mt-1 flex flex-col gap-0.5">
             {r.responders.map((p, i) => (
               <li key={i}>
-                {p.first_name} {p.last_name} — {RESPONSE_WORDS[p.kind].counted}
+                <Named text={`${p.first_name} ${p.last_name}`} /> — {RESPONSE_WORDS[p.kind].counted}
               </li>
             ))}
           </ul>
@@ -480,7 +481,7 @@ function RequestCard({
             {r.assignees.map((p) => (
               <li key={p.id} className="flex items-center gap-1 rounded-full bg-raised px-3 py-1">
                 <span className="text-on-surface">
-                  {p.first_name} {p.last_name}
+                  <Named text={`${p.first_name} ${p.last_name}`} />
                 </span>
                 <span>· {p.response ? RESPONSE_WORDS[p.response].counted : 'not yet'}</span>
                 {board.may_assign && (
@@ -710,7 +711,7 @@ function TestimonyCard({ request: r, board }: { request: PrayerRequest; board: P
       <div className="flex items-start gap-2">
         <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-label-md text-on-surface-variant">
           <Pill tone="green">Answered</Pill>
-          <span className="font-medium text-on-surface">{whoAsked(r)}</span>
+          <span className="font-medium text-on-surface"><Named text={whoAsked(r)} /></span>
           {r.answered_at && (
             <>
               <span aria-hidden="true">·</span>

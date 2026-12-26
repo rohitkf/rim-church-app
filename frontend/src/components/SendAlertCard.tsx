@@ -15,6 +15,7 @@ import { QueryState } from './QueryState'
 import { CloseIcon } from './icons'
 import { PutRight, Reason } from './PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
+import { Named } from './Named'
 
 const MAX = 500
 
@@ -250,7 +251,7 @@ export function SendAlertCard() {
                   aria-label={`Take ${p.first_name} ${p.last_name} off the list`}
                   className="tap inline-flex items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1 text-label-md text-on-surface"
                 >
-                  {p.first_name} {p.last_name}
+                  <Named text={`${p.first_name} ${p.last_name}`} id={p.id} />
                   <CloseIcon aria-hidden="true" width={14} height={14} className="shrink-0 text-on-surface-variant" />
                 </button>
               ))}
@@ -268,7 +269,7 @@ export function SendAlertCard() {
                       className="h-4 w-4 shrink-0 accent-[var(--color-primary)]"
                     />
                     <span className="min-w-0 flex-1 truncate text-body-sm text-on-surface">
-                      {person.first_name} {person.last_name}
+                      <Named text={`${person.first_name} ${person.last_name}`} id={person.id} />
                     </span>
                   </label>
                 </li>

@@ -8,6 +8,7 @@ import { Field, inputClasses } from './Surface'
 import { Select } from './Select'
 import { FileButton } from './FileButton'
 import { useConfirmAction } from './ConfirmAction'
+import { Named } from './Named'
 
 export const DOC_BUCKET = 'inventory-docs'
 
@@ -219,7 +220,7 @@ export function ItemDocuments({
                 </button>
                 <span className="font-mono text-label-sm text-on-surface-faint">
                   {doc.link_url ? 'link' : 'file'}
-                  {doc.uploader ? ` · ${doc.uploader.first_name} ${doc.uploader.last_name}` : ''}
+                  {doc.uploader && <Named text={` · ${doc.uploader.first_name} ${doc.uploader.last_name}`} />}
                 </span>
               </span>
               {canManage && (

@@ -6,6 +6,7 @@ import {
   matchPeople,
   type MentionablePerson,
 } from '../lib/mentions'
+import { Named } from './Named'
 
 /**
  * A message box that knows who is in the room.
@@ -142,7 +143,7 @@ export function MentionInput({
                   {person.first_name.slice(0, 1)}
                   {person.last_name.slice(0, 1)}
                 </span>
-                {fullName(person)}
+                <Named text={fullName(person)} id={person.id} />
               </button>
             </li>
           ))}

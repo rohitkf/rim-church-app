@@ -17,6 +17,7 @@ import {
 import { ActionButton, SectionTile, inputClasses } from './Surface'
 import { DashboardFold } from './DashboardFold'
 import { UserCheckIcon } from './icons'
+import { Named } from './Named'
 
 const PlaceMap = lazy(() => import('./PlaceMap').then((m) => ({ default: m.PlaceMap })))
 
@@ -104,7 +105,7 @@ function RequestItem({ request: r, withMap, own }: { request: ClockInRequest; wi
   return (
     <li aria-label={`${name}’s request`} className="rounded-[var(--radius-row)] bg-raised px-4 py-3">
       <p className="text-body-sm text-on-surface">
-        <span className="font-medium">{name}</span>{' '}
+        <span className="font-medium"><Named text={name} /></span>{' '}
         {r.arrived_at ? (
           <>
             says they arrived at <span className="font-mono tabular-nums">{churchClock(r.arrived_at, timeZone)}</span>

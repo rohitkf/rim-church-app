@@ -26,6 +26,7 @@ import {
 } from '../lib/types'
 import { Select, selectPillClasses } from './Select'
 import { useConfirmAction } from './ConfirmAction'
+import { Named } from './Named'
 
 async function fetchDepartment(id: string): Promise<Department | null> {
   const { data, error } = await supabase.from('departments').select('*').eq('id', id).maybeSingle()
@@ -319,7 +320,7 @@ export function DepartmentChecklistPanel({
                         <div>
                           <div className="font-medium text-on-surface">{item.role_label}</div>
                           <div className="mt-1 text-body-sm text-on-surface-variant">
-                            {item.assignee ? `${item.assignee.first_name} ${item.assignee.last_name}` : 'Unassigned'}
+                            {item.assignee ? <Named text={`${item.assignee.first_name} ${item.assignee.last_name}`} /> : 'Unassigned'}
                           </div>
                         </div>
                         <StatusBadge status={item.status} />

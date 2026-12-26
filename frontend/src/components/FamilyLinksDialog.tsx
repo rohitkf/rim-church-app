@@ -38,6 +38,7 @@ import {
   type LinkedPerson,
   type WrittenPerson,
 } from '../lib/familyLinks'
+import { Named } from './Named'
 
 /**
  * One person's family, and adding somebody to it (0319, 0320).
@@ -294,7 +295,7 @@ export function FamilyLinksPanel({
           ) : adding && 'account' in adding ? (
             <div role="group" aria-label="Confirm the link" className="rounded-[var(--radius-row)] bg-raised p-3 hairline">
               <p className="text-body-sm text-on-surface [overflow-wrap:anywhere]">
-                Link <span className="font-semibold">{fullName(adding.account)}</span> as {first}’s {word}?
+                Link <span className="font-semibold"><Named text={fullName(adding.account)} id={adding.account.id} /></span> as {first}’s {word}?
               </p>
               {family && linkAlso(person, adding.account, word, family) && (
                 <p className="mt-1.5 text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
@@ -495,7 +496,7 @@ function FamilyList({
               <li key={p.id} className="rounded-[var(--radius-row)] bg-raised px-3 py-2 hairline">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-body-md text-on-surface [overflow-wrap:anywhere]">{fullName(p)}</p>
+                    <p className="text-body-md text-on-surface [overflow-wrap:anywhere]"><Named text={fullName(p)} id={p.id} /></p>
                     <WordPicker
                       part={relation}
                       gender={p.gender}

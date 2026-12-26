@@ -2,6 +2,7 @@ import { useNow } from '../lib/useNow'
 import { formatTime } from '../lib/time'
 import { clockFace, type ClockTone } from '../lib/serviceClock'
 import { peopleLine, sessionGlimpse, type GlimpseSession } from '../lib/sessionGlimpse'
+import { Named } from './Named'
 
 /*
  * A glance at a running service, on its Dashboard card: what is on, who is
@@ -52,7 +53,7 @@ export function SessionGlimpse({
       <span className={`flex flex-wrap items-baseline gap-x-2 gap-y-0.5 ${className}`}>
         <span className="text-on-surface">{what}</span>
         {glimpse.current && glimpse.current.people.length > 0 && (
-          <span className="text-on-surface-variant">{peopleLine(glimpse.current.people)}</span>
+          <span className="text-on-surface-variant"><Named text={peopleLine(glimpse.current.people)} /></span>
         )}
         <span className={`tabular ${TONE_CLASS[glimpse.tone]}`} aria-label={spoken}>
           {time}
@@ -85,7 +86,7 @@ export function SessionGlimpse({
           <span className="ml-1.5 text-label-md font-medium">{glimpse.over ? 'over' : 'left'}</span>
         </span>
       </div>
-      {glimpse.current && <p className="mt-1 text-body-sm text-on-surface-variant">{peopleLine(glimpse.current.people)}</p>}
+      {glimpse.current && <p className="mt-1 text-body-sm text-on-surface-variant"><Named text={peopleLine(glimpse.current.people)} /></p>}
       {/* What the session on now carries as a note (0316): the same words
           as on its card in the running order. */}
       {glimpse.current?.note && (

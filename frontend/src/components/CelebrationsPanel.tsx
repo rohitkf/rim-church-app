@@ -19,6 +19,7 @@ import type { Celebrations } from '../lib/display'
 import { usePageAccess } from '../lib/usePageAccess'
 import { fetchServices } from '../lib/queries'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from './Named'
 
 const personSchema = z.object({
   id: z.string(),
@@ -118,7 +119,7 @@ function OccasionRow({
       <kind.icon aria-hidden="true" width={18} height={18} className="mt-0.5 shrink-0 text-on-surface-faint" />
       <span className="flex min-w-0 flex-col gap-1">
         <span className="break-words text-body-sm text-on-surface">
-          {occasion.name}
+          <Named text={occasion.name} />
           {isMe && <span className="ml-2 font-mono text-label-sm text-accent-blue-soft">You</span>}
         </span>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

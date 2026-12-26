@@ -147,7 +147,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/',
         target: 'account',
         title: 'Your account',
-        body: 'Your profile, how the app looks, this tour again whenever you want it, and sign out.',
+        body: 'Your profile, how the app looks, this tour again whenever you want it, and sign out. The green sign after your name says you are online. Anybody else’s name has one too, wherever it appears: green while they are using the app, a grey ring when they are not.',
       },
       {
         path: '/',

@@ -15,6 +15,7 @@ import { ReadyForService, ReadyLight } from './ReadyLight'
 import { TeamMark } from './TeamMark'
 import { ServiceCountdown } from './ServiceCountdown'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from './Named'
 
 type Assignment = { service_id: string; department_id: string; user_id: string; role_label: string }
 
@@ -172,13 +173,13 @@ export function TeamReadinessPanel({
               <span className="min-w-0 flex-1">
                 <span className="block text-body-sm font-medium text-on-surface">{name}</span>
                 <span className="block text-label-md text-on-surface-variant">
-                  {light.ready
+                  <Named text={light.ready
                     ? `Ready${light.by ? ` · marked by ${light.by}` : ''}${light.at ? `, ${clock(light.at)}` : ''}`
                     : light.by
                       ? `Not ready · ${light.by} turned it back${light.at ? `, ${clock(light.at)}` : ''}`
                       : held
                         ? `Opens at ${gate!.clock}, the team’s call time`
-                        : 'Not ready yet'}
+                        : 'Not ready yet'} />
                 </span>
                 {progress && <ChecklistProgress name={name} pct={progress.get(light.departmentId)?.pct ?? null} />}
               </span>

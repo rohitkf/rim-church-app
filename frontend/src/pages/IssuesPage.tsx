@@ -48,6 +48,7 @@ import { useConfirmAction } from '../components/ConfirmAction'
 import { PutRight, Reason, Refused } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from '../components/Named'
 
 const OUTCOME_TONE: Record<IssueOutcome, PillTone> = {
   resolved: 'green',
@@ -479,7 +480,7 @@ function IssueRow({
         <p className="mt-1 whitespace-pre-line break-words text-body-sm text-on-surface-variant">{issue.details}</p>
       )}
       <p className="mt-2 text-label-md text-on-surface-variant">
-        Raised by <span className="font-medium text-on-surface">{fullName(issue.raiser, 'Somebody')}</span>
+        Raised by <span className="font-medium text-on-surface"><Named text={fullName(issue.raiser, 'Somebody')} /></span>
         {issue.raised_as_overwatch ? <> · Overwatch</> : issue.raiser_team && <> · {issue.raiser_team.name}</>} ·{' '}
         {formatRelativeTime(issue.created_at)}
       </p>
@@ -488,7 +489,7 @@ function IssueRow({
         <div className="mt-2">
           <p className="text-label-md text-on-surface-variant">
             Marked {OUTCOME_LABEL[issue.outcome].toLowerCase()} by{' '}
-            <span className="font-medium text-on-surface">{fullName(issue.marker, 'somebody')}</span> ·{' '}
+            <span className="font-medium text-on-surface"><Named text={fullName(issue.marker, 'somebody')} /></span> ·{' '}
             {formatRelativeTime(issue.marked_at)}
           </p>
           {issue.remarks && (

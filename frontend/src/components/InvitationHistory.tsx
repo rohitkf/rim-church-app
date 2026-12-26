@@ -19,6 +19,7 @@ import { Overlay, Panel, Pill, Row } from "./Surface";
 import { QueryState } from "./QueryState";
 import { TeamMark } from "./TeamMark";
 import { UserCheckIcon } from "./icons";
+import { Named } from './Named'
 
 /**
  * What was already asked, and by whom.
@@ -243,7 +244,7 @@ export function InvitationHistory() {
                               before they send a second one. */}
                             Invited{" "}
                             {invitation.inviter
-                              ? `by ${invitation.inviter.first_name} ${invitation.inviter.last_name}`
+                              ? <Named text={`by ${invitation.inviter.first_name} ${invitation.inviter.last_name}`} />
                               : "by somebody since removed"}{" "}
                             · {formatRelativeTime(invitation.created_at)}
                           </span>

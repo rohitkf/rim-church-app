@@ -46,6 +46,7 @@ import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
 import { usePurchaseFiles } from '../lib/usePurchaseFiles'
 import { usePutRight, type Fault } from '../lib/usePutRight'
+import { Named } from './Named'
 
 const CHIP: Record<PurchaseStep, string> = {
   head: 'bg-accent-orange/15 text-accent-orange-soft',
@@ -210,8 +211,8 @@ export function PurchaseRequestCard({
           {said.map((e) => (
             <div key={e.id} className={`rounded-[var(--radius-chip)] px-3.5 py-3 text-body-sm ${e === question ? 'bg-accent-orange/10' : 'bg-raised'}`}>
               <p className="text-on-surface-variant [overflow-wrap:anywhere]">
-                <span className="font-semibold text-on-surface">{e.by_name ?? 'Somebody'}</span> {SAID[e.kind]}
-                {!!e.to_names?.length && !e.kind.startsWith('back_') && ` ${e.kind === 'message' ? 'to ' : ''}${namesList(e.to_names)}`} · <span className="font-mono text-label-sm">{when(e.at)}</span>
+                <span className="font-semibold text-on-surface"><Named text={e.by_name ?? 'Somebody'} /></span> {SAID[e.kind]}
+                {!!e.to_names?.length && !e.kind.startsWith('back_') && <Named text={` ${e.kind === 'message' ? 'to ' : ''}${namesList(e.to_names)}`} />} · <span className="font-mono text-label-sm">{when(e.at)}</span>
               </p>
               <p className="mt-0.5 whitespace-pre-line text-on-surface [overflow-wrap:anywhere]">{e.note}</p>
             </div>
@@ -230,7 +231,7 @@ export function PurchaseRequestCard({
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           <Fact label="Specification">{request.specs}</Fact>
           <Fact label="Why it is needed">{request.reason}</Fact>
-          <Fact label="Who will be responsible">{request.responsible_name}</Fact>
+          <Fact label="Who will be responsible">{request.responsible_name && <Named text={request.responsible_name} />}</Fact>
           <Fact label="Where it will be kept">{request.location}</Fact>
           <Fact label="Insurance or protection">{request.insurance}</Fact>
           <Fact label="Expected price">
@@ -271,7 +272,7 @@ export function PurchaseRequestCard({
               ) : (
                 `Expense claim ${claim.number}`
               )}
-              {claim.by && ` by ${claim.by}`}
+              {claim.by && <Named text={` by ${claim.by}`} />}
               {`\n${STATUS_LABEL[claim.status]}`}
             </Fact>
           )}
@@ -442,8 +443,8 @@ export function PurchaseRequestCard({
           {request.events.map((e) => (
             <li key={e.id} className="text-on-surface-variant [overflow-wrap:anywhere]">
               <span className="text-on-surface">{EVENT_WORD[e.kind] ?? e.kind}</span>
-              {e.by_name && <> by {e.by_name}</>}
-              {!!e.to_names?.length && <> to {namesList(e.to_names)}</>} · <span className="font-mono text-label-sm">{when(e.at)}</span>
+              {e.by_name && <> by <Named text={e.by_name} /></>}
+              {!!e.to_names?.length && <> to <Named text={namesList(e.to_names)} /></>} · <span className="font-mono text-label-sm">{when(e.at)}</span>
               {e.note && <p className="whitespace-pre-line text-on-surface">{e.note}</p>}
             </li>
           ))}
@@ -649,7 +650,7 @@ function NotePanel({ title, label, hint, missing, button, danger = false, busy, 
                     {...form.marked('who')}
                   />
                   <span className="min-w-0">
-                    <span className="block text-body-md text-on-surface [overflow-wrap:anywhere]">{p.name}</span>
+                    <span className="block text-body-md text-on-surface [overflow-wrap:anywhere]"><Named text={p.name} /></span>
                     <span className="block text-label-md text-on-surface-variant">{p.part}</span>
                   </span>
                 </label>

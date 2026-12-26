@@ -25,6 +25,7 @@ import {
   type DbsAnswers,
   type DbsField,
 } from '../lib/dbs'
+import { Named } from './Named'
 
 const quietButton =
   'tap rounded-full px-4 py-2.5 text-body-sm font-medium text-on-surface ring-1 ring-black/8 transition-[background-color,color,box-shadow,opacity,transform] duration-200 ease-[var(--ease-glide)] hover:ring-black/20 disabled:opacity-50 dark:ring-white/10'
@@ -229,7 +230,7 @@ export function DbsCard() {
                   <p className="rounded-[var(--radius-row)] bg-status-coordinator/15 px-4 py-3 text-body-sm text-on-surface">
                     <span className="font-semibold text-accent-green-soft">Verified</span>
                     {' '}on {dbsDate(details.verified_at)}
-                    {details.verified_by_name ? ` by ${details.verified_by_name}` : ''}
+                    {details.verified_by_name && <Named text={` by ${details.verified_by_name}`} />}
                     {dbsChecksText(details) ? `: ${dbsChecksText(details)}.` : '.'}
                   </p>
                 ) : (

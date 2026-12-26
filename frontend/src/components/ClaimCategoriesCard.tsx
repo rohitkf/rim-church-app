@@ -9,6 +9,7 @@ import { fetchDepartments } from '../lib/queries'
 import { fetchPeopleOptions } from '../lib/plannerControls'
 import type { Department } from '../lib/types'
 import { useErrorText } from '../lib/useErrorText'
+import { Named } from './Named'
 
 const NEW: CategoryDraft = { name: '', receipt_expected: true, tax_declaration: false, approver_teams: [], approver_people: [], approver_pastors: false }
 
@@ -100,7 +101,7 @@ export function ClaimCategoriesCard() {
                   <Tag tone={c.receipt_expected ? 'plain' : 'green'}>{c.receipt_expected ? 'Receipt needed' : 'No receipt needed'}</Tag>
                   {c.tax_declaration && <Tag tone="orange">Tax declaration</Tag>}
                 </p>
-                {approvers(c).length > 0 && <p className="mt-1.5 break-words text-body-sm text-on-surface-variant">Approved first by {eitherOf(approvers(c))}</p>}
+                {approvers(c).length > 0 && <p className="mt-1.5 break-words text-body-sm text-on-surface-variant">Approved first by <Named text={eitherOf(approvers(c))} /></p>}
               </div>
               <ActionButton tone="quiet" size="sm" disabled={busy || open !== null} onClick={() => setOpen(c.id)} aria-label={`Edit ${c.name}`}>
                 Edit

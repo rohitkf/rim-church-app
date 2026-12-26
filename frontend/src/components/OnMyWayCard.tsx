@@ -28,6 +28,7 @@ import { ActionButton, IconBadge, Pill, Tile } from './Surface'
 import { TeamMark } from './TeamMark'
 import { MapPinIcon, UsersIcon } from './icons'
 import { DashboardFold, FoldHandle } from './DashboardFold'
+import { Named } from './Named'
 
 /**
  * Who is here, and who is on the way (0337, lib/onMyWay).
@@ -506,7 +507,7 @@ export function TeamRows({
               <li key={person.id} className={`flex min-w-0 items-center gap-2.5 py-1.5 ${person.state === 'here' ? 'text-on-surface-variant' : 'text-on-surface'}`}>
                 <span className="min-w-0 flex-1">
                   <span className="block break-words text-body-sm">
-                    {name}
+                    <Named text={name} />
                     {person.id === myId && <span className="text-on-surface-faint"> (you)</span>}
                   </span>
                   {/* Under the name, not beside the tag: three things on one line left a name two words tall on a phone. */}

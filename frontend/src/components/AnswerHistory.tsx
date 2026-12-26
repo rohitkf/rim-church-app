@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { describeChange, formatChangedAt, type AvailabilityHistoryEntry } from '../lib/availabilityHistory'
 import type { AvailabilityStatus } from '../lib/types'
+import { Named } from './Named'
 
 const TONE: Record<AvailabilityStatus, string> = {
   available: 'text-success',
@@ -70,7 +71,7 @@ export function AnswerHistory({
                   <time dateTime={entry.changed_at}>
                     {line.beforeLog ? `as of ${formatChangedAt(entry.changed_at)}` : formatChangedAt(entry.changed_at)}
                   </time>
-                  {line.who && ` · ${line.who}`}
+                  {line.who && <Named text={` · ${line.who}`} />}
                 </p>
                 {noteIsNew && (
                   <p className="break-words text-on-surface-variant">
