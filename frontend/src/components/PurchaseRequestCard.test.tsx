@@ -40,7 +40,7 @@ const request = (over: Partial<Purchase> = {}): Purchase => ({
   submitted_by: 'hana', submitted_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00.123456+00:00', question_at: null, head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null,
   bought_at: null, paid_total: null, bought_note: null, files: [], events: [{ id: 'e1', kind: 'sent', by_name: 'Hana Head', note: null, at: '2026-12-02T09:00:00Z' }], stage: stage(true), ...over,
 })
-const viewer = (over: Partial<PurchaseViewer> = {}): PurchaseViewer => ({ me: 'me', isOwner: false, can: () => false, leads: [], previewing: false, ...over })
+const viewer = (over: Partial<PurchaseViewer> = {}): PurchaseViewer => ({ me: 'me', isOwner: false, can: () => false, leads: [], headOf: [], previewing: false, ...over })
 
 function show(r: Purchase, v = viewer()) {
   const onChanged = vi.fn(async () => {})

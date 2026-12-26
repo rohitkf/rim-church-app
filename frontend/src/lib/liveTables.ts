@@ -122,7 +122,7 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'expense_claim_events', keys: ['expense-claims'] },
   { table: 'expense_claim_items', keys: ['expense-claims'] },
   { table: 'purchase_request_files', keys: ['purchase-requests'] },
-  { table: 'purchase_request_events', keys: ['purchase-requests'] },
+  { table: 'purchase_request_events', keys: ['purchase-requests', 'my-requests'] },
   { table: 'church_staff', keys: ['staff-rota'] },
   { table: 'staff_shifts', keys: ['staff-rota'] },
   { table: 'staff_weeks', keys: ['staff-rota'] },

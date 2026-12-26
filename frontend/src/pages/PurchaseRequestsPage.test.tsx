@@ -7,7 +7,7 @@ import { PurchaseRequestsPage } from './PurchaseRequestsPage'
 import type { Purchase } from '../lib/purchases'
 
 const state = vi.hoisted(() => ({ rows: [] as unknown[], caps: [] as string[], viewAs: null as unknown }))
-vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, isAdmin: false, isSuperAdmin: false, ledDepartmentIds: [], viewAs: state.viewAs }) }))
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, isAdmin: false, isSuperAdmin: false, hasRole: () => false, ledDepartmentIds: [], viewAs: state.viewAs }) }))
 vi.mock('../lib/usePermissions', () => ({ PERMISSIONS_KEY: ['p'], usePermissions: () => ({ can: (c: string) => state.caps.includes(c), grants: [] }) }))
 vi.mock('../lib/queries', () => ({ fetchDepartments: async () => [{ id: 'media', name: 'Media' }] }))
 vi.mock('../lib/purchases', async (original) => ({ ...(await original<typeof import('../lib/purchases')>()), fetchPurchases: async () => state.rows }))

@@ -55,6 +55,20 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'bought-to-inventory',
+    date: '2026-12-26',
+    title: 'What is bought, and your own requests',
+    lead: 'For whoever looks after a team’s purchases.',
+    points: [
+      'Something bought waits on its Team Head’s Dashboard: put it in the inventory, be reminded in a week, or dismiss it.',
+      'A Team Head checks the price on their own purchase request; a Secondary Approver still approves it.',
+      'A Team Head’s own expense claim goes straight on to the final approvers.',
+    ],
+    link: { to: '/purchases', label: 'Purchase Requests' },
+    page: '/purchases',
+    holds: ['inv.purchase_decide'],
+  },
+  {
     key: 'requests-shut',
     date: '2026-12-26',
     title: 'Claims and purchase requests, shorter to read',

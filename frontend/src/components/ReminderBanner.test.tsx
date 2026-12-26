@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DashboardReminders, ReminderBanner } from './ReminderBanner'
 import { FoldGrid } from './DashboardFold'
+import { subscribeToasts, type Toast } from '../lib/toast'
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, viewAs: state.viewAs, ledDepartmentIds: state.leads }) }))
 vi.mock('../lib/usePermissions', () => ({ usePermissions: () => ({ can: (c: string) => state.caps.includes(c) }) }))
@@ -15,11 +16,19 @@ const state = vi.hoisted(() => ({
   caps: [] as string[],
   rows: [] as Record<string, unknown>[],
   updates: [] as { table: string; row: unknown; eq: [string, unknown][] }[],
+  answers: [] as unknown[],
+  refused: null as null | { message: string },
 }))
 
+vi.mock('../lib/useErrorText', () => ({ useErrorText: () => (_: unknown, fallback: string) => fallback }))
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
-    rpc: (fn: string) => Promise.resolve({ data: fn === 'my_open_requests' ? state.rows : [], error: null }),
+    rpc: (fn: string, args?: { p_request: string; p_later: boolean }) => {
+      if (fn === 'my_open_requests') return Promise.resolve({ data: state.rows, error: null })
+      state.answers.push([fn, args])
+      if (!state.refused) state.rows = state.rows.filter((r) => r.ref_id !== args?.p_request)
+      return Promise.resolve({ data: null, error: state.refused })
+    },
     from: (table: string) => {
       const entry = { table, row: null as unknown, eq: [] as [string, unknown][] }
       const builder: Record<string, unknown> = {
@@ -55,6 +64,8 @@ function show(ui = <DashboardReminders />) {
 beforeEach(() => {
   state.rows = []
   state.updates = []
+  state.answers = []
+  state.refused = null
   state.viewAs = null
   state.leads = []
   state.caps = []
@@ -140,6 +151,38 @@ describe('what is waiting on me, on the dashboard', () => {
     expect(screen.getByRole('link', { name: 'Answer' })).toHaveAttribute('href', '/expenses?claim=c1')
     expect(screen.getAllByRole('link', { name: 'Open' }).map((a) => a.getAttribute('href'))).toEqual(['/expenses?claim=c2', '/purchases?request=p1'])
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  describe('something bought and not in the inventory', () => {
+    let said: Toast[] = []
+    let stop = () => {}
+    beforeEach(() => {
+      stop = subscribeToasts((t) => (said = t))
+      state.rows = [money('purchase_inventory', 'p1', '£79.99 · Guitar stands', 'For Media, asked for by Grace Mensah'), money('claim_pay', 'c1', '£5.00', 'x')]
+    })
+    afterEach(() => stop())
+
+    it.each([
+      ['Remind me later', true, 'You will be reminded in a week'],
+      ['Dismiss', false, 'Dismissed for the whole team. The request can still put it in the inventory.'],
+    ])('%s takes it away, says so, and leaves the keyboard on the list', async (label, later, words) => {
+      const user = show()
+      expect((await screen.findAllByRole('link', { name: 'Open' }))[0]).toHaveAttribute('href', '/purchases?request=p1')
+      await user.click(screen.getByRole('button', { name: label }))
+      await waitFor(() => expect(screen.queryByText('£79.99 · Guitar stands')).not.toBeInTheDocument())
+      expect(state.answers).toEqual([['purchase_inventory_answer', { p_request: 'p1', p_later: later }]])
+      expect(said.at(-1)?.text).toBe(words)
+      expect(screen.getByRole('heading', { name: 'Waiting on you' })).toHaveFocus()
+    })
+
+    it('stays, and says it was not saved, when that is refused', async () => {
+      state.refused = { message: 'offline' }
+      const user = show()
+      await user.click(await screen.findByRole('button', { name: 'Dismiss' }))
+      await waitFor(() => expect(said.at(-1)?.text).toBe('That was not saved. Try again.'))
+      expect(screen.getByText('£79.99 · Guitar stands')).toBeInTheDocument()
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Dismiss' })).toBeEnabled())
+    })
   })
 
   it('shows a preview only what its role is asked', async () => {
