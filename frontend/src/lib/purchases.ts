@@ -36,6 +36,8 @@ const purchaseSchema = requestSchema.extend({
   paid_total: money,
   bought_note: z.string().nullable(),
   updated_at: z.string(),
+  /** A question waiting for whoever asked for it (0420); its words are in the history. */
+  question_at: z.string().nullable(),
   files: z.array(z.object({ id: z.string(), kind: z.enum(FILE_KINDS), path: z.string(), file_name: z.string(), mime: z.string(), created_at: z.string() })),
   events: z.array(z.object({ id: z.string(), kind: z.string(), by_name: z.string().nullable(), note: z.string().nullable(), at: z.string() })),
 })
@@ -51,7 +53,7 @@ const stageSchema = z.object({
 export type PurchaseStage = z.infer<typeof stageSchema>
 export type Purchase = z.infer<typeof purchaseSchema> & { stage?: PurchaseStage }
 
-const PURCHASE_COLUMNS = `${REQUEST_COLUMNS}, updated_at, submitted_by, submitted_at, head_at, head_total, head_url, head_note, second_at, second_note, bought_at, paid_total, bought_note, files:purchase_request_files(id, kind, path, file_name, mime, created_at), events:purchase_request_events(id, kind, by_name, note, at)`
+const PURCHASE_COLUMNS = `${REQUEST_COLUMNS}, updated_at, question_at, submitted_by, submitted_at, head_at, head_total, head_url, head_note, second_at, second_note, bought_at, paid_total, bought_note, files:purchase_request_files(id, kind, path, file_name, mime, created_at), events:purchase_request_events(id, kind, by_name, note, at)`
 
 /** Every purchase request this person may read, newest first; a wish not sent yet is the wishlist's. */
 export async function fetchPurchases(): Promise<Purchase[]> {
@@ -72,7 +74,8 @@ export async function fetchPurchases(): Promise<Purchase[]> {
 
 // -- where it is, and who does what ---------------------------------------------------------
 
-const STAGES: { key: string; label: string }[] = [
+/** The line every request goes along. */
+export const PURCHASE_STAGES: { key: string; label: string }[] = [
   { key: 'sent', label: 'Sent' },
   { key: 'head', label: 'Team check' },
   { key: 'second', label: 'Approval' },
@@ -82,26 +85,28 @@ const STAGES: { key: string; label: string }[] = [
 
 /** Where a request has got to as a line of steps, and who it goes to next. */
 export function purchaseProgress(
-  request: Pick<Purchase, 'step' | 'head_at' | 'second_at'>,
+  request: Pick<Purchase, 'step' | 'head_at' | 'second_at' | 'question_at' | 'events' | 'responsible_name'>,
   stage: PurchaseStage | undefined,
 ): { steps: { key: string; label: string; state: 'done' | 'current' | 'todo' }[]; caption: string } {
   if (request.step === 'declined') {
-    const past = STAGES.slice(0, request.second_at ? 3 : request.head_at ? 2 : 1)
+    const past = PURCHASE_STAGES.slice(0, request.second_at ? 3 : request.head_at ? 2 : 1)
     return {
       steps: [...past.map((s) => ({ ...s, state: 'done' as const })), { key: 'declined', label: STEP_LABEL.declined, state: 'current' }],
       caption: 'This request was sent back. It can be changed and sent again.',
     }
   }
-  const now = request.step === 'bought' ? STAGES.length : STAGES.findIndex((s) => s.key === request.step)
+  const now = request.step === 'bought' ? PURCHASE_STAGES.length : PURCHASE_STAGES.findIndex((s) => s.key === request.step)
   const goes = (people: string[] | undefined, what: string, nobody = 'waits') => `This request ${people?.length ? `goes to ${eitherOf(people)}` : nobody} ${what}.`
-  const caption = {
+  // Whoever sent it, and whoever is responsible: the people a question goes to.
+  const answerers = [...new Set([request.events.findLast((e) => e.kind === 'sent')?.by_name, request.responsible_name].filter((n): n is string => !!n))]
+  const caption = request.question_at ? `There is a question about this request. It waits for an answer${answerers.length ? ` from ${eitherOf(answerers)}` : ''}.` : {
     head: goes(stage?.head_people, 'to check the price'),
     // With nobody else to approve it, the database asks the Owner.
     second: goes(stage?.second_people, 'to be approved', stage ? 'goes to the Owner' : 'waits'),
     buying: goes(stage?.buy_people, 'to be bought'),
     bought: 'Bought. Nothing more to do.',
   }[request.step ?? 'head']
-  return { steps: STAGES.map((s, i) => ({ ...s, state: i < now ? 'done' : i === now ? 'current' : 'todo' })), caption }
+  return { steps: PURCHASE_STAGES.map((s, i) => ({ ...s, state: i < now ? 'done' : i === now ? 'current' : 'todo' })), caption }
 }
 
 export interface PurchaseViewer {
@@ -115,6 +120,8 @@ export interface PurchaseViewer {
 }
 
 const asked = (r: Purchase, v: PurchaseViewer) => !!v.me && (r.requested_by === v.me || r.submitted_by === v.me)
+/** Whoever a question about it goes to, as purchase_answer() has them. */
+const theirs = (r: Purchase, v: PurchaseViewer) => asked(r, v) || (!!v.me && r.responsible_id === v.me)
 const at = (r: Purchase, ...steps: PurchaseStep[]) => !!r.step && steps.includes(r.step)
 
 function isMine(r: Purchase, v: PurchaseViewer): boolean {
@@ -140,7 +147,7 @@ export function mayReadPurchase(r: Purchase, v: PurchaseViewer): boolean {
   )
 }
 
-export type PurchaseButton = 'check' | 'approve' | 'buy' | 'decline' | 'edit' | 'inventory' | 'receipt' | 'delete'
+export type PurchaseButton = 'check' | 'approve' | 'buy' | 'answer' | 'ask' | 'decline' | 'edit' | 'inventory' | 'receipt' | 'delete'
 const MOVES: Partial<Record<PurchaseStep, PurchaseButton>> = { head: 'check', second: 'approve', buying: 'buy' }
 
 /** The buttons a request gets for this person, the one that moves it on first. */
@@ -149,7 +156,11 @@ export function purchaseButtons(r: Purchase, v: PurchaseViewer): PurchaseButton[
   const out: PurchaseButton[] = []
   const move = isMine(r, v) && r.step ? MOVES[r.step] : undefined
   if (move) out.push(move)
-  if (move || (at(r, 'buying') && v.can('buy.approve'))) out.push('decline')
+  const moving = at(r, 'head', 'second', 'buying')
+  if (moving && theirs(r, v)) out.push('answer')
+  const withThem = !!move || (at(r, 'buying') && v.can('buy.approve'))
+  if (withThem || (moving && v.isOwner && !theirs(r, v))) out.push('ask')
+  if (withThem) out.push('decline')
   const open = at(r, 'head', 'declined')
   // One sent back is changed by sending it again, which is for whoever may ask.
   if (open && (asked(r, v) || v.can('inv.purchase_decide', where)) && (at(r, 'head') || v.can('inv.purchase_ask', where))) out.push('edit')
@@ -160,8 +171,9 @@ export function purchaseButtons(r: Purchase, v: PurchaseViewer): PurchaseButton[
   return out
 }
 
-/** Theirs to move on, or their own sent back to put right. */
+/** Theirs to answer or to move on, or their own sent back to put right. A question asked is waiting on whoever answers it. */
 export function purchaseNeedsMe(r: Purchase, v: PurchaseViewer): boolean {
+  if (r.question_at) return theirs(r, v)
   return isMine(r, v) || (at(r, 'declined') && asked(r, v))
 }
 
@@ -245,6 +257,18 @@ export async function approvePurchase(id: string): Promise<void> {
 
 export async function declinePurchase(id: string, note: string): Promise<void> {
   const { error } = await supabase.rpc('purchase_decline', { p_request: id, p_note: note })
+  if (error) throw error
+}
+
+/** A question for whoever asked for it (0420). */
+export async function askAboutPurchase(id: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('purchase_ask', { p_request: id, p_note: note })
+  if (error) throw error
+}
+
+/** The answer to it; with no question waiting, a message to whoever the request is with. */
+export async function answerPurchase(id: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('purchase_answer', { p_request: id, p_note: note })
   if (error) throw error
 }
 

@@ -140,7 +140,7 @@ describe('the menu’s headings', () => {
     expect(under('Pastoral Care')).toEqual(['Prayer Requests', 'Call Requests', 'Pastor’s Diary'])
     // Every page about money in one place: it was in three. Giving Records is a tab of Giving
     // since 10 December 2026, so it is not an entry of its own.
-    expect(under('Giving & Finance')).toEqual(['Giving', 'Expense Claims', 'Purchases'])
+    expect(under('Giving & Finance')).toEqual(['Giving', 'Expense Claims', 'Purchase Requests'])
     expect(under('Attendance')).toEqual(['Arrivals', 'Clock In'])
     expect(under('People & Guests')).toEqual(['People', 'Families', 'Guest Pastors', 'Registrations', 'Staff Rota'])
   })

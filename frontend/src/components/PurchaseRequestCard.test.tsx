@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PurchaseRequestCard } from './PurchaseRequestCard'
 import { toPutRight } from '../test/putRight'
@@ -37,7 +37,7 @@ const request = (over: Partial<Purchase> = {}): Purchase => ({
   id: 'p1', department_id: 'media', requested_by: 'hana', item_name: 'Radio mic', kind: 'asset', quantity: 2, estimated_cost: 120, product_url: 'https://www.shop.example/mic',
   reason: 'The old one drops out', decision_note: null, decided_at: null, created_at: '2026-12-01T09:00:00Z', inventory_item_id: null, status: 'requested', step: 'head', number: 7,
   specs: 'Handheld', supplier: null, insurance: 'None', responsible_id: 'ben', responsible_name: 'Ben Thomas', location: 'Cupboard', requester: null, decider: null, department: { name: 'Media', color: null },
-  submitted_by: 'hana', submitted_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00.123456+00:00', head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null,
+  submitted_by: 'hana', submitted_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00.123456+00:00', question_at: null, head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null,
   bought_at: null, paid_total: null, bought_note: null, files: [], events: [{ id: 'e1', kind: 'sent', by_name: 'Hana Head', note: null, at: '2026-12-02T09:00:00Z' }], stage: stage(true), ...over,
 })
 const viewer = (over: Partial<PurchaseViewer> = {}): PurchaseViewer => ({ me: 'me', isOwner: false, can: () => false, leads: [], previewing: false, ...over })
@@ -164,6 +164,36 @@ describe('a purchase request', () => {
     expect(screen.getByText('Find a cheaper one')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Change and send again' }))
     expect(onEdit).toHaveBeenCalled()
+  })
+
+  it('shows what was asked on the card, and sends the answer to it', async () => {
+    const asked = { id: 'q1', kind: 'asked', by_name: 'Asha Mathew', note: 'Which colour?', at: '2026-12-03T09:00:00Z' }
+    const { user } = show(request({ question_at: asked.at, stage: stage(false), events: [asked] }), viewer({ me: 'hana' }))
+    expect(within(screen.getByRole('region', { name: 'Messages about purchase request 7' })).getByText('Which colour?')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Answer' }))
+    await user.click(screen.getByRole('button', { name: 'Send the answer' }))
+    expect(screen.getByText('Write your answer.')).toBeInTheDocument()
+    expect(did()).toEqual([])
+    await user.type(screen.getByRole('textbox', { name: /Your answer/ }), 'Black')
+    db.fail = { fn: 'purchase_answer', error: { code: '22023', message: 'This is settled already.' } }
+    await user.click(screen.getByRole('button', { name: 'Send the answer' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('This is settled already.')
+    expect(screen.getByRole('textbox', { name: /Your answer/ })).toHaveValue('Black')
+    db.fail = null
+    await user.click(screen.getByRole('button', { name: 'Send the answer' }))
+    await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument())
+    expect(db.calls.at(-1)).toEqual({ fn: 'purchase_answer', args: { p_request: 'p1', p_note: 'Black' } })
+  })
+
+  it('lets whoever has it ask, and whoever asked for it write with no question waiting', async () => {
+    const { user } = show(request())
+    await user.click(screen.getByRole('button', { name: 'Ask a question' }))
+    await user.type(screen.getByRole('textbox', { name: /What would you like to know/ }), 'Why two?')
+    await user.click(screen.getByRole('button', { name: 'Send the question' }))
+    await waitFor(() => expect(db.calls.at(-1)).toEqual({ fn: 'purchase_ask', args: { p_request: 'p1', p_note: 'Why two?' } }))
+    cleanup()
+    show(request({ stage: stage(false) }), viewer({ me: 'ben' }))
+    expect(screen.getByRole('button', { name: 'Write a message' })).toBeInTheDocument()
   })
 
   it('takes its files out of the bucket before it is deleted', async () => {

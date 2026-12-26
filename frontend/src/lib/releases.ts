@@ -55,6 +55,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'questions-on-purchases',
+    date: '2026-12-26',
+    title: 'Ask and answer on a purchase request',
+    lead: 'Questions and answers now sit on the request itself.',
+    points: [
+      'Whoever has your request can ask you something. You are told and emailed, and answer on the request.',
+      'Once something is bought or a claim is paid, everybody who had a part in it is emailed.',
+      'The history says what was changed, and who was emailed.',
+    ],
+    link: { to: '/purchases', label: 'Purchase Requests' },
+    page: '/purchases',
+  },
+  {
     key: 'claims-for-everybody-and-purchases',
     date: '2026-12-26',
     title: 'Claims for every team, and purchase requests',

@@ -9,7 +9,9 @@ import { RECEIPT_ACCEPT, parsePounds } from '../lib/expenses'
 import { STEP_LABEL, type PurchaseStep } from '../lib/purchaseRequest'
 import {
   MOST_POUNDS,
+  answerPurchase,
   approvePurchase,
+  askAboutPurchase,
   attachPurchaseFile,
   checkPurchase,
   declinePurchase,
@@ -49,7 +51,16 @@ const EVENT_WORD: Record<string, string> = {
   declined: 'Sent back',
   bought: 'Bought',
   file_added: 'File added',
+  asked: 'Asked',
+  answered: 'Answered',
+  message: 'Wrote',
+  in_inventory: 'Put in the inventory',
+  emailed: 'Emailed',
+  email_failed: 'The email did not go to',
 }
+
+/** What was said about it, back and forth (0420): shown on the card itself, not only in its history. */
+const SAID: Record<string, string> = { asked: 'asked', answered: 'answered', message: 'wrote' }
 
 const FILES: { kind: PurchaseFileKind; label: string }[] = [
   { kind: 'detail', label: 'Pictures and quotes' },
@@ -111,6 +122,8 @@ export function PurchaseRequestCard({
   const panel = opened && buttons.includes(opened) ? opened : null
   const progress = purchaseProgress(request, request.stage)
   const step = request.step ?? 'head'
+  const said = request.events.filter((e) => e.kind in SAID)
+  const question = request.question_at ? said.findLast((e) => e.kind === 'asked') : undefined
   const checker = request.head_at ? purchaseBy(request, 'head_approved') : null
   const approver = request.second_at ? purchaseBy(request, 'approved') : null
   const buyer = request.bought_at ? purchaseBy(request, 'bought') : null
@@ -162,6 +175,19 @@ export function PurchaseRequestCard({
           <p className="font-semibold">Why it was sent back</p>
           <p className="mt-0.5 whitespace-pre-line [overflow-wrap:anywhere]">{request.decision_note}</p>
         </div>
+      )}
+
+      {said.length > 0 && (
+        <section aria-label={`Messages about purchase request ${request.number}`} className="flex flex-col gap-2">
+          {said.map((e) => (
+            <div key={e.id} className={`rounded-[var(--radius-chip)] px-3.5 py-3 text-body-sm ${e === question ? 'bg-accent-orange/10' : 'bg-raised'}`}>
+              <p className="text-on-surface-variant [overflow-wrap:anywhere]">
+                <span className="font-semibold text-on-surface">{e.by_name ?? 'Somebody'}</span> {SAID[e.kind]} · <span className="font-mono text-label-sm">{when(e.at)}</span>
+              </p>
+              <p className="mt-0.5 whitespace-pre-line text-on-surface [overflow-wrap:anywhere]">{e.note}</p>
+            </div>
+          ))}
+        </section>
       )}
 
       <p className="text-body-md text-on-surface">
@@ -238,11 +264,44 @@ export function PurchaseRequestCard({
         <BuyPanel request={request} busy={busy} error={error} onCancel={close} onSend={(send) => void run(send, 'Marked bought. Everybody who had a part in it is told.', 'That was not saved. Try again.')} />
       )}
       {panel === 'decline' && (
-        <DeclinePanel
+        <NotePanel
+          title="Send it back"
+          label="Why it is sent back"
+          hint="Whoever asked reads this, and can change it and send it again."
+          missing="Say why it is sent back."
+          button="Send back"
+          danger
           busy={busy}
           error={error}
           onCancel={close}
           onSend={(why) => void run(() => declinePurchase(request.id, why), 'Sent back', 'It was not sent back. Try again.')}
+        />
+      )}
+
+      {panel === 'ask' && (
+        <NotePanel
+          title="Ask a question"
+          label="What would you like to know?"
+          hint="Whoever asked for it, and whoever will be responsible, are told and emailed."
+          missing="Write the question."
+          button="Send the question"
+          busy={busy}
+          error={error}
+          onCancel={close}
+          onSend={(note) => void run(() => askAboutPurchase(request.id, note), 'Question sent', 'The question was not sent. Try again.')}
+        />
+      )}
+      {panel === 'answer' && (
+        <NotePanel
+          title={question ? 'Answer the question' : 'Write a message'}
+          label={question ? 'Your answer' : 'Your message'}
+          hint={question ? 'Whoever asked is told and emailed.' : 'Whoever has the request now is told and emailed.'}
+          missing={question ? 'Write your answer.' : 'Write your message.'}
+          button={question ? 'Send the answer' : 'Send the message'}
+          busy={busy}
+          error={error}
+          onCancel={close}
+          onSend={(note) => void run(() => answerPurchase(request.id, note), question ? 'Answer sent' : 'Message sent', 'It was not sent. Try again.')}
         />
       )}
 
@@ -267,6 +326,16 @@ export function PurchaseRequestCard({
               {buttons.includes('buy') && (
                 <ActionButton autoFocus={back === 'buy'} disabled={busy} onClick={() => setPanel('buy')}>
                   Mark bought
+                </ActionButton>
+              )}
+              {buttons.includes('answer') && (
+                <ActionButton autoFocus={back === 'answer'} tone={question ? 'primary' : 'quiet'} disabled={busy} onClick={() => setPanel('answer')}>
+                  {question ? 'Answer' : 'Write a message'}
+                </ActionButton>
+              )}
+              {buttons.includes('ask') && (
+                <ActionButton autoFocus={back === 'ask'} tone="quiet" disabled={busy} onClick={() => setPanel('ask')}>
+                  Ask a question
                 </ActionButton>
               )}
               {buttons.includes('inventory') && (
@@ -333,7 +402,7 @@ export function PurchaseRequestCard({
   )
 }
 
-type Panel = 'check' | 'buy' | 'decline'
+type Panel = 'check' | 'buy' | 'decline' | 'ask' | 'answer'
 
 interface PanelProps {
   request: Purchase
@@ -470,12 +539,27 @@ function BuyPanel({ request, busy, error, onCancel, onSend }: PanelProps) {
   )
 }
 
-function DeclinePanel({ busy, error, onCancel, onSend }: { busy: boolean; error: string | null; onCancel: () => void; onSend: (why: string) => void }) {
+interface NotePanelProps {
+  title: string
+  label: string
+  hint: string
+  /** Said when nothing was written. */
+  missing: string
+  button: string
+  danger?: boolean
+  busy: boolean
+  error: string | null
+  onCancel: () => void
+  onSend: (note: string) => void
+}
+
+/** A few words to somebody: a question, an answer, or why it is sent back. */
+function NotePanel({ title, label, hint, missing, button, danger = false, busy, error, onCancel, onSend }: NotePanelProps) {
   const [why, setWhy] = useState('')
-  const form = usePutRight(why.trim() ? [] : [{ spot: 'why' as const, text: 'Say why it is sent back.' }])
+  const form = usePutRight(why.trim() ? [] : [{ spot: 'why' as const, text: missing }])
   return (
     <form
-      aria-label="Send it back"
+      aria-label={title}
       noValidate
       className={PANEL}
       onSubmit={(e) => {
@@ -484,13 +568,13 @@ function DeclinePanel({ busy, error, onCancel, onSend }: { busy: boolean; error:
       }}
     >
       <div ref={form.at('why')} className="flex flex-col gap-2">
-        <Field required label="Why it is sent back" hint="Whoever asked reads this, and can change it and send it again.">
+        <Field required label={label} hint={hint}>
           <textarea autoFocus value={why} maxLength={1000} rows={3} onChange={(e) => setWhy(e.target.value)} className={`${inputClasses} resize-y ${form.of('why') ? 'field-error' : ''}`} {...form.marked('why')} />
         </Field>
         <Reason id={form.reasonId('why')} text={form.of('why')} />
       </div>
       <Refused text={error} />
-      <PanelButtons busy={busy} danger label="Send back" onCancel={onCancel} />
+      <PanelButtons busy={busy} danger={danger} label={button} onCancel={onCancel} />
     </form>
   )
 }

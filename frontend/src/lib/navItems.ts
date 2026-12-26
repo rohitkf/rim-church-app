@@ -283,7 +283,7 @@ export const NAV_ITEMS: NavItem[] = [
   // records as a 2nd tab in giving page"): one entry in the menu, and everybody else sees Giving alone.
   { to: '/giving-records', label: 'Giving Records', icon: CoinsIcon, group: 'Giving & Finance', within: '/giving', tab: true },
   // What a team asks to be bought, approved in steps (0417).
-  { to: '/purchases', label: 'Purchases', icon: CartIcon, group: 'Giving & Finance' },
+  { to: '/purchases', label: 'Purchase Requests', icon: CartIcon, group: 'Giving & Finance' },
 
   // Who is coming and who is here, for whoever watches the door on the day.
   //
