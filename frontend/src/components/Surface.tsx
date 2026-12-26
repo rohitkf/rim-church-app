@@ -438,11 +438,11 @@ export function Steps({ steps, caption, label = 'Progress', className = '' }: { 
       <ol aria-label={label} className="flex">
         {steps.map((step, i) => (
           <li key={step.key} aria-current={step.state === 'current' ? 'step' : undefined} className="relative flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center">
-            {/* The line in from the step before: filled once this one is reached. */}
+            {/* The line in from the step before, circle edge to circle edge: any further and it is drawn over the tick. */}
             {i > 0 && (
               <span
                 aria-hidden="true"
-                className={`absolute left-[-50%] right-[50%] top-4 h-0.5 -translate-y-1/2 ${step.state === 'todo' ? 'bg-track' : 'bg-accent-green'}`}
+                className={`absolute left-[calc(-50%+1rem)] right-[calc(50%+1rem)] top-4 h-0.5 -translate-y-1/2 ${step.state === 'todo' ? 'bg-track' : 'bg-accent-green'}`}
               />
             )}
             <span
@@ -455,7 +455,7 @@ export function Steps({ steps, caption, label = 'Progress', className = '' }: { 
                     : 'bg-surface-lowest text-on-surface-faint hairline'
               }`}
             >
-              {step.state === 'done' ? <CheckIcon aria-hidden="true" width={14} height={14} /> : i + 1}
+              {step.state === 'done' ? <CheckIcon aria-hidden="true" width={16} height={16} strokeWidth={3} /> : i + 1}
             </span>
             <span
               className={`max-w-full px-0.5 text-label-md [overflow-wrap:anywhere] ${

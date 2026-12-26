@@ -26,7 +26,7 @@ const request = (over: Partial<Purchase> = {}): Purchase => ({
   id: 'p1', department_id: 'media', requested_by: ASHA, item_name: 'Radio mic', kind: 'asset', quantity: 2, estimated_cost: '120.50', product_url: 'https://shop.example/mic',
   reason: 'The old one drops out', decision_note: null, decided_at: null, created_at: '2026-12-01T09:00:00Z', inventory_item_id: null, status: 'requested', step: 'head', number: 7,
   specs: 'Handheld', supplier: null, insurance: 'None', responsible_id: BEN, responsible_name: 'Ben', location: 'Cupboard', requester: null, decider: null, department: { name: 'Media', color: null },
-  submitted_by: ASHA, submitted_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00.123456+00:00', head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null,
+  submitted_by: ASHA, submitted_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00.123456+00:00', question_at: null, head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null,
   bought_at: null, paid_total: null, bought_note: null, files: [], events: [], stage: stage(), ...over,
 })
 const viewer = (me: string, caps: CapabilityKey[] = [], over: Partial<PurchaseViewer> = {}): PurchaseViewer => ({ me, isOwner: false, can: (c) => caps.includes(c), leads: [], previewing: false, ...over })
@@ -51,17 +51,17 @@ describe('where a purchase request is', () => {
 describe('which buttons somebody gets', () => {
   it('is whoever it waits on who moves it, as the database says', () => {
     const mine = stage({ mine: true })
-    expect(purchaseButtons(request({ stage: mine }), viewer(BEN, ['inv.purchase_decide']))).toEqual(['check', 'decline', 'edit'])
-    expect(purchaseButtons(request({ stage: mine, step: 'second' }), viewer('paul', ['buy.approve']))).toEqual(['approve', 'decline'])
-    expect(purchaseButtons(request({ stage: mine, step: 'buying' }), viewer('mary', ['buy.purchase']))).toEqual(['buy', 'decline'])
-    expect(purchaseButtons(request({ step: 'buying' }), viewer('paul', ['buy.approve']))).toEqual(['decline'])
+    expect(purchaseButtons(request({ stage: mine }), viewer(BEN, ['inv.purchase_decide']))).toEqual(['check', 'answer', 'ask', 'decline', 'edit'])
+    expect(purchaseButtons(request({ stage: mine, step: 'second' }), viewer('paul', ['buy.approve']))).toEqual(['approve', 'ask', 'decline'])
+    expect(purchaseButtons(request({ stage: mine, step: 'buying' }), viewer('mary', ['buy.purchase']))).toEqual(['buy', 'ask', 'decline'])
+    expect(purchaseButtons(request({ step: 'buying' }), viewer('paul', ['buy.approve']))).toEqual(['ask', 'decline'])
   })
 
   it('lets whoever asked change or delete it until it is approved, and not after', () => {
     const asha = viewer(ASHA, ['inv.purchase_ask'])
-    expect(purchaseButtons(request(), asha)).toEqual(['edit', 'delete'])
+    expect(purchaseButtons(request(), asha)).toEqual(['answer', 'edit', 'delete'])
     expect(purchaseButtons(request({ step: 'declined' }), asha)).toEqual(['edit', 'delete'])
-    expect(purchaseButtons(request({ step: 'second' }), asha)).toEqual([])
+    expect(purchaseButtons(request({ step: 'second' }), asha)).toEqual(['answer'])
     expect(purchaseNeedsMe(request({ step: 'declined' }), asha)).toBe(true)
   })
 
@@ -78,6 +78,37 @@ describe('which buttons somebody gets', () => {
     expect(purchaseButtons(owners, viewer('owner', ['inv.purchase_decide'], { previewing: true, leads: ['media'] }))).toContain('check')
     expect(mayReadPurchase(request(), viewer('owner', ['buy.purchase'], { previewing: true }))).toBe(false)
     expect(mayReadPurchase(request({ step: 'buying' }), viewer('owner', ['buy.purchase'], { previewing: true }))).toBe(true)
+  })
+})
+
+describe('a question about one', () => {
+  const asked = (over: Partial<Purchase> = {}) =>
+    request({ question_at: '2026-12-03T09:00:00Z', stage: stage({ mine: true }), events: [{ id: 'e1', kind: 'sent', by_name: 'Asha', note: null, at: '2026-12-02T09:00:00Z' }], ...over })
+
+  it('says who has to answer, and waits on them rather than on whoever asked it', () => {
+    expect(purchaseProgress(asked(), stage()).caption).toBe('There is a question about this request. It waits for an answer from Asha or Ben.')
+    expect(purchaseNeedsMe(asked({ stage: stage() }), viewer(ASHA))).toBe(true)
+    expect(purchaseNeedsMe(asked({ stage: stage() }), viewer(BEN))).toBe(true)
+    expect(purchaseNeedsMe(asked(), viewer('hana', ['inv.purchase_decide']))).toBe(false)
+  })
+
+  it('is asked by whoever has the request, who may still move it on', () => {
+    expect(purchaseButtons(asked(), viewer('hana'))).toEqual(['check', 'ask', 'decline'])
+    expect(purchaseButtons(asked({ step: 'buying', stage: stage() }), viewer('paul', ['buy.approve']))).toEqual(['ask', 'decline'])
+    expect(purchaseButtons(asked({ stage: stage() }), viewer('zed'))).toEqual([])
+  })
+
+  it('is over with the request: nobody asks or answers about one bought, sent back or not sent', () => {
+    for (const step of ['bought', 'declined'] as const) {
+      const buttons = purchaseButtons(request({ step, stage: stage() }), viewer(ASHA, [], { isOwner: true }))
+      expect(buttons).not.toContain('ask')
+      expect(buttons).not.toContain('answer')
+    }
+  })
+
+  it('goes by the previewed standing in View as', () => {
+    expect(purchaseButtons(asked(), viewer('owner', ['buy.purchase'], { previewing: true }))).toEqual([])
+    expect(purchaseButtons(asked(), viewer('owner', ['inv.purchase_decide'], { previewing: true, leads: ['media'] }))).toContain('ask')
   })
 })
 

@@ -396,13 +396,13 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/expenses',
         target: 'page-title',
         title: 'Expense Claims',
-        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: each item with its receipt, or a journey by the mile, and where to pay it. Your Team Head approves it first, then a final approver, then it is paid. A bar on each claim shows where it is and who it goes to.',
+        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: each item with its receipt, or a journey by the mile, and where to pay it. Your Team Head approves it first, then a final approver, then it is paid and everybody in it is emailed. A bar shows where each claim is.',
       },
       {
         path: '/purchases',
         target: 'page-title',
         title: 'Purchase Requests',
-        body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Your Team Head checks the price and adds proof, a Secondary Approver approves it, and the Purchasing Team buys it. Each request shows its stage and who has it. The Owner keeps the three lists here.',
+        body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Your Team Head checks the price and adds proof, a Secondary Approver approves it, and the Purchasing Team buys it. Any of them may ask you a question on it first. A bar shows where it is and who has it.',
       },
       {
         path: '/staff-rota',

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -16,7 +16,7 @@ vi.mock('../lib/supabaseClient', () => ({ supabase: { from: () => ({}), rpc: asy
 const row = (over: Partial<Purchase>): Purchase => ({
   id: 'a', department_id: 'media', requested_by: 'u2', item_name: 'Radio mic', kind: 'asset', quantity: 1, estimated_cost: 120, product_url: null, reason: 'Broken', decision_note: null, decided_at: null, created_at: '2026-12-01T09:00:00Z',
   inventory_item_id: null, status: 'requested', step: 'head', number: 1, specs: 'Handheld', supplier: 'Argos', insurance: 'None', responsible_id: 'b', responsible_name: 'Ben', location: 'Shelf', requester: null, decider: null, department: { name: 'Media', color: null },
-  submitted_by: 'u2', submitted_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00.123456+00:00', head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null, bought_at: null, paid_total: null, bought_note: null, files: [], events: [], ...over,
+  submitted_by: 'u2', submitted_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00.123456+00:00', question_at: null, head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null, bought_at: null, paid_total: null, bought_note: null, files: [], events: [], ...over,
 })
 const mine = { request_id: 'a', head_people: [], second_people: [], buy_people: [], mine: true }
 
@@ -56,6 +56,17 @@ describe('Purchase Requests', () => {
     expect(await screen.findByText('Lamp')).toBeInTheDocument()
     expect(screen.queryByText('Radio mic')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'New purchase request' })).not.toBeInTheDocument()
+  })
+
+  it('shows how a request goes to somebody with none yet, and not over a list of them', async () => {
+    state.rows = []
+    show()
+    expect(within(await screen.findByRole('list', { name: 'How a purchase request goes' })).getAllByRole('listitem')).toHaveLength(5)
+    cleanup()
+    state.rows = [row({})]
+    show()
+    await screen.findByText('Radio mic')
+    expect(screen.queryByRole('list', { name: 'How a purchase request goes' })).not.toBeInTheDocument()
   })
 
   it('shows the three lists to whoever may give out rights, and says when one is empty', async () => {

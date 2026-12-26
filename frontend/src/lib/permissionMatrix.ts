@@ -836,7 +836,7 @@ export const PERMISSIONS: PermissionArea[] = [
         key: 'claims.decide',
         short: 'Decide claims',
         can: granted('claims.decide'),
-        note: 'A Pastor and an Admin out of the box. These are the final approvers: a claim reaches them once its team has approved it, and whoever approved it for the team does not give the final approval. They choose who stands in when a Team Head is away, and are emailed the record once it is paid. A Pastor’s own claim is somebody else’s to approve.',
+        note: 'A Pastor and an Admin out of the box, and whoever is added by name on the page itself. These are the final approvers: a claim reaches them once its team has approved it, and whoever approved it for the team does not give the final approval. They choose who stands in when a Team Head is away, and are emailed the record once it is paid. A Pastor’s own claim is somebody else’s to approve.',
       },
     ],
   },

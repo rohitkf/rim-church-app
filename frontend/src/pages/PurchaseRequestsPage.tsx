@@ -7,9 +7,9 @@ import { PurchaseListsCard } from '../components/PurchaseListsCard'
 import { PurchaseRequestCard } from '../components/PurchaseRequestCard'
 import { PurchaseRequestForm } from '../components/PurchaseRequestForm'
 import { QueryState } from '../components/QueryState'
-import { ActionButton, PageHeader, SectionTile } from '../components/Surface'
+import { ActionButton, PageHeader, SectionTile, Steps } from '../components/Surface'
 import { humanError } from '../lib/humanError'
-import { PURCHASES_KEY, fetchPurchases, mayReadPurchase, purchaseNeedsMe, purchasesSheet, type Purchase, type PurchaseViewer } from '../lib/purchases'
+import { PURCHASES_KEY, PURCHASE_STAGES, fetchPurchases, mayReadPurchase, purchaseNeedsMe, purchasesSheet, type Purchase, type PurchaseViewer } from '../lib/purchases'
 import { fetchDepartments } from '../lib/queries'
 import { showToast } from '../lib/toast'
 import { useListSearch } from '../lib/useListSearch'
@@ -91,6 +91,15 @@ export function PurchaseRequestsPage() {
       />
 
       <div className="flex flex-col gap-8">
+        {/* How a request goes, for whoever is about to ask or has none yet: each request has its own line of these. */}
+        {(form === 'new' || (query.isSuccess && all.length === 0)) && (
+          <Steps
+            steps={PURCHASE_STAGES.map((s) => ({ ...s, state: 'todo' }))}
+            label="How a purchase request goes"
+            caption="Each request shows this line: where it has got to, and who it goes to next."
+          />
+        )}
+
         {form && myId && (
           <SectionTile id="purchase-form" title={form === 'new' ? 'New purchase request' : `Change purchase request ${form.number}`}>
             <PurchaseRequestForm

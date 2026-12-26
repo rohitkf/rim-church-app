@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ClaimCategoriesCard } from '../components/ClaimCategoriesCard'
 import { ClaimEmailsCard } from '../components/ClaimEmailsCard'
+import { ClaimListsCard } from '../components/ClaimListsCard'
 import { ExpenseClaimCard } from '../components/ExpenseClaimCard'
 import { ExpenseClaimForm } from '../components/ExpenseClaimForm'
 import { ClaimPdfPreview } from '../components/ClaimPdfPreview'
@@ -484,6 +485,7 @@ export function ExpenseClaimsPage() {
           {/* The church's categories (0352): the Pastor's to keep, as whoever decides claims. */}
           <RecentlyDeleted kind="expense_claim" noun="claim" onPutBack={refresh} />
           {previewing && <ClaimPdfPreview claimId={previewing.id} number={previewing.number} onClose={() => setPreviewing(null)} />}
+          <ClaimListsCard />
           {decides && <ClaimCategoriesCard />}
           {(raises || sees) && !viewAs && <ClaimEmailsCard />}
         </div>

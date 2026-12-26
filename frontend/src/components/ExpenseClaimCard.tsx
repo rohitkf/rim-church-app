@@ -74,6 +74,8 @@ const EVENT_WORD: Record<string, string> = {
   paid: 'Paid',
   closed: 'Closed',
   bank_wiped: 'Bank details wiped',
+  emailed: 'Emailed',
+  email_failed: 'The email did not go to',
 }
 
 const NOTE_PROMPT: Partial<Record<ClaimStep, string>> = {
@@ -537,7 +539,7 @@ export function ExpenseClaimCard({
                 chosen={proof.length ? proof.map((f) => f.name).join(', ') : null}
                 disabled={busy}
               />
-              <p className="text-label-md text-on-surface-variant">Like a screenshot of the transfer. The final approvers are emailed the claim, its receipts and this.</p>
+              <p className="text-label-md text-on-surface-variant">Like a screenshot of the transfer. The final approvers and whoever raised it are emailed the claim and this. The Team Head is emailed that it is paid, without the bank details.</p>
             </div>
           )}
           <div className="flex flex-wrap gap-2">

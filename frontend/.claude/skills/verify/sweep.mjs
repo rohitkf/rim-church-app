@@ -237,7 +237,7 @@ const buy = (id, over = {}) => ({
   category: null, category_id: null, reorder_level: null, decision_note: null, decided_at: null, created_at: at(-4, 0), inventory_item_id: null, status: 'requested', step: 'head', number: 1,
   specs: 'Handheld, UK band (Channel 38), with its own receiver and a hard case. It has to work with the X32 desk.', supplier: 'Gear4music', insurance: '3-year guarantee offered for £35; covered by the church policy once it is on the inventory',
   responsible_id: 'p-long', responsible_name: LONG, requester: { first_name: 'Grace', last_name: 'Mensah' }, decider: null, department: { name: 'Media', color: '#a855f7' },
-  submitted_by: 'u9', submitted_at: at(-3, 0), updated_at: at(-3, 0), head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null, bought_at: null, paid_total: null, bought_note: null,
+  submitted_by: 'u9', submitted_at: at(-3, 0), updated_at: at(-3, 0), question_at: null, head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null, bought_at: null, paid_total: null, bought_note: null,
   files: [buyFile(`${id}-f1`, 'detail', 'Gear4music quote 2026-12 (with VAT breakdown and delivery).pdf', 'application/pdf', -72)], events: [buyEvent(`${id}-e1`, 'sent', 'Grace Mensah', null, -72)], ...over })
 const checked = { head_at: at(-2, 0), head_total: 479.98, head_url: 'https://www.thomann.de/gb/shure-blx24', head_note: 'Compared four shops. Thomann is £20 less than Gear4music and the delivery is free.' }
 const checkedFile = (id) => buyFile(`${id}-f2`, 'price_check', 'prices-compared.png', 'image/png', -48)
@@ -246,7 +246,12 @@ const approved = { second_at: at(-1, 0), second_note: 'Yes, before Easter please
 const approvedEvent = (id) => buyEvent(`${id}-e3`, 'approved', 'Paul Pastor', approved.second_note, -24)
 T.purchase_requests = [
   buy('pr1'),
-  buy('pr2', { number: 2, item_name: 'Projector lamp', quantity: 1, step: 'second', ...checked, files: [checkedFile('pr2')], events: [...buy('pr2').events, checkedEvent('pr2')] }),
+  // Asked and answered before, and one more question waiting on whoever sent it.
+  buy('pr2', { number: 2, item_name: 'Projector lamp', quantity: 1, step: 'second', question_at: at(0, -2), ...checked, files: [checkedFile('pr2')], events: [...buy('pr2').events,
+    buyEvent('pr2-q1', 'asked', 'Hana Head', 'Which projector is it for, the hall or the youth room?', -60), buyEvent('pr2-q2', 'answered', 'Grace Mensah', 'The hall. The youth room has a new one.', -55), buyEvent('pr2-q3', 'emailed', null, `Hana Head, ${LONG}`, -55),
+    checkedEvent('pr2'), buyEvent('pr2-q4', 'asked', 'Paul Pastor', 'Can it wait until the January budget? If not, please say what happens on Sunday without it, and whether we can borrow one from another church until then.', -2)] }),
+  // The viewer's own, with a question to answer.
+  buy('pr7', { number: 6, item_name: 'Choir folders', quantity: 20, estimated_cost: 4.5, step: 'head', requested_by: 'u1', submitted_by: 'u1', question_at: at(0, -1), events: [buyEvent('pr7-e1', 'sent', 'Rohit Test', null, -20), buyEvent('pr7-q1', 'asked', 'Hana Head', 'Black or navy?', -1)] }),
   buy('pr3', { number: 3, item_name: 'Two 10-metre HDMI cables with locking connectors, a USB-C adaptor and a wall plate for the projector at the back of the main hall', quantity: 1, step: 'buying', ...checked, ...approved,
     files: [checkedFile('pr3')], events: [...buy('pr3').events, checkedEvent('pr3'), approvedEvent('pr3')] }),
   buy('pr4', { number: 4, item_name: 'Guitar stands', quantity: 4, estimated_cost: 18.5, step: 'bought', status: 'purchased', ...checked, head_total: 74, ...approved, bought_at: at(0, -3), paid_total: 79.99, bought_note: 'Delivery was £5.99 more by the time it was ordered',
@@ -257,7 +262,7 @@ T.purchase_requests = [
   buy('pr6', { number: null, item_name: 'Spare XLR cables', kind: 'consumable', quantity: 10, estimated_cost: 6, step: null, specs: null, supplier: null, insurance: null, responsible_id: null, responsible_name: null, submitted_by: null, submitted_at: null, files: [], events: [] }),
 ]
 const buyStage = (request_id, over = {}) => ({ request_id, head_people: [LONG, 'Hana Head'], second_people: ['Dariya Test', 'Paul Pastor'], buy_people: ['Mary Jacob', 'Rohit Test'], mine: false, ...over })
-RPC.purchase_stages = [buyStage('pr1', { mine: true }), buyStage('pr2', { mine: true }), buyStage('pr3', { mine: true }), buyStage('pr4'), buyStage('pr5')]
+RPC.purchase_stages = [buyStage('pr1', { mine: true }), buyStage('pr2', { mine: true }), buyStage('pr3', { mine: true }), buyStage('pr4'), buyStage('pr5'), buyStage('pr7')]
 
 // The church staff's rota (0418): a week signed off, one part filled in with a very long name, somebody with no shifts, and one taken off.
 const mon = (n) => day(n - ((new Date().getDay() + 6) % 7))
