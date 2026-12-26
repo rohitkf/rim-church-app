@@ -86,7 +86,7 @@ describe('a device nobody has used for a month', () => {
     expect(authContext).toContain('if (nextSession && !stoodIdle) noteUse()')
     const check = authContext.indexOf('if (session && stoodIdle)')
     expect(check).toBeGreaterThan(-1)
-    expect(check).toBeLessThan(authContext.indexOf('return loadProfileAndRoles(session.user.id)'))
+    expect(check).toBeLessThan(authContext.indexOf('return loadOnce(session)'))
     expect(authContext).toContain("await supabase.auth.signOut({ scope: SIGN_OUT_SCOPE }).catch(() => undefined)")
     expect(loginPage).toContain('takeIdleNotice()')
   })

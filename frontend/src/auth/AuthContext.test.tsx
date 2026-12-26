@@ -32,6 +32,7 @@ const control = vi.hoisted(() => ({
   queriedTables: [] as string[],
   signOuts: [] as unknown[],
   ownerId: null as string | null,
+  profileMissing: false,
 }))
 
 vi.mock('../lib/supabaseClient', () => {
@@ -61,7 +62,7 @@ vi.mock('../lib/supabaseClient', () => {
       },
       rpc: (fn: string) => {
         control.queriedTables.push(fn === 'my_profile' ? 'profiles' : fn)
-        return chain(fn === 'my_profile' ? mockProfile : null)
+        return chain(fn === 'my_profile' && !control.profileMissing ? mockProfile : null)
       },
       from: (table: string) => {
         control.queriedTables.push(table)
@@ -94,6 +95,7 @@ beforeEach(() => {
   control.authCallback = null
   control.queriedTables = []
   control.signOuts = []
+  control.profileMissing = false
 })
 
 describe('AuthContext role checks', () => {
@@ -202,7 +204,7 @@ describe('the auth state callback', () => {
     await waitFor(() => expect(control.authCallback).not.toBeNull())
 
     control.queriedTables = []
-    control.authCallback!('SIGNED_IN', mockSession)
+    control.authCallback!('SIGNED_IN', { ...mockSession, access_token: 'a new sign-in' })
 
     // Synchronously after the callback: nothing may have been asked for.
     expect(control.queriedTables).toEqual([])
@@ -223,6 +225,63 @@ describe('the auth state callback', () => {
     control.authCallback!('SIGNED_OUT', null)
     expect(control.queriedTables).toEqual([])
     await waitFor(() => expect(screen.getByTestId('name')).toBeEmptyDOMElement())
+  })
+})
+
+describe('reading who the person is', () => {
+  const reads = () => control.queriedTables.filter((t) => t === 'profiles').length
+
+  async function open() {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    )
+    // What supabase-js does as soon as it is listened to.
+    act(() => control.authCallback!('INITIAL_SESSION', mockSession))
+    await waitFor(() => expect(screen.getByTestId('name')).toHaveTextContent('Sarah'))
+    await act(() => new Promise((r) => setTimeout(r, 5)))
+  }
+  const told = async (event: string, session: unknown) => {
+    act(() => control.authCallback!(event, session))
+    await act(() => new Promise((r) => setTimeout(r, 5)))
+  }
+
+  it('happens once when the app opens, though the session is told of twice', async () => {
+    await open()
+    expect(reads()).toBe(1)
+    expect(control.queriedTables.filter((t) => t === 'user_roles')).toHaveLength(1)
+    await told('SIGNED_IN', mockSession)
+    expect(reads()).toBe(1)
+  })
+
+  it('happens again for a new token, after a minute, and for whoever signs in next', async () => {
+    await open()
+    await told('MFA_CHALLENGE_VERIFIED', { ...mockSession, access_token: 'with the code given' })
+    expect(reads()).toBe(2)
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000)
+    await told('SIGNED_IN', { ...mockSession, access_token: 'with the code given' })
+    now.mockRestore()
+    expect(reads()).toBe(3)
+    await told('SIGNED_OUT', null)
+    await told('SIGNED_IN', mockSession)
+    expect(reads()).toBe(4)
+    expect(screen.getByTestId('name')).toHaveTextContent('Sarah')
+  })
+
+  it('happens again when the last one brought nothing back', async () => {
+    control.profileMissing = true
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('is-admin')).toBeInTheDocument())
+    expect(reads()).toBe(1)
+    control.profileMissing = false
+    await told('SIGNED_IN', mockSession)
+    expect(reads()).toBe(2)
+    expect(screen.getByTestId('name')).toHaveTextContent('Sarah')
   })
 })
 
