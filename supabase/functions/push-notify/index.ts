@@ -357,7 +357,7 @@ function claimEmail(row: ClaimEmail, link: string, about: string): { subject: st
   const c = row.claim
   // What the church card paid is approved and done with: there is nothing to pay.
   const stands = c ? (c.church_card && c.status === 'approved' ? 'approved' : (CLAIM_STANDS[c.status] ?? c.status)) : ''
-  const why = 'You are sent this because you asked for expense claim emails in the app. Change the addresses on the Expense Claims page.'
+  const why = 'You are sent this because the claim is with you, or because you asked for expense claim emails. Choose the addresses on the Expense Claims page.'
   const lines: [string, string][] = c
     ? [
         ['Claim', `${c.number}`],
@@ -510,7 +510,7 @@ const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 /**
  * Email the expense claim notifications among these to the addresses
- * their people listed (0345): what the bell says, and a link to the page,
+ * their people listed (0345), or whoever the claim is with now (0429): what the bell says, and a link to the page,
  * with the claim's receipts attached — each once to each person, on the
  * first email after it exists (0347). Of the account to pay into, as much
  * as the church has said an email may show, and only to whoever deals with

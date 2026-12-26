@@ -55,6 +55,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'claims-emailed-to-approvers',
+    date: '2026-12-26',
+    title: 'A claim waiting for you is emailed to you',
+    lead: 'As purchase requests are.',
+    points: [
+      'It goes to the address on your account, with the claim and its receipts.',
+      'Want it somewhere else, or every update too? Add addresses under Email me about claims.',
+    ],
+    link: { to: '/expenses', label: 'Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'claim-a-purchase-back',
     date: '2026-12-26',
     title: 'Claim back what you bought, and choose who you write to',

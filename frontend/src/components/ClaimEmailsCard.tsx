@@ -7,7 +7,8 @@ import { useErrorText } from '../lib/useErrorText'
 
 /**
  * Where your claims notifications are emailed (0345): up to five
- * addresses of your own. "Pastor … should be notified via email to all
+ * addresses of your own. With none listed, only a claim that is with you
+ * now is emailed, to the address on your account (0429). "Pastor … should be notified via email to all
  * the emails he has listed or entered." Each one gets what the bell says
  * and a link; bank details only as the church's setting allows (0347). A test goes the whole way: bell, phone
  * and every address here.
@@ -66,12 +67,12 @@ export function ClaimEmailsCard() {
   return (
     <SectionTile
       title="Email me about claims"
-      hint="Every claims notification you get here, by email as well."
+      hint="A claim waiting for you is emailed to you already. List an address to be emailed every claims notification."
       collapsible
       defaultOpen={false}
     >
       <p className="mb-3 text-body-sm text-on-surface-variant">
-        Up to {CLAIM_EMAILS_MAX} addresses. Each email has what the notification says, a link, and the claim’s receipts, each receipt once. Bank details only as far as Settings allows, and only to whoever deals with claims. Only you see this list.
+        Up to {CLAIM_EMAILS_MAX} addresses, used in place of the one on your account. Each email has what the notification says, a link, and the claim’s receipts, each receipt once. Bank details only as far as Settings allows, and only to whoever deals with claims. Only you see this list.
       </p>
       {emails.length > 0 && (
         <ul className="mb-3 flex flex-wrap gap-2" aria-label="Addresses">
