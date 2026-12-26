@@ -119,6 +119,8 @@ export interface PurchaseViewer {
   can: ReturnType<typeof usePermissions>['can']
   /** The teams they are Head or Assisting Head of. */
   leads: string[]
+  /** Of those, the ones they are the Head of: a Head checks the price on their own request (0424), an Assisting Head does not. */
+  headOf: string[]
   /** View as: the database answers for the real person, so whose turn it is comes from the previewed standing. */
   previewing: boolean
 }
@@ -131,9 +133,13 @@ const at = (r: Purchase, ...steps: PurchaseStep[]) => !!r.step && steps.includes
 function isMine(r: Purchase, v: PurchaseViewer): boolean {
   if (!v.previewing) return !!r.stage?.mine
   if (r.step === 'buying') return v.can('buy.purchase')
-  if (asked(r, v)) return false
-  if (r.step === 'head') return v.leads.includes(r.department_id) && v.can('inv.purchase_decide', { departmentId: r.department_id })
-  return r.step === 'second' && v.can('buy.approve')
+  if (r.step === 'head') {
+    if (!v.leads.includes(r.department_id) || !v.can('inv.purchase_decide', { departmentId: r.department_id })) return false
+    // One a Head sent goes to that Head alone.
+    const people = r.stage?.head_people ?? []
+    return asked(r, v) ? v.headOf.includes(r.department_id) : !(people.length === 1 && people[0] === purchaseBy(r, 'sent'))
+  }
+  return r.step === 'second' && !asked(r, v) && v.can('buy.approve')
 }
 
 /** What a preview may see, as purchase_readable() has it; without one the database has narrowed it already. */
@@ -161,8 +167,10 @@ export function purchaseButtons(r: Purchase, v: PurchaseViewer): PurchaseButton[
   const move = isMine(r, v) && r.step ? MOVES[r.step] : undefined
   if (move) out.push(move)
   const moving = at(r, 'head', 'second', 'buying')
-  if (moving && theirs(r, v)) out.push('answer')
-  const withThem = !!move || (at(r, 'buying') && v.can('buy.approve'))
+  // Their own to check, as its team's Head: nobody else has it, to ask, to write to or to send it back.
+  const alone = move === 'check' && asked(r, v) && v.headOf.includes(r.department_id)
+  if (moving && theirs(r, v) && (!alone || r.question_at)) out.push('answer')
+  const withThem = (!!move && !alone) || (at(r, 'buying') && v.can('buy.approve'))
   if (withThem || (moving && v.isOwner && !theirs(r, v))) out.push('ask')
   if (withThem) out.push('decline')
   const open = at(r, 'head', 'declined')

@@ -56,6 +56,7 @@ export interface Reminder {
   readsOnOpen?: string
   /** What it takes to be asked this (KindEntry). */
   takes?: KindEntry['takes']
+  answers?: KindEntry['answers']
   /** Soonest due first; nothing due sorts last. */
   dueMs: number
 }
@@ -70,6 +71,8 @@ type KindEntry = {
   readsOnOpen?: string
   /** What it takes to be asked this, for View as: the rows are the real person's own. 'leads' is a Head or an Assisting Head of a team. */
   takes?: 'leads' | CapabilityKey
+  /** Ways to be done with it without going there: a button each, and what is said once it is pressed. */
+  answers?: { label: string; said: string; run: (refId: string) => Promise<void> }[]
 }
 
 /**
@@ -94,6 +97,11 @@ const purchase = (eyebrow: string, action = 'Open', takes?: KindEntry['takes']):
   href: (r) => (r.ref_id ? `/purchases?request=${r.ref_id}` : '/purchases'),
 })
 
+const answerInventory = (later: boolean) => async (requestId: string) => {
+  const { error } = await supabase.rpc('purchase_inventory_answer', { p_request: requestId, p_later: later })
+  if (error) throw error
+}
+
 export const REMINDER_KINDS: Record<string, KindEntry> = {
   // Claims and purchase requests (0422), each for whoever has to take its next step, until it is taken.
   claim_question: claim('A question about your claim', 'Answer'),
@@ -108,6 +116,14 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
   purchase_check: purchase('A price to check', 'Open', 'leads'),
   purchase_approve: purchase('A purchase to approve', 'Open', 'buy.approve'),
   purchase_buy: purchase('Something to buy', 'Open', 'buy.purchase'),
+  // Bought, and not in the inventory (0423). Later is for whoever pressed it; Dismiss is for the whole team.
+  purchase_inventory: {
+    ...purchase('Bought. Does it go in the inventory?', 'Open', 'leads'),
+    answers: [
+      { label: 'Remind me later', said: 'You will be reminded in a week', run: answerInventory(true) },
+      { label: 'Dismiss', said: 'Dismissed for the whole team. The request can still put it in the inventory.', run: answerInventory(false) },
+    ],
+  },
   poll: {
     eyebrow: 'A poll for you',
     action: 'Answer',
@@ -216,6 +232,7 @@ export function toReminders(rows: OpenRequest[], now: number): Reminder[] {
       tone: dueMs - now < 24 * 3_600_000 ? 'warning' : 'accent',
       readsOnOpen: k.readsOnOpen,
       takes: k.takes,
+      answers: k.answers,
       dueMs,
     })
   }

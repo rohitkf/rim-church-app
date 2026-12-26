@@ -1,11 +1,14 @@
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
-import { IconBadge, Pill } from './Surface'
+import { useErrorText } from '../lib/useErrorText'
+import { showToast } from '../lib/toast'
+import { ActionButton, IconBadge, Pill } from './Surface'
 import { BellIcon } from './icons'
-import { REMINDERS_KEY, fetchOpenRequests, toReminders } from '../lib/reminders'
+import { REMINDERS_KEY, fetchOpenRequests, toReminders, type Reminder } from '../lib/reminders'
 
 export type ReminderTone = 'accent' | 'warning' | 'neutral'
 
@@ -35,6 +38,7 @@ export function ReminderBanner({
   actionLabel = 'Open',
   tone = 'accent',
   onOpen,
+  children,
 }: {
   eyebrow: string
   title: string
@@ -49,6 +53,8 @@ export function ReminderBanner({
   tone?: ReminderTone
   /** Runs as the link is followed — for a request that is done by opening it. */
   onOpen?: () => void
+  /** More buttons, after the link. */
+  children?: ReactNode
 }) {
   return (
     <div
@@ -72,14 +78,19 @@ export function ReminderBanner({
         )}
         {detail && <p className="mt-1.5 text-label-sm text-on-surface-variant">{detail}</p>}
       </div>
-      {href && (
-        <Link
-          to={href}
-          onClick={onOpen}
-          className="tap inline-flex shrink-0 items-center justify-center rounded-full bg-primary px-4 py-2 text-label-md font-semibold text-on-primary hover:opacity-90"
-        >
-          {actionLabel}
-        </Link>
+      {(href || children) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {href && (
+            <Link
+              to={href}
+              onClick={onOpen}
+              className="tap inline-flex shrink-0 items-center justify-center rounded-full bg-primary px-4 py-2 text-label-md font-semibold text-on-primary hover:opacity-90"
+            >
+              {actionLabel}
+            </Link>
+          )}
+          {children}
+        </div>
       )}
     </div>
   )
@@ -96,6 +107,9 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
   const { can } = usePermissions()
   const myId = session?.user.id
   const queryClient = useQueryClient()
+  const errorText = useErrorText()
+  /** The reminder being answered from here, until it has been. */
+  const [answering, setAnswering] = useState<string | null>(null)
   const query = useQuery({
     queryKey: [...REMINDERS_KEY, myId],
     queryFn: fetchOpenRequests,
@@ -124,9 +138,25 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
       })
   }
 
+  const answer = async (r: Reminder, a: NonNullable<Reminder['answers']>[number]) => {
+    if (!r.refId) return
+    setAnswering(r.key)
+    try {
+      await a.run(r.refId)
+      showToast(a.said)
+      // Its button goes with it: the keyboard is put somewhere that stays.
+      document.getElementById('waiting-on-you')?.focus()
+    } catch (err) {
+      showToast(errorText(err, 'That was not saved. Try again.'), 'error', 6000)
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: REMINDERS_KEY })
+      setAnswering(null)
+    }
+  }
+
   return (
     <section aria-labelledby="waiting-on-you" className={className}>
-      <h2 id="waiting-on-you" className="mb-3 flex items-center gap-2 text-headline-sm text-on-surface">
+      <h2 id="waiting-on-you" tabIndex={-1} className="mb-3 outline-none flex items-center gap-2 text-headline-sm text-on-surface">
         <IconBadge icon={BellIcon} tone="blue" size="sm" />
         Waiting on you
       </h2>
@@ -143,7 +173,13 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
               actionLabel={r.actionLabel}
               tone={r.tone}
               onOpen={r.readsOnOpen ? () => markRead(r.readsOnOpen!, r.refId) : undefined}
-            />
+            >
+              {r.answers?.map((a) => (
+                <ActionButton key={a.label} tone="quiet" disabled={answering === r.key} onClick={() => void answer(r, a)}>
+                  {a.label}
+                </ActionButton>
+              ))}
+            </ReminderBanner>
           </li>
         ))}
       </ul>

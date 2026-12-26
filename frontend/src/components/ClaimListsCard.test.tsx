@@ -32,8 +32,12 @@ describe('who claims go to', () => {
   it('keeps the final approvers and the accounts, and says they see bank details', async () => {
     state.caps = ['app.permissions']
     show()
-    await userEvent.setup().click(screen.getByRole('button', { name: /Who claims go to/ }))
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent).slice(0, 2)).toEqual(['Final approvers', 'Accounts'])
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /Who claims go to/ }))
+    // Each list is one line, saying who is on it, until it is pressed.
+    const lists = ['Final approvers Nobody yet', 'Accounts Nobody yet'].map((name) => screen.getByRole('button', { name, expanded: false }))
+    expect(screen.queryByText(/bank details/)).not.toBeInTheDocument()
+    for (const list of lists) await user.click(list)
     expect(screen.getAllByText(/see every claim with its bank details/)).toHaveLength(2)
     expect(screen.getAllByText(/^Nobody is named here\./)).toHaveLength(2)
   })

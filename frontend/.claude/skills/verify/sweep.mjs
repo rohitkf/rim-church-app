@@ -368,7 +368,8 @@ RPC.my_open_requests = [{ kind: 'call_report', ref_id: 'cr5', title: 'Grace Mens
   ...[['claim_question', 'ec1', '£1,042.50', 'Grace Mensah asked: Which of the two services was this for, and who else came in the taxi?'],
     ['claim_first', 'ec2', '£24.00 · Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Taxi to and from the conference centre for the visiting worship team. No receipt yet'],
     ['claim_pay', 'ec3', '£18.50 · Grace Mensah', 'Batteries'],
-    ['purchase_approve', 'pr1', '£499.98 · Wireless handheld microphone', 'For Media, asked for by Grace Mensah']].map(([kind, ref_id, title, detail]) => ({ kind, ref_id, title, detail, on_date: null, due_at: null, created_at: at(0, -1) }))]
+    ['purchase_approve', 'pr1', '£499.98 · Wireless handheld microphone', 'For Media, asked for by Grace Mensah'],
+    ['purchase_inventory', 'pr4', '£79.99 · Guitar stands', 'For Media, asked for by Bartholomew-Alexander Kunnumpurathu-Varghesekutty']].map(([kind, ref_id, title, detail]) => ({ kind, ref_id, title, detail, on_date: null, due_at: null, created_at: at(0, -1) }))]
 
 // Recently deleted (0359): one thing in the bin on each page, with a long label.
 RPC.recycle_bin_list = [{ id: 'bin1', kind: 'expense_claim', item_id: 'ec9', label: 'Claim 12 · £64.20 · Taxi to and from the conference centre for the visiting worship team, both nights · for Bartholomew-Alexander Kunnumpurathu-Varghesekutty', deleted_at: at(-2, 0), deleted_by_name: 'Grace Mensah', kept_until: at(28, 0) }]

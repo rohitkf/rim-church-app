@@ -29,7 +29,7 @@ const request = (over: Partial<Purchase> = {}): Purchase => ({
   submitted_by: ASHA, submitted_at: '2026-12-02T09:00:00Z', updated_at: '2026-12-02T09:00:00.123456+00:00', question_at: null, head_at: null, head_total: null, head_url: null, head_note: null, second_at: null, second_note: null,
   bought_at: null, paid_total: null, bought_note: null, files: [], events: [], stage: stage(), ...over,
 })
-const viewer = (me: string, caps: CapabilityKey[] = [], over: Partial<PurchaseViewer> = {}): PurchaseViewer => ({ me, isOwner: false, can: (c) => caps.includes(c), leads: [], previewing: false, ...over })
+const viewer = (me: string, caps: CapabilityKey[] = [], over: Partial<PurchaseViewer> = {}): PurchaseViewer => ({ me, isOwner: false, can: (c) => caps.includes(c), leads: [], headOf: [], previewing: false, ...over })
 
 describe('where a purchase request is', () => {
   it('says who it goes to at each step', () => {
@@ -70,6 +70,22 @@ describe('which buttons somebody gets', () => {
     expect(purchaseButtons(request({ step: 'declined' }), asha)).toEqual(['edit', 'delete'])
     expect(purchaseButtons(request({ step: 'second' }), asha)).toEqual(['answer'])
     expect(purchaseNeedsMe(request({ step: 'declined' }), asha)).toBe(true)
+  })
+
+  it('gives a Team Head the price check on their own, and nobody to ask or send it back to but themselves', () => {
+    const own = request({ stage: stage({ mine: true, head_people: ['Asha'] }) })
+    const head = viewer(ASHA, ['inv.purchase_ask', 'inv.purchase_decide'], { leads: ['media'], headOf: ['media'] })
+    expect(purchaseButtons(own, head)).toEqual(['check', 'edit', 'delete'])
+    expect(purchaseButtons({ ...own, question_at: '2026-12-03T09:00:00Z' }, head)).toContain('answer')
+    expect(purchaseNeedsMe(own, head)).toBe(true)
+    // Once checked it is with somebody else, who can be written to.
+    expect(purchaseButtons(request({ step: 'second' }), head)).toEqual(['answer'])
+  })
+
+  it('previews that: the Head who asked, not an Assisting Head, and not another Head', () => {
+    const sent = { events: [{ id: 'e1', kind: 'sent', by_name: 'Asha', note: null, at: '2026-12-02T09:00:00Z' }], stage: stage({ head_people: ['Asha'] }) }
+    const as = (me: string, headOf: string[]) => purchaseButtons(request(sent), viewer(me, ['inv.purchase_decide'], { previewing: true, leads: ['media'], headOf })).includes('check')
+    expect([as(ASHA, ['media']), as(ASHA, []), as('owner', ['media'])]).toEqual([true, false, false])
   })
 
   it('offers the inventory once, to somebody who may put it there', () => {

@@ -7,7 +7,7 @@ import { PurchaseRequestsPage } from './PurchaseRequestsPage'
 import type { Purchase } from '../lib/purchases'
 
 const state = vi.hoisted(() => ({ rows: [] as unknown[], caps: [] as string[], viewAs: null as unknown }))
-vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, isAdmin: false, isSuperAdmin: false, ledDepartmentIds: [], viewAs: state.viewAs }) }))
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, isAdmin: false, isSuperAdmin: false, hasRole: () => false, ledDepartmentIds: [], viewAs: state.viewAs }) }))
 vi.mock('../lib/usePermissions', () => ({ PERMISSIONS_KEY: ['p'], usePermissions: () => ({ can: (c: string) => state.caps.includes(c), grants: [] }) }))
 vi.mock('../lib/queries', () => ({ fetchDepartments: async () => [{ id: 'media', name: 'Media' }] }))
 vi.mock('../lib/purchases', async (original) => ({ ...(await original<typeof import('../lib/purchases')>()), fetchPurchases: async () => state.rows }))
@@ -78,7 +78,7 @@ describe('Purchase Requests', () => {
     state.caps = ['app.permissions']
     const user = show()
     await user.click(await screen.findByRole('button', { name: /Who requests go to/ }))
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent).slice(0, 3)).toEqual(['Secondary Approvers', 'Purchasing Team', 'Church Office'])
+    for (const name of ['Secondary Approvers Nobody yet', 'Purchasing Team Nobody yet', 'Church Office Nobody yet']) await user.click(screen.getByRole('button', { name, expanded: false }))
     expect(screen.getAllByText(/^Nobody is named here\./)).toHaveLength(2)
   })
 })

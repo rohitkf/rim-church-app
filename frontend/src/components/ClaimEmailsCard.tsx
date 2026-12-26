@@ -66,8 +66,13 @@ export function ClaimEmailsCard() {
   return (
     <SectionTile
       title="Email me about claims"
-      hint={`Every claims notification you get here is emailed to these addresses too — up to ${CLAIM_EMAILS_MAX}. What the notification says, a link, and the claim’s receipts attached — each receipt once. Bank details only as far as Settings allows, and only to whoever deals with claims. Only you see this list.`}
+      hint="Every claims notification you get here, by email as well."
+      collapsible
+      defaultOpen={false}
     >
+      <p className="mb-3 text-body-sm text-on-surface-variant">
+        Up to {CLAIM_EMAILS_MAX} addresses. Each email has what the notification says, a link, and the claim’s receipts, each receipt once. Bank details only as far as Settings allows, and only to whoever deals with claims. Only you see this list.
+      </p>
       {emails.length > 0 && (
         <ul className="mb-3 flex flex-wrap gap-2" aria-label="Addresses">
           {emails.map((e) => (

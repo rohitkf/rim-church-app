@@ -56,6 +56,7 @@ const EVENT_WORD: Record<string, string> = {
   answered: 'Answered',
   message: 'Wrote',
   in_inventory: 'Put in the inventory',
+  not_inventory: 'Left out of the inventory',
   emailed: 'Emailed',
   email_failed: 'The email did not go to',
 }
