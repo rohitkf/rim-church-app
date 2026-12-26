@@ -546,12 +546,16 @@ component asks which is on.
 
 | What | Attribute | Whose | Choices |
 |---|---|---|---|
-| Colour | `data-palette` | each person, this browser | Blue, Violet, Rose, Ocean, Bronze, Graphite |
+| Colour | `data-palette` | each person, this browser | Season (the season's own, the default), Blue, Frost, Violet, Rose, Ocean, Bronze, Graphite |
 | Season | `data-season` | each person, this browser | Auto (the calendar's, the default), Spring, Summer, Autumn, Winter, Off |
 | Look | `data-look` | the church; the Owner alone sets it (0414) | Classic, Glass, Expressive, Crisp |
 
 - **A colour takes blue's place and no other's.** Green, amber, red and
   indigo keep their meanings, so no palette is green, amber or red.
+- **The season brings its colour** (the Owner, 26 December 2026: "the
+  colors must change as per the season as well not just the animations"):
+  frost in winter, rose in spring, ocean in summer, bronze in autumn, and
+  blue with the season off. A colour somebody has picked stays all year.
 - **A season is light and a few drifting shapes behind the page**
   (`SeasonLayer`), never colour on a tile and never over words. It holds
   still for somebody who has asked for less motion and is not printed.

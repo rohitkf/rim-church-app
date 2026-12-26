@@ -4,7 +4,7 @@ import { useTeamStyle } from '../lib/useTeamStyle'
 import { usePageZoom } from '../lib/usePageZoom'
 import { THEME_CHOICES } from '../lib/theme'
 import { TEAM_STYLE_CHOICES } from '../lib/teamStyle'
-import { PALETTES, SEASON_CHOICES, seasonShown, type Palette } from '../lib/looks'
+import { PALETTE_CHOICES, paletteShown, SEASON_CHOICES, seasonShown, type LookChoices } from '../lib/looks'
 import { chooseLook, useLookChoices } from '../lib/useLooks'
 import { CalendarIcon, MoonIcon, PaletteIcon, SearchIcon, SunIcon } from './icons'
 import { Switch } from './SettingRows'
@@ -43,13 +43,13 @@ export function AppearanceCard() {
         />
       </Setting>
 
-      <Setting title="Colour" hint="Buttons, links and what is chosen, on every page." glyph={<PaletteIcon width={18} height={18} />}>
-        <PaletteChoice value={palette} />
+      <Setting title="Colour" hint="Buttons, links and what is chosen, on every page. Season changes them with the season below." glyph={<PaletteIcon width={18} height={18} />}>
+        <PaletteChoice palette={palette} season={season} />
       </Setting>
 
       <Setting
         title="Season"
-        hint={`A little of the season behind the page. Auto follows the calendar: ${seasonShown('auto')} now.`}
+        hint={`The season behind the page, and its colours if Colour is on Season. Auto follows the calendar: ${seasonShown('auto')} now.`}
         glyph={<CalendarIcon width={18} height={18} />}
       >
         <SegmentedControl label="Season" value={season} onChange={(next) => chooseLook('season', next)} options={SEASON_CHOICES} threeAcross />
@@ -134,12 +134,12 @@ function Segmented<T extends string>({
   )
 }
 
-/** The six colours, each under its name: a choice is never made by colour alone. */
-function PaletteChoice({ value }: { value: Palette }) {
+/** The colours, each under its name: a choice is never made by colour alone. Season wears the one it gives now. */
+function PaletteChoice({ palette, season }: Pick<LookChoices, 'palette' | 'season'>) {
   return (
-    <div role="radiogroup" aria-label="Colour" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-      {PALETTES.map((p) => {
-        const on = p.value === value
+    <div role="radiogroup" aria-label="Colour" className="grid grid-cols-4 gap-1 sm:grid-cols-8">
+      {PALETTE_CHOICES.map((p) => {
+        const on = p.value === palette
         return (
           <button
             key={p.value}
@@ -147,7 +147,7 @@ function PaletteChoice({ value }: { value: Palette }) {
             role="radio"
             aria-checked={on}
             onClick={() => chooseLook('palette', p.value)}
-            className={`palette-${p.value} flex flex-col items-center gap-2 rounded-[var(--radius-row)] px-2 py-3 text-label-md transition-colors duration-200 ${
+            className={`palette-${paletteShown({ palette: p.value, season })} flex flex-col items-center gap-2 rounded-[var(--radius-row)] px-1 py-3 text-label-md transition-colors duration-200 ${
               on ? 'bg-raised-strong font-medium text-on-surface' : 'text-on-surface-variant hover:bg-raised'
             }`}
           >

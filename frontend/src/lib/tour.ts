@@ -153,7 +153,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/',
         target: 'page-title',
         title: 'The dashboard',
-        body: 'At the top, small tiles: your sessions, call time, who is here, what is waiting on you, birthdays and anniversaries. Tap one to open it; one that needs you now opens by itself. Below, Next service with its countdown, then Upcoming services. While one runs, its card says what is on now and how long it has left.',
+        body: 'At the top, small tiles: your sessions, call time, who is here, what is waiting on you, birthdays, the weather. Tap one to open it; one that needs you now opens by itself. Below, Next service with its countdown, then Upcoming services. While one runs, its card says what is on now and how long it has left.',
       },
       {
         path: '/',

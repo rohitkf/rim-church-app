@@ -13,7 +13,16 @@ const SHAPES: Record<Season, ReactNode> = {
       fill="none"
     />
   ),
-  spring: <path d="M12 2c5 4 7 9 5 14-1 3-3 5-5 6-2-1-4-3-5-6C5 11 7 6 12 2Z" fill="currentColor" />,
+  spring: (
+    <g fill="currentColor">
+      <g opacity="0.72">
+        {[0, 72, 144, 216, 288].map((turn) => (
+          <ellipse key={turn} cx="12" cy="5.8" rx="3.5" ry="4.8" transform={`rotate(${turn} 12 12)`} />
+        ))}
+      </g>
+      <circle cx="12" cy="12" r="2.8" />
+    </g>
+  ),
   summer: <circle cx="12" cy="12" r="6" fill="currentColor" />,
   autumn: (
     <path d="M12 1.5c1 3 2.5 4 4 3.5-.3 2 .4 3 3.5 3.5-1.5 1.5-2 2.5-1 4.5-2.5.5-4 1.5-5.5 4.500V22h-2v-4.500C9.5 14.5 8 13.5 5.5 13c1-2 .5-3-1-4.500C7.6 8 8.3 7 8 5c1.5.5 3-.5 4-3.500Z" fill="currentColor" />

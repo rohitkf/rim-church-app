@@ -82,6 +82,8 @@ const me = { id: 'u1', first_name: 'Rohit', last_name: 'Test', email: user.email
 // object rather than rows: without these a page parsing the answer shows
 // its "not in the shape the app expects" line instead of itself.
 const RPC = {
+  // The weather at church (0415); the forecast itself is answered beside the supabase route below.
+  church_weather_spot: { latitude: 51.5, longitude: -0.1 },
   // Prayer Requests: one general request from somebody else, prayed for.
   // On my way (0337): a team called an hour ago, somebody in, somebody coming, somebody silent.
   team_arrivals: {
@@ -699,6 +701,16 @@ if (process.env.EMPTY === '1') {
 }
 // OFFLINE=1: the page opens, then the connection goes, before CLICK and TYPE. Nothing after that is answered.
 let offline = false
+
+// WEATHER=<a WMO code>: the sky now (3, cloudy, unless said). WEATHER=off: the service does not answer.
+await ctx.route('https://api.open-meteo.com/**', (route) => {
+  const { WEATHER = '3' } = process.env
+  if (offline || WEATHER === 'off') return route.abort('internetdisconnected')
+  return route.fulfill({ json: {
+    current: { time: `${day(0)}T09:30`, temperature_2m: 12.5, apparent_temperature: 10.1, weather_code: Number(WEATHER), is_day: 1, wind_speed_10m: 9.4 },
+    daily: { time: [0, 1, 2, 3, 4, 5, 6].map(day), weather_code: [Number(WEATHER), 61, 0, 71, 45, 95, 2], temperature_2m_max: [13, 9.6, 7, 1.2, 4, 8, 10], temperature_2m_min: [6.4, 3, -0.4, -5, 0, 2, 4], precipitation_probability_max: [100, 80, 0, 60, 5, 90, null] },
+  } })
+})
 
 await ctx.route('http://supabase.test/**', async (route) => {
   const req = route.request(); const url = req.url()

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import indexCss from '../index.css?raw'
 import looksCss from '../looks.css?raw'
-import { applyLooks, isLook, LOOKS, PALETTES, readLookChoices, seasonOn, seasonShown, writeLookChoice } from './looks'
+import { applyLooks, isLook, LOOKS, PALETTES, paletteShown, readLookChoices, seasonOn, seasonShown, writeLookChoice } from './looks'
 
 beforeEach(() => localStorage.clear())
 
@@ -20,9 +20,24 @@ describe('the season on the screen', () => {
   })
 })
 
+describe('the colour on the screen', () => {
+  it('turns with the season, whether the calendar or somebody chose it', () => {
+    const inMonth = (month: number) => paletteShown({ palette: 'season', season: 'auto' }, new Date(2027, month - 1, 15))
+    expect([inMonth(1), inMonth(4), inMonth(7), inMonth(10)]).toEqual(['frost', 'rose', 'ocean', 'bronze'])
+    expect(paletteShown({ palette: 'season', season: 'spring' }, new Date(2027, 0, 1))).toBe('rose')
+  })
+
+  it('is blue with the season off, and a colour somebody picked stays all year', () => {
+    expect(paletteShown({ palette: 'season', season: 'off' })).toBe('blue')
+    expect(paletteShown({ palette: 'blue', season: 'autumn' })).toBe('blue')
+    applyLooks({ palette: 'season', season: 'autumn', look: 'classic' })
+    expect(document.documentElement.dataset.palette).toBe('bronze')
+  })
+})
+
 describe('the choices', () => {
   it('are kept in the browser, and anything unreadable is the plain answer', () => {
-    expect(readLookChoices()).toEqual({ palette: 'blue', season: 'auto', look: 'classic' })
+    expect(readLookChoices()).toEqual({ palette: 'season', season: 'auto', look: 'classic' })
     writeLookChoice('palette', 'rose')
     writeLookChoice('season', 'off')
     localStorage.setItem('rim-look', 'neon')

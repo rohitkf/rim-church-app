@@ -84,6 +84,51 @@ export function MoonIcon(props: IconProps) {
   )
 }
 
+const CLOUD = 'M17 15H7a4 4 0 1 1 .7-7.9A5.5 5.5 0 0 1 18 8.6 3.3 3.3 0 0 1 17 15Z'
+
+export function CloudIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d={CLOUD} transform="translate(0 2)" />
+    </svg>
+  )
+}
+
+export function FogIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 7h16M4 12h10M18 12h2M4 17h3M11 17h9" />
+    </svg>
+  )
+}
+
+export function RainIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d={CLOUD} />
+      <path d="M8 18.5l-1 2.5M12.5 18.5l-1 2.5M17 18.5l-1 2.5" />
+    </svg>
+  )
+}
+
+export function SnowIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d={CLOUD} />
+      <path d="M7.5 19.5h.01M12 21h.01M16.5 19.5h.01" />
+    </svg>
+  )
+}
+
+export function StormIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d={CLOUD} />
+      <path d="M13 17l-2.5 2.5h3L11 22" />
+    </svg>
+  )
+}
+
 export function ActivityIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
