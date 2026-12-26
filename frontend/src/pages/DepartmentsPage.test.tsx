@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DepartmentsPage } from './DepartmentsPage'
@@ -19,6 +20,8 @@ const state = vi.hoisted(() => ({
   /** The grid's team.request_join for this person (0190). */
   mayAsk: true,
   answers: false,
+  /** Whether Audio is a church team in this test (0421). */
+  churchTeam: false,
 }))
 
 vi.mock('../auth/AuthContext', () => ({
@@ -52,7 +55,7 @@ const dept = (id: string, name: string) => ({
 })
 
 vi.mock('../lib/queries', () => ({
-  fetchDepartments: () => Promise.resolve([dept('media', 'Media'), dept('audio', 'Audio')]),
+  fetchDepartments: () => Promise.resolve([dept('media', 'Media'), { ...dept('audio', 'Audio'), kind: state.churchTeam ? 'church' : 'service' }]),
   fetchOwnMemberships: () =>
     Promise.resolve((state.own).map((department_id: string) => ({ department_id, member_type: 'core' }))),
   fetchTeamRosterKinds: (ids: string[]) =>
@@ -99,6 +102,7 @@ beforeEach(() => {
   state.own = []
   state.mayAsk = true
   state.answers = false
+  state.churchTeam = false
 })
 
 describe('the Teams page', () => {
@@ -109,6 +113,17 @@ describe('the Teams page', () => {
     expect(screen.getByRole('heading', { name: 'Audio' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Request to join' })).not.toBeInTheDocument()
     expect(screen.queryByText('Asha Mathew')).not.toBeInTheDocument()
+  })
+
+  it('keeps church teams on a tab of their own, and has no tabs while there is one kind', async () => {
+    state.isOverwatch = true
+    state.churchTeam = true
+    show()
+    expect(await screen.findByRole('heading', { name: 'Media' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Audio' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByText('Church teams · 1'))
+    expect(screen.getByRole('heading', { name: 'Audio' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Media' })).not.toBeInTheDocument()
   })
 
   it('offers a Church Member the teams to ask to join, wherever the church opens the page to them', async () => {

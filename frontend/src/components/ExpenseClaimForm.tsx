@@ -17,7 +17,6 @@ import {
   certificationText,
   claimItems,
   editSendsBack,
-  eitherOf,
   fetchClaimRoute,
   fetchClaimCategories,
   formatPounds,
@@ -41,6 +40,7 @@ import {
   type ExpenseClaim,
   type ItemDraft,
   type Vehicle,
+  routeLine,
 } from '../lib/expenses'
 import { nextSortCode } from '../lib/sortCode'
 import { useErrorText } from '../lib/useErrorText'
@@ -220,10 +220,13 @@ export function ExpenseClaimForm({
   // The guest list (0346): a visiting worship leader or preacher has no account to be owed through.
   const guestRoll = useGuests()
   const owedGuest = owed.startsWith(GUEST) ? owed.slice(GUEST.length) : null
-  // Who it will go to, said before it is sent (0416).
+  // Who it will go to, said before it is sent (0416): a category may have approvers of its own who are asked first (0421).
+  const chosen = [...new Set(items.map((i) => i.categoryId).filter(Boolean))].sort()
   const route = useQuery({
-    queryKey: ['expense-claim-route', team, owed],
-    queryFn: () => fetchClaimRoute(team, owed === 'me' || card || owedGuest ? null : owed),
+    queryKey: ['expense-claim-route', team, owed, chosen],
+    queryFn: () => fetchClaimRoute(team, owed === 'me' || card || owedGuest ? null : owed, chosen),
+    // Another category asked about: the last answer stays until the new one is in.
+    placeholderData: (was, asked) => (asked?.queryKey[1] === team ? was : undefined),
     enabled: !!team && !editing,
   })
   // A Team Head sends their own: they could not approve one that pays them.
@@ -735,9 +738,7 @@ export function ExpenseClaimForm({
             {under('team')}
             {route.data && (
               <p className="text-label-md text-on-surface-variant">
-                {route.data.first.length > 0
-                  ? `This request goes to ${eitherOf(route.data.first)} first, then to ${eitherOf(route.data.final) || 'the final approvers'}.`
-                  : `This team has nobody else to approve it first, so this request goes to ${eitherOf(route.data.final) || 'the final approvers'}.`}
+                {routeLine(route.data)}
               </p>
             )}
           </div>

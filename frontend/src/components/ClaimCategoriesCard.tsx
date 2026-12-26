@@ -1,18 +1,15 @@
 import { useId, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ActionButton, SectionTile, inputClasses } from './Surface'
+import { AudienceEditor } from './AudienceEditor'
 import { Switch } from './SettingRows'
-import { CLAIM_CATEGORIES_KEY, EXPENSE_CLAIMS_KEY, addClaimCategory, changeClaimCategory, fetchClaimCategories } from '../lib/expenses'
+import { CLAIM_CATEGORIES_KEY, EXPENSE_CLAIMS_KEY, addClaimCategory, changeClaimCategory, eitherOf, fetchClaimCategories, type CategoryDraft, type ClaimCategory } from '../lib/expenses'
+import { fetchDepartments } from '../lib/queries'
+import { fetchPeopleOptions } from '../lib/plannerControls'
+import type { Department } from '../lib/types'
 import { useErrorText } from '../lib/useErrorText'
 
-/** What a category is, as the editor holds it. */
-interface CategoryDraft {
-  name: string
-  receipt_expected: boolean
-  tax_declaration: boolean
-}
-
-const NEW: CategoryDraft = { name: '', receipt_expected: true, tax_declaration: false }
+const NEW: CategoryDraft = { name: '', receipt_expected: true, tax_declaration: false, approver_teams: [], approver_people: [], approver_pastors: false }
 
 /**
  * The church's expense claim categories (0352), for whoever decides claims:
@@ -20,7 +17,7 @@ const NEW: CategoryDraft = { name: '', receipt_expected: true, tax_declaration: 
  *
  * Read first, changed second: each category is a line that says in plain
  * words what it asks of a claim — a receipt or none, the tax declaration
- * or not (0355) — with Edit beside it. Editing opens the one category, its
+ * or not (0355), and who approves it first (0421) — with Edit beside it. Editing opens the one category, its
  * two questions each explained, and nothing changes until Save. Hidden
  * categories are set apart below, each with Show again; a category is
  * hidden, never deleted, so every claim keeps the one it was given.
@@ -33,6 +30,14 @@ export function ClaimCategoriesCard() {
   const [open, setOpen] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const teams = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments })
+  const people = useQuery({ queryKey: ['people-options'], queryFn: fetchPeopleOptions })
+  /** Who it goes to first, by name; a team or person since gone is left out, as the database asks nobody for them. */
+  const approvers = (c: ClaimCategory): string[] => [
+    ...(teams.data ?? []).filter((t) => c.approver_teams.includes(t.id)).map((t) => t.name),
+    ...(c.approver_pastors ? ['the Pastors'] : []),
+    ...(people.data ?? []).filter((p) => c.approver_people.includes(p.id)).map((p) => `${p.first_name} ${p.last_name}`.trim()),
+  ]
   const list = categories.data ?? []
   const shown = list.filter((c) => !c.hidden)
   const hidden = list.filter((c) => c.hidden)
@@ -74,6 +79,7 @@ export function ClaimCategoriesCard() {
             <li key={c.id}>
               <CategoryEditor
                 start={c}
+                teams={teams.data ?? []}
                 busy={busy}
                 problemOf={(name) => nameProblem(name, c.id)}
                 onSave={async (d) => {
@@ -93,6 +99,7 @@ export function ClaimCategoriesCard() {
                   <Tag tone={c.receipt_expected ? 'plain' : 'green'}>{c.receipt_expected ? 'Receipt needed' : 'No receipt needed'}</Tag>
                   {c.tax_declaration && <Tag tone="orange">Tax declaration</Tag>}
                 </p>
+                {approvers(c).length > 0 && <p className="mt-1.5 break-words text-body-sm text-on-surface-variant">Approved first by {eitherOf(approvers(c))}</p>}
               </div>
               <ActionButton tone="quiet" size="sm" disabled={busy || open !== null} onClick={() => setOpen(c.id)} aria-label={`Edit ${c.name}`}>
                 Edit
@@ -104,12 +111,13 @@ export function ClaimCategoriesCard() {
           <li>
             <CategoryEditor
               start={NEW}
+              teams={teams.data ?? []}
               isNew
               busy={busy}
               problemOf={(name) => nameProblem(name, null)}
               onSave={async (d) => {
                 const done = await act(
-                  () => addClaimCategory(d.name.trim(), d.receipt_expected, Math.max(0, ...list.map((c) => c.position)) + 1, d.tax_declaration),
+                  () => addClaimCategory({ ...d, name: d.name.trim(), position: Math.max(0, ...list.map((c) => c.position)) + 1 }),
                   'The category could not be added.',
                 )
                 if (done) setOpen(null)
@@ -157,9 +165,10 @@ function Tag({ tone, children }: { tone: 'plain' | 'green' | 'orange'; children:
   return <span className={`rounded-full px-2.5 py-0.5 text-label-sm ${look}`}>{children}</span>
 }
 
-/** One category open: its name, and its two questions, each said in full. Nothing is kept until Save. */
+/** One category open: its name, its two questions, each said in full, and who approves it first. Nothing is kept until Save. */
 function CategoryEditor({
   start,
+  teams,
   isNew = false,
   busy,
   problemOf,
@@ -168,6 +177,7 @@ function CategoryEditor({
   onHide,
 }: {
   start: CategoryDraft
+  teams: Department[]
   isNew?: boolean
   busy: boolean
   problemOf: (name: string) => string | null
@@ -176,7 +186,14 @@ function CategoryEditor({
   onHide?: () => Promise<void>
 }) {
   const ids = useId()
-  const [d, setD] = useState<CategoryDraft>({ name: start.name, receipt_expected: start.receipt_expected, tax_declaration: start.tax_declaration })
+  const [d, setD] = useState<CategoryDraft>({
+    name: start.name,
+    receipt_expected: start.receipt_expected,
+    tax_declaration: start.tax_declaration,
+    approver_teams: start.approver_teams,
+    approver_people: start.approver_people,
+    approver_pastors: start.approver_pastors,
+  })
   const [tried, setTried] = useState(false)
   const problem = tried ? problemOf(d.name) : null
   return (
@@ -219,6 +236,23 @@ function CategoryEditor({
         on={d.tax_declaration}
         onChange={(on) => setD({ ...d, tax_declaration: on })}
       />
+      <fieldset className="flex min-w-0 flex-col gap-3">
+        <legend className="text-body-md font-medium text-on-surface">Who approves it first</legend>
+        <p className="text-body-sm text-on-surface-variant">
+          Any one of them is enough. Then the raiser’s own Team Head, then a final approver, who has to be somebody else. For a team, its Head and Assisting Heads are asked; one with no Head is passed over.
+        </p>
+        <Question title="The Pastors" explain="Any Pastor may approve it first." on={d.approver_pastors} onChange={(on) => setD({ ...d, approver_pastors: on })} />
+        <AudienceEditor
+          label="Who approves it first"
+          teams={d.approver_teams}
+          people={d.approver_people}
+          allTeams={teams}
+          withPeople
+          editable
+          empty={d.approver_pastors ? 'No teams or people as well.' : 'Nobody: it goes straight to the Team Head.'}
+          onChange={(next) => setD({ ...d, approver_teams: next.teams, approver_people: next.people })}
+        />
+      </fieldset>
       <div className="flex flex-wrap items-center gap-2">
         <ActionButton type="submit" size="sm" disabled={busy}>
           {isNew ? 'Add it' : 'Save'}

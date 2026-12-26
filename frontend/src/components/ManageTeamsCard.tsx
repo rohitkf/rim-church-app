@@ -4,13 +4,16 @@ import { supabase } from '../lib/supabaseClient'
 import { useErrorText } from '../lib/useErrorText'
 import { usePermissions } from '../lib/usePermissions'
 import type { Department } from '../lib/types'
-import { ActionButton, Field, Panel, inputClasses } from './Surface'
+import { TEAM_KINDS, serviceTeams, type TeamKind } from '../lib/teamKind'
+import { ActionButton, Field, Panel, SegmentedControl, inputClasses } from './Surface'
 import { UsersIcon } from './icons'
 import { Select } from './Select'
 import { FinalApproversCard } from './FinalApproversCard'
 
 interface ManageTeamsCardProps {
   departments: Department[]
+  /** A team was made: the page shows the kind it is, so it is seen. */
+  onMade?: (kind: TeamKind) => void
 }
 
 /**
@@ -19,13 +22,14 @@ interface ManageTeamsCardProps {
  * sign-off. Everything that belongs to a single team — its colour, name and
  * removal — lives on that team's own card.
  */
-export function ManageTeamsCard({ departments }: ManageTeamsCardProps) {
+export function ManageTeamsCard({ departments, onMade }: ManageTeamsCardProps) {
   // Choosing the Sign-off team changes two teams at once, so it takes
   // changing any team — "Everywhere" for team.edit.
   const canChooseSignOff = usePermissions().can('team.edit')
   const errorText = useErrorText()
   const queryClient = useQueryClient()
   const [newName, setNewName] = useState('')
+  const [kind, setKind] = useState<TeamKind>('service')
   const [error, setError] = useState<string | null>(null)
 
   const refresh = () => {
@@ -35,12 +39,13 @@ export function ManageTeamsCard({ departments }: ManageTeamsCardProps) {
 
   const createTeam = useMutation({
     mutationFn: async (name: string) => {
-      const { error } = await supabase.from('departments').insert({ name })
+      const { error } = await supabase.from('departments').insert({ name, kind })
       if (error) throw error
     },
     onSuccess: () => {
       setNewName('')
       refresh()
+      onMade?.(kind)
     },
     onError: (err: unknown) => setError(errorText(err, 'Could not create that team.')),
   })
@@ -77,7 +82,7 @@ export function ManageTeamsCard({ departments }: ManageTeamsCardProps) {
       className="mt-2"
       aside={
         <span className="text-label-sm text-on-surface-variant">
-          Admins only · each team's colour, name and removal live on its card
+          Admins only · each team’s colour, name, kind and removal live on its card
         </span>
       }
     >
@@ -89,15 +94,27 @@ export function ManageTeamsCard({ departments }: ManageTeamsCardProps) {
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {/* The button goes under the name before the name is squeezed to "e.g. Se" on a small phone. */}
-        <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-2">
+        <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-x-2 gap-y-3">
           <Field required label="New team" className="min-w-[11rem] flex-1">
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="e.g. Service Flow Coordinator"
+              placeholder="Like: Welcome Team"
               className={inputClasses}
             />
           </Field>
+          <div className="flex w-full flex-col gap-1.5 sm:order-last">
+            <SegmentedControl
+              label="What kind of team"
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: 'service', label: 'Service team' },
+                { value: 'church', label: 'Church team' },
+              ]}
+            />
+            <p className="text-label-md text-on-surface-variant">{TEAM_KINDS.find((k) => k.value === kind)?.does}</p>
+          </div>
           <ActionButton type="submit" disabled={createTeam.isPending} glyph="+">
             {createTeam.isPending ? 'Creating' : 'Create'}
           </ActionButton>
@@ -114,7 +131,7 @@ export function ManageTeamsCard({ departments }: ManageTeamsCardProps) {
             disabled={setSignOffTeam.isPending}
             options={[
               { value: '', label: 'No team chosen' },
-              ...departments.map((d) => ({ value: d.id, label: d.name })),
+              ...serviceTeams(departments).map((d) => ({ value: d.id, label: d.name })),
             ]}
           />
         </Field>

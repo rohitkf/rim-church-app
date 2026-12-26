@@ -84,6 +84,10 @@ const categorySchema = z.object({
   tax_declaration: z.boolean().optional().default(false),
   position: z.number(),
   hidden: z.boolean(),
+  /** Who approves a claim under it before the raiser's own Team Head, any one of them (0421): teams' Heads, the Pastors, people by name. */
+  approver_teams: z.array(z.string()).optional().default([]),
+  approver_people: z.array(z.string()).optional().default([]),
+  approver_pastors: z.boolean().optional().default(false),
 })
 export type ClaimCategory = z.infer<typeof categorySchema>
 
@@ -183,6 +187,9 @@ const stageSchema = z.object({
   stand_in_suggested: z.string().nullable(),
   stand_in_suggested_name: z.string().nullable(),
   stand_in_name: z.string().nullable(),
+  /** Its categories with approvers of their own, in turn (0421), and whether its own team has somebody to ask after them. */
+  categories: z.array(z.object({ id: z.string(), name: z.string(), done: z.boolean() })).optional(),
+  own_team: z.boolean().optional(),
 })
 export type ClaimStages = z.infer<typeof stageSchema>
 
@@ -456,12 +463,24 @@ export function stepsFor(claim: ExpenseClaim, viewer: ClaimViewer): StepButton[]
     if (s === 'raised' || s === 'checked' || s === 'approved') out.push('ask')
     if ((viewer.decides || first) && (s === 'raised' || s === 'checked' || s === 'approved' || s === 'question')) out.push('reject')
   }
-  return out.map((step) => ({ step, ...BUTTON[step] }))
+  const category = categoryNow(claim)
+  return out.map((step) => ({ step, ...BUTTON[step], ...(step === 'check' && category ? { label: `Approve for ${category.name}` } : {}) }))
 }
 
 /** Whether a claim still waits for its team's approval (0416), one asked about meanwhile included. No Head to give it: no. */
 export function waitsForTeam(claim: ExpenseClaim): boolean {
   return (claim.stage?.first_people.length ?? 0) > 0 && (claim.status === 'raised' || (claim.status === 'question' && claim.held_status === 'raised'))
+}
+
+/** The category whose approvers a claim is with now (0421), before the raiser's own team; null when it is with none. */
+export function categoryNow(claim: ExpenseClaim): { id: string; name: string } | null {
+  return claim.stage?.categories?.find((t) => !t.done) ?? null
+}
+
+/** Who a claim's first approval is asked of, in words: "the Team Head", or "whoever approves Gifts". */
+export function firstApprover(claim: ExpenseClaim): string {
+  const category = categoryNow(claim)
+  return category ? `whoever approves ${category.name}` : 'the Team Head'
 }
 
 /** "Asha", "Asha or Ben", "Asha, Ben or Chris"; past five, how many more. */
@@ -478,26 +497,32 @@ export function eitherOf(names: string[], most = 5): string {
 export function claimProgress(claim: ExpenseClaim): { steps: { key: string; label: string; state: 'done' | 'current' | 'todo' }[]; caption: string } {
   const at = claim.status === 'question' ? (claim.held_status ?? 'raised') : claim.status
   const byTeam = !!standingStep(claim, 'first_approved') || !!standingStep(claim, 'checked')
-  const team = byTeam || at === 'checked' || waitsForTeam(claim)
-  const keys = ['sent', ...(team ? ['team'] : []), 'final', claim.church_card ? 'closed' : 'paid']
+  // Whoever approves its category first (0421), then the raiser's own team.
+  const category = claim.stage?.categories ?? []
+  const withCategory = categoryNow(claim)
+  const team = byTeam || (at === 'checked' && category.length === 0) || (withCategory ? !!claim.stage?.own_team : waitsForTeam(claim))
+  const keys = ['sent', ...(category.length ? ['category'] : []), ...(team ? ['team'] : []), 'final', claim.church_card ? 'closed' : 'paid']
   // Before 0416 the accounts checked a claim, and no team approved it.
   const LABEL: Record<string, string> = { sent: 'Sent', team: standingStep(claim, 'checked') && !standingStep(claim, 'first_approved') ? 'Checked' : 'Team', final: 'Final', paid: 'Paid', closed: 'Closed' }
+  // "Food", not "Food and hospitality": a fifth of a phone is one short word, and several share the one step. The caption names them.
+  const word = category[0]?.name.split(/\s+/)[0] ?? ''
+  LABEL.category = category.length === 1 && word.length <= 8 ? word : 'Category'
   if (at === 'rejected') {
-    const past = keys.slice(0, byTeam ? 2 : 1)
+    const past = ['sent', ...(category.length && !withCategory ? ['category'] : []), ...(byTeam ? ['team'] : [])]
     return {
       steps: [...past.map((key) => ({ key, label: LABEL[key], state: 'done' as const })), { key: 'rejected', label: 'Not approved', state: 'current' }],
       caption: 'This request was not approved, and goes no further.',
     }
   }
-  const now = at === 'raised' ? 1 : at === 'checked' ? keys.indexOf('final') : at === 'approved' ? keys.length - 1 : keys.length
+  const now = at === 'raised' ? keys.indexOf(withCategory ? 'category' : team ? 'team' : 'final') : at === 'checked' ? keys.indexOf('final') : at === 'approved' ? keys.length - 1 : keys.length
   const steps = keys.map((key, i) => ({ key, label: LABEL[key], state: i < now ? ('done' as const) : i === now ? ('current' as const) : ('todo' as const) }))
   const s = claim.stage
   const goes = (people: string[] | undefined, what: string) => (people?.length ? `This request goes to ${eitherOf(people)} ${what}.` : `This request waits ${what}.`)
   const caption =
     claim.status === 'question'
       ? `Waiting for ${claim.raised_by_name} to answer a question.`
-      : at === 'raised' && team
-        ? goes(s?.first_people, 'for the team’s approval') + (s?.stand_in_status === 'asked' ? ' The final approvers have been asked to choose somebody to stand in.' : '')
+      : at === 'raised' && (withCategory || team)
+        ? goes(s?.first_people, withCategory ? `to approve for ${withCategory.name}` : 'for the team’s approval') + (s?.stand_in_status === 'asked' ? ' The final approvers have been asked to choose somebody to stand in.' : '')
         : at === 'raised' || at === 'checked'
           ? goes(s?.final_people, 'for the final approval')
           : at === 'approved'
@@ -511,10 +536,27 @@ export function claimProgress(claim: ExpenseClaim): { steps: { key: string; labe
 }
 
 /** Where a claim not sent yet would go (0416): the team's Head first, if there is one to ask, then the final approvers. */
-export async function fetchClaimRoute(departmentId: string, owedTo: string | null): Promise<{ first: string[]; final: string[]; not_owed: string[] } | null> {
-  const { data, error } = await supabase.rpc('expense_claim_route', { p_department: departmentId, p_owed_to: owedTo })
+export async function fetchClaimRoute(departmentId: string, owedTo: string | null, categoryIds: string[] = []): Promise<ClaimRoute | null> {
+  const { data, error } = await supabase.rpc('expense_claim_route', { p_department: departmentId, p_owed_to: owedTo, p_categories: categoryIds })
   if (error) throw error
-  return z.object({ first: z.array(z.string()), final: z.array(z.string()), not_owed: z.array(z.string()) }).nullable().parse(data)
+  return routeSchema.nullable().parse(data)
+}
+
+const routeSchema = z.object({
+  /** Its categories with approvers of their own, and who they are (0421). */
+  category: z.array(z.object({ name: z.string(), people: z.array(z.string()) })).optional().default([]),
+  first: z.array(z.string()),
+  final: z.array(z.string()),
+  not_owed: z.array(z.string()),
+})
+export type ClaimRoute = z.infer<typeof routeSchema>
+
+/** That route as a sentence, for the form. */
+export function routeLine(route: Pick<ClaimRoute, 'category' | 'first' | 'final'>): string {
+  const final = eitherOf(route.final) || 'the final approvers'
+  if (route.category.length === 0 && route.first.length === 0) return `This team has nobody else to approve it first, so this request goes to ${final}.`
+  const [start, ...rest] = [...route.category.map((t) => `${eitherOf(t.people)} (${t.name})`), ...(route.first.length ? [eitherOf(route.first)] : []), final]
+  return `This request goes to ${start} first, ${rest.map((who) => `then to ${who}`).join(', ')}.`
 }
 
 /** The raiser says the Team Head is not available, and may suggest somebody (0416): the final approvers choose. */
@@ -724,7 +766,7 @@ export const CLAIM_CATEGORIES_KEY = [...EXPENSE_CLAIMS_KEY, 'categories'] as con
 export async function fetchClaimCategories(): Promise<ClaimCategory[]> {
   const { data, error } = await supabase
     .from('expense_claim_categories')
-    .select('id, name, receipt_expected, tax_declaration, position, hidden')
+    .select('id, name, receipt_expected, tax_declaration, position, hidden, approver_teams, approver_people, approver_pastors')
     .order('position')
     .order('name')
   if (error) throw error
@@ -736,14 +778,17 @@ export function categoryOptions(categories: ClaimCategory[], keep?: string | nul
   return categories.filter((c) => !c.hidden || c.id === keep).map((c) => ({ value: c.id, label: c.name }))
 }
 
+/** What a category is, as whoever keeps them writes it. */
+export type CategoryDraft = Pick<ClaimCategory, 'name' | 'receipt_expected' | 'tax_declaration' | 'approver_teams' | 'approver_people' | 'approver_pastors'>
+
 /** A category added at the end of the list; whoever decides claims (0352). */
-export async function addClaimCategory(name: string, receiptExpected: boolean, position: number, taxDeclaration = false): Promise<void> {
-  const { error } = await supabase.from('expense_claim_categories').insert({ name: name.trim(), receipt_expected: receiptExpected, position, tax_declaration: taxDeclaration })
+export async function addClaimCategory(category: CategoryDraft & { position: number }): Promise<void> {
+  const { error } = await supabase.from('expense_claim_categories').insert(category)
   if (error) throw error
 }
 
-/** Rename a category, say whether it expects a receipt or the tax declaration, or hide it from new claims. */
-export async function changeClaimCategory(id: string, patch: Partial<Pick<ClaimCategory, 'name' | 'receipt_expected' | 'tax_declaration' | 'hidden'>>): Promise<void> {
+/** Rename a category, say what it asks for and who approves it first, or hide it from new claims. */
+export async function changeClaimCategory(id: string, patch: Partial<CategoryDraft & Pick<ClaimCategory, 'hidden'>>): Promise<void> {
   const { error } = await supabase.from('expense_claim_categories').update(patch).eq('id', id)
   if (error) throw error
 }
@@ -1147,7 +1192,7 @@ const UNDONE = 'Changed after it was '
  * The step of this kind that still stands on a claim: its last, unless a
  * change made since sent the claim back to be approved again (0351).
  */
-export function standingStep(c: Pick<ExpenseClaim, 'events'>, kind: 'first_approved' | 'checked' | 'approved' | 'paid'): ClaimEvent | null {
+export function standingStep(c: Pick<ExpenseClaim, 'events'>, kind: 'first_approved' | 'category_approved' | 'checked' | 'approved' | 'paid'): ClaimEvent | null {
   let at = -1
   c.events.forEach((e, i) => {
     if (e.kind === kind) at = i
@@ -1192,7 +1237,7 @@ export function claimsSheet(claims: ExpenseClaim[]): ExportSheet {
     ],
     rows: claims.map((c) => {
       // 'checked' is a claim from before the team approved first (0416).
-      const checked = standingStep(c, 'first_approved') ?? standingStep(c, 'checked')
+      const checked = standingStep(c, 'first_approved') ?? standingStep(c, 'checked') ?? standingStep(c, 'category_approved')
       // An approval counts while the claim is still approved or on from there; a later refusal ends it.
       const approved = c.status === 'approved' || c.status === 'paid' || c.status === 'closed' || (c.status === 'question' && c.held_status === 'approved') ? standingStep(c, 'approved') : null
       const paid = c.status === 'paid' || c.status === 'closed' ? standingStep(c, 'paid') : null

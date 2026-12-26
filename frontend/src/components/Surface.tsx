@@ -442,7 +442,7 @@ export function Steps({ steps, caption, label = 'Progress', className = '' }: { 
             {i > 0 && (
               <span
                 aria-hidden="true"
-                className={`absolute left-[calc(-50%+1rem)] right-[calc(50%+1rem)] top-4 h-0.5 -translate-y-1/2 ${step.state === 'todo' ? 'bg-track' : 'bg-accent-green'}`}
+                className={`absolute left-[calc(-50%+1rem)] right-[calc(50%+1rem)] top-4 h-0.5 -translate-y-1/2 ${step.state === 'todo' ? 'bg-outline-variant' : 'bg-accent-green'}`}
               />
             )}
             <span

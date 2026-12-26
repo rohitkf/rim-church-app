@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
@@ -11,7 +11,8 @@ import { JoinRequestsPanel } from '../components/JoinRequestsPanel'
 import { AnsweredJoinRequests } from '../components/AnsweredJoinRequests'
 import { JoinTeamPanel } from '../components/JoinTeamPanel'
 import { TeamCardActions } from '../components/TeamCardActions'
-import { Card, PageHeader } from '../components/Surface'
+import { Card, PageHeader, SegmentedControl } from '../components/Surface'
+import { TEAM_KINDS, teamKind, type TeamKind } from '../lib/teamKind'
 import { fetchDepartments, fetchJoinRequests, fetchTeamRosterKinds } from '../lib/queries'
 import { NO_ONE, teamHeadcounts, type TeamHeadcount } from '../lib/teamHeadcount'
 import { useOwnMemberships } from '../lib/useOwnMemberships'
@@ -66,6 +67,15 @@ export function DepartmentsPage() {
 
   const search = useListSearch(data, (d) => [{ text: d.name, weight: 3 }])
 
+  // Service teams and church teams apart (0421), in the address so a link opens the right one. No tabs for whoever has
+  // only the one kind; and a search looks through both.
+  const [params, setParams] = useSearchParams()
+  const of = (kind: TeamKind) => (data ?? []).filter((d) => teamKind(d) === kind).length
+  const tabbed = !search.searching && of('service') > 0 && of('church') > 0
+  const kind: TeamKind = params.get('kind') === 'church' ? 'church' : 'service'
+  const showKind = (next: TeamKind) => setParams(next === 'church' ? { kind: next } : {}, { replace: true })
+  const shown = tabbed ? search.shown.filter((d) => teamKind(d) === kind) : search.shown
+
   // How many are on each team shown, core and guests apart.
   const shownIds = useMemo(() => (data ?? []).map((d) => d.id), [data])
   const rosterQuery = useQuery({
@@ -79,10 +89,10 @@ export function DepartmentsPage() {
     <div>
       <PageHeader
         title="Teams"
-        description="The teams you're a core member, guest, or head of — plus every team if you're an Admin."
+        description="The teams that serve at services, and the teams for the rest of church life. You see the ones you are on or lead; an Admin sees them all."
       />
 
-      {canCreate && <ManageTeamsCard departments={allDepartments ?? []} />}
+      {canCreate && <ManageTeamsCard departments={allDepartments ?? []} onMade={showKind} />}
 
       {waitingOnMe.length > 0 && (
         <div className={canCreate ? 'mt-6' : ''}>
@@ -102,8 +112,20 @@ export function DepartmentsPage() {
             seesAllTeams ? 'No teams yet.' : "You're not on a team yet — ask to join one below."
           }>
           <ListSearch search={search} label="Find a team" placeholder="Find a team" noun={['team', 'teams']} className="mb-5" />
+          {tabbed && (
+            <div className="mb-5 flex flex-col gap-2">
+              <SegmentedControl
+                kind="tab"
+                label="Which teams"
+                value={kind}
+                onChange={showKind}
+                options={TEAM_KINDS.map((k) => ({ value: k.value, label: `${k.label} · ${of(k.value)}` }))}
+              />
+              <p className="text-body-sm text-on-surface-variant">{TEAM_KINDS.find((k) => k.value === kind)?.does}</p>
+            </div>
+          )}
           <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {search.shown.map((dept) => {
+            {shown.map((dept) => {
               return (
                 <Card key={dept.id} as="li" interactive className="flex flex-col">
                   <div
@@ -141,12 +163,13 @@ export function DepartmentsPage() {
                       </span>
                     )}
 
-                    {(canCreate || can('team.edit', { departmentId: dept.id })) && (
+                    {(canCreate || can('team.edit', { departmentId: dept.id }) || can('app.permissions')) && (
                       <div className="mt-5 flex flex-1 flex-col justify-end">
                         <TeamCardActions
                           dept={dept}
                           canEdit={can('team.edit', { departmentId: dept.id })}
                           canDelete={canCreate}
+                          canRights={can('app.permissions')}
                         />
                       </div>
                     )}

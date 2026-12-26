@@ -54,6 +54,7 @@ import {
   type ClaimDraft,
   type ClaimViewer,
   type ExpenseClaim,
+  categoryNow,
 } from '../lib/expenses'
 import { showToast } from '../lib/toast'
 import { EXPENSE_CLAIM_GUIDE } from '../lib/guides'
@@ -90,7 +91,8 @@ async function attachOnce(claimId: string, file: File) {
  * its viewer raised and that team's, whatever the viewer may read.
  */
 export function ExpenseClaimsPage() {
-  const { session, isSuperAdmin, ledDepartmentIds, viewAs } = useAuth()
+  const { session, isSuperAdmin, ledDepartmentIds, viewAs, roles } = useAuth()
+  const isPastor = roles.some((r) => r.role_type === 'pastor')
   const myId = session?.user.id ?? null
   const { can } = usePermissions()
   const { teamIds } = useMyTeams()
@@ -147,17 +149,23 @@ export function ExpenseClaimsPage() {
   const canEmailMe = !viewAs && (myAddresses.data?.length ?? 0) > 0
   const readable = useMemo(() => {
     // A preview asks the database as its viewer, so whose turn it is comes from the previewed teams instead.
-    const mineFirst = (c: ExpenseClaim) => !!c.department_id && ledDepartmentIds.includes(c.department_id) && c.raised_by !== myId
+    const mineFirst = (c: ExpenseClaim) => {
+      if (c.raised_by === myId) return false
+      const now = categoryNow(c)
+      if (!now) return !!c.department_id && ledDepartmentIds.includes(c.department_id)
+      const k = categories.data?.find((x) => x.id === now.id)
+      return !!k && (k.approver_teams.some((id) => ledDepartmentIds.includes(id)) || k.approver_people.includes(myId ?? '') || (k.approver_pastors && isPastor))
+    }
     const all = viewAs ? (query.data ?? []).map((c) => (c.stage ? { ...c, stage: { ...c.stage, first_mine: mineFirst(c) } } : c)) : (query.data ?? [])
     return all.filter((c) => sees || c.raised_by === myId || (viewAs ? mineFirst(c) : true))
-  }, [query.data, sees, myId, viewAs, ledDepartmentIds])
+  }, [query.data, categories.data, sees, myId, viewAs, ledDepartmentIds, isPastor])
   const mine = useMemo(() => readable.filter((c) => c.raised_by === myId), [readable, myId])
   // Your own are under Your claims, not twice; the Owner, who may deal with their own, does so there.
   const others = useMemo(() => (sees ? readable.filter((c) => c.raised_by !== myId) : []), [readable, sees, myId])
 
   // What the team waits for a Head, or a stand-in, to approve first; then what they have done already (0416).
   const team = useMemo(() => (sees ? [] : readable.filter((c) => c.raised_by !== myId)), [readable, sees, myId])
-  const teamTodo = team.filter((c) => waitsForTeam(c) && c.status !== 'question')
+  const teamTodo = team.filter((c) => waitsForTeam(c) && c.stage?.first_mine && c.status !== 'question')
   const teamRest = team.filter((c) => !teamTodo.includes(c))
   const todo = useMemo(() => others.filter((c) => claimNeedsMe(c, viewer)), [others, viewer])
   const waiting = useMemo(() => others.filter((c) => c.status === 'question'), [others])
@@ -252,7 +260,7 @@ export function ExpenseClaimsPage() {
             await refresh()
           }
           showToast(
-            { check: 'Approved for the team', approve: 'Approved', ask: 'Question sent', reject: 'Rejected', pay: 'Marked paid', close: 'Closed' }[step],
+            { check: 'Approved', approve: 'Approved', ask: 'Question sent', reject: 'Rejected', pay: 'Marked paid', close: 'Closed' }[step],
           )
         }}
         onProof={async (files) => {
@@ -272,7 +280,7 @@ export function ExpenseClaimsPage() {
           set: async (who) => {
             await setStandIn(c.id, who)
             await refresh()
-            showToast(who ? 'They have been asked to approve it first' : 'Left with the Team Head')
+            showToast(who ? 'They have been asked to approve it first' : 'Left with the Head it is with')
           },
         }}
         onAnswer={async (note) => {

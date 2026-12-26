@@ -4,6 +4,7 @@ import { Eyebrow, Tile } from './Surface'
 import { fetchDepartments } from '../lib/queries'
 import { roleWords, setServiceRotaTeams, SERVICE_ROTAS_KEY, type ServiceRotas } from '../lib/serviceRotas'
 import { useErrorText } from '../lib/useErrorText'
+import { serviceTeams } from '../lib/teamKind'
 
 /**
  * The teams' rotas a service shows under its running order (0406).
@@ -31,7 +32,7 @@ export function ServiceRotasTile({
   const [ticked, setTicked] = useState<Set<string>>(new Set())
   const [later, setLater] = useState(false)
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
-  const teamsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments, enabled: canChoose && choosing })
+  const teamsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments, select: serviceTeams, enabled: canChoose && choosing })
 
   const save = useMutation({
     mutationFn: () => {

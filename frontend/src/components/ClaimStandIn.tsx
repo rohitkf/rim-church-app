@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Suggestion } from '../lib/family'
-import { mayChooseStandIn, waitsForTeam, type ClaimViewer, type ExpenseClaim } from '../lib/expenses'
+import { firstApprover, mayChooseStandIn, waitsForTeam, type ClaimViewer, type ExpenseClaim } from '../lib/expenses'
 import { useErrorText } from '../lib/useErrorText'
 import { PersonPicker } from './PersonPicker'
 import { ActionButton, inputClasses } from './Surface'
@@ -74,10 +74,10 @@ export function ClaimStandIn({
   )
 
   return (
-    <section aria-label="When the Team Head is not available" className={asked || open ? 'flex flex-col gap-3 rounded-[var(--radius-row)] bg-raised p-4' : 'flex flex-col gap-2'}>
+    <section aria-label={`When ${firstApprover(claim)} is not available`} className={asked || open ? 'flex flex-col gap-3 rounded-[var(--radius-row)] bg-raised p-4' : 'flex flex-col gap-2'}>
       {asked && (
         <p className="break-words text-body-sm text-on-surface">
-          <span className="font-medium">{claim.raised_by === viewer.me ? 'You said' : `${claim.raised_by_name} says`} the Team Head is not available:</span> {stage.stand_in_reason}
+          <span className="font-medium">{claim.raised_by === viewer.me ? 'You said' : `${claim.raised_by_name} says`} {firstApprover(claim)} is not available:</span> {stage.stand_in_reason}
           {stage.stand_in_suggested_name && <span className="mt-1 block text-on-surface-variant">Suggested: {stage.stand_in_suggested_name}</span>}
         </p>
       )}
@@ -91,7 +91,7 @@ export function ClaimStandIn({
             maxLength={500}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Like: both are away until the 14th"
-            aria-label="Why the Team Head cannot approve it"
+            aria-label={`Why ${firstApprover(claim)} cannot approve it`}
           />
           {chosen || <PersonPicker label="Suggest who could approve it instead, if you like" placeholder="Suggest somebody, if you like" myId={viewer.me ?? undefined} onPick={setPerson} />}
           <p className="text-label-md text-on-surface-variant">The final approvers choose who approves it first. Your suggestion helps them; it does not decide it.</p>
@@ -132,12 +132,12 @@ export function ClaimStandIn({
           )}
           {chooses && stage.stand_in_status && (
             <ActionButton tone="quiet" size="sm" disabled={busy} onClick={() => void run(onSet(null))}>
-              Leave it with the Team Head
+              Leave it as it was
             </ActionButton>
           )}
           {asks && (
             <button type="button" className="tap text-label-md text-accent-blue-soft hover:underline" onClick={() => setOpen('ask')}>
-              Is the Team Head not available?
+              Is {firstApprover(claim)} not available?
             </button>
           )}
         </div>

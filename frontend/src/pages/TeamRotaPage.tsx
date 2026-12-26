@@ -57,6 +57,7 @@ import { FloatingServiceTitle } from '../components/FloatingServiceTitle'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { sectionServices } from '../lib/serviceSections'
 import { ServiceSections } from '../components/ServiceSections'
+import { serviceTeams } from '../lib/teamKind'
 import {
   rotaAssignmentSchema,
   rotaReleaseRequestSchema,
@@ -149,7 +150,7 @@ export function TeamRotaPage() {
     },
     enabled: !!myId,
   })
-  const departmentsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments })
+  const departmentsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments, select: serviceTeams })
   const ownDeptsQuery = useOwnMemberships()
 
   // Everything still to come, out to the look-ahead. Which of these have
@@ -1375,7 +1376,7 @@ export function TeamRotaPage() {
           <p className="mt-6 text-body-sm text-on-surface-variant">No upcoming services scheduled yet.</p>
         ) : myDepartments.length === 0 ? (
           <p className="mt-6 text-body-sm text-on-surface-variant">
-            You're not on a team yet — an Admin can add you to one.
+            You’re not on a team that serves at services yet — an Admin can add you to one.
           </p>
         ) : (
           <ServiceSections

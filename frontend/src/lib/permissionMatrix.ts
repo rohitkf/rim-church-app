@@ -822,7 +822,7 @@ export const PERMISSIONS: PermissionArea[] = [
         key: 'claims.raise',
         short: 'Raise claims',
         can: granted('claims.raise'),
-        note: 'Anybody on a team, Admins and Pastors out of the box (0343, 0416); the Owner always. The team’s Head or an Assisting Head approves it first, without seeing the bank details, or whoever a final approver chooses when they are away. Somebody who only raises sees only the claims they raised. Somebody on their team the money is owed to is told at each step and never opens the page. Each claim carries the bank details to pay into; the sort code and account number are wiped 30 days after it is paid.',
+        note: 'Anybody on a team, Admins and Pastors out of the box (0343, 0416); the Owner always. A category may have approvers of its own who come first, any one of them (0421). Then the team’s Head or an Assisting Head approves it, without seeing the bank details, or whoever a final approver chooses when they are away. Somebody who only raises sees only the claims they raised. Somebody on their team the money is owed to is told at each step and never opens the page. Each claim carries the bank details to pay into; the sort code and account number are wiped 30 days after it is paid.',
       },
       {
         action: 'See every expense claim, ask a question about it, and mark it paid with proof',

@@ -72,6 +72,9 @@ const media = { id: 'd1', name: 'Media', handbook_url: null, color: '#a855f7', i
   is_worship: false, created_at: now, updated_at: now }
 const worship = { id: 'd2', name: 'Worship', handbook_url: null, color: '#ef4444', is_service_flow: false,
   is_worship: true, created_at: now, updated_at: now }
+// A church team (0421): never on the rota. Named long, as one may be.
+const food = { ...media, id: 'd3', name: 'Food Team', color: '#f97316', kind: 'church' }
+const office = { ...media, id: 'd4', name: 'Church Office and Accounts Administration', color: '#0ea5e9', kind: 'church' }
 const svc = (id, n, t) => ({ id, date: day(n), service_type: t, created_at: now, ended_at: null, series_id: null })
 const session = (id, service, n, h, mins) => ({ id, service_id: service, start_time: at(n, h), duration_minutes: mins,
   session_name: 'Worship', order_index: 0, department_id: 'd2', role_label: null, updated_at: now, assignees: [],
@@ -152,7 +155,7 @@ if (ARRIVE) {
 const T = {
   profiles: [{ ...me, dob: '1990-01-01', anniversary: null, welcomed_at: now, onboarded_at: now, marital_status: 'single' }],
   user_roles: [{ id: 'r1', user_id: 'u1', role_type: 'admin', department_id: null, service_id: null }],
-  departments: [media, worship],
+  departments: [media, worship, food, office],
   // Toured already: a sweep of every page is not the place for the tour
   // to start itself over each one.
   // TOUR=1 (or TOUR=events,owner) leaves those parts unseen, so the tour starts itself and is walked below.
@@ -218,13 +221,13 @@ T.expense_claims = [
 
 // Who each is with (0416): one with the team's Head, one whose Head is said to be away, the rest with the final approvers.
 const claimStage = (claim_id, over = {}) => ({ claim_id, first_people: [], first_mine: false, final_people: ['Dariya Test', 'Paul Pastor', 'Rohit Test'], pay_people: ['Ada Accounts', 'Paul Pastor'],
-  stand_in_status: null, stand_in_reason: null, stand_in_suggested: null, stand_in_suggested_name: null, stand_in_name: null, ...over })
+  stand_in_status: null, stand_in_reason: null, stand_in_suggested: null, stand_in_suggested_name: null, stand_in_name: null, categories: [], own_team: true, ...over })
 RPC.expense_claim_stages = [
-  claimStage('ec1', { first_people: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], first_mine: process.env.TEAMHEAD === '1' }), claimStage('ec2'), claimStage('ec3'), claimStage('ec4'),
+  claimStage('ec1', { first_people: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], first_mine: process.env.TEAMHEAD === '1', categories: [{ id: 'cat2', name: 'Food and hospitality', done: false }] }), claimStage('ec2'), claimStage('ec3'), claimStage('ec4'),
   claimStage('ec5', { first_people: ['Hana Head'], stand_in_status: 'asked', stand_in_reason: 'Both of them are away at the conference until the 14th, and the shop holds the price until Friday', stand_in_suggested: 'u3', stand_in_suggested_name: 'Paul Pastor' }),
   claimStage('ec6'), claimStage('ec7'), claimStage('ec-card'),
 ]
-RPC.expense_claim_route = { first: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], final: ['Dariya Test', 'Paul Pastor', 'Rohit Test'], not_owed: [] }
+RPC.expense_claim_route = { category: [{ name: 'Food and hospitality', people: ['Fay Food', 'Paul Pastor'] }], first: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], final: ['Dariya Test', 'Paul Pastor', 'Rohit Test'], not_owed: [] }
 RPC.expense_claims_to_approve = []
 
 // Purchase requests (0417): one at each step, one sent back, one wish. Files and events come embedded in the row.
@@ -288,7 +291,7 @@ T.staff_weeks = [{ staff_id: 'cs1', week: mon(0), approved_by: 'u3', approved_na
 T.expense_claim_categories = [
   ['cat1', 'Supplies and equipment', true], ['cat2', 'Food and hospitality', true], ['cat3', 'Travel', true], ['cat4', 'Gifts', true],
   ['cat5', 'Honorarium', false], ['cat6', 'Remuneration', false], ['cat7', 'Other', true],
-].map(([id, name, receipt_expected], position) => ({ id, name, receipt_expected, tax_declaration: !receipt_expected, position, hidden: false }))
+].map(([id, name, receipt_expected], position) => ({ id, name, receipt_expected, tax_declaration: !receipt_expected, position, hidden: false, approver_teams: id === 'cat2' ? ['d3'] : [], approver_people: id === 'cat2' ? ['u7'] : [], approver_pastors: id === 'cat2' }))
 T.expense_claim_categories.push({ id: 'cat8', name: 'Flowers (old)', receipt_expected: true, tax_declaration: false, position: 8, hidden: true })
 const filed = (id) => { const c = T.expense_claim_categories.find((x) => x.id === id); return { category_id: id, category: { id, name: c.name, receipt_expected: c.receipt_expected, tax_declaration: c.tax_declaration } } }
 // The tax declaration (0355): the guest's claim has it, accepted; the honorarium (ec6) waits for it.
@@ -973,6 +976,13 @@ for (const route of routes) {
       continue
     }
     const name = asked
+    // A switch is a hidden box under its own drawing, so it is pressed as a keyboard does.
+    const flip = p.getByRole('switch', { name, exact: true })
+    if (await flip.count()) {
+      await flip.first().press('Space')
+      await p.waitForTimeout(350)
+      continue
+    }
     await p.getByRole('button', { name, exact: false }).or(p.getByRole('tab', { name, exact: true })).or(p.getByRole('combobox', { name, exact: false })).or(p.getByRole('option', { name, exact: false })).or(p.getByRole('radio', { name, exact: false })).or(p.getByRole('menuitem', { name, exact: false })).first().click()
     await p.waitForTimeout(350)
   }

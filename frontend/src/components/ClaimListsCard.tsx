@@ -11,7 +11,7 @@ export function ClaimListsCard() {
   return (
     <GrantListsCard
       title="Who claims go to"
-      hint="Each team’s Head and Assisting Heads approve its claims first."
+      hint="Each team’s Head and Assisting Heads approve its claims first. A category may have approvers of its own before them: see Categories."
       lists={[
         {
           list: approvers,

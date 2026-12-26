@@ -33,6 +33,7 @@ import { HEAD_IN_BOX, ON_RAISED } from '../lib/stickyHead'
 import { GrantEffects } from './GrantEffects'
 import { DateField } from './DateTimeFields'
 import { earliestUntilDay, formatUntil, untilFromDay } from '../lib/grantUntil'
+import { teamOptions } from '../lib/teamKind'
 
 /**
  * Settings › Access › By team: one team's whole answer. Who is on it, what
@@ -132,7 +133,7 @@ export function TeamAccessCard() {
             placeholder="Choose a team…"
             value={teamId}
             onChange={setTeamId}
-            options={(teams.data ?? []).map((t) => ({ value: t.id, label: t.name }))}
+            options={teamOptions(teams.data ?? [])}
           />
         </QueryState>
         {teamId && (

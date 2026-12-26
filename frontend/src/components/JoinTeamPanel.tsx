@@ -5,6 +5,7 @@ import { useErrorText } from '../lib/useErrorText'
 import { TeamAvatar } from './TeamMark'
 import { joinableTeams, joinOptions, type TeamJoinOption } from '../lib/joinRequests'
 import type { Department, JoinRequest } from '../lib/types'
+import { TEAM_KINDS, teamKind } from '../lib/teamKind'
 import { Panel } from './Surface'
 import { UsersIcon } from './icons'
 
@@ -90,6 +91,7 @@ export function JoinTeamPanel({ departments, memberDeptIds, myRequests }: JoinTe
   })
 
   if (options.length === 0) return null
+  const kinds = TEAM_KINDS.filter((k) => options.some((o) => teamKind(o.department) === k.value))
 
   return (
     <div data-tour="join-team">
@@ -108,26 +110,33 @@ export function JoinTeamPanel({ departments, memberDeptIds, myRequests }: JoinTe
         </p>
       )}
 
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {options.map((option) => (
-          <JoinTeamRow
-            key={option.department.id}
-            option={option}
-            busy={busyId === option.department.id}
-            onAsk={() => {
-              setError(null)
-              setBusyId(option.department.id)
-              ask.mutate(option.department.id)
-            }}
-            onWithdraw={() => {
-              if (!option.requestId) return
-              setError(null)
-              setBusyId(option.department.id)
-              withdraw.mutate(option.requestId)
-            }}
-          />
+      <div className="flex flex-col gap-5">
+        {kinds.map((k) => (
+          <section key={k.value} aria-label={k.label}>
+            {kinds.length > 1 && <h3 className="mb-2 text-label-md font-medium text-on-surface-variant">{k.label}</h3>}
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {options.filter((o) => teamKind(o.department) === k.value).map((option) => (
+                <JoinTeamRow
+                  key={option.department.id}
+                  option={option}
+                  busy={busyId === option.department.id}
+                  onAsk={() => {
+                    setError(null)
+                    setBusyId(option.department.id)
+                    ask.mutate(option.department.id)
+                  }}
+                  onWithdraw={() => {
+                    if (!option.requestId) return
+                    setError(null)
+                    setBusyId(option.department.id)
+                    withdraw.mutate(option.requestId)
+                  }}
+                />
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     </Panel>
     </div>
   )

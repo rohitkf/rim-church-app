@@ -40,12 +40,14 @@ vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
 
 const category = (id: string, name: string, over: Record<string, unknown> = {}) => ({ id, name, receipt_expected: true, tax_declaration: false, position: 1, hidden: false, ...over })
 
+const NOBODY = { approver_teams: [], approver_people: [], approver_pastors: false }
+
 async function show() {
   db.updates = []
   db.inserts = []
   db.rows = [
     category('k1', 'Travel'),
-    category('k5', 'Honorarium', { receipt_expected: false, tax_declaration: true, position: 5 }),
+    category('k5', 'Honorarium', { receipt_expected: false, tax_declaration: true, position: 5, approver_pastors: true }),
     category('k9', 'Flowers', { hidden: true, position: 9 }),
   ]
   const user = userEvent.setup()
@@ -76,24 +78,39 @@ describe('the claim categories', () => {
     expect(within(form).getByText(/can’t be approved without a receipt/)).toBeInTheDocument()
     await user.click(within(form).getByRole('switch', { name: 'Pays somebody for their time' }))
     expect(db.updates).toEqual([])
-    await user.clear(within(form).getByRole('textbox'))
-    await user.type(within(form).getByRole('textbox'), 'Travel and fuel')
+    await user.clear(within(form).getByRole('textbox', { name: 'Name' }))
+    await user.type(within(form).getByRole('textbox', { name: 'Name' }), 'Travel and fuel')
     await user.click(within(form).getByRole('button', { name: 'Save' }))
-    expect(db.updates).toEqual([{ id: 'k1', patch: { name: 'Travel and fuel', receipt_expected: true, tax_declaration: true } }])
+    expect(db.updates).toEqual([{ id: 'k1', patch: { name: 'Travel and fuel', receipt_expected: true, tax_declaration: true, ...NOBODY } }])
   })
 
   it('adds one with its answers, and refuses a name already taken', async () => {
     const user = await show()
     await user.click(screen.getByRole('button', { name: 'Add a category' }))
     const form = screen.getByRole('form', { name: 'A new category' })
-    await user.type(within(form).getByRole('textbox'), 'honorarium')
+    await user.type(within(form).getByRole('textbox', { name: 'Name' }), 'honorarium')
     await user.click(within(form).getByRole('button', { name: 'Add it' }))
     expect(within(form).getByText('There is already a category called honorarium.')).toBeInTheDocument()
-    await user.clear(within(form).getByRole('textbox'))
-    await user.type(within(form).getByRole('textbox'), 'Youth work')
+    await user.clear(within(form).getByRole('textbox', { name: 'Name' }))
+    await user.type(within(form).getByRole('textbox', { name: 'Name' }), 'Youth work')
     await user.click(within(form).getByRole('switch', { name: 'Needs a receipt' }))
     await user.click(within(form).getByRole('button', { name: 'Add it' }))
-    expect(db.inserts).toEqual([{ name: 'Youth work', receipt_expected: false, position: 10, tax_declaration: false }])
+    expect(db.inserts).toEqual([{ name: 'Youth work', receipt_expected: false, position: 10, tax_declaration: false, ...NOBODY }])
+  })
+
+  it('says who approves each first, and sets the Pastors', async () => {
+    const user = await show()
+    const honorarium = screen.getByText('Honorarium').closest('li')!
+    expect(within(honorarium).getByText('Approved first by the Pastors')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit Travel' }))
+    const form = screen.getByRole('form', { name: 'Edit Travel' })
+    expect(within(form).getByText('Nobody: it goes straight to the Team Head.')).toBeInTheDocument()
+    // Enter in the search for a person does not save the category.
+    await user.type(within(form).getByRole('textbox', { name: /add a person/ }), 'Zed{Enter}')
+    expect(db.updates).toEqual([])
+    await user.click(within(form).getByRole('switch', { name: 'The Pastors' }))
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+    expect(db.updates).toEqual([{ id: 'k1', patch: { name: 'Travel', receipt_expected: true, tax_declaration: false, ...NOBODY, approver_pastors: true } }])
   })
 
   it('keeps hidden ones apart, each with Show again', async () => {
