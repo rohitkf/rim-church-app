@@ -1,7 +1,7 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Named, OnlineSign } from './Named'
-import { reportOnline, reportPeople } from '../lib/online'
+import { reportOnline, reportPeople, useOnline } from '../lib/online'
 
 const person = (id: string, first_name: string, last_name = '') => ({ id, first_name, last_name })
 const PEOPLE = [
@@ -54,9 +54,13 @@ describe('a name, and whether they are online', () => {
     expect(drawn('Grace Mathew’s family')).toBe('Grace Mathew’s family')
   })
 
-  it('takes a one-word name only when it is all there is', () => {
+  it('takes a one-word name where a person is being named, and nowhere else', () => {
     ready()
     expect(drawn('Shiny')).toBe('Shiny [Online]')
+    expect(drawn(' · Approved by Shiny, 3 Jan')).toBe(' · Approved by Shiny [Online], 3 Jan')
+    expect(drawn('Joel Mathew, Shiny and Grace Mathew')).toBe('Joel Mathew [Offline], Shiny [Online] and Grace Mathew [Online]')
+    expect(drawn('£24.00 · Shiny')).toBe('£24.00 · Shiny [Online]')
+    expect(drawn('Asked by Shiny Thomas')).toBe('Asked by Shiny Thomas')
     expect(drawn('Shiny new microphone')).toBe('Shiny new microphone')
   })
 
@@ -73,6 +77,13 @@ describe('a name, and whether they are online', () => {
     reportOnline(['grace'])
     expect(drawn('A Guest')).toBe('A Guest')
     expect(drawn('')).toBe('')
+  })
+
+  it('never uses a pattern an older iPhone cannot read', () => {
+    // Safari before 16.4 throws on a lookbehind, which would take the whole app down.
+    const { result } = renderHook(() => useOnline())
+    act(() => ready())
+    expect(result.current.finder!.source).not.toMatch(/\(\?<[!=]/)
   })
 
   it('changes as they come and go, and can say it in a word', () => {

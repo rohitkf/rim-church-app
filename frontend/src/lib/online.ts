@@ -40,14 +40,19 @@ export function reportPeople(everybody: readonly PersonName[]) {
     const name = nameOf(p)
     if (name) people.set(name, people.has(name) ? null : p.id)
   }
-  // Longest first, so "Mary Ann Thomas" is not read as somebody shorter. A name of one word is only ever the whole text:
-  // inside a sentence it is as likely somebody else's first name.
-  const names = [...people.keys()]
-    .filter((name) => name.includes(' '))
-    .sort((a, b) => b.length - a.length)
-    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-  // Not part of a longer name, and not "Grace Mathew’s family", where a sign would split the word.
-  change({ people, finder: names.length ? new RegExp(`(?<![\\p{L}\\p{M}\\p{N}-])(${names.join('|')})(?![\\p{L}\\p{M}\\p{N}’'-])`, 'u') : null })
+  // Longest first, so "Mary Ann Thomas" is not read as somebody shorter.
+  const either = (names: string[]) => names.sort((a, b) => b.length - a.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  const named = [...people.keys()]
+  const full = either(named.filter((name) => name.includes(' ')))
+  const short = either(named.filter((name) => !name.includes(' ')))
+  // No lookbehind: an iPhone before iOS 16.4 refuses the whole pattern, and the app would stop there.
+  const patterns = [
+    // Not part of a longer name, and not "Grace Mathew’s family", where a sign would split the word.
+    full && `(^|[^\\p{L}\\p{M}\\p{N}-])(${full})(?![\\p{L}\\p{M}\\p{N}’'-])`,
+    // Somebody of one name, only where a person is being named: "Approved by Shiny, 3 Jan", never "Shiny new microphone".
+    short && `(^|(?:^|\\s)(?:by|to|from|for|and) |, |· )(${short})(?=$|,| and | ·|:)`,
+  ].filter(Boolean)
+  change({ people, finder: patterns.length ? new RegExp(patterns.join('|'), 'gu') : null })
 }
 
 const subscribe = (listener: () => void) => {
@@ -72,12 +77,13 @@ export function namesIn(text: string, { people, finder }: Pick<Online, 'people' 
   const whole = people.get(text.trim())
   if (whole !== undefined) return [{ text, id: whole }]
   if (!finder) return [{ text, id: null }]
-  // Split by a pattern with one group: words, a name, words, a name, words.
-  const pieces = text.split(finder)
   const parts: NamePart[] = []
-  for (let i = 0; i < pieces.length; i += 2) {
-    const name = pieces[i + 1]
-    parts.push(name === undefined ? { text: pieces[i], id: null } : { text: pieces[i] + name, id: people.get(name) ?? null })
+  let from = 0
+  for (const match of text.matchAll(finder)) {
+    const end = match.index + match[0].length
+    parts.push({ text: text.slice(from, end), id: people.get(match[2] ?? match[4]) ?? null })
+    from = end
   }
-  return parts.filter((p) => p.text !== '')
+  if (from < text.length || parts.length === 0) parts.push({ text: text.slice(from), id: null })
+  return parts
 }
