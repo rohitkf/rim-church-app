@@ -39,6 +39,7 @@ import { formatServiceDay } from '../lib/sunday'
 import { formatRelativeTime } from '../lib/relativeTime'
 import { PutRight as ToPutRight, Reason } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
+import { Named } from '../components/Named'
 
 const METHOD_LABEL: Record<ClockIn['method'], string> = {
   location: 'Phone at church',
@@ -254,7 +255,7 @@ export function ClockInPage() {
                               key={o.user_id}
                               className="rounded-full bg-surface-lowest/70 px-2.5 py-1 text-label-md text-on-surface hairline"
                             >
-                              {personName(o.user_id)}{' '}
+                              <Named text={personName(o.user_id)} id={o.user_id} />{' '}
                               <span className="font-mono text-on-surface-faint">
                                 {o.asked ? 'asked' : churchClock(o.call_at, timeZone)}
                               </span>
@@ -282,7 +283,7 @@ export function ClockInPage() {
                             >
                               <div className="flex items-start gap-3">
                               <div className="min-w-0 flex-1">
-                                <p className="break-words text-body-sm font-medium text-on-surface">{name}</p>
+                                <p className="break-words text-body-sm font-medium text-on-surface"><Named text={name} /></p>
                                 <p className="break-words text-label-md text-on-surface-variant">
                                   {row.address ??
                                     (row.latitude === null
@@ -599,9 +600,9 @@ function HistoryLine({ entry, timeZone }: { entry: ClockInHistoryEntry; timeZone
   return (
     <li className="border-t border-border-subtle py-2.5 first:border-t-0">
       <p className="text-body-sm text-on-surface">
-        <span className="font-medium">{who}</span> {KIND_WORDS[entry.kind]}
+        <span className="font-medium"><Named text={who} /></span> {KIND_WORDS[entry.kind]}
         {times && <span className="font-mono tabular-nums text-on-surface-variant"> · {times}</span>}
-        <span className="text-on-surface-variant">{by}</span>
+        <span className="text-on-surface-variant"><Named text={by} /></span>
       </p>
       {entry.note && <p className="mt-0.5 text-label-md text-on-surface-variant">“{entry.note}”</p>}
       <p className="mt-0.5 text-label-sm text-on-surface-faint">{formatRelativeTime(entry.changed_at)}</p>

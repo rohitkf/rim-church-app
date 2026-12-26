@@ -25,6 +25,7 @@ import {
 } from '../lib/diaryBookings'
 import { useErrorText } from '../lib/useErrorText'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from './Named'
 
 const dayName = (d: Date) => d.toLocaleDateString(READER_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
 const timeName = (d: Date) => d.toLocaleTimeString(READER_LOCALE, { hour: '2-digit', minute: '2-digit' })
@@ -227,7 +228,7 @@ export function DiaryAnswerSheet({ booking, onDone, onClose }: { booking: DiaryB
     <Overlay label={`${booking.asked_by_name} asked to meet`} align="sheet" onDismiss={onClose}>
       <div className="flex max-h-[92dvh] w-full flex-col rounded-t-[var(--radius-card)] bg-surface-lowest shadow-[inset_0_0_0_1px_var(--color-outline-variant),var(--shadow-lifted)] sm:max-w-lg sm:rounded-[var(--radius-card)]">
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 pt-6">
-          <h2 className="text-headline-md">{booking.asked_by_name} asked to meet</h2>
+          <h2 className="text-headline-md"><Named text={booking.asked_by_name} /> asked to meet</h2>
           <p className="font-mono text-label-md text-on-surface">{meetingWhen(start, end)}</p>
           <p className="text-body-sm text-on-surface-variant">{HOW_LABEL[booking.how]}</p>
           <p className="whitespace-pre-line break-words rounded-[var(--radius-row)] bg-raised p-3 text-body-md text-on-surface">{booking.about}</p>
@@ -272,7 +273,7 @@ export function DiaryRequestsWaiting({ bookings, onAnswer }: { bookings: DiaryBo
         {waiting.map((b) => (
           <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
             <div className="min-w-0 flex-1 basis-56">
-              <p className="text-body-md font-semibold text-on-surface">{b.asked_by_name}</p>
+              <p className="text-body-md font-semibold text-on-surface"><Named text={b.asked_by_name} /></p>
               <p className="font-mono text-label-md text-on-surface-variant">{meetingWhen(new Date(b.starts_at), new Date(b.ends_at))}</p>
               <p className="line-clamp-2 break-words text-body-sm text-on-surface-variant">
                 {HOW_LABEL[b.how]} · {b.about}
@@ -319,7 +320,7 @@ export function MyDiaryRequests({
             <li key={b.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-2.5">
               <div className="min-w-0 flex-1 basis-56">
                 <p className="flex flex-wrap items-center gap-2">
-                  <span className="text-body-md font-semibold text-on-surface">With {b.keeper_name}</span>
+                  <span className="text-body-md font-semibold text-on-surface">With <Named text={b.keeper_name} /></span>
                   <span className={`rounded-full px-2 py-0.5 font-mono text-label-sm ${STATUS_CHIP[b.status]}`}>{STATUS_LABEL[b.status]}</span>
                 </p>
                 <p className="font-mono text-label-md text-on-surface-variant">{meetingWhen(start, end)}</p>

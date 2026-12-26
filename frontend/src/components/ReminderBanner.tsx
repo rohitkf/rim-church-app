@@ -9,6 +9,7 @@ import { showToast } from '../lib/toast'
 import { ActionButton, IconBadge, Pill } from './Surface'
 import { BellIcon } from './icons'
 import { REMINDERS_KEY, fetchOpenRequests, toReminders, type Reminder } from '../lib/reminders'
+import { Named } from './Named'
 
 export type ReminderTone = 'accent' | 'warning' | 'neutral'
 
@@ -64,7 +65,7 @@ export function ReminderBanner({
       {/* The button goes under the words only where it would leave them no room. */}
       <div className="min-w-0 flex-1 basis-40">
         <p className="text-label-sm font-medium text-on-surface-variant">{eyebrow}</p>
-        <p className="mt-0.5 line-clamp-2 break-words text-body-sm font-medium text-on-surface">{title}</p>
+        <p className="mt-0.5 line-clamp-2 break-words text-body-sm font-medium text-on-surface"><Named text={title} /></p>
         {(day || teams.length > 0) && (
           <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {day && <Pill tone="solid">{day}</Pill>}
@@ -76,7 +77,7 @@ export function ReminderBanner({
             ))}
           </p>
         )}
-        {detail && <p className="mt-1.5 text-label-sm text-on-surface-variant">{detail}</p>}
+        {detail && <p className="mt-1.5 text-label-sm text-on-surface-variant"><Named text={detail} /></p>}
       </div>
       {(href || children) && (
         <div className="flex flex-wrap items-center gap-2">

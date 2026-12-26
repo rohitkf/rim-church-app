@@ -16,6 +16,7 @@ import {
   type StageBlock,
 } from '../lib/stage'
 import { stageIcon } from '../lib/stageIcons'
+import { Named } from './Named'
 
 /**
  * The stage, drawn, and the blocks on it, moved by hand.
@@ -567,7 +568,7 @@ export function StageCanvas({
                       <path d={icon.d} />
                     </svg>
                     <span className="line-clamp-1 text-[15px] font-semibold leading-tight">{b.label}</span>
-                    {b.person && <span className="line-clamp-1 text-[13px] opacity-80">{personName(b.person)}</span>}
+                    {b.person && <span className="line-clamp-1 text-[13px] opacity-80"><Named text={personName(b.person)} /></span>}
                   </>
                 ) : b.kind === 'seats' ? (
                   <SeatRow label={b.label} seats={b.seats} width={box.w} height={box.h} />
@@ -578,7 +579,7 @@ export function StageCanvas({
                     </span>
                     {b.person && (
                       <span className="mt-1 line-clamp-1 opacity-90" style={{ fontSize: Math.max(11, labelSize(box.w, box.h) * 0.75) }}>
-                        {personName(b.person)}
+                        <Named text={personName(b.person)} />
                       </span>
                     )}
                   </>

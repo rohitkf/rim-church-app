@@ -35,6 +35,7 @@ import { ActionButton, IconBadge, PageHeader, Pill, SectionTile, SegmentedContro
 import { PutRight, Reason } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from '../components/Named'
 
 /**
  * Feedback about the app, from the people who use it every Sunday.
@@ -370,7 +371,7 @@ function FeedbackCard({
         <div className="flex flex-wrap items-center gap-2">
           {!answerable && <IconBadge icon={kind.icon} tone={kind.tone} size="sm" />}
           {!answerable && <span className="text-body-sm font-medium text-on-surface">{kind.label}</span>}
-          {answerable && <span className="text-body-sm font-medium text-on-surface">{mine ? 'You' : name}</span>}
+          {answerable && <span className="text-body-sm font-medium text-on-surface"><Named text={mine ? 'You' : name} /></span>}
           <Pill tone={status.tone}>{status.label}</Pill>
           {goneAt && (
             <span className="font-mono text-label-sm text-on-surface-faint" title={goneAt.toLocaleString(READER_LOCALE)}>

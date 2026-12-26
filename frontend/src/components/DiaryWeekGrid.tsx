@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { localIso } from '../lib/pastorDiary'
 import { SLOT_PX, isGround, placeOnDay, type BlockTone, type GridAllDay, type GridBlock } from '../lib/diaryGrid'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from './Named'
 
 export type { BlockTone, GridAllDay, GridBlock }
 
@@ -284,7 +285,7 @@ export function DiaryWeekGrid({
                   const words = lines < 1 ? null : (
                     <>
                       <span className="overflow-hidden break-words text-label-sm font-semibold leading-[15px] text-on-surface" style={clamp(titleLines)}>
-                        {b.title}
+                        <Named text={b.title} />
                       </span>
                       {showTime && (
                         <span className="overflow-hidden break-words text-label-sm leading-[15px] text-on-surface-variant" style={clamp(timeLines)}>
@@ -293,7 +294,7 @@ export function DiaryWeekGrid({
                       )}
                       {showSub && (
                         <span className="overflow-hidden break-words text-label-sm leading-[15px] text-on-surface-variant" style={clamp(1)}>
-                          {b.sub}
+                          <Named text={b.sub ?? ''} />
                         </span>
                       )}
                     </>

@@ -15,6 +15,7 @@ import { useErrorText } from '../lib/useErrorText'
 import { PersonPicker } from './PersonPicker'
 import { ActionButton } from './Surface'
 import { ChevronRightIcon } from './icons'
+import { Named } from './Named'
 
 /** What somebody newly named starts with: the after-service part, which is what the Owner asked for. */
 const STARTS_WITH: ApproverRights = { signs_pre: false, signs_during: false, signs_post: true, may_undo: false }
@@ -125,7 +126,7 @@ export function FinalApproversCard() {
                   aria-controls={`final-approver-${a.user_id}`}
                   className="flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius-row)] px-4 py-2.5 text-left"
                 >
-                  <span className="min-w-0 break-words text-body-sm font-medium text-on-surface">{approverName(a)}</span>
+                  <span className="min-w-0 break-words text-body-sm font-medium text-on-surface"><Named text={approverName(a)} id={a.user_id} /></span>
                   <ChevronRightIcon
                     aria-hidden="true"
                     width={16}

@@ -33,6 +33,7 @@ import { Select } from './Select'
 import { Pill, SectionTile, SegmentedControl, inputClasses } from './Surface'
 import { SaveBar } from './SettingRows'
 import { ReceptionLockCard } from './ReceptionLockCard'
+import { Named } from './Named'
 
 /**
  * Settings › Reception (0288).
@@ -167,7 +168,7 @@ export function ReceptionSettingsCard() {
             {holders.map((h) => (
               <li key={`${h.kind}:${h.id}`} className="rounded-[var(--radius-row)] bg-raised px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-body-sm font-medium text-on-surface">{h.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-body-sm font-medium text-on-surface"><Named text={h.name} /></span>
                   <Pill tone={h.kind === 'teams' ? 'blue' : 'neutral'}>{h.kind === 'teams' ? 'Team' : 'Person'}</Pill>
                   {editable && (
                     <span className="flex gap-1">
@@ -256,7 +257,7 @@ export function ReceptionSettingsCard() {
                           }}
                           className="tap w-full rounded-[var(--radius-row)] bg-raised px-4 py-2 text-left text-body-sm text-on-surface hover:bg-raised-strong"
                         >
-                          Add {p.first_name} {p.last_name}
+                          Add <Named text={`${p.first_name} ${p.last_name}`} id={p.id} />
                         </button>
                       </li>
                     ))}

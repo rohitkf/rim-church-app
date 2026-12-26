@@ -51,6 +51,7 @@ import { defaultPollClear, pollClearProblem, toLocalInput, untilText } from '../
 import { PutRight, Reason, Refused } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from '../components/Named'
 
 const pollSchema = z.object({
   id: z.string(),
@@ -601,7 +602,7 @@ export function PollsPage() {
                           </button>
                           {showNames && namesFor(option.id).length > 0 && (
                             <p className="mt-1 px-3 text-label-sm text-on-surface-variant">
-                              {namesFor(option.id).join(', ')}
+                              <Named text={namesFor(option.id).join(', ')} />
                             </p>
                           )}
                           {/* The detail this option asks for (0409): a box for whoever picked it, while the
@@ -626,7 +627,7 @@ export function PollsPage() {
                                 .map((n, i) => (
                                   <li key={i} className="flex flex-wrap items-baseline gap-x-2 text-label-md">
                                     <span className="break-words text-on-surface">{n.note}</span>
-                                    <span className="text-on-surface-faint">{n.mine ? 'You' : (n.name ?? 'Anonymous')}</span>
+                                    <span className="text-on-surface-faint"><Named text={n.mine ? 'You' : (n.name ?? 'Anonymous')} /></span>
                                   </li>
                                 ))}
                             </ul>
@@ -646,7 +647,7 @@ export function PollsPage() {
                           const where = r.teams.length > 0 ? r.teams.join(', ') : isAdmin ? 'Church member' : null
                           return (
                             <li key={r.id} className="flex items-baseline justify-between gap-3 text-body-sm">
-                              <span className="min-w-0 truncate text-on-surface">{r.name}</span>
+                              <span className="min-w-0 truncate text-on-surface"><Named text={r.name} /></span>
                               {where && (
                                 <span className="shrink-0 text-label-sm text-on-surface-faint">{where}</span>
                               )}
@@ -1329,7 +1330,7 @@ function PollComposer({
                     aria-label={`Take ${p.first_name} ${p.last_name} off the list`}
                     className="tap inline-flex items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1 text-label-md text-on-surface"
                   >
-                    {p.first_name} {p.last_name}
+                    <Named text={`${p.first_name} ${p.last_name}`} id={p.id} />
                     <CloseIcon aria-hidden="true" width={14} height={14} className="shrink-0 text-on-surface-variant" />
                   </button>
                 ))}
@@ -1353,7 +1354,7 @@ function PollComposer({
                         className="h-4 w-4 shrink-0 accent-[var(--color-primary)]"
                       />
                       <span className="min-w-0 flex-1 truncate text-body-sm text-on-surface">
-                        {person.first_name} {person.last_name}
+                        <Named text={`${person.first_name} ${person.last_name}`} id={person.id} />
                       </span>
                     </label>
                   </li>

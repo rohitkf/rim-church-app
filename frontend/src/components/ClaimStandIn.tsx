@@ -4,6 +4,7 @@ import { firstApprover, mayChooseStandIn, waitsForTeam, type ClaimViewer, type E
 import { useErrorText } from '../lib/useErrorText'
 import { PersonPicker } from './PersonPicker'
 import { ActionButton, inputClasses } from './Surface'
+import { Named } from './Named'
 
 const nameOf = (p: Suggestion) => `${p.first_name} ${p.last_name}`.trim()
 
@@ -66,7 +67,7 @@ export function ClaimStandIn({
   )
   const chosen = person && (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-md text-on-surface">
-      {nameOf(person)}
+      <Named text={nameOf(person)} id={person.id} />
       <button type="button" className="tap text-label-md text-accent-blue-soft hover:underline" onClick={() => setPerson(null)}>
         Choose somebody else
       </button>
@@ -77,8 +78,8 @@ export function ClaimStandIn({
     <section aria-label={`When ${firstApprover(claim)} is not available`} className={asked || open ? 'flex flex-col gap-3 rounded-[var(--radius-row)] bg-raised p-4' : 'flex flex-col gap-2'}>
       {asked && (
         <p className="break-words text-body-sm text-on-surface">
-          <span className="font-medium">{claim.raised_by === viewer.me ? 'You said' : `${claim.raised_by_name} says`} {firstApprover(claim)} is not available:</span> {stage.stand_in_reason}
-          {stage.stand_in_suggested_name && <span className="mt-1 block text-on-surface-variant">Suggested: {stage.stand_in_suggested_name}</span>}
+          <span className="font-medium"><Named text={claim.raised_by === viewer.me ? 'You said' : `${claim.raised_by_name} says`} /> {firstApprover(claim)} is not available:</span> {stage.stand_in_reason}
+          {stage.stand_in_suggested_name && <span className="mt-1 block text-on-surface-variant">Suggested: <Named text={stage.stand_in_suggested_name} /></span>}
         </p>
       )}
 
@@ -116,7 +117,7 @@ export function ClaimStandIn({
         <div className="flex flex-wrap gap-2">
           {chooses && asked && stage.stand_in_suggested && stage.stand_in_suggested !== viewer.me && (
             <ActionButton size="sm" disabled={busy} onClick={() => void run(onSet(stage.stand_in_suggested))}>
-              Ask {stage.stand_in_suggested_name}
+              Ask <Named text={stage.stand_in_suggested_name ?? 'them'} id={stage.stand_in_suggested} />
             </ActionButton>
           )}
           {chooses && (

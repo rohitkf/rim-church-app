@@ -35,6 +35,7 @@ import { YesNoSwitch } from './YesNoSwitch'
 import { DashboardFold } from './DashboardFold'
 import { FamilyTreeIcon } from './icons'
 import { showToast } from '../lib/toast'
+import { Named } from './Named'
 
 const labelClasses = 'flex flex-col gap-2 text-body-sm text-on-surface-variant'
 
@@ -350,7 +351,7 @@ function MemberRow({
   return (
     <div className="rounded-[var(--radius-row)] bg-raised px-4 py-3 hairline">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="min-w-0 break-words text-body-md font-medium text-on-surface">{nameOf(member)}</span>
+        <span className="min-w-0 break-words text-body-md font-medium text-on-surface"><Named text={nameOf(member)} /></span>
         <Pill tone={linked ? 'green' : 'neutral'}>{linked ? 'Linked' : 'Added by hand'}</Pill>
       </div>
       {(dob || extras.length > 0) && (
@@ -645,7 +646,7 @@ function Pending({
       {requests.map((r) => (
         <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label-md text-on-surface-variant">
           <span>
-            Waiting for {r.to ? `${r.to.first_name} ${r.to.last_name}` : 'them'} to confirm.
+            Waiting for {r.to ? <Named text={`${r.to.first_name} ${r.to.last_name}`} /> : 'them'} to confirm.
           </span>
           <button type="button" disabled={busy} onClick={() => onCancel(r.id)} className="tap text-on-surface-faint hover:underline">
             Cancel request
@@ -698,7 +699,7 @@ export function FamilyRequests() {
           return (
             <li key={r.id} className="flex flex-col gap-2 rounded-[var(--radius-row)] bg-raised px-4 py-3 hairline sm:flex-row sm:items-center sm:justify-between">
               <span className="text-body-sm text-on-surface">
-                <span className="font-medium">{who}</span> says you are their {r.relation}.
+                <span className="font-medium"><Named text={who} /></span> says you are their {r.relation}.
               </span>
               <span className="flex flex-wrap gap-2">
                 <ActionButton size="sm" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.id, accept: true })}>

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { edgeSentence, edgeText, type Graph, type GraphNode } from '../lib/familyGraph'
 import { CIRCLE, LETTER, layoutGraph, type Point } from '../lib/graphLayout'
+import { Named } from './Named'
 
 /**
  * Families drawn as a graph (the Owner, November 2026: "like a graph
@@ -299,7 +300,7 @@ export function FamilyGraph({
                       </span>
                       {/* On the picture's own colour, so a line going down from the circle stops at the name. */}
                       <span className={`rounded-md px-1 text-center text-label-sm font-medium leading-tight text-on-surface [overflow-wrap:anywhere] ${WASH}`}>
-                        {nameOf(n)}
+                        {n.userId ? <Named text={nameOf(n)} id={n.userId} /> : nameOf(n)}
                       </span>
                       {!n.userId && <span className={`rounded px-1 font-mono text-[0.625rem] leading-tight text-on-surface-faint ${WASH}`}>Written in</span>}
                     </>

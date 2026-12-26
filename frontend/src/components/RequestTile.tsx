@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Chevron } from './Collapsible'
 import { Tile, type StepItem, type TileTone } from './Surface'
+import { Named } from './Named'
 
 /**
  * A claim or a purchase request in a list, shut (the Owner, 26 December 2026): how much, who raised it, how far it has
@@ -61,7 +62,7 @@ export function RequestTile({
         <span className="flex w-full items-baseline gap-3">
           <span className="sr-only">{name}, </span>
           <span className="shrink-0 font-mono text-headline-md tabular text-on-surface">{amount}</span>
-          <span className="min-w-0 flex-1 text-right text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">{who}</span>
+          <span className="min-w-0 flex-1 text-right text-body-sm text-on-surface-variant [overflow-wrap:anywhere]"><Named text={who} /></span>
           <span className="text-body-lg">
             <Chevron open={open} />
           </span>
@@ -74,7 +75,7 @@ export function RequestTile({
                 <span key={s.key} className={`h-1.5 flex-1 rounded-full ${s.state === 'done' ? 'bg-accent-green' : s.state === 'current' ? now : 'bg-outline-variant'}`} />
               ))}
             </span>
-            <span className="text-body-sm font-medium text-on-surface [overflow-wrap:anywhere]">{status}</span>
+            <span className="text-body-sm font-medium text-on-surface [overflow-wrap:anywhere]"><Named text={status} /></span>
           </>
         )}
       </button>

@@ -22,6 +22,7 @@ import { ActionButton, SectionTile, TableScroll, inputClasses } from './Surface'
 import { QueryState } from './QueryState'
 import { useConfirmAction } from './ConfirmAction'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from './Named'
 
 /**
  * Settings › Onboarding: who has set up what, in one table, and asking
@@ -315,7 +316,7 @@ export function OnboardingCard() {
                             className="h-4 w-4 shrink-0"
                           />
                           <span className="flex min-w-0 flex-col">
-                            <span className="break-words">{r.name}</span>
+                            <span className="break-words"><Named text={r.name} /></span>
                             {r.detail && <span className="font-mono text-label-sm text-on-surface-faint">{r.detail}</span>}
                           </span>
                         </label>

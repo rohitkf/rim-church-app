@@ -12,6 +12,7 @@ import {
 } from '../lib/plannerControls'
 import { Select } from './Select'
 import { Pill, inputClasses } from './Surface'
+import { Named } from './Named'
 
 /**
  * Settings › Page by page › Service Planner: who else may press the
@@ -84,7 +85,7 @@ export function PlannerControlsCard({
             return (
               <li key={`${h.kind}:${h.id}`} className="rounded-[var(--radius-row)] bg-raised px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-body-sm font-medium text-on-surface">{who}</span>
+                  <span className="min-w-0 flex-1 truncate text-body-sm font-medium text-on-surface"><Named text={who} /></span>
                   <Pill tone={h.kind === 'teams' ? 'blue' : 'neutral'}>{h.kind === 'teams' ? 'Team' : 'Person'}</Pill>
                   {editable && (
                     <span className="flex gap-1">
@@ -173,7 +174,7 @@ export function PlannerControlsCard({
                       }}
                       className="tap w-full rounded-[var(--radius-row)] bg-raised px-4 py-2 text-left text-body-sm text-on-surface hover:bg-raised-strong"
                     >
-                      Add {p.first_name} {p.last_name}
+                      Add <Named text={`${p.first_name} ${p.last_name}`} id={p.id} />
                     </button>
                   </li>
                 ))}

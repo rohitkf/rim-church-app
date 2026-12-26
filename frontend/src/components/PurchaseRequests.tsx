@@ -31,6 +31,7 @@ import {
   fetchRequests,
   type PurchaseRequest,
 } from '../lib/purchaseRequest'
+import { Named } from './Named'
 
 
 const money = (value: number | string | null | undefined) =>
@@ -732,7 +733,7 @@ function RequestRow({
       </div>
 
       <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-label-sm text-on-surface-faint">
-        {row.requester && <span>Asked by {row.requester.first_name} {row.requester.last_name}</span>}
+        {row.requester && <span>Asked by <Named text={`${row.requester.first_name} ${row.requester.last_name}`} /></span>}
         {each && (
           <>
             <span aria-hidden="true">·</span>
@@ -745,7 +746,7 @@ function RequestRow({
         {row.decider && (
           <>
             <span aria-hidden="true">·</span>
-            <span>{row.step === 'declined' ? 'Sent back' : row.status === 'declined' ? 'Declined' : row.step === 'buying' || row.step === 'bought' ? 'Approved' : 'Decided'} by {row.decider.first_name} {row.decider.last_name}</span>
+            <span>{row.step === 'declined' ? 'Sent back' : row.status === 'declined' ? 'Declined' : row.step === 'buying' || row.step === 'bought' ? 'Approved' : 'Decided'} by <Named text={`${row.decider.first_name} ${row.decider.last_name}`} /></span>
           </>
         )}
       </div>

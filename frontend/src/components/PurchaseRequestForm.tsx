@@ -12,6 +12,7 @@ import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
 import { usePurchaseFiles } from '../lib/usePurchaseFiles'
 import { usePutRight, type Fault } from '../lib/usePutRight'
+import { Named } from './Named'
 
 type Spot = 'team' | 'item' | 'cost' | 'specs' | 'reason' | 'url' | 'location' | 'insurance' | 'responsible'
 
@@ -194,7 +195,7 @@ export function PurchaseRequestForm({
         <FieldGroup required label="Who will be responsible for it">
           {responsible ? (
             <div className="flex flex-wrap items-center gap-3">
-              <span className="min-w-0 break-words text-body-md text-on-surface">{responsible.name}</span>
+              <span className="min-w-0 break-words text-body-md text-on-surface"><Named text={responsible.name} id={responsible.id} /></span>
               <ActionButton tone="quiet" size="sm" aria-label="Change who is responsible" onClick={() => setResponsible(null)}>
                 Change
               </ActionButton>

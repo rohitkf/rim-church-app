@@ -4,6 +4,7 @@ import { nameMatches } from '../lib/families'
 import { guestLabel, type Guest } from '../lib/guests'
 import { usePwa } from '../lib/usePwa'
 import { inputClasses } from './Surface'
+import { Named } from './Named'
 
 /**
  * A name box that suggests accounts as you type.
@@ -111,7 +112,7 @@ export function PersonPicker({
                 className="flex w-full items-center justify-between gap-3 rounded-[var(--radius-chip)] px-3 py-2 text-left text-body-sm text-on-surface hover:bg-raised-strong"
               >
                 <span className="min-w-0 break-words">
-                  {p.first_name} {p.last_name}
+                  <Named text={`${p.first_name} ${p.last_name}`} id={p.id} />
                 </span>
                 <span className="shrink-0 font-mono text-label-sm text-on-surface-faint">
                   On the app

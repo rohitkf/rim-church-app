@@ -13,6 +13,7 @@ import { GUESTS_KEY, addGuest, alreadyOnTheRoll, fetchGuests, guestLabel, guests
 import { SearchField } from './SearchField'
 import { FAMILIES_KEY, fetchFamilies } from '../lib/families'
 import { personJoined, writtenLine, writtenMatches, type WrittenMatch } from '../lib/personJoined'
+import { Named } from './Named'
 
 /** The designations this church actually uses, as a starting point. It is
     free text underneath — a list of the ones we thought of is a list
@@ -529,7 +530,7 @@ function LinkToMemberDialog({
             <p className="mt-1.5 text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
               Linking to{' '}
               <span className="font-semibold text-on-surface">
-                {chosen.person.first_name} {chosen.person.last_name}
+                <Named text={`${chosen.person.first_name} ${chosen.person.last_name}`} id={chosen.person.id} />
               </span>
               . Somebody by that name is also written into a family. Tick the ones that are this person and the account
               takes their place there too.
@@ -609,7 +610,7 @@ function LinkToMemberDialog({
                       onClick={() => pick(person)}
                       className="tap w-full rounded-[var(--radius-row)] px-3 py-2 text-left text-body-sm text-on-surface hover:bg-raised disabled:opacity-50"
                     >
-                      {person.first_name} {person.last_name}
+                      <Named text={`${person.first_name} ${person.last_name}`} id={person.id} />
                     </button>
                   </li>
                 ))}

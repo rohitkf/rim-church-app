@@ -65,6 +65,7 @@ import {
 import { UNDO_DEPTH, describeChange, inverseOf, isEmptyPatch, resolveId, snapshotOf } from '../lib/stageUndo'
 import { UndoIcon } from '../components/icons'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from '../components/Named'
 
 /**
  * One service's layout: the canvas — every area as a region of one
@@ -857,7 +858,7 @@ function BlockInspector({
           {asks.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-[var(--radius-chip)] bg-raised px-3 py-2.5">
               <span className="min-w-0 flex-1 text-body-sm text-on-surface">
-                <span className="font-medium">{personName(r.requester)}</span> asked to move it to {Math.round(r.x)}, {Math.round(r.y)}
+                <span className="font-medium"><Named text={personName(r.requester)} /></span> asked to move it to {Math.round(r.x)}, {Math.round(r.y)}
                 {r.note && <span className="text-on-surface-variant"> — “{r.note}”</span>}
                 <span className="block font-mono text-label-sm text-on-surface-faint">{formatRelativeTime(r.requested_at)}</span>
               </span>
@@ -973,7 +974,7 @@ function BlockInspector({
         </div>
       )}
       {!canEdit && block.person && (
-        <p className="mt-3 text-body-sm text-on-surface">{personName(block.person)}</p>
+        <p className="mt-3 text-body-sm text-on-surface"><Named text={personName(block.person)} /></p>
       )}
       {!canEdit && canDuplicate && (
         <div className="mt-3">
@@ -1082,7 +1083,7 @@ function CommentList({
         <li key={c.id} className="rounded-[var(--radius-chip)] bg-raised px-3 py-2.5">
           <p className="whitespace-pre-wrap break-words text-body-sm text-on-surface">{c.body}</p>
           <p className="mt-1 flex items-center gap-2 font-mono text-label-sm text-on-surface-faint">
-            {personName(c.writer)} · {formatRelativeTime(c.created_at)}
+            <Named text={personName(c.writer)} /> · {formatRelativeTime(c.created_at)}
             {(c.author === myId || canDelete) && (
               <button type="button" onClick={() => onDelete(c.id)} className="tap ml-auto text-label-sm text-on-surface-faint hover:text-error">
                 Delete

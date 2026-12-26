@@ -39,6 +39,7 @@ import { ageToShow } from '../lib/ownAge'
 import { Under18Mark } from '../components/Under18Mark'
 import { momentWords } from '../lib/appNotices'
 import { MailIcon } from '../components/icons'
+import { Named } from '../components/Named'
 
 /**
  * The one section that is open when the page loads.
@@ -532,7 +533,7 @@ export function VolunteersPage() {
                 to={`/volunteers/${v.id}`}
                 className="min-w-0 break-words text-headline-sm font-medium text-on-surface underline-offset-4 hover:underline"
               >
-                {v.first_name} {v.last_name}
+                <Named text={`${v.first_name} ${v.last_name}`} id={v.id} />
               </Link>
               {minors.has(v.id) && <Under18Mark />}
               {v.id === session?.user.id && (

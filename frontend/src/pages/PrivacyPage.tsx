@@ -102,6 +102,7 @@ export function PrivacyPage() {
         <Part title="Who can see it">
           <ul className={list}>
             <li>Everybody signed in sees names, and the teams and services people are on. That is how a rota works.</li>
+            <li>Everybody signed in can also see who is using the app at that moment: online or offline, beside your name. When you were last on is not kept, so nobody can see that.</li>
             <li>Email addresses, phone numbers and families are for the Owner of the app, and for whoever the Owner has given them to.</li>
             <li>DBS and visa details are yours, the Owner’s and a Pastor’s.</li>
             <li>An expense claim is seen by you, by whoever approves it for your team (without your bank details), and by whoever deals with claims: the Pastor, the accounts, the Admins and the Owner.</li>

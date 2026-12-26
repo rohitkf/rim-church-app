@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchPeopleOptions } from '../lib/plannerControls'
 import { Select } from './Select'
 import { Pill, inputClasses } from './Surface'
+import { Named } from './Named'
 
 /**
  * A short list of teams, and — when asked for — people, by id: who else
@@ -76,7 +77,7 @@ export function AudienceEditor({
               key={`${row.kind}:${row.id}`}
               className="flex flex-wrap items-center gap-2 rounded-[var(--radius-row)] bg-raised px-4 py-2.5"
             >
-              <span className="min-w-32 flex-1 break-words text-body-sm text-on-surface">{row.name}</span>
+              <span className="min-w-32 flex-1 break-words text-body-sm text-on-surface"><Named text={row.name} /></span>
               <Pill tone={row.kind === 'team' ? 'blue' : 'neutral'}>{row.kind === 'team' ? 'Team' : 'Person'}</Pill>
               {editable && (
                 <button
@@ -132,7 +133,7 @@ export function AudienceEditor({
                         }}
                         className="tap w-full rounded-[var(--radius-row)] bg-raised px-4 py-2 text-left text-body-sm text-on-surface hover:bg-raised-strong"
                       >
-                        Add {p.first_name} {p.last_name}
+                        Add <Named text={`${p.first_name} ${p.last_name}`} id={p.id} />
                       </button>
                     </li>
                   ))}

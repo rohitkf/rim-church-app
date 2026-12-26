@@ -6,6 +6,7 @@ import { Panel } from './Surface'
 import { ActivityIcon } from './icons'
 import { formatRelativeTime } from '../lib/relativeTime'
 import { inventoryEventSchema, type InventoryEvent } from '../lib/types'
+import { Named } from './Named'
 
 async function fetchEvents(itemId: string): Promise<InventoryEvent[]> {
   const { data, error } = await supabase
@@ -106,7 +107,7 @@ export function InventoryHistory({
                 <div className="text-body-sm text-on-surface">{describe(event)}</div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-label-sm text-on-surface-variant">
                   <span>
-                    {event.actor ? `${event.actor.first_name} ${event.actor.last_name}` : 'Someone'}
+                    {event.actor ? <Named text={`${event.actor.first_name} ${event.actor.last_name}`} /> : 'Someone'}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="font-mono">{formatRelativeTime(event.at)}</span>

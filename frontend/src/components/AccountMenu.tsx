@@ -17,6 +17,7 @@ import { useStartTour } from '../lib/useStartTour'
 import { applyUpdate } from '../lib/pwa'
 import { ageFrom } from '../lib/celebrations'
 import { ROLE_NAME } from '../lib/roleNames'
+import { Named } from './Named'
 
 const itemClasses =
   'flex w-full items-center gap-2.5 px-3 py-2 text-left text-body-sm text-on-surface hover:bg-surface-container'
@@ -110,7 +111,7 @@ export function AccountMenu({ initials, onSignOut }: AccountMenuProps) {
           <div className="border-b border-border-subtle px-3 py-2.5">
             <div className="flex items-center gap-2">
               <span className="break-words text-body-sm font-medium text-on-surface">
-                {profile ? `${profile.first_name} ${profile.last_name}` : 'Signed in'}
+                {profile ? <Named text={`${profile.first_name} ${profile.last_name}`} /> : 'Signed in'}
               </span>
               {/* What you are allowed to do here. The sidebar used to say it
                   under the church's name; this is where it lives now. */}

@@ -9,6 +9,7 @@ import { activitySentence, activityTone } from '../lib/activity'
 import { formatRelativeTime } from '../lib/relativeTime'
 import { useErrorText } from '../lib/useErrorText'
 import { useConfirmAction } from './ConfirmAction'
+import { Named } from './Named'
 
 const activityRowSchema = z.object({
   id: z.string(),
@@ -123,7 +124,7 @@ export function ActivityFeed({ serviceId, className = '' }: { serviceId: string;
                   aria-hidden="true"
                 />
                 <span className="min-w-0">
-                  <span className="font-medium text-on-surface">{who || 'Someone'}</span>{' '}
+                  <span className="font-medium text-on-surface"><Named text={who || 'Someone'} /></span>{' '}
                   <span className="text-on-surface-variant">{activitySentence(row)}</span>
                   <span className="block font-mono text-label-sm text-on-surface-faint">
                     {formatRelativeTime(row.created_at)}

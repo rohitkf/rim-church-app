@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { inShownOrder } from '../lib/chipOrder'
 import { useChipReorder } from '../lib/useChipReorder'
 import type { PersonRef } from '../lib/sessionAssignees'
+import { Named } from './Named'
 
 export interface LeadOption {
   /** 'member' ids are profile ids; 'guest' ids are rows on the guest roll. */
@@ -296,7 +297,7 @@ export function LeadPicker({
             )}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-body-sm text-on-surface">{option.name}</span>
+            <span className="block text-body-sm text-on-surface"><Named text={option.name} /></span>
             {option.note && (
               <span className="block text-label-sm text-on-surface-faint">{option.note}</span>
             )}
@@ -345,7 +346,7 @@ export function LeadPicker({
                 never to a column of letters; a single word longer than
                 that breaks before it pushes the way off out of the card. */}
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <span className="min-w-16 [overflow-wrap:anywhere]">{option.name}</span>
+              <span className="min-w-16 [overflow-wrap:anywhere]"><Named text={option.name} /></span>
               {kind.mark && (
                 <span className={`shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[0.75rem] font-medium ${kind.markTone}`}>
                   {kind.mark}

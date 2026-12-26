@@ -35,6 +35,7 @@ import {
   type SmallClaim,
   type SmallYear,
 } from '../lib/smallDonations'
+import { Named } from './Named'
 
 const today = () => isoDay(new Date())
 
@@ -151,7 +152,7 @@ export function SmallDonations({ year }: { year: TaxYear }) {
                       <p className="text-body-sm text-on-surface-variant">
                         Top-up of {pounds(c.top_up_pence)} on {pounds(c.total_pence)}, from {c.collections} {c.collections === 1 ? 'collection' : 'collections'} of{' '}
                         {pounds(c.collected_pence)}.{c.limited_by === 'yearly' && ' Cut to the yearly limit.'}
-                        {c.limited_by === 'matching' && ' Cut by the matching rule.'} Made by {c.made_by_name ?? 'somebody'} on {dayWords(c.made_at.slice(0, 10))}.
+                        {c.limited_by === 'matching' && ' Cut by the matching rule.'} Made by <Named text={c.made_by_name ?? 'somebody'} /> on {dayWords(c.made_at.slice(0, 10))}.
                         {c.sent_on && ` Sent ${dayWords(c.sent_on)}${c.hmrc_reference ? `, HMRC reference ${c.hmrc_reference}` : ''}.`}
                       </p>
                       {!c.sent_on && (

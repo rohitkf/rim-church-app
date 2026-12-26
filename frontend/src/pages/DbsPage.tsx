@@ -17,6 +17,7 @@ import {
   type DbsRow,
   type DbsStanding,
 } from '../lib/dbs'
+import { Named } from '../components/Named'
 
 /**
  * DBS checks (0324): everybody's, on one page (the Owner's ask, November
@@ -152,11 +153,11 @@ export function DbsPage() {
                   >
                     {/* The standing keeps the top-right corner whatever the name's length: every card the same shape. */}
                     <span className="flex items-start justify-between gap-3">
-                      <span className="min-w-0 flex-1 text-body-md font-medium text-on-surface [overflow-wrap:anywhere]">{name}</span>
+                      <span className="min-w-0 flex-1 text-body-md font-medium text-on-surface [overflow-wrap:anywhere]"><Named text={name} id={p.id} /></span>
                       <Pill tone={TONE[standing]} className="shrink-0">{DBS_STANDING_TEXT[standing]}</Pill>
                     </span>
                     <span className="text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
-                      {detailOf(standing, rows.data?.[p.id], names, today)}
+                      <Named text={detailOf(standing, rows.data?.[p.id], names, today)} />
                     </span>
                   </button>
                 </li>

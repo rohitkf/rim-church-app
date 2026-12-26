@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Eyebrow, inputClasses } from './Surface'
 import { guestTeams, matchGuests, type PollGuest } from '../lib/pollGuests'
+import { Named } from './Named'
 
 /**
  * Whether a poll asks guests, and which (0177).
@@ -127,7 +128,7 @@ export function PollGuestPicker({
                         onChange={() => toggle(g.id)}
                         className="h-4 w-4 shrink-0 accent-[var(--color-primary)]"
                       />
-                      <span className="min-w-0 flex-1 truncate text-body-sm text-on-surface">{g.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-body-sm text-on-surface"><Named text={g.name} /></span>
                       <span className="shrink-0 truncate text-label-sm text-on-surface-faint">
                         {g.teams.map((t) => t.name).join(', ')}
                       </span>

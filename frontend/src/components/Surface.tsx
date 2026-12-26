@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import type { ComponentPropsWithoutRef, ComponentType, ElementType, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { CheckIcon, ChevronLeftIcon } from './icons'
 import { Select } from './Select'
+import { Named } from './Named'
 import { Link } from 'react-router-dom'
 
 /**
@@ -468,7 +469,7 @@ export function Steps({ steps, caption, label = 'Progress', className = '' }: { 
           </li>
         ))}
       </ol>
-      {caption && <p className="mt-3 text-body-sm font-medium text-on-surface">{caption}</p>}
+      {caption && <p className="mt-3 text-body-sm font-medium text-on-surface">{typeof caption === 'string' ? <Named text={caption} /> : caption}</p>}
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { fetchDepartments } from '../lib/queries'
 import { roleWords, setServiceRotaTeams, SERVICE_ROTAS_KEY, type ServiceRotas } from '../lib/serviceRotas'
 import { useErrorText } from '../lib/useErrorText'
 import { serviceTeams } from '../lib/teamKind'
+import { Named } from './Named'
 
 /**
  * The teams' rotas a service shows under its running order (0406).
@@ -162,7 +163,7 @@ export function ServiceRotasTile({
                         <dd className="flex flex-col gap-1 max-sm:mb-1">
                           {line.people.map((person, k) => (
                             <span key={k} className="flex flex-wrap gap-x-2 text-body-sm">
-                              <span className="font-medium text-on-surface">{person.name}</span>
+                              <span className="font-medium text-on-surface"><Named text={person.name} /></span>
                               {roleWords(person) && <span className="text-on-surface-variant">{roleWords(person)}</span>}
                             </span>
                           ))}

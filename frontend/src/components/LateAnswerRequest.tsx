@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { AvailabilityRequest } from '../lib/availabilityRequests'
 import type { AvailabilityStatus } from '../lib/types'
+import { Named } from './Named'
 
 /**
  * The door with a bell on it.
@@ -198,7 +199,7 @@ export function LateAnswerQueue({
           <li key={request.id}>
             <p className="text-body-sm text-on-surface">
               <strong className="font-semibold">
-                {request.asker ? `${request.asker.first_name} ${request.asker.last_name}` : 'Somebody'}
+                {request.asker ? <Named text={`${request.asker.first_name} ${request.asker.last_name}`} /> : 'Somebody'}
               </strong>{' '}
               asks to be marked {STATUS_WORD[request.requested_status]}.
             </p>

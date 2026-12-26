@@ -24,6 +24,7 @@ import {
   type FamilyGroup,
   type PersonName,
 } from '../lib/families'
+import { Named } from '../components/Named'
 
 /**
  * Families (0326): every family the church has linked, who is still on
@@ -191,7 +192,7 @@ function AllFamilies({
                     aria-label={`${nameOf(p)}: link their family`}
                     className="tap flex items-center justify-between gap-3 rounded-[var(--radius-row)] bg-surface-lowest px-4 py-3 hairline hover:ring-1 hover:ring-secondary"
                   >
-                    <span className="min-w-0 text-body-md text-on-surface [overflow-wrap:anywhere]">{nameOf(p) || 'No name'}</span>
+                    <span className="min-w-0 text-body-md text-on-surface [overflow-wrap:anywhere]"><Named text={nameOf(p) || 'No name'} id={p.id} /></span>
                     <span className="shrink-0 text-label-md font-medium text-accent-blue-soft">Link</span>
                   </Link>
                 </li>
@@ -303,7 +304,7 @@ function FamilyCard({ family }: { family: FamilyGroup }) {
               m.kind === 'adult' ? 'bg-raised-strong text-on-surface' : 'bg-raised text-on-surface-variant'
             }`}
           >
-            {nameOf(m) || 'No name'}
+            {m.user_id ? <Named text={nameOf(m)} id={m.user_id} /> : nameOf(m) || 'No name'}
             {/* Said in words, not by a colour: who has no account. */}
             {!m.user_id && <span className="text-on-surface-faint"> · written in</span>}
           </span>

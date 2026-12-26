@@ -47,6 +47,7 @@ import {
 } from "../lib/debriefs";
 import { formatRange } from "../lib/dateRange";
 import { serviceTeams } from "../lib/teamKind";
+import { Named } from '../components/Named'
 
 /**
  * What each team said after the service.
@@ -175,7 +176,7 @@ function ItemRow({
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 pl-[26px]">
           {item.author && (
             <span className="rounded-full bg-raised px-2 py-0.5 font-mono text-label-sm text-on-surface-variant">
-              {fullName(item.author)}
+              <Named text={fullName(item.author)} />
             </span>
           )}
           {mayChange && (

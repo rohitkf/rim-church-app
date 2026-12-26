@@ -9,6 +9,7 @@ import { usePutRight } from '../lib/usePutRight'
 import { useErrorText } from '../lib/useErrorText'
 import { formatServiceDay } from '../lib/sunday'
 import { KIND_LABEL, asPlanned, draftOf, removeShift, saveShift, shiftProblems, type ShiftDraft, type ShiftKind, type ShiftSpot, type StaffMember, type StaffShift } from '../lib/staffRota'
+import { Named } from './Named'
 
 /** One day of one person: what they are down for, and what they worked. */
 export function StaffShiftEditor({
@@ -94,7 +95,7 @@ export function StaffShiftEditor({
         )
       }
     >
-      <p className="text-body-md font-semibold text-on-surface [overflow-wrap:anywhere]">{person.name}</p>
+      <p className="text-body-md font-semibold text-on-surface [overflow-wrap:anywhere]"><Named text={person.name} /></p>
       <SegmentedControl
         label="What the day is"
         value={d.kind}

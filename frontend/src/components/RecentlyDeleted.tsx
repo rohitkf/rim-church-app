@@ -17,6 +17,7 @@ import {
 import { useErrorText } from '../lib/useErrorText'
 import { showToast } from '../lib/toast'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { Named } from './Named'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short' })
 
@@ -94,7 +95,7 @@ export function RecentlyDeleted({
               <p className="break-words text-body-md text-on-surface">{r.label}</p>
               <p className="text-label-md text-on-surface-variant">
                 Deleted {day(r.deleted_at)}
-                {r.deleted_by_name ? ` by ${r.deleted_by_name}` : ''} · kept until {day(r.kept_until)}
+                {r.deleted_by_name && <Named text={` by ${r.deleted_by_name}`} />} · kept until {day(r.kept_until)}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
