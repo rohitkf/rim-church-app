@@ -55,6 +55,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'requests-shut',
+    date: '2026-12-26',
+    title: 'Claims and purchase requests, shorter to read',
+    lead: 'Each one is now a short tile. Press it to open it.',
+    points: [
+      'Shut, it shows how much, who raised it, a small bar, and what it waits for.',
+      'Open, it says who it goes to as the church’s lists do: a team, the Pastors, or somebody by name.',
+      'What waits on you, a question or an approval, is now at the top of your Dashboard.',
+    ],
+    link: { to: '/expenses', label: 'Expense Claims' },
+    page: '/expenses',
+  },
+  {
     key: 'church-teams',
     date: '2026-12-26',
     title: 'Church teams, apart from service teams',

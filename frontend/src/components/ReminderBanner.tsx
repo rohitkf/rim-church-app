@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
-import { Pill } from './Surface'
-import { DashboardFold } from './DashboardFold'
+import { usePermissions } from '../lib/usePermissions'
+import { IconBadge, Pill } from './Surface'
 import { BellIcon } from './icons'
 import { REMINDERS_KEY, fetchOpenRequests, toReminders } from '../lib/reminders'
 
@@ -53,9 +53,10 @@ export function ReminderBanner({
   return (
     <div
       role="note"
-      className={`flex flex-col gap-3 rounded-[var(--radius-row)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${TONE[tone]}`}
+      className={`flex flex-wrap items-center gap-3 rounded-[var(--radius-row)] px-4 py-3 ${TONE[tone]}`}
     >
-      <div className="min-w-0 flex-1">
+      {/* The button goes under the words only where it would leave them no room. */}
+      <div className="min-w-0 flex-1 basis-40">
         <p className="text-label-sm font-medium text-on-surface-variant">{eyebrow}</p>
         <p className="mt-0.5 line-clamp-2 break-words text-body-sm font-medium text-on-surface">{title}</p>
         {(day || teams.length > 0) && (
@@ -75,7 +76,7 @@ export function ReminderBanner({
         <Link
           to={href}
           onClick={onOpen}
-          className="tap shrink-0 self-start rounded-full bg-primary px-4 py-2 text-label-md font-semibold text-on-primary hover:opacity-90 sm:self-center"
+          className="tap inline-flex shrink-0 items-center justify-center rounded-full bg-primary px-4 py-2 text-label-md font-semibold text-on-primary hover:opacity-90"
         >
           {actionLabel}
         </Link>
@@ -86,10 +87,13 @@ export function ReminderBanner({
 
 /**
  * The dashboard's reminders: everything waiting on the signed-in person,
- * soonest due first. Nothing at all when nothing is waiting.
+ * soonest due first. Nothing at all when nothing is waiting. Never folded
+ * into a tile (the Owner, 26 December 2026: "not collapsed at all but
+ * properly visible").
  */
 export function DashboardReminders({ className = '' }: { className?: string }) {
-  const { session } = useAuth()
+  const { session, viewAs, ledDepartmentIds } = useAuth()
+  const { can } = usePermissions()
   const myId = session?.user.id
   const queryClient = useQueryClient()
   const query = useQuery({
@@ -99,7 +103,9 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
     refetchInterval: 60_000,
   })
   // "Closes in 3 hours" as of the last fetch, which is every minute.
-  const reminders = toReminders(query.data ?? [], query.dataUpdatedAt)
+  const reminders = toReminders(query.data ?? [], query.dataUpdatedAt).filter(
+    (r) => !viewAs || !r.takes || (r.takes === 'leads' ? ledDepartmentIds.length > 0 : can(r.takes)),
+  )
   if (reminders.length === 0) return null
 
   // Some requests are done once looked at, a mention among them: the same
@@ -118,12 +124,12 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
       })
   }
 
-  // Folded on the Dashboard: the first of them, and how many more.
-  const summary = `${reminders[0].eyebrow}${reminders.length > 1 ? ` and ${reminders.length - 1} more` : ''}`
-
   return (
-    <DashboardFold title="Waiting on you" summary={summary} icon={BellIcon}>
-    <section aria-label="Waiting on you" className={className}>
+    <section aria-labelledby="waiting-on-you" className={className}>
+      <h2 id="waiting-on-you" className="mb-3 flex items-center gap-2 text-headline-sm text-on-surface">
+        <IconBadge icon={BellIcon} tone="blue" size="sm" />
+        Waiting on you
+      </h2>
       <ul className="flex flex-col gap-2">
         {reminders.map((r) => (
           <li key={r.key}>
@@ -142,6 +148,5 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
         ))}
       </ul>
     </section>
-    </DashboardFold>
   )
 }

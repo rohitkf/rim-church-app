@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CheckIcon, MailIcon } from './icons'
-import { ActionButton, Steps, Tile, inputClasses } from './Surface'
+import { RequestTile } from './RequestTile'
+import { ActionButton, Steps, inputClasses } from './Surface'
 import { ClaimStandIn } from './ClaimStandIn'
 import { FileButton } from './FileButton'
 import { Select, selectPillClasses } from './Select'
@@ -160,8 +161,11 @@ export function ExpenseClaimCard({
   onPreviewPdf,
   onProof,
   onStandIn,
+  named = false,
 }: {
   claim: ExpenseClaim
+  /** The one a link names (`?claim=`): opened. */
+  named?: boolean
   viewer: ClaimViewer
   /** Whoever deals with claims: the raiser is shown, and the bank details can be. */
   sees: boolean
@@ -219,6 +223,7 @@ export function ExpenseClaimCard({
   const receipts = claimReceipts(claim)
   const proofs = paymentProofs(claim)
   const progress = claimProgress(claim)
+  const raiser = sees || !mine ? claim.raised_by_name : 'You'
   const kept = claim.status === 'paid' || claim.status === 'closed'
   const withdraw = mine && !kept && claim.status !== 'approved' && claim.status !== 'rejected'
   const own = claim.raised_by === viewer.me || claim.owed_to === viewer.me
@@ -301,15 +306,32 @@ export function ExpenseClaimCard({
   const emailedQuery = useQuery({ queryKey: CLAIMS_EMAILED_KEY, queryFn: fetchClaimsEmailed, staleTime: 30_000 })
   const emailed = emailedQuery.data ? receiptsEmailed(receipts.length, emailedQuery.data.filter((r) => r.claim_id === claim.id), viewer.me) : null
 
+  // What only its raiser can do comes before who it waits for: shut, the claim must still say so.
+  const wanted = !mine
+    ? null
+    : claim.status === 'question'
+      ? 'Waiting for your answer'
+      : reasonOpen && waitsForReceipt(claim)
+        ? 'Waiting for your receipt'
+        : undeclared
+          ? 'Waiting for your tax declaration'
+          : null
+
   return (
-    <Tile as="article" tone={claim.status === 'question' && mine ? 'warning' : 'plain'} className="flex flex-col gap-4">
+    <RequestTile
+      name={`Claim ${claim.number}`}
+      amount={formatPounds(claim.amount_pence)}
+      who={raiser}
+      steps={progress.steps}
+      status={wanted ?? progress.status}
+      alert={claim.status === 'rejected' ? 'stopped' : wanted || claim.status === 'question' ? 'question' : undefined}
+      tone={claim.status === 'question' && mine ? 'warning' : 'plain'}
+      defaultOpen={named}
+    >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <p className="font-mono text-label-sm text-on-surface-faint">
-            Claim {claim.number} · {date(claim.created_at)}
-          </p>
-          <p className="mt-1 font-mono text-headline-md tabular text-on-surface">{formatPounds(claim.amount_pence)}</p>
-        </div>
+        <p className="min-w-0 font-mono text-label-sm text-on-surface-faint">
+          Claim {claim.number} · {date(claim.created_at)}
+        </p>
         <span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-label-sm ${CHIP[STATUS_TONE[claim.status]]}`}>{STATUS_LABEL[claim.status]}</span>
       </div>
 
@@ -318,7 +340,7 @@ export function ExpenseClaimCard({
       <div className="flex flex-col gap-1">
         {!listed && <p className="whitespace-pre-line break-words text-body-md text-on-surface">{claim.what_for}</p>}
         <p className="text-body-sm text-on-surface-variant">
-          {sees || !mine ? claim.raised_by_name : 'You'}
+          {raiser}
           {forSomebody && (
             <>
               {' '}
@@ -699,7 +721,7 @@ export function ExpenseClaimCard({
         </ol>
       </details>
       {dialog}
-    </Tile>
+    </RequestTile>
   )
 }
 

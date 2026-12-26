@@ -220,14 +220,14 @@ T.expense_claims = [
 ]
 
 // Who each is with (0416): one with the team's Head, one whose Head is said to be away, the rest with the final approvers.
-const claimStage = (claim_id, over = {}) => ({ claim_id, first_people: [], first_mine: false, final_people: ['Dariya Test', 'Paul Pastor', 'Rohit Test'], pay_people: ['Ada Accounts', 'Paul Pastor'],
+const claimStage = (claim_id, over = {}) => ({ claim_id, first_people: [], first_mine: false, final_people: ['Church Office', 'the Pastors', 'Dariya Test'], pay_people: ['Church Office', 'the Pastors'],
   stand_in_status: null, stand_in_reason: null, stand_in_suggested: null, stand_in_suggested_name: null, stand_in_name: null, categories: [], own_team: true, ...over })
 RPC.expense_claim_stages = [
-  claimStage('ec1', { first_people: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], first_mine: process.env.TEAMHEAD === '1', categories: [{ id: 'cat2', name: 'Food and hospitality', done: false }] }), claimStage('ec2'), claimStage('ec3'), claimStage('ec4'),
+  claimStage('ec1', { first_people: ['Food Team', 'the Pastors', 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty'], first_mine: process.env.TEAMHEAD === '1', categories: [{ id: 'cat2', name: 'Food and hospitality', done: false }] }), claimStage('ec2'), claimStage('ec3'), claimStage('ec4'),
   claimStage('ec5', { first_people: ['Hana Head'], stand_in_status: 'asked', stand_in_reason: 'Both of them are away at the conference until the 14th, and the shop holds the price until Friday', stand_in_suggested: 'u3', stand_in_suggested_name: 'Paul Pastor' }),
   claimStage('ec6'), claimStage('ec7'), claimStage('ec-card'),
 ]
-RPC.expense_claim_route = { category: [{ name: 'Food and hospitality', people: ['Fay Food', 'Paul Pastor'] }], first: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], final: ['Dariya Test', 'Paul Pastor', 'Rohit Test'], not_owed: [] }
+RPC.expense_claim_route = { category: [{ name: 'Food and hospitality', people: ['Food Team', 'the Pastors'] }], first: ['Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Hana Head'], final: ['Church Office', 'the Pastors', 'Dariya Test'], not_owed: [] }
 RPC.expense_claims_to_approve = []
 
 // Purchase requests (0417): one at each step, one sent back, one wish. Files and events come embedded in the row.
@@ -264,7 +264,7 @@ T.purchase_requests = [
   // A wish, not sent.
   buy('pr6', { number: null, item_name: 'Spare XLR cables', kind: 'consumable', quantity: 10, estimated_cost: 6, step: null, specs: null, supplier: null, insurance: null, responsible_id: null, responsible_name: null, submitted_by: null, submitted_at: null, files: [], events: [] }),
 ]
-const buyStage = (request_id, over = {}) => ({ request_id, head_people: [LONG, 'Hana Head'], second_people: ['Dariya Test', 'Paul Pastor'], buy_people: ['Mary Jacob', 'Rohit Test'], mine: false, ...over })
+const buyStage = (request_id, over = {}) => ({ request_id, head_people: [LONG, 'Hana Head'], second_people: ['Church Office', 'the Pastors'], buy_people: ['Purchase Team'], mine: false, ...over })
 RPC.purchase_stages = [buyStage('pr1', { mine: true }), buyStage('pr2', { mine: true }), buyStage('pr3', { mine: true }), buyStage('pr4'), buyStage('pr5'), buyStage('pr7')]
 
 // The church staff's rota (0418): a week signed off, one part filled in with a very long name, somebody with no shifts, and one taken off.
@@ -363,7 +363,12 @@ T.call_requests = [
 // Waiting on the viewer, on the Dashboard: a call report to read (0385), who was called and who called.
 RPC.my_open_requests = [{ kind: 'call_report', ref_id: 'cr5', title: 'Grace Mensah', detail: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty called them and wrote a report', on_date: null, due_at: null, created_at: at(0, -1) },
   // The yearly Gift Aid check (0390).
-  { kind: 'gift_aid_check', ref_id: 'gd1', title: 'Your Gift Aid declaration', detail: 'Is it still right? You pay enough UK tax, and your name and address are the same', on_date: null, due_at: null, created_at: at(-35, 0) }]
+  { kind: 'gift_aid_check', ref_id: 'gd1', title: 'Your Gift Aid declaration', detail: 'Is it still right? You pay enough UK tax, and your name and address are the same', on_date: null, due_at: null, created_at: at(-35, 0) },
+  // Claims and purchase requests (0422).
+  ...[['claim_question', 'ec1', '£1,042.50', 'Grace Mensah asked: Which of the two services was this for, and who else came in the taxi?'],
+    ['claim_first', 'ec2', '£24.00 · Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Taxi to and from the conference centre for the visiting worship team. No receipt yet'],
+    ['claim_pay', 'ec3', '£18.50 · Grace Mensah', 'Batteries'],
+    ['purchase_approve', 'pr1', '£499.98 · Wireless handheld microphone', 'For Media, asked for by Grace Mensah']].map(([kind, ref_id, title, detail]) => ({ kind, ref_id, title, detail, on_date: null, due_at: null, created_at: at(0, -1) }))]
 
 // Recently deleted (0359): one thing in the bin on each page, with a long label.
 RPC.recycle_bin_list = [{ id: 'bin1', kind: 'expense_claim', item_id: 'ec9', label: 'Claim 12 · £64.20 · Taxi to and from the conference centre for the visiting worship team, both nights · for Bartholomew-Alexander Kunnumpurathu-Varghesekutty', deleted_at: at(-2, 0), deleted_by_name: 'Grace Mensah', kept_until: at(28, 0) }]
@@ -547,6 +552,8 @@ const whole = { id: 'u7', first_name: 'Ebenezer-Chrysostom', last_name: 'Kunnump
   phone: '+447700900123', avatar_url: null, dob: '1988-03-14', anniversary: '2014-06-21', welcomed_at: now, onboarded_at: now, marital_status: 'married',
   emergency_contact_name: 'Annamma Kunnumpurathu-Varghese', emergency_contact_phone: '+919847012345', emergency_contact_relation: 'spouse' }
 T.profiles.push(whole)
+// HEADOF=d1,d2: the viewer is the Head of these teams as well.
+T.user_roles.push(...(process.env.HEADOF?.split(',') ?? []).map((d, i) => ({ id: `rh${i}`, user_id: 'u1', role_type: 'department_head', department_id: d, service_id: null })))
 T.user_roles.push({ id: 'r7', user_id: 'u7', role_type: 'department_head', department_id: 'd1', service_id: null },
   { id: 'r8', user_id: 'u7', role_type: 'pastor', department_id: null, service_id: null })
 T.department_members.push({ id: 'm7', department_id: 'd1', user_id: 'u7', member_type: 'core', created_at: now, profiles: whole },

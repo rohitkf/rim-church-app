@@ -4,10 +4,15 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DashboardReminders, ReminderBanner } from './ReminderBanner'
+import { FoldGrid } from './DashboardFold'
 
-vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } } }) }))
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, viewAs: state.viewAs, ledDepartmentIds: state.leads }) }))
+vi.mock('../lib/usePermissions', () => ({ usePermissions: () => ({ can: (c: string) => state.caps.includes(c) }) }))
 
 const state = vi.hoisted(() => ({
+  viewAs: null as { as: string } | null,
+  leads: [] as string[],
+  caps: [] as string[],
   rows: [] as Record<string, unknown>[],
   updates: [] as { table: string; row: unknown; eq: [string, unknown][] }[],
 }))
@@ -50,6 +55,9 @@ function show(ui = <DashboardReminders />) {
 beforeEach(() => {
   state.rows = []
   state.updates = []
+  state.viewAs = null
+  state.leads = []
+  state.caps = []
 })
 
 describe('the reminder banner', () => {
@@ -112,5 +120,34 @@ describe('what is waiting on me, on the dashboard', () => {
       ['type', 'mention'],
       ['reference_id', 'm1'],
     ])
+  })
+
+  const money = (kind: string, ref_id: string, title: string, detail: string) => ({ kind, ref_id, title, detail, on_date: null, due_at: null, created_at: null })
+
+  it('shows a question and what is to be approved, open from the start, each leading to its own request', async () => {
+    state.rows = [
+      money('claim_question', 'c1', '£24.50', 'Hana asked: Which day was it?'),
+      money('claim_first', 'c2', '£90.00 · Grace Mensah', 'Taxi home'),
+      money('purchase_approve', 'p1', '£19.99 · Mic', 'For Media, asked for by Grace Mensah'),
+    ]
+    show(
+      <FoldGrid>
+        <DashboardReminders />
+      </FoldGrid>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Waiting on you' })).toBeInTheDocument()
+    expect(screen.getByText('Hana asked: Which day was it?')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Answer' })).toHaveAttribute('href', '/expenses?claim=c1')
+    expect(screen.getAllByRole('link', { name: 'Open' }).map((a) => a.getAttribute('href'))).toEqual(['/expenses?claim=c2', '/purchases?request=p1'])
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('shows a preview only what its role is asked', async () => {
+    state.rows = [money('claim_question', 'c1', 'q', ''), money('claim_first', 'c2', 'first', ''), money('claim_pay', 'c3', 'pay', ''), money('purchase_approve', 'p1', 'buy', '')]
+    state.viewAs = { as: 'head' }
+    state.leads = ['media']
+    state.caps = ['buy.approve']
+    show()
+    expect((await screen.findAllByRole('note')).map((n) => n.querySelectorAll('p')[1].textContent)).toEqual(['q', 'first', 'buy'])
   })
 })

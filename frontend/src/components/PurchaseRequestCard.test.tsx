@@ -51,13 +51,25 @@ function show(r: Purchase, v = viewer()) {
 const pdf = (name: string) => new File(['x'], name, { type: 'application/pdf' })
 
 describe('a purchase request', () => {
+  it('is shut to start with: how much, who asked, and what it waits for', async () => {
+    render(<PurchaseRequestCard request={request()} viewer={viewer()} onChanged={async () => {}} onEdit={() => {}} />)
+    const tile = screen.getByRole('button')
+    expect(tile).toHaveTextContent('Hana Head')
+    expect(tile).toHaveTextContent('Waiting for the team’s price check')
+    expect(screen.queryByText('Handheld')).not.toBeInTheDocument()
+    await userEvent.setup().click(tile)
+    expect(screen.getByText('Handheld')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Check the price' })).toBeVisible()
+  })
+
   it('says where it is, who it goes to and everything about it', () => {
     show(request({ stage: stage(false) }))
     expect(screen.getByText('This request goes to Asha Mathew or Ben Thomas to check the price.')).toBeInTheDocument()
     expect(within(screen.getByRole('list', { name: 'Where purchase request 7 has got to' })).getAllByRole('listitem')).toHaveLength(5)
     expect(screen.getByRole('link', { name: /shop\.example/ })).toHaveAttribute('href', 'https://www.shop.example/mic')
     expect(screen.getByText('Handheld')).toBeInTheDocument()
-    expect(screen.queryAllByRole('button')).toEqual([])
+    // Nothing for them to do: the one button is the tile's own, which shuts it.
+    expect(screen.getAllByRole('button')).toHaveLength(1)
   })
 
   it('never makes a link of something that is not a web address', () => {

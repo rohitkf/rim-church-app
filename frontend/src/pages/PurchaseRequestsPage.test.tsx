@@ -20,7 +20,7 @@ const row = (over: Partial<Purchase>): Purchase => ({
 })
 const mine = { request_id: 'a', head_people: [], second_people: [], buy_people: [], mine: true }
 
-beforeEach(() => Object.assign(state, { caps: ['inv.purchase_ask'], viewAs: null, rows: [row({ stage: mine }), row({ id: 'b', item_name: 'Lamp', step: 'buying' }), row({ id: 'c', item_name: 'X'.repeat(160), step: 'bought', status: 'purchased' })] }))
+beforeEach(() => Object.assign(state, { caps: ['inv.purchase_ask'], viewAs: null, rows: [row({ stage: mine }), row({ id: 'b', number: 2, item_name: 'Lamp', step: 'buying' }), row({ id: 'c', number: 3, item_name: 'X'.repeat(160), step: 'bought', status: 'purchased' })] }))
 function show(at = '/purchases') {
   render(
     <MemoryRouter initialEntries={[at]}>
@@ -32,12 +32,17 @@ function show(at = '/purchases') {
   return userEvent.setup()
 }
 
+/** A request in the list, shut or open. */
+const tile = (n: number) => ({ name: new RegExp(`^Purchase request ${n},`) })
+
 describe('Purchase Requests', () => {
   it('puts what waits on you first, then what is going on, then what is finished', async () => {
     show()
-    expect(within(await screen.findByRole('region', { name: 'Waiting on you' })).getByText('Radio mic')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'In progress' })).getByText('Lamp')).toBeInTheDocument()
+    expect(within(await screen.findByRole('region', { name: 'Waiting on you' })).getByRole('button', tile(1))).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'In progress' })).getByRole('button', tile(2))).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Finished' })).getAllByRole('article')).toHaveLength(1)
+    // Every one of them is shut until it is pressed, the one waiting on them too.
+    for (const t of screen.getAllByRole('button', { name: /^Purchase request/ })) expect(t).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('Who requests go to')).not.toBeInTheDocument()
   })
 
@@ -45,16 +50,16 @@ describe('Purchase Requests', () => {
     const went = vi.fn()
     Element.prototype.scrollIntoView = went
     show('/purchases?request=b')
-    const card = (await screen.findByText('Lamp')).closest('article')!
-    expect(card.querySelector('details')).toHaveAttribute('open')
+    expect(await screen.findByText('Lamp')).toBeVisible()
+    expect(screen.getByRole('button', tile(1))).toHaveAttribute('aria-expanded', 'false')
     expect(went.mock.contexts[0]).toHaveAttribute('id', 'purchase-b')
   })
 
   it('hides in a preview what the previewed standing could not see or do', async () => {
     Object.assign(state, { viewAs: { as: 'pastor' }, caps: ['buy.purchase'] })
     show()
-    expect(await screen.findByText('Lamp')).toBeInTheDocument()
-    expect(screen.queryByText('Radio mic')).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', tile(2))).toBeInTheDocument()
+    expect(screen.queryByRole('button', tile(1))).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'New purchase request' })).not.toBeInTheDocument()
   })
 
@@ -65,7 +70,7 @@ describe('Purchase Requests', () => {
     cleanup()
     state.rows = [row({})]
     show()
-    await screen.findByText('Radio mic')
+    await screen.findByRole('button', tile(1))
     expect(screen.queryByRole('list', { name: 'How a purchase request goes' })).not.toBeInTheDocument()
   })
 

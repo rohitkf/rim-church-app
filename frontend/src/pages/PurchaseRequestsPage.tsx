@@ -68,11 +68,11 @@ export function PurchaseRequestsPage() {
       queryClient.invalidateQueries({ queryKey: ['inventory-events'] }),
     ])
 
-  const list = (requests: Purchase[], open: boolean) => (
+  const list = (requests: Purchase[]) => (
     <ul className="flex flex-col gap-3">
       {requests.map((r) => (
         <li key={r.id} id={`purchase-${r.id}`} className="scroll-mt-24">
-          <PurchaseRequestCard request={r} viewer={viewer} open={open || r.id === openedId} onChanged={refresh} onEdit={() => setForm(r)} />
+          <PurchaseRequestCard request={r} viewer={viewer} open={r.id === openedId} onChanged={refresh} onEdit={() => setForm(r)} />
         </li>
       ))}
     </ul>
@@ -146,7 +146,7 @@ export function PurchaseRequestsPage() {
                 <h2 id="purchases-waiting" className="text-headline-sm text-on-surface">
                   Waiting on you
                 </h2>
-                {waiting.length > 0 ? list(waiting, true) : <p className="text-body-md text-on-surface-variant">Nothing waiting on you.</p>}
+                {waiting.length > 0 ? list(waiting) : <p className="text-body-md text-on-surface-variant">Nothing waiting on you.</p>}
               </section>
             )}
             {going.length > 0 && (
@@ -154,7 +154,7 @@ export function PurchaseRequestsPage() {
                 <h2 id="purchases-going" className="text-headline-sm text-on-surface">
                   In progress
                 </h2>
-                {list(going, false)}
+                {list(going)}
               </section>
             )}
             {finished.length > 0 && (
@@ -162,7 +162,7 @@ export function PurchaseRequestsPage() {
                 <h2 id="purchases-finished" className="text-headline-sm text-on-surface">
                   Finished
                 </h2>
-                {list(finished, false)}
+                {list(finished)}
               </section>
             )}
           </div>

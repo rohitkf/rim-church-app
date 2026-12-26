@@ -38,6 +38,13 @@ describe('where a purchase request is', () => {
     expect(purchaseProgress(request({ step: 'second' }), stage({ second_people: [] })).caption).toBe('This request goes to the Owner to be approved.')
     expect(purchaseProgress(request({ step: 'buying' }), stage()).caption).toBe('This request goes to Mary to be bought.')
     expect(purchaseProgress(request({ step: 'buying' }), undefined).caption).toBe('This request waits to be bought.')
+    expect((['head', 'second', 'buying', 'bought', 'declined'] as const).map((step) => purchaseProgress(request({ step }), stage()).status)).toEqual([
+      'Waiting for the team’s price check',
+      'Waiting for secondary approval',
+      'Approved, waiting to be bought',
+      'Bought',
+      'Sent back',
+    ])
   })
 
   it('fills the line up to where it is, and ends it where it was sent back', () => {
@@ -87,6 +94,7 @@ describe('a question about one', () => {
 
   it('says who has to answer, and waits on them rather than on whoever asked it', () => {
     expect(purchaseProgress(asked(), stage()).caption).toBe('There is a question about this request. It waits for an answer from Asha or Ben.')
+    expect(purchaseProgress(asked(), stage()).status).toBe('Waiting for an answer')
     expect(purchaseNeedsMe(asked({ stage: stage() }), viewer(ASHA))).toBe(true)
     expect(purchaseNeedsMe(asked({ stage: stage() }), viewer(BEN))).toBe(true)
     expect(purchaseNeedsMe(asked(), viewer('hana', ['inv.purchase_decide']))).toBe(false)

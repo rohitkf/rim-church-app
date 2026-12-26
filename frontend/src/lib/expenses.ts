@@ -188,7 +188,7 @@ const stageSchema = z.object({
   stand_in_suggested_name: z.string().nullable(),
   stand_in_name: z.string().nullable(),
   /** Its categories with approvers of their own, in turn (0421), and whether its own team has somebody to ask after them. */
-  categories: z.array(z.object({ id: z.string(), name: z.string(), done: z.boolean() })).optional(),
+  categories: z.array(z.object({ id: z.string(), name: z.string(), done: z.boolean(), whole_teams: z.array(z.string()).optional() })).optional(),
   own_team: z.boolean().optional(),
 })
 export type ClaimStages = z.infer<typeof stageSchema>
@@ -473,7 +473,7 @@ export function waitsForTeam(claim: ExpenseClaim): boolean {
 }
 
 /** The category whose approvers a claim is with now (0421), before the raiser's own team; null when it is with none. */
-export function categoryNow(claim: ExpenseClaim): { id: string; name: string } | null {
+export function categoryNow(claim: ExpenseClaim): NonNullable<NonNullable<ExpenseClaim['stage']>['categories']>[number] | null {
   return claim.stage?.categories?.find((t) => !t.done) ?? null
 }
 
@@ -492,9 +492,10 @@ export function eitherOf(names: string[], most = 5): string {
 /**
  * Where a claim has got to, as a line of steps, and who it goes to next
  * (0416). A claim with no Head to approve it, or approved before the team
- * had a say, has no team's step to show.
+ * had a say, has no team's step to show. `status` is the same in a few
+ * words, for a claim shown shut.
  */
-export function claimProgress(claim: ExpenseClaim): { steps: { key: string; label: string; state: 'done' | 'current' | 'todo' }[]; caption: string } {
+export function claimProgress(claim: ExpenseClaim): { steps: { key: string; label: string; state: 'done' | 'current' | 'todo' }[]; caption: string; status: string } {
   const at = claim.status === 'question' ? (claim.held_status ?? 'raised') : claim.status
   const byTeam = !!standingStep(claim, 'first_approved') || !!standingStep(claim, 'checked')
   // Whoever approves its category first (0421), then the raiser's own team.
@@ -512,6 +513,7 @@ export function claimProgress(claim: ExpenseClaim): { steps: { key: string; labe
     return {
       steps: [...past.map((key) => ({ key, label: LABEL[key], state: 'done' as const })), { key: 'rejected', label: 'Not approved', state: 'current' }],
       caption: 'This request was not approved, and goes no further.',
+      status: 'Not approved',
     }
   }
   const now = at === 'raised' ? keys.indexOf(withCategory ? 'category' : team ? 'team' : 'final') : at === 'checked' ? keys.indexOf('final') : at === 'approved' ? keys.length - 1 : keys.length
@@ -532,7 +534,15 @@ export function claimProgress(claim: ExpenseClaim): { steps: { key: string; labe
             : claim.church_card
               ? 'Approved and closed.'
               : 'Paid. Nothing more to do.'
-  return { steps, caption }
+  const status =
+    claim.status === 'question'
+      ? 'Waiting for an answer'
+      : at === 'raised' || at === 'checked'
+        ? `Waiting for ${at === 'raised' && withCategory ? withCategory.name : at === 'raised' && team ? 'Team Head' : 'final'} approval`
+        : at === 'approved'
+          ? `Approved, waiting to be ${claim.church_card ? 'closed' : 'paid'}`
+          : STATUS_LABEL[at]
+  return { steps, caption, status }
 }
 
 /** Where a claim not sent yet would go (0416): the team's Head first, if there is one to ask, then the final approvers. */
