@@ -162,7 +162,7 @@ For whoever keeps the tracker, in a folded section at the bottom. Only the Owner
 Every time the card comes into somebody's name, whoever presses the button has to say what it is for: scanning a code, choosing a name, taking it from the safe, and **I have the card now**. It cannot be left out: the database refuses it too.
 
 - Up to 200 characters, such as "Food for Sunday lunch".
-- The other person reads it before they say yes, in the notification and on the page.
+- The other person reads it before they say yes, in the notification, on their Dashboard and on the page.
 - It stays in the record, beside that turn with the card.
 - Putting the card back in the safe needs no reason. **Put it right** has its own, **Why**.
 
@@ -250,5 +250,6 @@ The tables are described in [The church card](/database/church-card).
 - `frontend/src/lib/qrCamera.ts` (the camera)
 - `supabase/migrations/0447_the_church_card_is_tracked_from_hand_to_hand.sql`
 - `supabase/migrations/0448_a_reason_for_each_handover_and_how_long_the_record_is_kept.sql`
+- `supabase/migrations/0449_the_dashboard_says_what_the_church_card_is_for.sql`
 
 The tests are `frontend/src/pages/ChurchCardPage.test.tsx` and `frontend/src/lib/churchCard.test.ts`.
