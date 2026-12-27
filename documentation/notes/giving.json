@@ -227,7 +227,8 @@
     "cancelled_by": "Who cancelled it. Emptied if their account goes.",
     "made_by": "Who recorded it: the giver, or a record keeper. Emptied if their account goes.",
     "written_sent_on": "For one said out loud, the day its written record was sent to the giver. Until then no gift can be claimed on it. Empty for the other kinds.",
-    "confirmed_on": "The last day somebody said it was still right. Empty means not since it was made."
+    "confirmed_on": "The last day somebody said it was still right. Empty means not since it was made.",
+    "voided": "Yes when it was taken back as if never made: said out loud, and cancelled before its written record went or within 30 days after. It covers no gift."
    }
   }
  },
@@ -265,6 +266,7 @@
   "giving_tax_year": "Says which tax year a day is in, by the year it starts in. The year changes on 6 April. Used by the server and other functions only.",
   "my_open_requests": "Lists everything waiting on the person who asks, from the whole app, for the reminder shown when it opens. It covers polls, availability, being named on a message board, call requests, calls you said you would make, reports on calls, your yearly Gift Aid check, gifts to confirm, and claims and purchase requests. Anybody signed in may call it and sees only what waits on them.",
   "reference_from_name": "Says what a giver's reference would be from the name on their record today. The page uses it to offer **Remake the reference** when it differs from the one they have. It reads only the giver row it is given.",
-  "small_donations_year": "Adds up one tax year's small donations: collected, not yet banked, ready, already claimed, what can be claimed now, which limit cuts it, and the last day to claim. Only for whoever has `giving.records`. It changes nothing."
+  "small_donations_year": "Adds up one tax year's small donations: collected, not yet banked, ready, already claimed, what can be claimed now, which limit cuts it, and the last day to claim. Only for whoever has `giving.records`. It changes nothing.",
+  "gift_aid_cancel_one": "Cancels one open declaration, from the day given and never before it was made. One said out loud is made void if its written record has not been sent, or was sent 30 days ago or less. Gifts no longer covered leave any claim not sent yet, and a claim left with none is removed. Used by the other functions; the app cannot call it itself."
  }
 }

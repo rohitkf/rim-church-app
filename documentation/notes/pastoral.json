@@ -267,6 +267,7 @@
   "prayer_respond": "Saves, changes or takes away your own answer: prayed, still praying or fasting. For whoever may see the request. Refuses one that is not open.",
   "prayer_snippet": "Gives the first 80 characters of a request in quotation marks, for a notification. Used by the server and other functions only.",
   "prayer_tell": "Sends the notifications about prayer. A new private request goes to everybody with `prayer.pastoral`. An update or an answer goes to whoever is still praying or fasting, if they may still see the request. It never tells the author. It runs by itself.",
-  "prayer_unassign": "Stops asking somebody to pray for a request. For whoever has `prayer.assign` or `prayer.pastoral`."
+  "prayer_unassign": "Stops asking somebody to pray for a request. For whoever has `prayer.assign` or `prayer.pastoral`.",
+  "diary_bin_goes_with_its_keeper": "Runs when somebody's account is removed. Clears the diary entries of theirs that were waiting in Recently deleted."
  }
 }
