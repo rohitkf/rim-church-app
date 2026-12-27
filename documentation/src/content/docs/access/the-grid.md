@@ -34,7 +34,7 @@ The words in bold in each row are the words on the screen. The short key, such a
 | Kind of person | What they start with |
 |---|---|
 | Owner | Everything, always |
-| Admin | Everything, except the staff rota and the two Overwatch rights. The Owner can take any of it away |
+| Admin | Everything, except the staff rota, keeping the church card tracker, and the two Overwatch rights. The Owner can take any of it away |
 | Overwatch | Its own five actions, asking for a call and asking for time in a diary. What it can look at is set in [Settings › Overwatch](/settings/overwatch) |
 | Pastor | Prayer, calls, the diary, families, safeguarding, giving records, guest pastors, the staff rota, final decisions on claims, and a second look at purchases |
 | Team Head | Runs their own team: people, roles, rota, checklists, inventory, messages |
@@ -263,7 +263,19 @@ This is about the people the church employs, not the volunteers. The page is [Ch
 |---|---|---|---|---|---|---|---|---|---|
 | `staff.manage` | **Keep the church staff’s rota and time sheets, and sign a week off.** Opens the page and does everything on it: the staff list, the plan, the hours worked, holidays and sick days, and signing off a week. | No | No | Yes | No | No | No | No | No |
 
-- Apart from the two rights that belong to Overwatch, this is the one right an Admin does not start with. The app's standard answer for an Admin is Yes, but a No is saved in the grid from the start. Putting the grid back to its defaults takes that No away.
+- An Admin starts without this one. Apart from the two rights that belong to Overwatch, the only other is `card.manage`, below.
+
+## Church card
+
+This is about the church's bank card, which is passed from person to person. The page is [Church Card Tracker](/screens/church-card).
+
+| Right | What it lets somebody do | Admin | Overwatch | Pastor | Team Head | Assisting Head | Team Coordinator | Team Member | Church Member |
+|---|---|---|---|---|---|---|---|---|---|
+| `card.hold` | **Be given the church’s bank card, and see who has it now.** Opens the page. Being on the card list is holding this right. | Yes | No | Yes | No | No | No | No | No |
+| `card.manage` | **Keep the church card tracker: the cards, the whole record, and who is on the card list.** Also opens the page. | No | No | Yes | No | No | No | No | No |
+
+- **Only the Owner** changes either of these by role, and only the Owner gives `card.manage` to somebody.
+- `card.hold` is given to people by the Owner and by whoever holds `card.manage`. An Admin gives neither: the two are not offered to them in Settings, and the database refuses.
 
 ## Giving records
 
@@ -552,6 +564,7 @@ Where there is no room for the whole sentence, a right is shown by two or three 
 | Expense claims | **Raise claims** (`claims.raise`), **Handle claims** (`claims.handle`), **Decide claims** (`claims.decide`) |
 | Purchase requests | **Secondary Approver** (`buy.approve`), **Purchasing Team** (`buy.purchase`), **Church Office** (`buy.office`) |
 | Church staff | **Keep the staff rota** (`staff.manage`) |
+| Church card | **Church card list** (`card.hold`), **Keep the card tracker** (`card.manage`) |
 | Giving records | **Keep the giving records** (`giving.records`) |
 | Guest pastors | **Keep the guest pastors directory** (`guests.pastors`) |
 | Call requests | **Ask for a call** (`calls.ask`), **Take calls** (`calls.take`), **Oversee calls** (`calls.oversee`), **Make the calls they are handed** (`calls.help`) |

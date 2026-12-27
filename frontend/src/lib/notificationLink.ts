@@ -48,6 +48,7 @@ export const NOTIFICATION_TYPES = [
   'celebration_wish',
   'expense_claim',
   'purchase_request',
+  'church_card',
   'call_request',
   'diary_booking',
   'guest_pastor',
@@ -140,6 +141,8 @@ const NOTIFICATIONS: Record<NotificationType, { label: string; href: string }> =
   expense_claim: { label: 'An expense claim', href: '/expenses' },
   // A purchase request at one of its steps (0417). Carries its own sentence.
   purchase_request: { label: 'A purchase request', href: '/purchases' },
+  // The church card changing hands, lost or found (0447). Carries its own sentence.
+  church_card: { label: 'About the church card', href: '/church-card' },
   call_request: { label: 'Somebody asked the Pastor to call them', href: '/calls' },
   // A meeting asked for in the Pastor's diary, answered, moved or cancelled (0362). Each carries its own sentence.
   diary_booking: { label: 'About a meeting in the Pastor’s diary', href: '/diary' },

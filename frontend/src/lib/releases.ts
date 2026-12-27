@@ -55,6 +55,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'church-card-tracker',
+    date: '2026-12-27',
+    title: 'Church Card Tracker',
+    lead: 'Always know who has the church card.',
+    points: [
+      'To hand it over, scan their code or search their name.',
+      'It is theirs only once they say yes on their own phone.',
+      'If it is lost, say so here, and call the bank.',
+    ],
+    link: { to: '/church-card', label: 'Church Card Tracker' },
+    page: '/church-card',
+  },
+  {
     key: 'online-offline',
     date: '2026-12-26',
     title: 'See who is online',

@@ -124,6 +124,9 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
       { label: 'Dismiss', said: 'Dismissed for the whole team. The request can still put it in the inventory.', run: answerInventory(false) },
     ],
   },
+  // The church card (0447), until it is answered: one being given to you, or one somebody says is with them.
+  card_offer: { eyebrow: 'The church card', action: 'Answer', takes: 'card.hold', href: () => '/church-card', detail: () => 'Say yes once it is in your hand' },
+  card_claim: { eyebrow: 'The church card', action: 'Answer', takes: 'card.hold', href: () => '/church-card', detail: () => 'It is still in your name. Is that right?' },
   poll: {
     eyebrow: 'A poll for you',
     action: 'Answer',

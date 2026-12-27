@@ -127,6 +127,7 @@ Some things are kept for good on purpose, because the church may need to look ba
 | Giving records | `gifts`, `givers`, `gift_aid_declarations`, `gift_reports`, `gift_aid_claims`, `giving_collections`, `giving_small_claims` |
 | People, and when they finished the joining form | `profiles`, `invitations`, `guests`, `team_join_requests`, `profile_completions` |
 | The staff rota | `staff_shifts`, `staff_weeks` |
+| The church card's record | `church_card_events` |
 | Registration events, and their registrations once the personal details are gone | `registration_events`, `registration_orders`, `registration_order_tickets`, `registration_check_ins` |
 | Safeguarding checks | `dbs_log` |
 | Inventory and its history | `inventory_items`, `inventory_documents`, `inventory_events` |

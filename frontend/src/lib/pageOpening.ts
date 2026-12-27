@@ -97,6 +97,10 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
   if (path === '/staff-rota') {
     return who.isOwner || !!who.opens?.('staff.manage') ? { open: true, via: 'grant', level } : { open: false, level }
   }
+  // The church's bank card (0447): whoever is on its list or keeps its tracker, and the Owner.
+  if (path === '/church-card') {
+    return who.isOwner || !!who.opens?.('card.hold') || !!who.opens?.('card.manage') ? { open: true, via: 'grant', level } : { open: false, level }
+  }
   // Giving Records (0364): whoever keeps them, and the Owner.
   if (path === '/giving-records') {
     return who.isOwner || !!who.opens?.('giving.records') ? { open: true, via: 'grant', level } : { open: false, level }

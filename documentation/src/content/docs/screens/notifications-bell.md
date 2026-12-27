@@ -240,6 +240,7 @@ Out of the box `prayer.pastoral`, `calls.take`, `calls.oversee` and `guests.past
 | A purchase request is sent | Whoever checks its price, and the person named as responsible | "(Name) sent purchase request 7 for (item). Check its price and link." | [Purchase Requests](/screens/purchase-requests), on that request |
 | A purchase request moves on: checked, approved, questioned or sent back | Whoever has the next step, and whoever asked for it | Its own words | Purchase Requests, on that request |
 | Something is bought | The team's Heads, everybody who took a step, whoever asked and whoever is responsible, those with `buy.approve`, `buy.office` or `buy.purchase`, and every Pastor | "(Name) bought (item)", what was paid, and the request's number | Purchase Requests, on that request |
+| The church card changes hands, is lost or is found | The person being given it or asked, and whoever keeps the tracker | Its own words | [Church Card Tracker](/screens/church-card) |
 
 A claim whose form is left open without finishing is announced after about 5 minutes. Claims also send emails. Those are listed in [Emails](/messages/emails).
 

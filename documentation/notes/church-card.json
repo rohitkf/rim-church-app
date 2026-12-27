@@ -1,0 +1,111 @@
+{
+ "title": "The church card",
+ "description": "The tables behind the Church Card Tracker: each card, every time it changed hands, a handover waiting for a yes, and each person's code.",
+ "intro": "This area keeps who has the church's bank card, and everybody who has had it. It is used by the [Church Card Tracker](/screens/church-card).\n\nIt holds no bank details that could be spent with: only the last four digits of a card. The app cannot stop a card. Only the bank can.\n\n| Right | What it opens | Out of the box |\n| --- | --- | --- |\n| `card.hold` | Being given the card, and seeing who has it now | Admins and Pastors, and whoever is added by name |\n| `card.manage` | The cards, the whole record, and adding people | Pastors |\n\nThe Owner always has both. Only the Owner gives `card.manage`.\n\n## How the tables join\n\n`church_cards` says who has each card now. `church_card_events` is its record: a line for each time it changed hands, and for each other thing that happened to it. A handover that nobody has answered yet is in `church_card_offers`, and goes from there once it is answered.\n\n```mermaid\nerDiagram\n  church_cards ||--|{ church_card_events : \"has a record\"\n  church_cards ||--o| church_card_offers : \"may be waiting on\"\n  profiles |o--o{ church_cards : \"has now\"\n  profiles ||--o| church_card_codes : \"has a code\"\n```\n\n## Nothing is written straight to them\n\nNo page may add to these tables, change them or delete from them. Every step goes through a function, which checks who is asking, moves the card, writes the line in the record and tells whoever needs to know, all together or not at all.\n\nA line in the record can never be changed or deleted, by anybody. A mistake is put right by another line. Removing somebody's account takes the link to the account off a line and leaves their name.",
+ "tables": {
+  "church_cards": {
+   "what": "One bank card of the church's, and who has it now.",
+   "made": "Made with **Add a card** on the [Church Card Tracker](/screens/church-card). Changed by every handover, and by **Change the card's details**, **No longer used** and **It is lost**.",
+   "read": "Whoever holds `card.hold` or `card.manage`, and the Owner.",
+   "write": "Nobody straight. Only the functions of this area.",
+   "kept": "For good. A card that is finished with is put away, not deleted.",
+   "grows": "One small row for each card.",
+   "columns": {
+    "id": "The row's own number.",
+    "name": "What the church calls the card, up to 60 characters.",
+    "last_four": "The last four digits. The whole number is never kept.",
+    "name_on_card": "The name printed on it, up to 80 characters. May be empty.",
+    "safe_name": "What the place it is kept in is called, such as \"The office safe\".",
+    "in_safe": "True while it is in that place and nobody has it.",
+    "holder_id": "The account of whoever has it now. Empty in the safe, and when the account is gone.",
+    "holder_name": "The name of whoever has it now, or of the safe. Stays when the account is gone.",
+    "held_since": "When it came to them.",
+    "lost_at": "When it was reported lost. Empty otherwise.",
+    "lost_by_name": "Who reported it lost.",
+    "active": "False once the card is put away and no longer used.",
+    "created_at": "When it was added."
+   }
+  },
+  "church_card_events": {
+   "what": "One line of a card's record: it changed hands, or something else happened to it.",
+   "made": "Written by each step on the [Church Card Tracker](/screens/church-card). **Add an earlier handover** writes one from memory.",
+   "read": "Whoever holds `card.manage`, and the Owner.",
+   "write": "Nobody straight. A trigger refuses every change and every deletion, except taking the link to a removed account off a line.",
+   "kept": "For good.",
+   "grows": "One small row for each handover, about 200 to 400 bytes.",
+   "columns": {
+    "id": "The row's own number.",
+    "seq": "The order the lines were written in.",
+    "card_id": "Which card.",
+    "at": "When it happened. For a line written from memory, when they had it from.",
+    "written_at": "When the line was written.",
+    "kind": "What happened. It changed hands: `start` (the first line), `scan`, `name`, `claim` (they said they had it and the holder agreed), `unasked` (they said so, and the holder was no longer on the list), `safe_in`, `safe_out`, `correct` (put right), `memory`. It did not: `declined`, `disputed`, `lost`, `found`, `details`, `retired`, `back`.",
+    "moves": "True when the line changed who had it. Worked out from the kind.",
+    "in_safe": "True when it went into the safe.",
+    "person_id": "The account of who had it from this line on, or of whom the line is about.",
+    "person_name": "Their name, or the safe's, as it was then.",
+    "from_id": "The account of who had it before.",
+    "from_name": "Their name, or the safe's, as it was then.",
+    "by_id": "The account of who pressed the button.",
+    "by_name": "Their name as it was then.",
+    "note": "What was written with it, such as why it was put right. Up to 500 characters."
+   }
+  },
+  "church_card_offers": {
+   "what": "A handover waiting for a yes or a no. One at most for each card.",
+   "made": "Made when whoever has the card scans a code or chooses a name, or when somebody presses **I have the card now**. Taken away when it is answered or cancelled.",
+   "read": "The two people in it, whoever holds `card.manage`, and the Owner.",
+   "write": "Nobody straight. Only the functions of this area.",
+   "kept": "Until it is answered or cancelled, or the card moves another way. The record keeps the answer.",
+   "grows": "It does not: one row at most for each card.",
+   "columns": {
+    "id": "The row's own number.",
+    "card_id": "Which card.",
+    "kind": "`scan` or `name` when it is being given. `claim` when somebody says they have it already.",
+    "from_id": "Whose name the card is in.",
+    "from_name": "Their name.",
+    "to_id": "Who it would go to.",
+    "to_name": "Their name.",
+    "created_at": "When it was asked."
+   }
+  },
+  "church_card_codes": {
+   "what": "Each person's own code, which is drawn as a QR code for somebody to scan.",
+   "made": "Made the first time somebody presses **Show my code**, and made again with **Make a new code**.",
+   "read": "Only the person whose code it is.",
+   "write": "Nobody straight. Only `my_church_card_code`.",
+   "kept": "Until the account goes, or a new one takes its place.",
+   "grows": "One small row for each person.",
+   "columns": {
+    "user_id": "Whose code it is.",
+    "code": "The code: letters and numbers chosen by chance. A copy of it gives nobody the card, because its owner still has to say yes.",
+    "made_at": "When it was made."
+   }
+  }
+ },
+ "functions": {
+  "church_card_answer": "Answers a handover, yes or no. Only the person who was asked may. A yes moves the card. A no leaves it where it is, writes that down, and tells the other person. When a holder says no to somebody who said they had the card, the people who keep the tracker are told too.",
+  "church_card_cancel": "Takes back a handover that nobody has answered. For whoever asked, and whoever keeps the tracker.",
+  "church_card_claim": "Says \"I have the card now\". The holder is asked whether that is right. If the holder is no longer on the card list the card moves at once, and the people who keep the tracker are told. Answers which of the two happened.",
+  "church_card_correct": "Puts the tracker right when it is wrong: who really has the card, and why. Adds a line and tells both people. Needs `card.manage`.",
+  "church_card_events_stay": "Refuses every change to the record and every deletion from it, except taking the link to a removed account off a line.",
+  "church_card_give": "A helper: checks that the card is the caller's to give and that the other person is on the card list, then asks them. Used by the two ways of giving it.",
+  "church_card_keepers": "A helper: the Owner and everybody who holds `card.manage`, who are told when a card is lost, disputed, or goes in or out of the safe.",
+  "church_card_lost": "Reports a card lost, or found again, and tells the holder and the people who keep the tracker. For the holder, whoever keeps the tracker, and for a card in the safe anybody on the card list.",
+  "church_card_move": "A helper: moves the card, writes the line in the record and takes away any handover that was waiting, all together.",
+  "church_card_must_manage": "A helper: stops anybody without `card.manage`.",
+  "church_card_offer": "Gives the card to somebody chosen by name. It stays with the giver until they say yes.",
+  "church_card_open": "A helper: finds a card and holds it while a step is taken, so two people pressing at once are taken one after the other. Stops anybody who may not see it.",
+  "church_card_people": "Lists the card list by name: everybody who may be given the card. For anybody on it, and whoever keeps the tracker.",
+  "church_card_purchases": "Lists what was claimed as bought with the church card, to be shown beside whoever had it that day. Only the item, day, amount, state and whether there is a receipt. Needs `card.manage`.",
+  "church_card_remember": "Adds who had the card before the app kept count, marked as written from memory. It has to be before the present holder's time. Needs `card.manage`.",
+  "church_card_safe": "Puts the card in the safe, for whoever has it, or takes it out, for anybody on the card list. Tells the people who keep the tracker.",
+  "church_card_said": "A helper: how a card is named in a notification, such as \"the church card ending 1234\".",
+  "church_card_save": "Adds a card, with who has it now as the first line of its record, or changes a card's details. Needs `card.manage`.",
+  "church_card_scan": "Gives the card to the owner of a scanned code. They are asked first, as with a name. Answers with their name. A code that was replaced is refused.",
+  "church_card_tell": "A helper: puts a notification in the bell of each person named, leaving out whoever pressed the button and anybody blocked.",
+  "church_card_usable": "A helper: as `church_card_open`, and refuses a card that is lost or no longer used.",
+  "church_card_use": "Puts a card away as no longer used, or brings it back. Its record is kept. Needs `card.manage`.",
+  "my_church_card_code": "Answers the caller's own code, making one the first time. Asked for a new one, it replaces the old one, which stops working. For anybody on the card list."
+ }
+}

@@ -10,6 +10,7 @@ import { PERMISSIONS, withPageAccess, type Capability } from '../lib/permissionM
 import { usePageLevels } from '../lib/usePageLevels'
 import { PERMISSIONS_KEY, usePermissions } from '../lib/usePermissions'
 import {
+  mayGive,
   REACH_SHORT,
   TEAM_ROLES,
   grantableCapabilities,
@@ -289,6 +290,7 @@ function GivenToTeam({
   grants: readonly PermissionGrant[]
   editable: boolean
 }) {
+  const owner = !!usePermissions().holder?.owner
   const queryClient = useQueryClient()
   const errorText = useErrorText()
   // The picker (components/PermissionPicker): open or shut, and what is ticked in it.
@@ -303,7 +305,7 @@ function GivenToTeam({
   const until = untilDay ? untilFromDay(untilDay) : null
 
   const held = grants.filter((g) => g.departmentId === teamId)
-  const choices = useMemo(() => grantableCapabilities().filter((key) => !held.some((h) => h.capability === key)), [held])
+  const choices = useMemo(() => grantableCapabilities().filter((key) => mayGive(key, owner) && !held.some((h) => h.capability === key)), [held, owner])
   // Several are given at once, and not every right can be given both ways:
   // one that cannot go as far as was chosen is given the way it can.
   const changes = useMemo(
@@ -357,7 +359,7 @@ function GivenToTeam({
               <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
                 <Pill tone="blue">{grant.leadsOnly ? 'Its Heads only' : 'Everybody on it'}</Pill>
                 {grant.expiresAt && <Pill>Until {formatUntil(grant.expiresAt)}</Pill>}
-                {editable && (
+                {editable && mayGive(grant.capability, owner) && (
                   <button
                     type="button"
                     onClick={() => {

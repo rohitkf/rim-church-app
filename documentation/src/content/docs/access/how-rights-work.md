@@ -156,7 +156,7 @@ Passes every question before any other rule is read. No setting can take anythin
 
 ### Admin
 
-Starts at Yes on every right that an Admin can be given. The Owner, or whoever holds `app.permissions`, can turn any of them off. One is off from the beginning: `staff.manage`, the [church staff's rota and time sheets](/screens/staff-rota). An Admin is not limited to teams, so the Admin's choice is only No or Everywhere.
+Starts at Yes on every right that an Admin can be given. The Owner, or whoever holds `app.permissions`, can turn any of them off. Two are off from the beginning: `staff.manage`, the [church staff's rota and time sheets](/screens/staff-rota), and `card.manage`, keeping the [Church Card Tracker](/screens/church-card), which only the Owner can give. An Admin is not limited to teams, so the Admin's choice is only No or Everywhere.
 
 ### Pastor
 

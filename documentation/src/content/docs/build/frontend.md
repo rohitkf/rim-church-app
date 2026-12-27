@@ -93,7 +93,7 @@ Each page's program is a file of its own, fetched the first time somebody goes t
 | `/messages`, `/team-chat`, `/polls`, `/updates`, `/feedback` | [Message board](/screens/messages), [team chat](/screens/team-chat), [polls](/screens/polls), [church updates](/screens/church-updates), [feedback](/screens/feedback) |
 | `/volunteers`, `/volunteers/…`, `/families`, `/dbs` | [Volunteers](/screens/volunteers), [a person](/screens/person), [families](/screens/families), [DBS checks](/screens/dbs-checks) |
 | `/registrations`, `/registrations/new`, `/registrations/…`, `/registrations/…/edit`, `/door` | [Registrations](/screens/registrations), [one event](/screens/registration-event), [the editor](/screens/registration-editor), [reception](/screens/reception) |
-| `/giving`, `/giving-records`, `/expenses`, `/purchases` | [Giving](/screens/giving), [giving records](/screens/giving-records), [expense claims](/screens/expense-claims), [purchase requests](/screens/purchase-requests) |
+| `/giving`, `/giving-records`, `/expenses`, `/purchases`, `/church-card` | [Giving](/screens/giving), [giving records](/screens/giving-records), [expense claims](/screens/expense-claims), [purchase requests](/screens/purchase-requests), [the church card](/screens/church-card) |
 | `/prayer`, `/calls`, `/diary` | [Prayer](/screens/prayer-requests), [call requests](/screens/call-requests), [the Pastor's Diary](/screens/pastors-diary) |
 | `/guest-pastors`, `/guest-pastors/…`, `/staff-rota` | [Guest pastors](/screens/guest-pastors), [one of them](/screens/guest-pastor), [staff rota](/screens/staff-rota) |
 | `/settings`, `/settings/…` | [Settings](/settings/hall), with an address for each room |

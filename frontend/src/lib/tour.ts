@@ -405,6 +405,12 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Say if it is self sponsored. Your Team Head checks the price, a Secondary Approver approves it, and the Purchasing Team buys it. Choose who a message goes to. Paid with your own money? Claim it back from the request.',
       },
       {
+        path: '/church-card',
+        target: 'page-title',
+        title: 'Church Card Tracker',
+        body: 'Who has the church’s bank card. To hand it over, press Scan their code or Search by name: it is theirs once they say yes. Show my code is for being given it. Whoever keeps the tracker has the whole record, and adds people under Who can use the card. Nobody else sees this page.',
+      },
+      {
         path: '/staff-rota',
         target: 'page-title',
         title: 'Church Staff Rota',

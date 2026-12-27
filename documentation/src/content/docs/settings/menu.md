@@ -129,7 +129,7 @@ flowchart TD
 | **Services** | Service Planner, Set Lists, Songs, Stage Layout, Issues, Debriefs |
 | **Communications** | Church Updates, Messages, Team Chat, Polls, Feedback |
 | **Pastoral Care** | Prayer Requests, Call Requests, Pastor's Diary |
-| **Giving & Finance** | Giving, Expense Claims, Giving Records, Purchase Requests |
+| **Giving & Finance** | Giving, Expense Claims, Giving Records, Purchase Requests, Church Card Tracker |
 | **Attendance** | Arrivals, Clock In |
 | **People & Guests** | Volunteers, Families, DBS Checks, Guest Pastors, Registrations, Reception, Staff Rota |
 

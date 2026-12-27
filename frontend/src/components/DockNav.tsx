@@ -227,7 +227,7 @@ export function DockNav({
                 return (
                 <>
                   {/* The smallest phones have room for about 15 letters beside the icon: a longer name takes its place. */}
-                  <Icon className={`shrink-0 ${isActive && item.label.length > 15 ? 'max-[350px]:hidden' : ''}`} width={19} height={19} />
+                  <Icon className={`shrink-0 ${isActive && item.label.length > 15 ? (item.label.length > 18 ? 'max-[400px]:hidden' : 'max-[350px]:hidden') : ''}`} width={19} height={19} />
                   {/* Only the current destination spells its name, so the
                       dock stays one line however much the app grows. */}
                   {isActive && (

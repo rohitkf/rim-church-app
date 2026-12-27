@@ -66,7 +66,7 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
   const askedCap = params.get('cap')
   const own = usePermissionDraft()
   const perms = draft ?? own
-  const { editable, stored, working, pending } = perms
+  const { editable, maySet, stored, working, pending } = perms
   const settings = useAppSettings()
   const names = useNavNames()
   const departments = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments })
@@ -117,7 +117,7 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
   /** One role's answer for one row: a picker where the church chooses, the answer where it doesn't. */
   const cell = (c: Capability, who: RoleKey, live: boolean) => {
     const key = c.key
-    if (!key || !live || !editable || isFixed(key, who as GridRole)) {
+    if (!key || !live || !maySet(key) || isFixed(key, who as GridRole)) {
       return <FixedCell value={c.can[who]} locked={live && !!key && isFixed(key, who as GridRole)} />
     }
     const role = who as GridRole

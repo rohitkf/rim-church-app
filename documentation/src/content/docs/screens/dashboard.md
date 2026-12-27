@@ -105,6 +105,7 @@ A list of things only you can move on. It is never folded away, and it is not th
 | **A question about a purchase request** | Whoever was asked: the people who asked for the item, unless somebody else was chosen | **Answer** |
 | **A purchase request sent back to you** | Whoever asked for it, for 30 days | Opens it |
 | **A price to check**, **A purchase to approve**, **Something to buy** | Whoever has that step | Opens it |
+| **The church card** | Whoever is being given the church card, or whose name it is in when somebody else says they have it | **Answer**, on the [Church Card Tracker](/screens/church-card) |
 | **Bought. Does it go in the inventory?** | Whoever looks after that team's inventory | **Open**, **Remind me later**, **Dismiss** |
 | **A poll for you** | Whoever a poll was sent to and has not answered it | **Answer** |
 | **Can you serve?** | A core member of a serving team who has not answered for a service that is open for answers | **Give availability** |

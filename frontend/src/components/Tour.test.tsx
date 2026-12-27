@@ -44,7 +44,7 @@ vi.mock('../lib/usePageAccess', () => ({
     // Families and DBS Checks (0327) are the Owner's and a Pastor's: nobody here is either.
     // Nor does anybody here raise or deal with expense claims (0343), buys anything (0417), keeps the staff rota (0418), or keep a Pastor's Diary (0354).
     canOpen: (path: string) =>
-      path === '/registrations' || path === '/families' || path === '/dbs' || path === '/expenses' || path === '/purchases' || path === '/staff-rota' || path === '/diary'
+      path === '/registrations' || path === '/families' || path === '/dbs' || path === '/expenses' || path === '/purchases' || path === '/staff-rota' || path === '/church-card' || path === '/diary'
         ? false
         : path === '/door'
           ? access.door

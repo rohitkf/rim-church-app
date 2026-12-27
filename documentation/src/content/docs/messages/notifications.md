@@ -200,6 +200,24 @@ All of these have one key, `purchase_request`, and none can be switched off. A t
 | It is sent back a step | Whoever has it now, and those who have had it | That it must be checked or approved again, and why |
 | It is sent back to whoever asked | Whoever asked for it, sent it, checked it or approved it | Who sent it back, and why |
 
+### The church card
+
+All of these have one key, `church_card`, and none can be switched off. A tap opens the [Church Card Tracker](/screens/church-card). "4821" is an example. If the words are missing, it says "About the church card". "The keepers" are the Owner and whoever holds `card.manage`. Whoever pressed the button is never told.
+
+| What sets it off | Who gets it | Words |
+|---|---|---|
+| Somebody gives the card, by code or by name | Whoever it is being given to | That they are being given it, and to say yes once they have it |
+| It was given by name, and they say yes | Whoever gave it | "(Name) has the church card ending 4821 now." |
+| They say no | Whoever gave it | That they do not have it, and "It is still in your name." |
+| Somebody says they have the card | Whoever it is in the name of | "(Name) says they have the church card ending 4821 now. Is that right?" |
+| The holder agrees | Whoever said so | That it is in their name now |
+| The holder says no | Whoever said so, and the keepers | That both say they have it |
+| Somebody says they have it, and the holder is no longer on the card list | The keepers | That it moved without the holder being asked |
+| It goes into the safe, or comes out | The keepers | Who, and which |
+| It is lost, or found | The keepers and the holder | "(Name) says the church card ending 4821 is lost. Call the bank now: the app cannot stop the card." |
+| A card is added in somebody's name | That person | That it is in their name on the tracker |
+| The tracker is put right | Who had it, and who has it | Who put it right, and where the card is |
+
 ## Pastoral care
 
 | Key | Words | What sets it off | Who gets it | Opens | Can be switched off |

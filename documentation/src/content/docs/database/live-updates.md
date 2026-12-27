@@ -303,6 +303,14 @@ The first column is the table. The second is what refreshes when it changes. The
 | [`purchase_request_files`](/database/purchases#purchase_request_files) | Their files |
 | [`purchase_request_events`](/database/purchases#purchase_request_events) | Their history, and the reminders |
 
+### The church card
+
+| Table | What refreshes |
+| --- | --- |
+| [`church_cards`](/database/church-card#church_cards) | Church Card Tracker |
+| [`church_card_events`](/database/church-card#church_card_events) | Church Card Tracker: the record |
+| [`church_card_offers`](/database/church-card#church_card_offers) | Church Card Tracker, and the reminders on the Dashboard |
+
 ### Staff and guest pastors
 
 | Table | What refreshes |

@@ -79,7 +79,7 @@ This is the app's own order and naming. The church can move, regroup and rename 
 | **Services** | [Set Lists](/screens/set-lists) with [Songs](/screens/songs), [Stage Layout](/screens/stage-layout), [Issues](/screens/issues), [Debriefs](/screens/debriefs) |
 | **Communications** | [Church Updates](/screens/church-updates), **Chat** ([Messages](/screens/messages) with [Team Chat](/screens/team-chat)), [Polls](/screens/polls), [Feedback](/screens/feedback) |
 | **Pastoral Care** | [Prayer Requests](/screens/prayer-requests), [Call Requests](/screens/call-requests), [Pastor's Diary](/screens/pastors-diary) |
-| **Giving & Finance** | [Giving](/screens/giving) with [Giving Records](/screens/giving-records), [Expense Claims](/screens/expense-claims), [Purchase Requests](/screens/purchase-requests) |
+| **Giving & Finance** | [Giving](/screens/giving) with [Giving Records](/screens/giving-records), [Expense Claims](/screens/expense-claims), [Purchase Requests](/screens/purchase-requests), [Church Card Tracker](/screens/church-card) |
 | **Attendance** | [Arrivals](/screens/arrivals), [Clock In](/screens/clock-in) |
 | **People & Guests** | **People** ([Volunteers](/screens/volunteers) with [DBS Checks](/screens/dbs-checks)), [Families](/screens/families), [Guest Pastors](/screens/guest-pastors), [Registrations](/screens/registrations) with [Reception](/screens/reception), [Staff Rota](/screens/staff-rota) |
 

@@ -39,6 +39,7 @@ describe('notificationHref', () => {
     // Shut until pressed (0422), so the link opens the one it is about.
     expect(notificationHref('expense_claim', 'c1')).toBe('/expenses?claim=c1')
     expect(notificationHref('purchase_request', 'p1')).toBe('/purchases?request=p1')
+    expect(notificationHref('church_card', 'c1')).toBe('/church-card')
     expect(notificationHref('expense_claim', null)).toBe('/expenses')
   })
 

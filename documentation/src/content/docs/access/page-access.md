@@ -95,6 +95,7 @@ Pages are in the order of the menu. The names are the app's own. The church can 
 | [Expense Claims](/screens/expense-claims) | `/expenses` | Yes | Yes | No | Yes | Yes | Yes | Yes | Yes | No |
 | [Giving Records](/screens/giving-records) | `/giving-records` | Yes | Yes | No | Yes | No | No | No | No | No |
 | [Purchase Requests](/screens/purchase-requests) | `/purchases` | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No |
+| [Church Card Tracker](/screens/church-card) | `/church-card` | Yes | Yes | No | Yes | No | No | No | No | No |
 | [Arrivals](/screens/arrivals) | `/on-my-way` | Yes | Yes | Yes | Yes | No | No | No | No | No |
 | [Clock In](/screens/clock-in) | `/clock-in` | Yes | Yes | Yes | No | No | No | No | No | No |
 | [Volunteers](/screens/volunteers) | `/volunteers` | Yes | Yes | No | No | No | No | No | No | No |
@@ -110,6 +111,7 @@ Nobody who is signed out opens any of these.
 - **Pastor** in this table is a Pastor who is on no team. One who is also on a team opens the pages for teams too.
 - **Overwatch** starts with every switch on except the one for Volunteers.
 - **Admin** starts at Yes for all but the Staff Rota.
+- **Church Card Tracker** opens to anybody else once they are added to its card list by name.
 - **Checklists** also opens to anybody named to give the final approval on a team's checklists, on a team or not.
 - **Purchase Requests** also opens to anybody named on a request that was sent: whoever asked for it, sent it or is responsible for it.
 - **Prayer Requests** always opens to a Pastor and to anybody who holds `prayer.pastoral`.
@@ -146,6 +148,7 @@ Nobody who is signed out opens any of these.
 | Expense Claims | `claims.raise`, `claims.handle`, `claims.decide` | None. Opens by any one of the rights | No. By the right, like anybody else | **Database.** Somebody who only raises reads their own, and those waiting for their approval |
 | Giving Records | `giving.records` | None. Opens by the right | No. By the right, like anybody else | **Database** |
 | Purchase Requests | `inv.purchase_ask`, `inv.purchase_decide`, `buy.approve`, `buy.purchase`, `buy.office` | None. Opens by any one of the rights | Yes | **Database.** Each right reads its own part. Overwatch reads all that were sent and changes none. Somebody named on a request that was sent opens the page for it, on a team or not |
+| Church Card Tracker | `card.hold`, `card.manage` | None. Opens by either right | No. By the right, like anybody else | **Database.** Somebody on the card list reads who has the card now. The record needs `card.manage` |
 | Arrivals | `page.on_my_way` | Teams, Heads, Admins, Owner | Yes | **Database.** Everybody else gets only the teams they are on |
 | Clock In | `clockin.view` | None. Opens by the right | Yes | **Database.** Everybody else reads only their own clock-ins |
 | Volunteers | `page.volunteers` | Teams, Heads, Admins, Owner | Yes | **Database, in part.** Who is on which team and who holds which role follow the page. Contact, visa and DBS details each have their own right |

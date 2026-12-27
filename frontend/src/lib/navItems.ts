@@ -11,6 +11,7 @@ import {
   UserCheckIcon,
   FeedbackIcon,
   GiftHeartIcon,
+  BankCardIcon,
   CalendarIcon,
   ChecklistIcon,
   HandIcon,
@@ -284,6 +285,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/giving-records', label: 'Giving Records', icon: CoinsIcon, group: 'Giving & Finance', within: '/giving', tab: true },
   // What a team asks to be bought, approved in steps (0417).
   { to: '/purchases', label: 'Purchase Requests', icon: CartIcon, group: 'Giving & Finance' },
+  // Who has the church's bank card (0447).
+  { to: '/church-card', label: 'Church Card Tracker', icon: BankCardIcon, group: 'Giving & Finance' },
 
   // Who is coming and who is here, for whoever watches the door on the day.
   //

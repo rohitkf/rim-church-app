@@ -76,7 +76,7 @@ Being allowed to do something is not the same as being asked to. The Owner may a
 
 ## Admin
 
-An Admin runs the app day to day. Out of the box an Admin's cell is **Yes** on almost every right that can be given, for the whole church. The one that starts at No is keeping the staff rota (`staff.manage`). The Owner can take any of them away.
+An Admin runs the app day to day. Out of the box an Admin's cell is **Yes** on almost every right that can be given, for the whole church. Two start at No: keeping the staff rota (`staff.manage`), and keeping the church card tracker (`card.manage`). The Owner can take any of them away.
 
 **How it is given.** On [Volunteers](/screens/volunteers), open the three dots on the person's card and press **Make admin**. It is done at once, with no question. The right is `people.admins`.
 
@@ -138,6 +138,7 @@ They can also ask for a call and for a time in the Pastor's diary, as everybody 
 | Guests | Keep the directory of guest pastors | `guests.pastors` |
 | People | Right to be here, DBS checks, and families | `people.compliance`, `people.family` |
 | Staff | Keep the church staff rota | `staff.manage` |
+| Church card | Be given the church card, keep its tracker, and add people to it | `card.hold`, `card.manage` |
 | Events | See registrations, check payments, watch the door | `reg.view`, `reg.verify`, `reg.door_view` |
 | Services | Comment on a service, and open Arrivals | `svc.comment`, `page.on_my_way` |
 
@@ -283,6 +284,7 @@ Out of the box. "Team" means only the teams they are on. "Every team" means that
 | Inventory, Issues, Debriefs, Messages | Yes | Reads all | If on a team | Every team | Every team | No |
 | Expense Claims | Yes | No | Yes | Yes | Yes | No |
 | Purchase Requests | Yes | Reads all | Yes | Team | Team | No |
+| Church Card Tracker | Yes | No | Yes | If added | If added | If added |
 | Arrivals | Yes | Yes | Yes | No | No | No |
 | Clock In (the page) | Yes | Reads | No | No | No | No |
 | Families, DBS Checks | Yes | No | Yes | No | No | No |
