@@ -7,6 +7,7 @@ import {
   changesBetween,
   defaultsOver,
   teamChangesBetween,
+  mayGive,
   type CapabilityKey,
   type GrantRole,
   type GridRole,
@@ -28,8 +29,9 @@ import {
 export type PermissionDraft = ReturnType<typeof usePermissionDraft>
 export function usePermissionDraft() {
   // A caller without the teams' rules (a test double, an older reader) reads as no team having any.
-  const { can, overrides: stored, teams: storedTeams = {}, grants = [] } = usePermissions()
+  const { can, overrides: stored, teams: storedTeams = {}, grants = [], holder } = usePermissions()
   const editable = can('app.permissions')
+  const owner = !!holder?.owner
   const queryClient = useQueryClient()
   const errorText = useErrorText()
 
@@ -88,19 +90,21 @@ export function usePermissionDraft() {
       Object.fromEntries(
         Object.entries(next).map(([cap, cells]) => [
           cap,
-          Object.fromEntries(Object.entries(cells).filter(([who, reach]) => stored[cap as CapabilityKey]?.[who as GridRole] !== reach)),
+          Object.fromEntries(Object.entries(cells).filter(([who, reach]) => mayGive(cap as CapabilityKey, owner) && stored[cap as CapabilityKey]?.[who as GridRole] !== reach)),
         ]),
       ),
     )
 
   /** Every cell back to the app's default, every team back to the church's — in the draft, until saved. */
   const restoreDefaults = () => {
-    setDraft(defaultsOver(stored))
+    setDraft(Object.fromEntries(Object.entries(defaultsOver(stored)).filter(([cap]) => mayGive(cap as CapabilityKey, owner))))
     setTeamDraft(Object.fromEntries(Object.keys(storedTeams).map((id) => [id, {}])))
   }
 
   return {
     editable,
+    /** Whether this cell is theirs to set: the church card's are the Owner's alone (0447). */
+    maySet: (cap: CapabilityKey) => editable && mayGive(cap, owner),
     stored,
     storedTeams,
     /** The church's grants (0208), as stored; a room edits its own through set_permission_grants(). */

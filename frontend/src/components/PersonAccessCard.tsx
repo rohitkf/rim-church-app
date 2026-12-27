@@ -11,7 +11,7 @@ import { ACCESS_LEVELS } from '../lib/pageAccess'
 import { isPageCapability, levelsFrom } from '../lib/pageCells'
 import { PERMISSIONS, isLiveArea, withPageAccess, type Allowed } from '../lib/permissionMatrix'
 import { PERMISSIONS_KEY, usePermissions } from '../lib/usePermissions'
-import { blockableCapabilities, decide, grantableCapabilities, reachOf, type CapabilityKey, type GrantReach, type PermissionGrant, type Where } from '../lib/permissions'
+import { mayGive, blockableCapabilities, decide, grantableCapabilities, reachOf, type CapabilityKey, type GrantReach, type PermissionGrant, type Where } from '../lib/permissions'
 import { useErrorText } from '../lib/useErrorText'
 import {
   explainCapability,
@@ -434,7 +434,8 @@ function GivenMore({
   grants: readonly PermissionGrant[]
   teamName: (id: string) => string
 }) {
-  const { can, overrides } = usePermissions()
+  const { can, overrides, holder } = usePermissions()
+  const owner = !!holder?.owner
   const editable = can('app.permissions')
   const queryClient = useQueryClient()
   const errorText = useErrorText()
@@ -452,11 +453,12 @@ function GivenMore({
     () =>
       grantableCapabilities().filter(
         (key) =>
+          mayGive(key, owner) &&
           !held.some((h) => !h.teamId && h.grant.capability === key) &&
           // An Admin wants only what the church has set to No for Admins: a grant by name still gives it.
           (!facts.admin || reachOf(overrides, key, 'admin') === 'none'),
       ),
-    [held, facts.admin, overrides],
+    [held, facts.admin, overrides, owner],
   )
   // Several are given at once, and not every right can be given both ways:
   // one that cannot go as far as was chosen is given the way it can.
@@ -532,7 +534,7 @@ function GivenMore({
                   <Pill tone="blue">By name</Pill>
                 )}
                 {grant.expiresAt && <Pill>Until {formatUntil(grant.expiresAt)}</Pill>}
-                {editable && !teamId && (
+                {editable && !teamId && mayGive(grant.capability, owner) && (
                   <button
                     type="button"
                     onClick={() => save.mutate([{ capability: grant.capability, reach: null }])}

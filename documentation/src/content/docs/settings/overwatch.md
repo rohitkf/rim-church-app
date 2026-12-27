@@ -73,7 +73,7 @@ Out of the box:
 | [Clock In](/screens/clock-in) | Switch | On |
 | [Volunteers](/screens/volunteers) | Switch | Off |
 | [Calendar](/screens/calendar), [Service Planner](/screens/service-planner), [Set Lists](/screens/set-lists), [Songs](/screens/songs), [Stage Layout](/screens/stage-layout), [Church Updates](/screens/church-updates), [Polls](/screens/polls), [Prayer Requests](/screens/prayer-requests), [Giving](/screens/giving) | **Open** | Open to everyone signed in |
-| [Countdown](/screens/countdown), [Feedback](/screens/feedback), [Expense Claims](/screens/expense-claims), [Giving Records](/screens/giving-records), [Families](/screens/families), [DBS Checks](/screens/dbs-checks), [Guest Pastors](/screens/guest-pastors), [Registrations](/screens/registrations), [Reception](/screens/reception), [Staff Rota](/screens/staff-rota) | By its own right | Closed |
+| [Countdown](/screens/countdown), [Feedback](/screens/feedback), [Expense Claims](/screens/expense-claims), [Giving Records](/screens/giving-records), [Church Card Tracker](/screens/church-card), [Families](/screens/families), [DBS Checks](/screens/dbs-checks), [Guest Pastors](/screens/guest-pastors), [Registrations](/screens/registrations), [Reception](/screens/reception), [Staff Rota](/screens/staff-rota) | By its own right | Closed |
 | [Call Requests](/screens/call-requests), [Pastor's Diary](/screens/pastors-diary) | By its own right | Open, because everybody signed in may ask for a call or for time in the diary |
 
 A page renamed in [Menu](/settings/menu) is listed under its new name.

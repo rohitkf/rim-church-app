@@ -177,6 +177,10 @@ Gift Aid is a United Kingdom scheme in which a church claims back tax on a gift.
 
 Names of paid staff, job title, weekly hours, planned and worked shifts, holidays and sick days are in `church_staff` and `staff_shifts`. They are read by the Owner and whoever holds `staff.manage`. Out of the box that is a Pastor, and not an Admin. They are the church's working record and have no end date. See [Staff rota](/screens/staff-rota).
 
+### The church card
+
+Who has the church's bank card, and everybody who has had it and when, are in `church_cards` and `church_card_events`. The Owner and whoever holds `card.manage` (a Pastor out of the box) read all of it. Somebody on the card list reads only who has it now. Only the last four digits of a card are kept. It is the church's financial record: it has no end date, and a name stays when the account goes. See [Church Card Tracker](/screens/church-card).
+
 ### People without an account
 
 | Who | What is held | Who can read it | When it goes |

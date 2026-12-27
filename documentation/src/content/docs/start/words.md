@@ -28,6 +28,7 @@ Many words have a page of their own, and the link goes there. The last two parts
 | **Guest list** | Names of people who have no account but can still be put on a rota |
 | **Guest pastor** | A preacher from another church who comes to visit. Has no account, and fills in a form through a link |
 | **Church staff** | People the church employs. Kept on the [Staff rota](/screens/staff-rota), apart from the teams |
+| **Card list** | The people who can be given the church's bank card, on the [Church Card Tracker](/screens/church-card) |
 | **Leads** | Heads and Assisting Heads together |
 | **Standing** | What somebody is for the whole church and not for one team, such as Overwatch or Pastor |
 

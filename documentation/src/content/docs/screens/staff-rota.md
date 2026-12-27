@@ -32,11 +32,9 @@ One right decides: **Keep the church staff's rota and time sheets, and sign a we
 
 - Each cell is either No or Yes for the whole staff. There is no "own team" choice, because staff do not belong to teams here.
 - The right can also be given to one person by name, or to a team, with an end date if wanted. It can be refused to one person by name, though never to the Owner or an Admin. See [How rights work](/access/how-rights-work).
-- An Admin starts with nearly every right in the grid. This one is different: the app's standard answer for an Admin is Yes, but a saved No is put in when the page is set up.
+- An Admin starts with nearly every right in the grid. This one is different: it starts at No.
 
-:::caution
-Putting the whole grid back to its defaults removes every saved choice, this No included. An Admin's cell for this right then reads Yes. If Admins should not see staff hours, set the cell back to No before saving.
-:::
+Putting the whole grid back to its defaults leaves an Admin's cell for this right at No.
 
 **Both the page and the database hold this rule.** The menu hides the page from anybody without the right, and somebody who types the address is sent to the [Dashboard](/screens/dashboard). The database also refuses to read or change any of the three staff tables for anybody without the right.
 

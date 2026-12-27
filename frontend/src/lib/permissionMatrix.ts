@@ -185,6 +185,7 @@ const PAGE_ROW: Record<string, string> = {
   '/expenses': 'Open Expense Claims',
   '/purchases': 'Open Purchase Requests',
   '/staff-rota': 'Open the Church Staff Rota',
+  '/church-card': 'Open the Church Card Tracker',
   '/calls': 'Open Call Requests',
   '/diary': 'Open the Pastor’s Diary',
 }
@@ -877,6 +878,26 @@ export const PERMISSIONS: PermissionArea[] = [
         short: 'Keep the staff rota',
         can: granted('staff.manage'),
         note: 'A Pastor out of the box, and the Owner always (0418). An Admin’s starts at No, as the Owner asked. It shows everybody’s hours, holidays and sick days.',
+      },
+    ],
+  },
+  {
+    area: 'Church card',
+    pages: ['/church-card'],
+    capabilities: [
+      {
+        action: 'Be given the church’s bank card, and see who has it now',
+        key: 'card.hold',
+        short: 'Church card list',
+        can: granted('card.hold'),
+        note: 'A Pastor and an Admin out of the box, and the Owner always (0447). Only the Owner, a Pastor and whoever the Owner chose add people, on the Church Card Tracker itself: nobody else sees the page.',
+      },
+      {
+        action: 'Keep the church card tracker: the cards, the whole record, and who is on the card list',
+        key: 'card.manage',
+        short: 'Keep the card tracker',
+        can: granted('card.manage'),
+        note: 'A Pastor out of the box, and the Owner always (0447). An Admin’s starts at No, as the Owner asked. Only the Owner gives it. They add people to the card list, see everybody who has had the card and what was claimed on it, and are told when it is lost.',
       },
     ],
   },

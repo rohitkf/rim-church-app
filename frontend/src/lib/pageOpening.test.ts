@@ -57,6 +57,14 @@ describe('claims, purchases and the staff rota (0416 to 0418)', () => {
     expect(opens('overwatch', '/staff-rota', {})).toBe(false)
   })
 
+  it('keep the church card to the Owner, an Admin and a Pastor until somebody is added to its list (0447)', () => {
+    expect(who('/church-card', {})).toEqual(['owner', 'admin'])
+    expect(opens('pastor', '/church-card', {})).toBe(true)
+    expect(opens('overwatch', '/church-card', {})).toBe(false)
+    expect(who('/church-card', { 'card.hold': { member: 'all' } })).toEqual(['owner', 'admin', 'head', 'member'])
+    expect(opens('admin', '/church-card', { 'card.hold': { admin: 'none' } })).toBe(false)
+  })
+
   it('keep the staff rota to the Owner and a Pastor until the Owner gives it', () => {
     // 0418 saves an Admin's cell as No, on the Owner's word.
     const saved: Overrides = { 'staff.manage': { admin: 'none' } }

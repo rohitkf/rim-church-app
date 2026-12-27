@@ -917,6 +917,10 @@ export const CATALOG = {
   // The church staff's rota and time sheets (0418): a Pastor's. An Admin's starts
   // at No, as the Owner asked (0445), and can be given.
   'staff.manage': { ...given('none'), pastor: offer('none all', 'all') },
+  // The church's bank card (0447): being on the card list, and keeping its tracker. The Pastor's
+  // and the Owner's to begin with, and an Admin is on the list (not its keeper), as the Owner asked.
+  'card.hold': { ...given('none'), pastor: offer('none all', 'all') },
+  'card.manage': { ...given('none'), pastor: offer('none all', 'all') },
   // Call Requests (0353). Asking the Pastor to call: anybody's out of the
   // box. Taking the requests — every one, pushed the moment it comes, and
   // the steps that deal with it — a Pastor's out of the box.
@@ -1037,9 +1041,20 @@ export function overwatchLocked(cap: string): boolean {
  * needed." So every Admin cell that can be Yes starts at Yes, whatever the
  * row says for the others; the Owner (who always passes) turns off what an
  * Admin should not have. Only a cell fixed at No — a thing only Overwatch
- * does, as Overwatch — stays No, and the one the Owner kept back by name.
+ * does, as Overwatch — stays No, and the few the Owner kept back by name.
  */
-const ADMIN_STARTS_AT_NO: readonly string[] = ['staff.manage']
+const ADMIN_STARTS_AT_NO: readonly string[] = ['staff.manage', 'card.manage']
+
+/**
+ * What only the Owner gives, by role or by name, whoever else holds Permissions (0447, in set_permissions() and
+ * set_permission_grants()): "only pastor or owner can add people to this list". A Pastor adds to the card list on its
+ * own page, as whoever keeps the tracker.
+ */
+const OWNER_GIVES: readonly string[] = ['card.hold', 'card.manage']
+export function mayGive(cap: string, owner: boolean): boolean {
+  return owner || !OWNER_GIVES.includes(cap)
+}
+
 const ADMIN_RULES = new Map<string, Rule>()
 function adminRule(cap: CapabilityKey, rule: Rule): Rule {
   if (rule.byDefault === 'all' || !rule.reaches.includes('all') || ADMIN_STARTS_AT_NO.includes(cap)) return rule

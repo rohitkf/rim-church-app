@@ -259,6 +259,13 @@ export const PAGE_RULES: Record<string, PageRule> = {
     by: ['staff.manage'],
     note: 'The church staff’s rota and time sheets (0418): the Owner and a Pastor. An Admin’s starts at No here, as the Owner asked; give it in Access & Privileges.',
   },
+  '/church-card': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['card.hold', 'card.manage'],
+    note: 'The church’s bank card, and who has it (0447): the Owner, the Pastors, the Admins, and whoever is added to the card list on the page itself.',
+  },
   '/giving-records': {
     default: 'owner',
     choices: ['owner'],

@@ -252,6 +252,8 @@ const router = createBrowserRouter(
             <Route path="/expenses" lazy={page(() => import('./pages/ExpenseClaimsPage'), 'ExpenseClaimsPage')} />
             {/* What a team asks to be bought, approved in steps (0417). */}
             <Route path="/purchases" lazy={page(() => import('./pages/PurchaseRequestsPage'), 'PurchaseRequestsPage')} />
+            {/* Who has the church's bank card (0447): the card list, and whoever keeps the tracker. */}
+            <Route path="/church-card" lazy={page(() => import('./pages/ChurchCardPage'), 'ChurchCardPage')} />
             {/* The church staff's rota and time sheets (0418): a Pastor's and the Owner's. */}
             <Route path="/staff-rota" lazy={page(() => import('./pages/StaffRotaPage'), 'StaffRotaPage')} />
             {/* Asking the Pastor to call (0353): whoever may ask, or take the requests. */}

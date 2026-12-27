@@ -18,7 +18,7 @@ It does these things:
 - **The day.** Shows who is on the way, lets people clock in when they arrive, and shows which teams are ready.
 - **Messages.** Carries church updates, the message board, team chats, polls and alerts, to the app and to people's phones.
 - **Care.** Takes prayer requests, call requests and times in the Pastor's diary.
-- **Money.** Shows how to give, keeps the giving records, and carries expense claims and purchases from asking to approval.
+- **Money.** Shows how to give, keeps the giving records, and carries expense claims and purchases from asking to approval. Keeps who has the church card.
 - **People and guests.** Holds everybody's details, families and DBS checks, the directory of guest pastors, event registrations and the staff rota.
 
 Three things are true everywhere:
@@ -98,7 +98,7 @@ A few pages share one entry in the menu, with tabs at the top to go from one to 
 | Services | [Set Lists](/screens/set-lists), [Songs](/screens/songs), [Stage Layout](/screens/stage-layout), [Issues](/screens/issues), [Debriefs](/screens/debriefs) |
 | Communications | [Church Updates](/screens/church-updates), [Messages](/screens/messages), [Team Chat](/screens/team-chat), [Polls](/screens/polls), [Feedback](/screens/feedback) |
 | Pastoral Care | [Prayer Requests](/screens/prayer-requests), [Call Requests](/screens/call-requests), [Pastor's Diary](/screens/pastors-diary) |
-| Giving & Finance | [Giving](/screens/giving), [Giving Records](/screens/giving-records), [Expense Claims](/screens/expense-claims), [Purchase Requests](/screens/purchase-requests) |
+| Giving & Finance | [Giving](/screens/giving), [Giving Records](/screens/giving-records), [Expense Claims](/screens/expense-claims), [Purchase Requests](/screens/purchase-requests), [Church Card Tracker](/screens/church-card) |
 | Attendance | [Arrivals](/screens/arrivals), [Clock In](/screens/clock-in) |
 | People & Guests | [Volunteers](/screens/volunteers), [DBS Checks](/screens/dbs-checks), [Families](/screens/families), [Guest Pastors](/screens/guest-pastors), [Registrations](/screens/registrations), [Reception](/screens/reception), [Staff Rota](/screens/staff-rota) |
 

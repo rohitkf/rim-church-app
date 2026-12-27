@@ -77,6 +77,8 @@ export const NOT_INSERTED_BY_THE_APP: ReadonlySet<string> = new Set([
   'staff_mail', 'purchase_request_files', 'purchase_request_events',
   // A poll with its options (0443): only through post_poll(). A written poll's answers (0407): poll_answer_set().
   'team_polls', 'team_poll_answers',
+  // The church card (0447): kept only through its functions.
+  'church_cards', 'church_card_events', 'church_card_offers',
   // Call requests (0353): asked, stepped and withdrawn only through their functions.
   'call_requests', 'call_request_events', 'expense_claim_payee_news', 'recycle_bin', 'diary_bookings',
   // The guest pastors directory (0366): kept only through its functions.

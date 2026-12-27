@@ -90,7 +90,7 @@ describe('places', () => {
     const all = places()
     expect(find('roster', all)).toContain('Team Rota')
     expect(find('tithes', all)).toContain('Giving')
-    expect(find('tr', all)[0]).toBe('Team Rota')
+    expect(find('tr', all).slice(0, 2)).toEqual(['Church Card Tracker', 'Team Rota'])
     expect(find('volnteers', all)[0]).toBe('Volunteers')
     expect(find('calender', all)[0]).toBe('Calendar')
     expect(find('dark mode', all)).toContain('Appearance')

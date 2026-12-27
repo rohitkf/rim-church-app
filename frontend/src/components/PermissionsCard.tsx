@@ -207,7 +207,7 @@ export function PermissionsCard({
   // The church's changes as they would be after Save (lib/usePermissionDraft).
   const own = usePermissionDraft()
   const perms = draft ?? own
-  const { editable, stored, working, pending } = perms
+  const { editable, maySet, stored, working, pending } = perms
   const [saved, setSaved] = useState(false)
 
   const shown = useMemo(() => withGrants(areas, working), [areas, working])
@@ -238,7 +238,7 @@ export function PermissionsCard({
       return <FixedCell value={value} locked={live && !!key} />
     }
     const grantRole = who as GridRole
-    if (!editable || isFixed(key, grantRole)) {
+    if (!maySet(key) || isFixed(key, grantRole)) {
       return <FixedCell value={value} locked={isFixed(key, grantRole)} />
     }
     const reach = reachOf(working, key, grantRole)
@@ -344,7 +344,7 @@ export function PermissionsCard({
               // put even at "No" — hiding it the moment it is set would
               // take the control with it.
               const settable = (c: Capability) =>
-                editable && live && !!c.key && role !== 'owner' && !isFixed(c.key, role as GridRole)
+                live && !!c.key && maySet(c.key) && role !== 'owner' && !isFixed(c.key, role as GridRole)
               const changing = (c: Capability) => !!c.key && touched.includes(c.key)
               const rows = onlyAllowed
                 ? area.capabilities.filter((c) => c.can[role] !== 'no' || changing(c))

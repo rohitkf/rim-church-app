@@ -287,7 +287,7 @@ All the changes in one save go together. If the database refuses one, none of th
 
 ### Restore defaults
 
-**Restore defaults** beside the Save button puts every church cell and every team's own rules back to what the app starts with, in the draft. Choices still waiting in the draft are replaced. It changes nothing until it is saved. What has been given to a person or a team, and blocks, stay as they are. Admins get every right back too, except the [church staff's rota](/screens/staff-rota), which starts at No for them.
+**Restore defaults** beside the Save button puts every church cell and every team's own rules back to what the app starts with, in the draft. Choices still waiting in the draft are replaced. It changes nothing until it is saved. What has been given to a person or a team, and blocks, stay as they are. Admins get every right back too, except the [church staff's rota](/screens/staff-rota) and keeping the [church card tracker](/screens/church-card), which start at No for them. Only the Owner's press touches the two rights for the church card.
 
 ### When it takes effect
 

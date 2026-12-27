@@ -88,6 +88,7 @@ const NOTIFICATIONS: Record<string, { label: string; href: string }> = {
   celebration_wish: { label: 'Somebody wished you a happy day', href: '/' },
   expense_claim: { label: 'An expense claim', href: '/expenses' },
   purchase_request: { label: 'A purchase request', href: '/purchases' },
+  church_card: { label: 'About the church card', href: '/church-card' },
   call_request: { label: 'Somebody asked the Pastor to call them', href: '/calls' },
   diary_booking: { label: 'About a meeting in the Pastor’s diary', href: '/diary' },
   guest_pastor: { label: 'A guest pastor has sent their form', href: '/guest-pastors' },

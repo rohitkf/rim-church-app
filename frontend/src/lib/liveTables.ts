@@ -123,6 +123,10 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'expense_claim_items', keys: ['expense-claims'] },
   { table: 'purchase_request_files', keys: ['purchase-requests'] },
   { table: 'purchase_request_events', keys: ['purchase-requests', 'my-requests'] },
+  // The church card (0447): whoever is being given it is asked at once, and so is whoever is waiting for their answer.
+  { table: 'church_cards', keys: ['church-card'] },
+  { table: 'church_card_offers', keys: ['church-card', 'my-requests'] },
+  { table: 'church_card_events', keys: ['church-card'] },
   { table: 'church_staff', keys: ['staff-rota'] },
   { table: 'staff_shifts', keys: ['staff-rota'] },
   { table: 'staff_weeks', keys: ['staff-rota'] },

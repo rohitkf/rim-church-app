@@ -59,9 +59,9 @@ describe('the permission catalog', () => {
     expect(Object.fromEntries(inApp)).toEqual(Object.fromEntries(inSql))
   })
 
-  it('starts an Admin at Yes on everything they can be given but the Staff Rota, and keeps it so when defaults are put back', () => {
+  it('starts an Admin at Yes on everything they can be given but the Staff Rota and keeping the church card tracker, and keeps it so when defaults are put back', () => {
     const no = CAPABILITY_KEYS.filter((cap) => ruleFor(cap, 'admin').reaches.includes('all') && ruleFor(cap, 'admin').byDefault !== 'all')
-    expect(no).toEqual(['staff.manage'])
+    expect(no.sort()).toEqual(['card.manage', 'staff.manage'])
     expect(defaultsOver({ 'staff.manage': { admin: 'all' } })['staff.manage']?.admin).toBe('none')
   })
 
@@ -109,9 +109,9 @@ describe('the permission catalog', () => {
     // and deciding on expense claims (0343: "goes to pastor to review and then approve or reject"),
     // and raising one (0352: "Pastor and admin and owner can raise claim too"); asking for a call and
     // taking the requests (0353), overseeing them and being handed one (0383), keeping a diary (0354), asking for time in one (0362), keeping the giving records (0364), keeping the guest pastors directory (0366),
-    // giving purchase requests their second approval (0417), and keeping the church staff's rota (0418).
+    // giving purchase requests their second approval (0417), keeping the church staff's rota (0418), and the church card and its tracker (0447).
     const yes = CAPABILITY_KEYS.filter((cap) => hasCell(cap, 'pastor') && ruleFor(cap, 'pastor').byDefault !== 'none').sort()
-    expect(yes).toEqual(['buy.approve', 'calls.ask', 'calls.help', 'calls.oversee', 'calls.take', 'claims.decide', 'claims.raise', 'diary.book', 'diary.keep', 'giving.records', 'guests.pastors', 'page.on_my_way', 'people.compliance', 'people.family', 'prayer.assign', 'prayer.lists', 'prayer.pastoral', 'reg.door_view', 'reg.verify', 'reg.view', 'staff.manage', 'svc.comment'])
+    expect(yes).toEqual(['buy.approve', 'calls.ask', 'calls.help', 'calls.oversee', 'calls.take', 'card.hold', 'card.manage', 'claims.decide', 'claims.raise', 'diary.book', 'diary.keep', 'giving.records', 'guests.pastors', 'page.on_my_way', 'people.compliance', 'people.family', 'prayer.assign', 'prayer.lists', 'prayer.pastoral', 'reg.door_view', 'reg.verify', 'reg.view', 'staff.manage', 'svc.comment'])
     // Every other cell is a choice, and starts at No.
     for (const cap of CAPABILITY_KEYS.filter((c) => hasCell(c, 'pastor') && !yes.includes(c))) {
       expect(ruleFor(cap, 'pastor'), cap).toEqual({ reaches: ['none', 'all'], byDefault: 'none' })

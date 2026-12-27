@@ -279,6 +279,29 @@ RPC.approval_breakdown = {
 }
 RPC.purchase_stages = [buyStage('pr1', { mine: true, head_people: ['the Pastors'], left_out: [{ list: 'Church Office', name: 'Grace Mensah', why: 'asked' }] }), buyStage('pr2', { mine: true }), buyStage('pr3', { mine: true }), buyStage('pr4'), buyStage('pr5'), buyStage('pr7')]
 
+// The church card (0447): being handed to the viewer by somebody with a long name; a second one lost; a third put away.
+const cardRow = (id, over = {}) => ({ id, name: 'Church card', last_four: '4821', name_on_card: 'RIM CHURCH', safe_name: 'The office safe', in_safe: false, holder_id: 'u9', holder_name: 'Grace Mensah', held_since: at(-3, 0), lost_at: null, lost_by_name: null, active: true, created_at: at(-60, 0), ...over })
+const cardLine = (id, seq, d, kind, who, over = {}) => ({ id, seq, card_id: 'cc1', at: at(d, 0), kind, moves: true, in_safe: false, person_id: null, person_name: who, from_id: null, from_name: null, by_name: 'Rohit Test', note: null, ...over })
+T.church_cards = [
+  cardRow('cc1'),
+  cardRow('cc2', { name: 'Youth and children’s ministry card for outings', last_four: '0073', holder_id: 'u1', holder_name: 'Rohit Test', held_since: at(-1, 0) }),
+  cardRow('cc3', { name: 'Hall card', last_four: '5510', in_safe: true, holder_id: null, holder_name: 'The office safe' }),
+  cardRow('cc4', { name: 'Old card', last_four: '1108', holder_id: 'p-long', holder_name: LONG, lost_at: at(0, -4), lost_by_name: LONG }),
+]
+T.church_card_offers = [{ id: 'co1', card_id: 'cc1', kind: 'scan', from_id: 'u9', from_name: LONG, to_id: 'u1', to_name: 'Rohit Test', created_at: at(0, 0) }]
+T.church_card_events = [
+  cardLine('ce1', 1, -60, 'start', 'Paul Pastor', { person_id: 'u3' }), cardLine('ce2', 2, -40, 'safe_in', 'The office safe', { in_safe: true, from_name: 'Paul Pastor' }),
+  cardLine('ce3', 3, -20, 'safe_out', LONG, { person_id: 'p-long' }), cardLine('ce4', 4, -10, 'lost', LONG, { moves: false }), cardLine('ce5', 5, -9, 'found', LONG, { moves: false }),
+  cardLine('ce6', 6, -3, 'correct', 'Grace Mensah', { person_id: 'u9', from_name: LONG, note: 'Handed over after the service without scanning; both of them agreed on the phone.' }), cardLine('ce7', 7, -90, 'memory', 'The last treasurer'),
+]
+RPC.church_card_people = [{ id: 'u1', name: 'Rohit Test' }, { id: 'u9', name: 'Grace Mensah' }, { id: 'p-long', name: LONG }, { id: 'u3', name: 'Paul Pastor' }]
+RPC.my_church_card_code = '0123456789abcdef0123456789abcdef'
+RPC.church_card_purchases = [
+  { id: 'cp1', claim_id: 'ec-card', number: 21, people: ['p-long'], spent_on: day(-15), amount_pence: 128750, what_for: 'Flowers, ribbon and three vases for the front of the hall at the anniversary service', status: 'approved', receipt: true },
+  { id: 'cp2', claim_id: 'ec7', number: 18, people: ['u9'], spent_on: day(-2), amount_pence: 899, what_for: 'Milk', status: 'submitted', receipt: false },
+  { id: 'cp3', claim_id: 'ec7', number: 19, people: [], spent_on: day(-30), amount_pence: 500, what_for: 'Stamps', status: 'submitted', receipt: true },
+]
+
 // The church staff's rota (0418): a week signed off, one part filled in with a very long name, somebody with no shifts, and one taken off.
 const mon = (n) => day(n - ((new Date().getDay() + 6) % 7))
 const staffShift = (id, staff_id, n, over = {}) => ({ id, staff_id, day: mon(n), kind: 'work', starts: '09:00:00', ends: '17:00:00', break_minutes: 30, note: null, worked_starts: null, worked_ends: null, worked_break: null, created_at: at(0, 0), ...over })
@@ -713,7 +736,7 @@ if (process.env.GRID) T.role_permissions = [...(T.role_permissions ?? []), ...pr
 
 const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists', '/debriefs', '/issues', '/set-lists',
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
-  '/volunteers', '/families', '/dbs', '/expenses', '/purchases', '/staff-rota', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/guest-register/cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
+  '/volunteers', '/families', '/dbs', '/expenses', '/purchases', '/church-card', '/staff-rota', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/guest-register/cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
   '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/look', '/settings/documentation', '/settings/logo',
   '/settings/data',
