@@ -26,10 +26,9 @@ export async function writeWorkbook(sheets: ExportSheet[], fileName: string): Pr
           borderColor: '#cccccc',
         })),
         ...sheet.rows.map((row) =>
-          row.map((cell) => ({
-            value: cell === null ? undefined : cell,
-            type: typeof cell === 'number' ? (Number as NumberConstructor) : (String as StringConstructor),
-          })),
+          row.map((cell) =>
+            typeof cell === 'number' ? { value: cell, type: Number } : { value: cell === null ? undefined : String(cell), type: String },
+          ),
         ),
       ],
       columns: sheet.columns.map((column) => ({ width: column.width })),
