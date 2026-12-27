@@ -25,7 +25,7 @@ import {
  * page it names wrongly files the setting nowhere.
  */
 
-/** The settings-row columns that are not a setting of their own: the logo, the two objects, the colour, and one nothing reads. */
+/** The settings-row columns that are not a setting of their own: the logo, the two objects, the colour, one nothing reads, and one the Owner alone sets on the Church Card Tracker (0448). */
 const NOT_A_ROW: (keyof AppSettings)[] = [
   'logo_url',
   'video_tutorial_url',
@@ -33,6 +33,7 @@ const NOT_A_ROW: (keyof AppSettings)[] = [
   'overwatch_pages',
   'coordinator_color',
   'planner_upcoming_limit',
+  'church_card_keep_months',
 ]
 
 const KNOWN_PAGES = new Set([...SETTINGS_PAGES.map((p) => p.to), SERVICE_PAGES_REF])

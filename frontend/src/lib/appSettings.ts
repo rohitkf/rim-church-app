@@ -147,6 +147,8 @@ export const appSettingsSchema = z.object({
   service_retention_days: z.number().int().min(7).max(365).default(14),
   /** Days a deleted claim, call request, diary entry, guest pastor or visit waits in Recently deleted (0373). */
   recycle_bin_days: z.number().int().min(1).max(365).default(30),
+  /** Months a church card's record is kept (0448); null is for ever. Only the Owner changes it, on the card's own page. */
+  church_card_keep_months: z.number().int().min(1).max(240).nullable().default(null),
   /** Seconds a message at the bottom of the screen stays, at the least (0399). */
   toast_seconds: z.number().int().min(2).max(20).default(3),
   /** The day and hour stage layouts for held services clear, church time (0155). Null day never. */
@@ -216,6 +218,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   call_time_notice_time: '20:00:00',
   service_retention_days: 14,
   recycle_bin_days: 30,
+  church_card_keep_months: null,
   toast_seconds: 3,
   stage_clear_dow: 2,
   stage_clear_hour: 3,

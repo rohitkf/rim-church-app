@@ -177,6 +177,7 @@ Changed in [General](/settings/general), except where another room is named.
 | `timezone` | **The church's time zone** | `Europe/London` | a real time zone | Every "at church" time in the app is worked out in this |
 | `notification_keep_count` | **Each person's bell keeps** | 10 | 5 to 50 | The newest read notifications. Unread ones are kept further |
 | `notification_retention_days` | **Bell notifications are also cleared after** | empty | 1 to 3,650, or empty for never. On screen up to 365 | Clears by age as well |
+| `church_card_keep_months` | **How long the record is kept** | Empty (for ever) | 1 to 240, or empty for ever. On screen 6 to 120 | Months a line of the church card's record is kept. Only the Owner changes it, on the [Church Card Tracker](/screens/church-card) |
 | `recycle_bin_days` | **Deleted things can be put back for** | 30 | 1 to 365. On screen up to 90 | Days in [Recently deleted](/data/recently-deleted) |
 | `toast_seconds` | **A message stays for** | 3 | 2 to 20 | Seconds the short message at the bottom of the screen stays. One with **Undo** on it, or about something that went wrong, keeps its own longer time |
 | `privacy_details` | **On the page about what is kept** | empty | see below | What the [privacy page](/screens/privacy-page) says about the church: who to ask, and anything it wants to add |

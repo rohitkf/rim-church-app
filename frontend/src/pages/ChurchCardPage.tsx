@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { CardCodeSheet } from '../components/CardCodeSheet'
 import { CardForm } from '../components/CardForms'
+import { CardKeepCard } from '../components/CardKeepCard'
 import { CardPeopleCard } from '../components/CardPeopleCard'
 import { CardRecord } from '../components/CardRecord'
 import { ChurchCardTile } from '../components/ChurchCardTile'
@@ -24,7 +25,7 @@ export function ChurchCardPage() {
   const myId = session?.user.id ?? ''
   const { can } = usePermissions()
   const { canOpen } = usePageAccess()
-  const timeZone = useAppSettings().timezone
+  const { timezone: timeZone, church_card_keep_months: keepMonths = null } = useAppSettings()
   const queryClient = useQueryClient()
   const holds = can('card.hold')
   const manages = can('card.manage')
@@ -101,11 +102,11 @@ export function ChurchCardPage() {
           <QueryState isLoading={record.isLoading} error={record.data ? null : record.error} isEmpty={false} emptyMessage="">
             <div className="flex flex-col gap-4">
               {shown.map((card) => (
-                <CardRecord key={card.id} card={card} events={events} stays={stays.get(card.id) ?? []} bought={of} mayOpenClaims={canOpen('/expenses')} onSaved={saved} />
+                <CardRecord key={card.id} card={card} events={events} stays={stays.get(card.id) ?? []} bought={of} mayOpenClaims={canOpen('/expenses')} keepMonths={keepMonths} onSaved={saved} />
               ))}
               {loose.length > 0 && cards.length > 0 && (
                 <p className="text-body-sm text-on-surface-variant">
-                  {loose.length === 1 ? 'One church card claim is' : `${loose.length} church card claims are`} not shown in the record: the card changed hands that day, was in the safe, or was not tracked yet.
+                  {loose.length === 1 ? 'One church card claim is' : `${loose.length} church card claims are`} not shown in the record: the card changed hands that day, was in the safe, or that day is not in the record.
                 </p>
               )}
               <ActionButton tone={cards.length === 0 ? 'primary' : 'quiet'} className="self-start" onClick={() => setAdding(true)}>
@@ -115,7 +116,13 @@ export function ChurchCardPage() {
           </QueryState>
         )}
 
-        <CardPeopleCard />
+        {/* The two folded cards of whoever keeps the tracker, as close together as the records are. */}
+        {manages && (
+          <div className="flex flex-col gap-4">
+            <CardPeopleCard />
+            {record.data && <CardKeepCard months={keepMonths} events={events} timeZone={timeZone} />}
+          </div>
+        )}
       </div>
 
       {codeOpen && myId && <CardCodeSheet myId={myId} onClose={() => setCodeOpen(false)} />}

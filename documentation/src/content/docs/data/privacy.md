@@ -179,7 +179,7 @@ Names of paid staff, job title, weekly hours, planned and worked shifts, holiday
 
 ### The church card
 
-Who has the church's bank card, and everybody who has had it and when, are in `church_cards` and `church_card_events`. The Owner and whoever holds `card.manage` (a Pastor out of the box) read all of it. Somebody on the card list reads only who has it now. Only the last four digits of a card are kept. It is the church's financial record: it has no end date, and a name stays when the account goes. See [Church Card Tracker](/screens/church-card).
+Who has the church's bank card, and everybody who has had it and when, are in `church_cards` and `church_card_events`. The Owner and whoever holds `card.manage` (a Pastor out of the box) read all of it. Somebody on the card list reads only who has it now. Only the last four digits of a card are kept. What somebody wrote that the card was for is kept with it. It is the church's financial record: it is kept for ever unless the Owner chooses a time, and a name stays when the account goes. See [Church Card Tracker](/screens/church-card).
 
 ### People without an account
 

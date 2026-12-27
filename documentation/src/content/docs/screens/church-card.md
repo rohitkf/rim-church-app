@@ -5,7 +5,7 @@ sidebar:
   order: 41
 ---
 
-The church's bank card is passed from person to person. The Church Card Tracker says who has it now, and keeps everybody who has had it, back to the first. The card moves into somebody's name only once they say yes on their own phone.
+The church's bank card is passed from person to person. The Church Card Tracker says who has it now, and keeps everybody who has had it, back to the first. The card moves into somebody's name only once they say yes on their own phone, and each time somebody has to say what it is for.
 
 Its address is `/church-card`. In the menu it is **Church Card Tracker**, in the group **Giving & Finance**. If the church gives the page another name in [Settings › Menu](/settings/menu), the heading and the browser tab follow that name.
 
@@ -52,6 +52,7 @@ Nobody sees this page until they are on the card list. Two rights decide, both u
 | Add a card, change its details, put it away | No | No | Yes |
 | Put a mistake right | No | No | Yes |
 | Add people to the card list | No | No | Yes |
+| Choose how long the record is kept | No | No | Only the Owner |
 
 The Owner and the Pastors keep the tracker out of the box, and are on the card list too.
 
@@ -72,12 +73,12 @@ Each card in use has a tile. It says what the card is called and its last four d
 | What you see | What it means or does | When it shows |
 |---|---|---|
 | **You have the card**, **(Name) has it**, or **In the office safe** | Where it is now | Always, unless it is lost |
-| **Give it to somebody**: **Scan their code** | Opens the camera. See [Handing it over](#handing-it-over) | You have the card, and nobody is being asked |
-| **Give it to somebody**: **Search by name** | Opens the card list, to choose from | The same |
-| **Put it back in the safe** | Asks whether it is there, then moves it | The same |
+| **Give it to somebody**: **Scan their code** | Asks [what it is for](#what-it-is-for), then opens the camera. See [Handing it over](#handing-it-over) | You have the card, and nobody is being asked |
+| **Give it to somebody**: **Search by name** | Asks what it is for, then opens the card list to choose from | The same |
+| **Put it back in the safe** | Asks whether it is there, then moves it. No reason is needed | The same |
 | **Claim for what you bought** | Opens [Expense Claims](/screens/expense-claims) | You have the card, and may raise a claim |
-| **Take it from the safe** | Asks **Have you got the card in your hand?**, then puts it in your name | It is in the safe |
-| **I have the card now** | Asks whoever has it whether that is right | Somebody else has it, and nobody is being asked |
+| **Take it from the safe** | Asks **Have you got the card in your hand?** and what you need it for, then puts it in your name | It is in the safe |
+| **I have the card now** | Asks what you need it for, then asks whoever has it whether that is right | Somebody else has it, and nobody is being asked |
 | **Waiting for (Name)**, with **Cancel** | A handover nobody has answered. **Cancel** takes it back | For the one who asked, and whoever keeps the tracker |
 | **I've lost it**, **It is lost** or **It isn't in the safe** | Reports it lost, after asking | See the table above |
 | **It has been found** | Takes that back | The card is reported lost |
@@ -90,6 +91,8 @@ A lost card's tile is red and says **Reported lost. Do not use it.** and **Call 
 When somebody gives you the card, a question opens over the page: **(Name) is giving you the church card**, with **Yes, I have it** and **No, I don't have it**. Say yes only once it is in your hand.
 
 When somebody says they have the card and it is in your name, the question is **(Name) says they have the church card now. Is that right?**, with **Yes, they have it** and **No, I still have it**.
+
+Under the question is **For:** and what the other person wrote. Read it before saying yes.
 
 Closing the question answers nothing. It stays on the card's tile, and on the [Dashboard](/screens/dashboard) under what is waiting on you.
 
@@ -107,9 +110,9 @@ For whoever keeps the tracker. Each card has a folded section, newest line first
 | What you see | What it does |
 |---|---|
 | **Who had it then?** | Put in the date and time from a line on the bank statement. It says who had the card at that moment |
-| A line for each time it changed hands | Who, from when to when, and how it came to them |
+| A line for each time it changed hands | Who, from when to when, how it came to them, and what it was for |
 | What was bought | Items from [Expense Claims](/screens/expense-claims) marked as paid with the church card, by whoever had it that day. Pressing one opens its claim. **No purchase recorded** when there is none |
-| Smaller lines | A no, a card lost or found, details changed, put away or brought back |
+| Smaller lines | A no (with what the card was wanted for), a card lost or found, details changed, put away or brought back |
 | **Show all (number) lines** | Shows the older ones. The first 15 are shown at once |
 | **Put it right** | For when the tracker is wrong. Asks who really has it, and why. It adds a line, takes nothing out, and tells both people |
 | **Add an earlier handover** | Who had the card before it was tracked here. The line says it was written in from memory |
@@ -138,13 +141,37 @@ For whoever keeps the tracker. It says who the page is open to already, and has 
 | **Card list** | The Owner, the Pastors and whoever can add people | They can be given the card, and see who has it now |
 | **Can add people** | Only the Owner. Nobody else sees this list | They add people to the card list. They also see the whole record, add cards, put mistakes right, and are told when the card is lost |
 
+### How long the record is kept
+
+For whoever keeps the tracker, in a folded section at the bottom. Only the Owner can change it.
+
+| What you see | What it does |
+|---|---|
+| **Keep it for** | **For ever**, which is how it starts, or 6 months, 1, 2, 3, 5, 7 or 10 years |
+| **Save** | If lines would go, it first says how many and up to what day, and asks. They are deleted that night and cannot be brought back |
+
+- Lines older than that are deleted each night at 03:00 UTC.
+- **Whoever had the card when the kept time starts always stays**, however long ago they were given it. The record never opens with nobody, and a card that has not moved keeps its line.
+- Expense claims are not touched. A purchase from before the record starts is no longer shown beside a name here.
+- Making it longer again does not bring anything back.
+
 ## How it works
+
+### What it is for
+
+Every time the card comes into somebody's name, whoever presses the button has to say what it is for: scanning a code, choosing a name, taking it from the safe, and **I have the card now**. It cannot be left out: the database refuses it too.
+
+- Up to 200 characters, such as "Food for Sunday lunch".
+- The other person reads it before they say yes, in the notification and on the page.
+- It stays in the record, beside that turn with the card.
+- Putting the card back in the safe needs no reason. **Put it right** has its own, **Why**.
 
 ### Handing it over
 
 ```mermaid
 flowchart TD
-  A["You have the card"] --> B{"Are they beside you?"}
+  A["You have the card"] --> R["Say what it is for"]
+  R --> B{"Are they beside you?"}
   B -->|"Yes"| C["They press Show my code, you scan it"]
   B -->|"No"| D["Search by name"]
   C --> E["They are asked on their phone"]
@@ -186,7 +213,7 @@ Everything has the key `church_card`, comes in the bell and as a phone push, and
 
 The tables are described in [The church card](/database/church-card).
 
-- **The record is for good.** No line can be changed or deleted, by anybody.
+- **The record is kept for ever**, unless the Owner chooses a time under [How long the record is kept](#how-long-the-record-is-kept). Nobody can change a line, or delete one by hand.
 - **A name stays** in the record when somebody's account goes.
 - **Clear everything** in [Settings › Erase Data](/settings/erase-data) leaves the cards and the record.
 
@@ -195,6 +222,7 @@ The tables are described in [The church card](/database/church-card).
 | Setting | Where | What it does here |
 |---|---|---|
 | The two rights | **Who can use the card**, on the page itself. By role: [Settings › Access & Privileges](/settings/access-and-privileges), for the Owner | Who opens the page and what they do |
+| **How long the record is kept** | On the page itself, for the Owner | When old lines are deleted |
 | **The church's time zone** | [Settings › General](/settings/general) | The times in the record, and in **Who had it then?** |
 | The page's name and place in the menu | [Settings › Menu](/settings/menu) | What it is called and where it is |
 
@@ -205,6 +233,8 @@ The tables are described in [The church card](/database/church-card).
 | **The camera was refused. Allow it for this site, or search for their name instead.** | The phone does not let the page use the camera | Allow it, or press **Search by name** |
 | **That is not somebody's card code.** | Another kind of QR code was scanned | Ask them to press **Show my code** on this page |
 | **That code is not in use any more.** | They made a new one, and an old picture was scanned | Ask them to open their code again |
+| **Say what the card is for.** | Nothing was written in the box | Write a few words. If there is no box, close the app and open it again: it is an old version |
+| **That is further back than the record is kept.** | An earlier handover from before the kept time | Leave it out, or ask the Owner to keep the record for longer |
 | **(Name) is not on the card list.** | They were taken off, or never added | Ask whoever keeps the tracker to add them |
 | **That has already been answered or cancelled.** | Somebody was quicker | Look at the card: it shows what is true now |
 | **(Name) has the card now.** | It moved while your page was open | Nothing, or **I have the card now** if you have it |
@@ -215,9 +245,10 @@ The tables are described in [The church card](/database/church-card).
 
 - `frontend/src/pages/ChurchCardPage.tsx`
 - `frontend/src/components/ChurchCardTile.tsx`, `CardScanSheet.tsx`, `CardCodeSheet.tsx`, `CardNameSheet.tsx`
-- `frontend/src/components/CardRecord.tsx`, `CardForms.tsx`, `CardPeopleCard.tsx`
+- `frontend/src/components/CardRecord.tsx`, `CardForms.tsx`, `CardPeopleCard.tsx`, `CardReasonSheet.tsx`, `CardKeepCard.tsx`
 - `frontend/src/lib/churchCard.ts` (reading, saving, and working out who had it when)
 - `frontend/src/lib/qrCamera.ts` (the camera)
 - `supabase/migrations/0447_the_church_card_is_tracked_from_hand_to_hand.sql`
+- `supabase/migrations/0448_a_reason_for_each_handover_and_how_long_the_record_is_kept.sql`
 
 The tests are `frontend/src/pages/ChurchCardPage.test.tsx` and `frontend/src/lib/churchCard.test.ts`.

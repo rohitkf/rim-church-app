@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardCodeOf, cardCodeText, eventWords, inSafeWords, purchasesByStay, staysOf, whoHadIt, type CardEvent, type CardPurchase } from './churchCard'
+import { cardCodeOf, cardCodeText, eventWords, inSafeWords, keptWords, linesPast, noteWords, purchasesByStay, staysOf, whoHadIt, type CardEvent, type CardPurchase } from './churchCard'
 
 const LONDON = 'Europe/London'
 let seq = 0
@@ -62,6 +62,42 @@ describe('who had the card', () => {
 it('says how each line of the record came about', () => {
   for (const kind of ['start', 'scan', 'name', 'claim', 'unasked', 'safe_in', 'safe_out', 'correct', 'memory', 'declined', 'disputed', 'lost', 'found', 'details', 'retired', 'back'])
     expect(eventWords(line('2026-12-10T10:00:00Z', 'grace', { kind })), kind).not.toMatch(/^Recorded by/)
+})
+
+describe('how long the record is kept (0448)', () => {
+  const now = new Date('2026-12-27T12:00:00Z')
+  const events = [
+    line('2023-01-01T10:00:00Z', 'grace', { kind: 'start' }),
+    line('2024-06-01T10:00:00Z', 'daniel'),
+    line('2024-07-01T10:00:00Z', 'miriam', { moves: false, kind: 'declined' }),
+    line('2025-06-01T10:00:00Z', 'miriam'),
+    line('2020-01-01T10:00:00Z', 'quiet', { card_id: 'c2', kind: 'start' }),
+  ]
+  const going = (months: number | null, at = now) => linesPast(events, months, at).map((e) => e.person_id)
+
+  it('lets nothing go when it is kept for ever', () => expect(going(null)).toEqual([]))
+
+  it('keeps whoever had the card when the kept time starts, and a card that never moved', () => {
+    expect(going(24)).toEqual(['grace', 'miriam'])
+    expect(going(12)).toEqual(['grace', 'daniel', 'miriam'])
+    expect(going(120)).toEqual([])
+  })
+
+  it('counts back to the last day of a shorter month', () => {
+    const june = [line('2026-06-30T13:00:00Z', 'a'), line('2026-06-30T14:00:00Z', 'b'), line('2026-07-01T09:00:00Z', 'c')]
+    expect(linesPast(june, 6, new Date('2026-12-31T12:00:00Z'))).toEqual([])
+    expect(linesPast(june, 6, new Date('2026-12-31T20:00:00Z')).map((e) => e.person_id)).toEqual(['a'])
+  })
+
+  it('says it in years where it can', () => {
+    expect([null, 6, 12, 18, 84].map(keptWords)).toEqual(['ever', '6 months', '1 year', '18 months', '7 years'])
+  })
+})
+
+it('says what the card was for, and quotes why something was put right', () => {
+  const words = (kind: string, moves = true) => noteWords(line('2026-12-10T10:00:00Z', 'grace', { kind, moves, note: 'Milk' }))
+  expect([words('scan'), words('safe_out'), words('declined', false), words('correct'), words('details', false)]).toEqual(['For: Milk', 'For: Milk', 'For: Milk', '“Milk”', 'Milk'])
+  expect(noteWords(line('2026-12-10T10:00:00Z', 'grace'))).toBeNull()
 })
 
 describe('where the card is', () => {

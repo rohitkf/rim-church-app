@@ -36,6 +36,8 @@ const offerSchema = z.object({
   from_name: z.string(),
   to_id: z.string(),
   to_name: z.string(),
+  /** What the card is for, in the words of whoever asked (0448). */
+  reason: z.string().nullable(),
 })
 const eventSchema = z.object({
   id: z.string(),
@@ -79,7 +81,7 @@ export interface CardPerson {
 export async function fetchCards(): Promise<{ cards: ChurchCard[]; offers: CardOffer[] }> {
   const [cards, offers] = await Promise.all([
     supabase.from('church_cards').select('id, name, last_four, name_on_card, safe_name, in_safe, holder_id, holder_name, held_since, lost_at, lost_by_name, active').order('created_at'),
-    supabase.from('church_card_offers').select('id, card_id, kind, from_id, from_name, to_id, to_name'),
+    supabase.from('church_card_offers').select('id, card_id, kind, from_id, from_name, to_id, to_name, reason'),
   ])
   const error = cards.error ?? offers.error
   if (error) throw error
@@ -115,12 +117,13 @@ async function call(name: string, args: Record<string, unknown>): Promise<unknow
 }
 
 export const myCardCode = async (renew = false) => z.string().parse(await call('my_church_card_code', { p_new: renew }))
-export const offerCard = (cardId: string, to: string) => call('church_card_offer', { p_card: cardId, p_to: to })
-export const scanToGive = async (cardId: string, code: string) => z.string().parse(await call('church_card_scan', { p_card: cardId, p_code: code }))
-export const claimCard = async (cardId: string) => z.enum(['asked', 'moved']).parse(await call('church_card_claim', { p_card: cardId }))
+export const offerCard = (cardId: string, to: string, reason: string) => call('church_card_offer', { p_card: cardId, p_to: to, p_reason: reason })
+export const scanToGive = async (cardId: string, code: string, reason: string) => z.string().parse(await call('church_card_scan', { p_card: cardId, p_code: code, p_reason: reason }))
+export const claimCard = async (cardId: string, reason: string) => z.enum(['asked', 'moved']).parse(await call('church_card_claim', { p_card: cardId, p_reason: reason }))
 export const answerOffer = (offerId: string, yes: boolean) => call('church_card_answer', { p_offer: offerId, p_yes: yes })
 export const cancelOffer = (offerId: string) => call('church_card_cancel', { p_offer: offerId })
-export const cardSafe = (cardId: string, into: boolean) => call('church_card_safe', { p_card: cardId, p_in: into })
+export const putInSafe = (cardId: string) => call('church_card_safe', { p_card: cardId, p_in: true, p_reason: null })
+export const takeFromSafe = (cardId: string, reason: string) => call('church_card_safe', { p_card: cardId, p_in: false, p_reason: reason })
 export const cardLost = (cardId: string, lost: boolean) => call('church_card_lost', { p_card: cardId, p_lost: lost })
 export const setCardInUse = (cardId: string, active: boolean) => call('church_card_use', { p_card: cardId, p_active: active })
 export const correctCard = (cardId: string, inSafe: boolean, holder: string | null, note: string) =>
@@ -176,6 +179,31 @@ export function staysOf(events: CardEvent[], cardId: string): Stay[] {
   return moves.map((event, i) => ({ event, from: event.at, until: moves[i + 1]?.at ?? null }))
 }
 
+// -- how long it is kept (0448) -------------------------------------------------------------
+
+/** What the Owner may choose, in months; for ever is null. */
+export const KEEP_CHOICES = [6, 12, 24, 36, 60, 84, 120]
+
+export function keptWords(months: number | null): string {
+  if (months === null) return 'ever'
+  const [n, unit] = months % 12 === 0 ? [months / 12, 'year'] : [months, 'month']
+  return `${n} ${unit}${n === 1 ? '' : 's'}`
+}
+
+/**
+ * The lines that go when the record is kept for this long: what `church_card_line_past()` answers in the database.
+ * Whoever had the card when the kept time starts stays, so the record never opens with nobody.
+ */
+export function linesPast(events: CardEvent[], months: number | null, now = new Date()): CardEvent[] {
+  if (months === null) return []
+  const from = new Date(now)
+  from.setUTCMonth(from.getUTCMonth() - months)
+  // The 31st of a month with 30 days: the last day of it, as Postgres has it, and not the first of the next.
+  if (from.getUTCDate() !== now.getUTCDate()) from.setUTCDate(0)
+  const start = new Map([...new Set(events.map((e) => e.card_id))].map((id) => [id, whoHadIt(staysOf(events, id), from)?.event.id]))
+  return events.filter((e) => Date.parse(e.at) < from.getTime() && start.get(e.card_id) !== e.id)
+}
+
 /** Who had it at a moment; null is before the record begins. */
 export function whoHadIt(stays: Stay[], at: Date): Stay | null {
   const t = at.getTime()
@@ -205,6 +233,17 @@ export function purchasesByStay(stays: Stay[], purchases: CardPurchase[], timeZo
 /** "In the office safe", from a safe called "The office safe"; any other name as it is given. */
 export function inSafeWords(safe: string): string {
   return /^the /i.test(safe) ? `In the ${safe.slice(4)}` : `In the safe: ${safe}`
+}
+
+/** The lines whose note is what the card was for, and not why something was put right (0448). */
+const ASKED_FOR = new Set(['scan', 'name', 'claim', 'unasked', 'safe_out', 'declined', 'disputed'])
+
+/** What is written under a line: "For: food for Sunday lunch", or the note as it was given. */
+export function noteWords(e: CardEvent): string | null {
+  if (!e.note) return null
+  if (ASKED_FOR.has(e.kind)) return `For: ${e.note}`
+  // The app wrote the note on a changed detail; a person wrote why something was put right.
+  return e.moves ? `“${e.note}”` : e.note
 }
 
 /** How a line came about, in words. */

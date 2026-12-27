@@ -30,8 +30,8 @@
    "what": "One line of a card's record: it changed hands, or something else happened to it.",
    "made": "Written by each step on the [Church Card Tracker](/screens/church-card). **Add an earlier handover** writes one from memory.",
    "read": "Whoever holds `card.manage`, and the Owner.",
-   "write": "Nobody straight. A trigger refuses every change and every deletion, except taking the link to a removed account off a line.",
-   "kept": "For good.",
+   "write": "Nobody straight. A trigger refuses every change and every deletion, except taking the link to a removed account off a line, and the nightly deletion of a line older than the time the Owner chose.",
+   "kept": "For ever, unless the Owner chose a time (`church_card_keep_months` in the settings). Then the nightly job `apply-retention` deletes older lines. Whoever had the card when that time starts always stays.",
    "grows": "One small row for each handover, about 200 to 400 bytes.",
    "columns": {
     "id": "The row's own number.",
@@ -48,7 +48,7 @@
     "from_name": "Their name, or the safe's, as it was then.",
     "by_id": "The account of who pressed the button.",
     "by_name": "Their name as it was then.",
-    "note": "What was written with it, such as why it was put right. Up to 500 characters."
+    "note": "What was written with it, such as what the card was for or why it was put right. Up to 500 characters."
    }
   },
   "church_card_offers": {
@@ -66,7 +66,8 @@
     "from_name": "Their name.",
     "to_id": "Who it would go to.",
     "to_name": "Their name.",
-    "created_at": "When it was asked."
+    "created_at": "When it was asked.",
+    "reason": "What the card is for, in the words of whoever asked. Up to 200 characters. It goes into the record with the answer."
    }
   },
   "church_card_codes": {
@@ -86,24 +87,28 @@
  "functions": {
   "church_card_answer": "Answers a handover, yes or no. Only the person who was asked may. A yes moves the card. A no leaves it where it is, writes that down, and tells the other person. When a holder says no to somebody who said they had the card, the people who keep the tracker are told too.",
   "church_card_cancel": "Takes back a handover that nobody has answered. For whoever asked, and whoever keeps the tracker.",
-  "church_card_claim": "Says \"I have the card now\". The holder is asked whether that is right. If the holder is no longer on the card list the card moves at once, and the people who keep the tracker are told. Answers which of the two happened.",
+  "church_card_claim": "Says \"I have the card now\". The holder is asked whether that is right. If the holder is no longer on the card list the card moves at once, and the people who keep the tracker are told. Answers which of the two happened. A reason is needed.",
   "church_card_correct": "Puts the tracker right when it is wrong: who really has the card, and why. Adds a line and tells both people. Needs `card.manage`.",
-  "church_card_events_stay": "Refuses every change to the record and every deletion from it, except taking the link to a removed account off a line.",
-  "church_card_give": "A helper: checks that the card is the caller's to give and that the other person is on the card list, then asks them. Used by the two ways of giving it.",
+  "church_card_events_stay": "Refuses every change to the record and every deletion from it, except taking the link to a removed account off a line, and deleting a line that is past the time the Owner chose.",
+  "church_card_give": "A helper: checks that the card is the caller's to give and that the other person is on the card list, then asks them, with what it is for. Used by the two ways of giving it.",
+  "church_card_kept_from": "A helper: from when the record is kept. Empty when it is kept for ever.",
   "church_card_keepers": "A helper: the Owner and everybody who holds `card.manage`, who are told when a card is lost, disputed, or goes in or out of the safe.",
+  "church_card_line_past": "A helper: answers whether a line of the record is older than the time it is kept for. Never yes for whoever had the card when that time starts.",
   "church_card_lost": "Reports a card lost, or found again, and tells the holder and the people who keep the tracker. For the holder, whoever keeps the tracker, and for a card in the safe anybody on the card list.",
   "church_card_move": "A helper: moves the card, writes the line in the record and takes away any handover that was waiting, all together.",
   "church_card_must_manage": "A helper: stops anybody without `card.manage`.",
-  "church_card_offer": "Gives the card to somebody chosen by name. It stays with the giver until they say yes.",
+  "church_card_offer": "Gives the card to somebody chosen by name. It stays with the giver until they say yes. A reason is needed.",
   "church_card_open": "A helper: finds a card and holds it while a step is taken, so two people pressing at once are taken one after the other. Stops anybody who may not see it.",
   "church_card_people": "Lists the card list by name: everybody who may be given the card. For anybody on it, and whoever keeps the tracker.",
   "church_card_purchases": "Lists what was claimed as bought with the church card, to be shown beside whoever had it that day. Only the item, day, amount, state and whether there is a receipt. Needs `card.manage`.",
-  "church_card_remember": "Adds who had the card before the app kept count, marked as written from memory. It has to be before the present holder's time. Needs `card.manage`.",
-  "church_card_safe": "Puts the card in the safe, for whoever has it, or takes it out, for anybody on the card list. Tells the people who keep the tracker.",
+  "church_card_reason": "A helper: tidies what somebody wrote that the card is for, and refuses nothing at all or more than 200 characters.",
+  "church_card_remember": "Adds who had the card before the app kept count, marked as written from memory. It has to be before the present holder's time, and not further back than the record is kept. Needs `card.manage`.",
+  "church_card_safe": "Puts the card in the safe, for whoever has it, or takes it out, for anybody on the card list, who has to say what for. Tells the people who keep the tracker.",
   "church_card_said": "A helper: how a card is named in a notification, such as \"the church card ending 1234\".",
   "church_card_save": "Adds a card, with who has it now as the first line of its record, or changes a card's details. Needs `card.manage`.",
-  "church_card_scan": "Gives the card to the owner of a scanned code. They are asked first, as with a name. Answers with their name. A code that was replaced is refused.",
+  "church_card_scan": "Gives the card to the owner of a scanned code. They are asked first, as with a name. Answers with their name. A code that was replaced is refused. A reason is needed.",
   "church_card_tell": "A helper: puts a notification in the bell of each person named, leaving out whoever pressed the button and anybody blocked.",
+  "church_card_tidy": "Deletes the lines of the record that are older than the time the Owner chose. Does nothing when it is kept for ever. The nightly job `apply_retention` calls it.",
   "church_card_usable": "A helper: as `church_card_open`, and refuses a card that is lost or no longer used.",
   "church_card_use": "Puts a card away as no longer used, or brings it back. Its record is kept. Needs `card.manage`.",
   "my_church_card_code": "Answers the caller's own code, making one the first time. Asked for a new one, it replaces the old one, which stops working. For anybody on the card list."
