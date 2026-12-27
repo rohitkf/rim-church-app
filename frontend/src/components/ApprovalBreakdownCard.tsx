@@ -175,13 +175,12 @@ function Purchases({ data }: { data: PurchaseApprovals }) {
   )
 }
 
-/* Fetched when the card is opened, and not before: most visits never open it. With no signal it waits, and says so. */
-const NO_SIGNAL = 'This needs a signal. It loads as soon as there is one.'
+/* Fetched when the card is opened, and not before: most visits never open it. */
 
 function ClaimsBody() {
   const q = useQuery({ queryKey: [...APPROVALS_KEY, 'claims'], queryFn: fetchClaimApprovals })
   return (
-    <QueryState isLoading={q.isLoading} error={q.data ? null : q.error} isEmpty={!q.data} emptyMessage={NO_SIGNAL}>
+    <QueryState isLoading={q.isLoading} error={q.data ? null : q.error} isEmpty={!q.data}>
       {q.data && <Claims data={q.data} />}
     </QueryState>
   )
@@ -190,7 +189,7 @@ function ClaimsBody() {
 function PurchasesBody() {
   const q = useQuery({ queryKey: [...APPROVALS_KEY, 'purchases'], queryFn: fetchPurchaseApprovals })
   return (
-    <QueryState isLoading={q.isLoading} error={q.data ? null : q.error} isEmpty={!q.data} emptyMessage={NO_SIGNAL}>
+    <QueryState isLoading={q.isLoading} error={q.data ? null : q.error} isEmpty={!q.data}>
       {q.data && <Purchases data={q.data} />}
     </QueryState>
   )

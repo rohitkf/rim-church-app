@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { AvailabilityRequest } from '../lib/availabilityRequests'
 import type { AvailabilityStatus } from '../lib/types'
 import { Named } from './Named'
@@ -43,13 +43,16 @@ export function AskToChangeAnswer({
   answered: AvailabilityStatus | null
   pending: AvailabilityRequest | null
   settled: AvailabilityRequest | null
-  onAsk: (status: AvailabilityStatus, reason: string) => void
+  /** `sent` is called once it has gone: the box keeps the words until then. */
+  onAsk: (status: AvailabilityStatus, reason: string, sent: () => void) => void
   onWithdraw: (id: string) => void
   busy?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<AvailabilityStatus>(answered === 'available' ? 'unavailable' : 'available')
   const [reason, setReason] = useState('')
+  // Two of these can be open at once: with one name, picking in one would clear the other.
+  const group = useId()
 
   if (pending) {
     return (
@@ -120,7 +123,7 @@ export function AskToChangeAnswer({
               >
                 <input
                   type="radio"
-                  name="late-answer"
+                  name={group}
                   checked={status === opt.value}
                   onChange={() => setStatus(opt.value)}
                   className="h-4 w-4 accent-[var(--color-secondary)]"
@@ -137,6 +140,8 @@ export function AskToChangeAnswer({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={2}
+              // It becomes the note beside the answer, which is this long at most.
+              maxLength={200}
               placeholder="My daughter is ill this morning"
               aria-label="Why you need to change your answer"
               className="mt-1 w-full rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-body-sm text-on-surface hairline placeholder:text-on-surface-faint focus:outline-none focus:ring-1 focus:ring-secondary"
@@ -145,11 +150,12 @@ export function AskToChangeAnswer({
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => {
-                onAsk(status, reason)
-                setOpen(false)
-                setReason('')
-              }}
+              onClick={() =>
+                onAsk(status, reason, () => {
+                  setOpen(false)
+                  setReason('')
+                })
+              }
               disabled={busy}
               className="rounded-full bg-primary px-4 py-2 text-label-md font-semibold text-on-primary hover:opacity-90 disabled:opacity-60"
             >

@@ -133,18 +133,18 @@ describe('removing a paid claim (the Owner only)', () => {
 // 0355: a claim that pays somebody waits for its raiser to accept the tax declaration.
 describe('a claim that pays a guest', () => {
   const guestClaim = (over: Partial<ExpenseClaim> = {}) =>
-    claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', no_receipt_reason: 'Ticket kept by the guest', ...over })
+    claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Gideon Clayton', no_receipt_reason: 'Ticket kept by the guest', ...over })
 
   it('lets its raiser read the declaration and accept it for the guest', async () => {
     const onDeclare = vi.fn(async () => {})
     const { user } = show(guestClaim(), head, { onDeclare })
     expect(screen.getByText(/the tax declaration is needed: it can’t be approved without/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Read and accept it' }))
-    expect(screen.getByText('I have shown these words to Pastor Godlee Cherian, and Pastor Godlee Cherian has agreed that:')).toBeInTheDocument()
+    expect(screen.getByText('I have shown these words to Pastor Gideon Clayton, and Pastor Gideon Clayton has agreed that:')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Accept' })).toBeDisabled()
-    await user.click(screen.getByRole('checkbox', { name: 'Pastor Godlee Cherian agrees, and I accept this declaration' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Pastor Gideon Clayton agrees, and I accept this declaration' }))
     await user.click(screen.getByRole('button', { name: 'Accept' }))
-    expect(onDeclare).toHaveBeenCalledWith(expect.stringMatching(/^Tax declaration\nI have shown these words to Pastor Godlee Cherian/))
+    expect(onDeclare).toHaveBeenCalledWith(expect.stringMatching(/^Tax declaration\nI have shown these words to Pastor Gideon Clayton/))
   })
 
   it('offers whoever approves no Approve until it is accepted, and says why', () => {
@@ -163,16 +163,16 @@ describe('a claim that pays a guest', () => {
 // 0360: the guest may confirm their details from their link; it is said, not waited on. And the claim as a PDF.
 describe('a guest’s own confirmation, and the PDF', () => {
   const guestClaim = (over: Partial<ExpenseClaim> = {}) =>
-    claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', no_receipt_reason: 'Ticket kept by the guest', payee_confirmed_at: null, ...over })
+    claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Gideon Clayton', no_receipt_reason: 'Ticket kept by the guest', payee_confirmed_at: null, ...over })
 
   it('says the guest has not confirmed yet, and that paying it does not need it', () => {
     show(guestClaim(), pastor)
-    expect(screen.getByText('Pastor Godlee Cherian hasn’t confirmed their details yet. It isn’t needed to pay it.')).toBeInTheDocument()
+    expect(screen.getByText('Pastor Gideon Clayton hasn’t confirmed their details yet. It isn’t needed to pay it.')).toBeInTheDocument()
   })
 
   it('says when they did', () => {
     show(guestClaim({ payee_confirmed_at: '2026-12-02T10:00:00Z' }), head)
-    expect(screen.getByText(/^Pastor Godlee Cherian confirmed their details,/)).toBeInTheDocument()
+    expect(screen.getByText(/^Pastor Gideon Clayton confirmed their details,/)).toBeInTheDocument()
   })
 
   it('says nothing of it for a claim that is not a guest’s', () => {

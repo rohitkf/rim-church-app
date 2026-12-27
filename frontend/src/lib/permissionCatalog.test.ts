@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATALOG, CAPABILITY_KEYS, GRANT_ROLES, GRID_ROLES, OVERWATCH_OWN, PASTOR_LOCKED, hasCell, ruleFor, type CapabilityKey, type Reach } from './permissions'
+import { CATALOG, CAPABILITY_KEYS, GRANT_ROLES, GRID_ROLES, OVERWATCH_OWN, PASTOR_LOCKED, defaultsOver, hasCell, ruleFor, type CapabilityKey, type Reach } from './permissions'
 import { PERMISSIONS } from './permissionMatrix'
 
 /*
@@ -57,6 +57,12 @@ describe('the permission catalog', () => {
       ),
     )
     expect(Object.fromEntries(inApp)).toEqual(Object.fromEntries(inSql))
+  })
+
+  it('starts an Admin at Yes on everything they can be given but the Staff Rota, and keeps it so when defaults are put back', () => {
+    const no = CAPABILITY_KEYS.filter((cap) => ruleFor(cap, 'admin').reaches.includes('all') && ruleFor(cap, 'admin').byDefault !== 'all')
+    expect(no).toEqual(['staff.manage'])
+    expect(defaultsOver({ 'staff.manage': { admin: 'all' } })['staff.manage']?.admin).toBe('none')
   })
 
   it('offers its reaches narrowest first, and only reaches that exist', () => {

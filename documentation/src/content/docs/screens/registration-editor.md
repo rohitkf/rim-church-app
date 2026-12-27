@@ -277,13 +277,14 @@ flowchart TD
   B -->|"Yes"| C["The list of what to put right. Nothing is saved"]
   B -->|"No"| D{"Removing a date or ticket type with registrations on it?"}
   D -->|"Yes"| E["Refused, and nothing is changed"]
-  D -->|"No"| F["The event is saved"]
-  F --> G["Then its dates, agenda, ticket types and promo codes"]
-  G --> H{"Is it published?"}
+  D -->|"No"| F
+  F["The event is saved, with its dates, agenda, ticket types and promo codes"] --> H{"Is it published?"}
   H -->|"Yes"| I["Its diary entries are brought up to date"]
   H -->|"No"| J["Its page opens"]
   I --> J
 ```
+
+The event and everything on it is saved in one go: all of it, or none. If the save fails, press the button again. It does not make a second event.
 
 ### What is checked
 
@@ -292,15 +293,16 @@ These are the messages the red box can show.
 | Part | Message |
 |---|---|
 | Title | **Give the event a title.** |
+| Description | **The description is too long: 20,000 letters at most.** |
 | Link | **The link needs at least three letters or digits, joined by dashes.** |
 | Joining online | **The link to join must start with https://.** |
 | Dates | **Date 1 needs a day and a start time.** · **Date 1 has an end time that is not a time.** · **Date 1 ends before it starts.** · **Add at least one date.** |
 | Agenda | **Agenda item 1 needs a title, or remove it.** · **Agenda item 1 has an end time and no start time.** · **Agenda item 1 ends when it starts.** · **Agenda item 1 is on a day that is no longer one of the dates.** · **An agenda holds 60 items at most.** |
-| Tickets | **Ticket 1 needs a name.** · **Ticket 1 needs a price.** · **Ticket 1: the least to give is not a price.** · **Ticket 1: the quantity is not a number.** · **Add at least one ticket type.** |
-| Promo codes | **Promo code 1 needs 2 to 30 letters, digits or dashes.** · **Promo code EARLYBIRD is listed twice.** · **Promo code 1 needs a percentage from 1 to 100.** · **Promo code 1 needs an amount off.** · **Promo code 1: the number of uses is not a number.** · **Promo code 1: tickets covered is a number from 1 to 100, or blank for every ticket.** · **Promo code 1: tick the tickets it is for, or choose every paid ticket.** |
-| Opening and closing | **Registration opens on a day that is not a date.** · **Registration closes on a day that is not a date.** |
+| Tickets | **Ticket 1 needs a name.** · **Ticket 1 needs a price.** · **Ticket 1: the least to give is not a price.** · **Ticket 1: the quantity is not a number.** · **Ticket 1: the quantity is 100,000 at most.** · **Ticket 1: the price is £10,000 at most.** · **Ticket 1: the least to give is £10,000 at most.** · **Add at least one ticket type.** |
+| Promo codes | **Promo code 1 needs 2 to 30 letters, digits or dashes.** · **Promo code EARLYBIRD is listed twice.** · **Promo code 1 needs a percentage from 1 to 100.** · **Promo code 1 needs an amount off.** · **Promo code 1: the number of uses is not a number.** · **Promo code 1: the number of uses is from 1 to 1,000,000, or blank for no limit.** · **Promo code 1: tickets covered is a number from 1 to 100, or blank for every ticket.** · **Promo code 1: tick the tickets it is for, or choose every paid ticket.** |
+| Opening and closing | **Registration opens on a day that is not a date.** · **Registration closes on a day that is not a date.** · **Registration opens at a time with no day. Add the day, or clear the time.** · **Registration closes at a time with no day. Add the day, or clear the time.** · **Registration closes before it opens.** |
 | Tickets per order | **The fewest tickets per order must be from 1 to 100.** · **The most tickets per order must be from 1 to 100.** · **The most tickets per order is fewer than the fewest.** |
-| Payment links | **The payment link "Pay online" must start with https://** |
+| Payment links and accounts | **The payment link "Pay online" must start with https://** · **An event has 10 payment links at most.** · **An event has 10 bank accounts at most.** |
 
 ### Changing an event people have already registered for
 
@@ -317,7 +319,7 @@ An event can be edited after it is published. What is changed shows on the publi
 
 With the tick on, the church diary, [Calendar](/screens/calendar), follows the event:
 
-1. When the event is published, one diary entry is made for each date. It has the event's title, the first 2,000 characters of its description, its times, its place, and a link called "Register".
+1. When the event is published, one diary entry is made for each date. It has the event's title, the first 1,000 characters of its description, its times, its place, and a link called "Register".
 2. When a published event is saved, its entries are changed to match.
 3. When registration is closed, the event is cancelled, or the tick is taken off, the entries are removed. Reopening the event puts them back.
 4. Removing a date, or deleting the event, removes its entry.
@@ -338,7 +340,7 @@ Saving tells nobody. No email, notification or phone alert goes out when an even
 | Its ticket types | `registration_ticket_types` | Until the type or the event is removed |
 | Its promo codes | `registration_promo_codes` | Until the code or the event is removed |
 | Its diary entries | `church_events` | While the event is published with the tick on |
-| Its picture | The file store `registration-images`, which is public because the event's page is | Until the event is deleted. A picture that was replaced or never used is removed on a later visit to [Registrations](/screens/registrations), once it is more than a day old |
+| Its picture | The file store `registration-images`, which is public because the event's page is | Until the event is deleted. A picture that was replaced or never used is removed in the night, once it is more than a day old |
 
 The tables are described in [Registrations in the database](/database/registrations) and [Calendar in the database](/database/calendar).
 

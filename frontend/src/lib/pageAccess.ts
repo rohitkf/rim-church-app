@@ -194,7 +194,7 @@ export const PAGE_RULES: Record<string, PageRule> = {
     default: 'everyone',
     choices: ['everyone', 'team', 'leads', 'admins', 'owner'],
     enforcement: 'database',
-    note: 'Private requests are only ever the pastors’, whatever this says — and the pastors always open the page.',
+    note: 'Who reads private requests is a row of its own, whatever this says. The Pastors always open the page.',
   },
   '/clock-in': {
     default: 'admins',
@@ -236,7 +236,7 @@ export const PAGE_RULES: Record<string, PageRule> = {
     choices: ['owner'],
     enforcement: 'permission',
     by: ['people.family'],
-    note: 'The Owner, and whoever Access & Privileges gives “Link families” — a Pastor out of the box, and nobody else. Every family by name, one family as a tree, and linking accounts together. Never a family’s address.',
+    note: 'The Owner, and whoever Access & Privileges gives “Link families” — a Pastor and an Admin out of the box. Every family by name, one family as a tree, and linking accounts together. Never a family’s address.',
   },
   '/expenses': {
     default: 'owner',
@@ -250,7 +250,7 @@ export const PAGE_RULES: Record<string, PageRule> = {
     choices: ['owner'],
     enforcement: 'permission',
     by: ['inv.purchase_ask', 'inv.purchase_decide', 'buy.approve', 'buy.purchase', 'buy.office'],
-    note: 'Purchase requests (0417): the Owner, anybody on a team, whose Head checks the price, and whoever is on one of the three lists. A team sees its own requests; a Secondary Approver every request sent; the Purchasing Team what is approved; the Church Office what has been bought. Overwatch reads every one, where its room leaves the page open (0425).',
+    note: 'Purchase requests (0417): the Owner, anybody on a team, whose Head checks the price, whoever is on one of the three lists, and whoever is named on a request that was sent, who sees that one. A team sees its own requests; a Secondary Approver every request sent; the Purchasing Team what is approved; the Church Office what has been bought. Overwatch reads every one, where its room leaves the page open (0425).',
   },
   '/staff-rota': {
     default: 'owner',
@@ -278,21 +278,21 @@ export const PAGE_RULES: Record<string, PageRule> = {
     choices: ['owner'],
     enforcement: 'permission',
     by: ['calls.ask', 'calls.take', 'calls.oversee', 'calls.help'],
-    note: 'Call requests (0353): the Owner, and whoever Access & Privileges gives one of its four rows — everybody may ask the Pastor to call them out of the box, and a Pastor takes the requests. Somebody who only asks sees only their own. Since 0383 whoever oversees calls hands them out and reads the reports, and whoever may be handed one sees only those.',
+    note: 'Call requests (0353): the Owner, and whoever Access & Privileges gives one of its four rows — everybody may ask the Pastor to call them out of the box, and a Pastor and an Admin take the requests. Somebody who only asks sees only their own. Since 0383 whoever oversees calls hands them out and reads the reports, and whoever may be handed one sees only those.',
   },
   '/diary': {
     default: 'owner',
     choices: ['owner'],
     enforcement: 'permission',
     by: ['diary.keep', 'diary.others', 'diary.book'],
-    note: 'The Pastor’s Diary (0354): whoever Access & Privileges gives “Keep a diary” — a Pastor out of the box — or “Open others’ diaries” — an Admin out of the box (0357) — and the Owner; and since 0362 whoever may “Ask for time in a diary” — everybody out of the box — who sees only the keeper’s free time.',
+    note: 'The Pastor’s Diary (0354): whoever Access & Privileges gives “Keep a diary” — a Pastor and an Admin out of the box — or “Open others’ diaries” — an Admin out of the box (0357) — and the Owner; and since 0362 whoever may “Ask for time in a diary” — everybody out of the box — who sees only the keeper’s free time.',
   },
   '/dbs': {
     default: 'owner',
     choices: ['owner'],
     enforcement: 'permission',
     by: ['people.compliance'],
-    note: 'The Owner, and whoever Access & Privileges gives “Safeguarding details” — a Pastor out of the box, and nobody else. Everybody’s DBS: where each stands, the certificate, and marking it verified.',
+    note: 'The Owner, and whoever Access & Privileges gives “Safeguarding details” — a Pastor and an Admin out of the box. Everybody’s DBS: where each stands, the certificate, and marking it verified.',
   },
   '/feedback': {
     default: 'team',

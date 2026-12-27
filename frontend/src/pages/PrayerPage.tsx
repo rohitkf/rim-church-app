@@ -3,12 +3,14 @@ import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ActionButton, Overlay, PageHeader, Pill, SectionTile, SegmentedControl, inputClasses } from '../components/Surface'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { ListSearch } from '../components/ListSearch'
 import { useListSearch } from '../lib/useListSearch'
 import { Switch } from '../components/SettingRows'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { useErrorText } from '../lib/useErrorText'
 import { useAuth } from '../auth/AuthContext'
+import { usePermissions } from '../lib/usePermissions'
 import { usePrayerLive } from '../lib/usePrayerLive'
 import { formatRelativeTime } from '../lib/relativeTime'
 import { fetchDepartments } from '../lib/queries'
@@ -58,12 +60,13 @@ type Tab = 'requests' | 'mine' | 'testimonies' | 'assigned' | 'lists' | 'inbox'
  */
 export function PrayerPage() {
   const { viewAs } = useAuth()
+  const { can } = usePermissions()
   const query = useQuery({ queryKey: PRAYER_KEY, queryFn: fetchPrayerBoard, refetchInterval: 60_000 })
   // Everybody else's prayers and updates, as they happen (0199).
   usePrayerLive()
   const [params, setParams] = useSearchParams()
   // Previewing a role: only what that role would be shown (lib/prayer).
-  const board = query.data ? previewedBoard(query.data, viewAs) : undefined
+  const board = query.data ? previewedBoard(query.data, viewAs, can) : undefined
   const sections = board ? prayerSections(board) : null
   const lists = board?.lists ?? []
   const showAssigned = (sections?.assigned.length ?? 0) > 0
@@ -130,7 +133,7 @@ export function PrayerPage() {
             {sent}
           </p>
         )}
-        <QueryState isLoading={query.isLoading} error={query.error}>
+        <QueryState isLoading={notRead(query)} error={query.error}>
           {board && sections && (
             <>
               {/* A section to a row, the width of the page, all of them in
@@ -243,6 +246,9 @@ function usePrayerMutation<T>(run: (arg: T) => Promise<unknown>, onDone?: () => 
   })
 }
 
+/** Who a private request reaches: said before it is sent, and after. */
+const PRIVATE_READERS = 'The pastors, the Admins and the Owner can read it, and anybody they ask to pray for it.'
+
 function AskSheet({ onClose, onSent }: { onClose: () => void; onSent: (message: string) => void }) {
   const errorText = useErrorText()
   const [kind, setKind] = useState<'general' | 'private'>('general')
@@ -250,7 +256,7 @@ function AskSheet({ onClose, onSent }: { onClose: () => void; onSent: (message: 
   const [anonymous, setAnonymous] = useState(false)
   const ask = usePrayerMutation(
     () => askForPrayer(kind, body, kind === 'general' && anonymous),
-    () => onSent(kind === 'private' ? 'Sent to the pastors. Only they and the Owner can read it.' : 'Shared with the church.'),
+    () => onSent(kind === 'private' ? `Sent to the pastors. ${PRIVATE_READERS}` : 'Shared with the church.'),
   )
 
   return (
@@ -265,7 +271,7 @@ function AskSheet({ onClose, onSent }: { onClose: () => void; onSent: (message: 
       >
         <h2 className="text-headline-sm">Ask for prayer</h2>
         <p className="-mt-1 text-body-sm text-on-surface-variant">
-          Everybody here can pray with you — or only the pastors, if you prefer.
+          Everybody here can pray with you, or it can go to the pastors, if you prefer.
         </p>
         <SegmentedControl
           label="Who it is for"
@@ -273,7 +279,7 @@ function AskSheet({ onClose, onSent }: { onClose: () => void; onSent: (message: 
           onChange={setKind}
           options={[
             { value: 'general', label: 'The church' },
-            { value: 'private', label: 'Only the pastors' },
+            { value: 'private', label: 'The pastors' },
           ]}
         />
         <textarea
@@ -290,13 +296,13 @@ function AskSheet({ onClose, onSent }: { onClose: () => void; onSent: (message: 
             <span>
               Post anonymously
               <span className="block text-label-sm text-on-surface-variant">
-                Your name is hidden from everyone except the Owner and the pastors.
+                Your name is hidden from everyone except the pastors, the Admins and the Owner.
               </span>
             </span>
             <Switch label="Post anonymously" checked={anonymous} onChange={setAnonymous} />
           </label>
         ) : (
-          <p className="text-label-sm text-on-surface-variant">Only the pastors and the Owner can read it.</p>
+          <p className="text-label-sm text-on-surface-variant">{PRIVATE_READERS}</p>
         )}
         {ask.error && (
           <p role="alert" className="text-body-sm text-accent-red-soft">
@@ -638,8 +644,8 @@ function AnswerDialog({ request: r, onClose }: { request: PrayerRequest; onClose
   const [words, setWords] = useState(r.testimony ?? '')
   const [named, setNamed] = useState(r.testimony_named)
   const [share, setShare] = useState(r.shared)
-  const answer = usePrayerMutation(() => markPrayerAnswered(r.id, words, named, share), onClose)
   const goesPublic = r.kind === 'general' || share
+  const answer = usePrayerMutation(() => markPrayerAnswered(r.id, words, goesPublic && named, share), onClose)
 
   return (
     <Overlay label="Mark answered" align="sheet" onDismiss={onClose}>
@@ -654,7 +660,7 @@ function AnswerDialog({ request: r, onClose }: { request: PrayerRequest; onClose
         <p className="mt-2 text-body-sm text-on-surface-variant">
           {r.kind === 'general'
             ? 'It moves to Testimonies, for everybody to see what God has done.'
-            : 'It stays with the pastors, unless you share it as a testimony.'}
+            : 'It stays with the pastors, the Admins and the Owner, unless you share it as a testimony. Anybody who was asked to pray for it stops seeing it.'}
         </p>
         <textarea
           value={words}

@@ -454,7 +454,7 @@ describe('sessions one after another that the same person takes', () => {
     profile: { id, first_name: first, last_name: 'Thomas' },
     guest: null,
   })
-  const speaker = guest('g1', 'Damien Antony')
+  const speaker = guest('g1', 'Daniel Archer')
 
   beforeEach(() => {
     db.rows.service_sessions = [
@@ -475,7 +475,7 @@ describe('sessions one after another that the same person takes', () => {
     expect(timer).toHaveAccessibleName('1:00:00 until Notices')
     expect(within(section).getByText('60 minutes remaining')).toBeInTheDocument()
     expect(within(section).getByText(/Until Notices/)).toHaveTextContent('11:40')
-    expect(within(section).getByText('Counting on through Message 1: Ps Damien Antony takes both.')).toBeInTheDocument()
+    expect(within(section).getByText('Counting on through Message 1: Ps Daniel Archer takes both.')).toBeInTheDocument()
   })
 
   it('does not go red when the first one’s own time runs out', async () => {
@@ -508,7 +508,7 @@ describe('sessions one after another that the same person takes', () => {
     const section = (await screen.findByText('Message')).closest('section')!
     expect(within(section).getByRole('timer')).toHaveTextContent('1:10:00')
     expect(within(section).getByText(/Until the end of the service/)).toHaveTextContent('11:50')
-    expect(within(section).getByText('Counting on through Message 1 and Q&A: Ps Damien Antony takes all 3.')).toBeInTheDocument()
+    expect(within(section).getByText('Counting on through Message 1 and Q&A: Ps Daniel Archer takes all 3.')).toBeInTheDocument()
   })
 
   it('keeps each session’s own clock when somebody else takes the next', async () => {

@@ -77,7 +77,7 @@ When nothing fits it says **Nothing matches** and the words typed.
 
 The open tab is kept in the address, and so are the person or the team chosen in it, so a link can lead straight to them. A link can also open one page or one role, as the search box does. Unfolding a page or pressing a role by hand does not change the address.
 
-Choices that are not saved yet belong to the tab they were made in. Press **Save permissions** before going to another tab, choosing a role in the search box or leaving the room, because the draft does not come along.
+Choices that are not saved yet are shared by **By page** and **By role**, and are still there after a look at another tab. Press **Save permissions** before leaving the room, because the draft does not come along.
 
 ### By page
 
@@ -179,7 +179,7 @@ The answers under **What they can do** are **Everywhere**, **Their own**, **Ever
 
 Each line names the action, how far it reaches, whether it is **By name** or **Through** a team, and its end date if it has one. The end date reads **Until** and the day. **Take back** ends one that was given by name. One that comes through a team is taken back from the team, and its label is a link to that team in **By team**. With nothing to show it says **Nothing more, by name or through a team.** **Give them more…** opens the window described [below](#the-window-for-giving-and-blocking).
 
-For the Owner and for an Admin the button is not there, and a line says that they may already do everything a grant could give.
+For the Owner the button is not there, and a line says that they may already do everything a grant could give. An Admin has the same line, unless the church has set something to No for Admins. Then the window offers just those things, and one given by name works.
 
 #### Blocked from
 
@@ -287,7 +287,7 @@ All the changes in one save go together. If the database refuses one, none of th
 
 ### Restore defaults
 
-**Restore defaults** beside the Save button puts every church cell and every team's own rules back to what the app starts with, in the draft. Choices still waiting in the draft are replaced. It changes nothing until it is saved. What has been given to a person or a team, and blocks, stay as they are. Admins get every right back too, the [church staff's rota](/screens/staff-rota) included, which is switched off for them in a new church.
+**Restore defaults** beside the Save button puts every church cell and every team's own rules back to what the app starts with, in the draft. Choices still waiting in the draft are replaced. It changes nothing until it is saved. What has been given to a person or a team, and blocks, stay as they are. Admins get every right back too, except the [church staff's rota](/screens/staff-rota), which starts at No for them.
 
 ### When it takes effect
 

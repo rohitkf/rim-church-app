@@ -7,6 +7,7 @@ import { toPutRight } from '../test/putRight'
 import { unmarked } from '../test/required'
 
 const session = { user: { id: 'u1' } }
+let arrived: typeof session | null = session
 const updateUser = vi.fn()
 const profileUpdate = vi.fn()
 let profileRow: { first_name: string; last_name: string } | null = null
@@ -14,7 +15,7 @@ let profileRow: { first_name: string; last_name: string } | null = null
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     auth: {
-      getSession: () => Promise.resolve({ data: { session } }),
+      getSession: () => Promise.resolve({ data: { session: arrived } }),
       getUser: () => Promise.resolve({ data: { user: session.user } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
       updateUser: (...args: unknown[]) => updateUser(...(args as [])),
@@ -53,8 +54,17 @@ const password = async (user: ReturnType<typeof userEvent.setup>, welcoming = tr
 
 describe('ResetPasswordPage', () => {
   beforeEach(() => {
+    arrived = session
     updateUser.mockReset().mockResolvedValue({ error: null })
     profileUpdate.mockReset().mockResolvedValue({ error: null })
+  })
+
+  it('says what to do about an old link, an invitation as well as a reset', async () => {
+    arrived = null
+    show()
+    expect(await screen.findByText('Link expired')).toBeInTheDocument()
+    expect(screen.getByText(/If it was your invitation to the app, ask whoever invited you to send another\./)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Reset my password' })).toHaveAttribute('href', '/forgot-password')
   })
 
   describe('somebody arriving on an invitation, with no name on file', () => {

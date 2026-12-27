@@ -42,7 +42,7 @@ The room sits in the [Settings frame](/settings/hall#inside-a-room) and has two 
 
 ### A copy of what is kept about you
 
-Under the title: **Everything the app holds that is yours, as one document you can read, print and keep.** After it is a link, **What the app keeps, and for how long**, to the [privacy page](/screens/privacy-page).
+Under the title: **What the app holds that is tied to your account, as one document you can read, print and keep. A place booked at an event is kept by the email address on it, so ask the church for that.** After it is a link, **What the app keeps, and for how long**, to the [privacy page](/screens/privacy-page).
 
 | What you see | What it does |
 |---|---|
@@ -69,7 +69,7 @@ What is under that depends on who you are:
 | The Owner | **You own this app, and somebody has to. Hand it to somebody else first, from Volunteers, and then your account can be removed here.** |
 | Somebody previewing the app as another kind of person | **You are previewing the app as somebody else. Leave the preview to remove your own account.** |
 
-The form starts with: **A line you wrote for a team, such as a debrief note, stays without your name. If you only want a break from the rota, speak to your team’s head instead: nothing needs removing for that.**
+The form starts with: **A line you wrote for a team, such as a debrief note, stays without your name. The church’s own records keep the name written on them: expense claims, giving and Gift Aid, event registrations and the staff rota. If you only want a break from the rota, speak to your team’s head instead: nothing needs removing for that.**
 
 | What you see | Kind | What it does |
 |---|---|---|
@@ -77,7 +77,7 @@ The form starts with: **A line you wrote for a team, such as a debrief note, sta
 | **Remove my account** | A red button | Greyed until what you typed matches. There is no second question after it |
 | **Removing…** | On the button | While it is being done |
 
-When it is done you are signed out on this device and taken to the [sign-in page](/screens/sign-in), which says **Your account has been removed, and everything that was yours went with it.** The line is shown for two minutes, in that tab only.
+When it is done you are signed out on this device and taken to the [sign-in page](/screens/sign-in), which says **Your account has been removed, and what was only yours went with it. The church keeps its own records, such as expense claims and giving.** The line is shown for two minutes, in that tab only.
 
 ## How it works
 
@@ -97,7 +97,9 @@ A few tables are left out because they hold only the app's own workings:
 | `registration_order_undos` | The short time in which a registration can be undone |
 | `reception_event_limits` | Which events somebody at Reception is limited to |
 
-Church records that name you but stay when an account goes are not part of the copy. They are in the second list below.
+Some of the church's own records are in the copy as well, though they stay when an account goes: expense claims you raised or are owed, purchase requests you made, your giving record with its gifts, reports and Gift Aid declarations, your place on the staff rota with its shifts, your household's address and the family written in by hand, and the updates on your prayer requests. Each of these is added by name, so a new record of this kind has to be added too.
+
+Event registrations are not in it. They are kept by an email address and not by an account, so the church has to be asked for them.
 
 ### Removing the account
 

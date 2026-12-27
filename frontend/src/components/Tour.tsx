@@ -20,6 +20,7 @@ import {
   type TourStep,
 } from '../lib/tour'
 import { showToast } from '../lib/toast'
+import { useDialogFocus } from '../lib/dialogFocus'
 import { Confetti } from './Confetti'
 import { ChecklistIcon, TimerIcon, UserCheckIcon } from './icons'
 
@@ -231,6 +232,10 @@ function TourRunView({ run, ctx }: { run: TourRun; ctx: TourContext }) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  // On the whole tour and not a step's card, which is drawn afresh for each.
+  const overlay = useRef<HTMLDivElement>(null)
+  useDialogFocus(overlay)
+
   if (chapters.length === 0) {
     close()
     return null
@@ -242,7 +247,9 @@ function TourRunView({ run, ctx }: { run: TourRun; ctx: TourContext }) {
 
   return (
     <div
-      className="fixed inset-0 z-[60]"
+      ref={overlay}
+      tabIndex={-1}
+      className="fixed inset-0 z-[60] outline-none"
       data-tour-overlay="true"
       // What is being pointed at, said on the overlay, so a check from
       // outside (the verify drive) can tell a hit from a fallback.

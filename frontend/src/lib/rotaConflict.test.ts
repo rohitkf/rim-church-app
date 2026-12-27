@@ -69,11 +69,11 @@ describe('the order of the person list', () => {
   it('puts whoever can take the role first, each half in its own order', () => {
     const list = [
       { value: 'joel', disabled: true },
-      { value: 'santhi', disabled: true },
+      { value: 'selina', disabled: true },
       { value: 'alfin' },
       { value: 'aswin', disabled: true },
       { value: 'bhanu' },
     ]
-    expect(availableFirst(list).map((o) => o.value)).toEqual(['alfin', 'bhanu', 'joel', 'santhi', 'aswin'])
+    expect(availableFirst(list).map((o) => o.value)).toEqual(['alfin', 'bhanu', 'joel', 'selina', 'aswin'])
   })
 })

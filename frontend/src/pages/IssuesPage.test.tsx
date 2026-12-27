@@ -89,6 +89,7 @@ vi.mock('../lib/queries', () => ({
 const state = vi.hoisted(() => ({
   issues: [] as Record<string, unknown>[],
   rpc: [] as { name: string; args: Record<string, unknown> }[],
+  markFails: false,
   // The grid's changed cells (role_permissions): Overwatch's five are among them (0214).
   cells: [] as { role_key: string; capability: string; reach: string }[],
 }))
@@ -96,14 +97,15 @@ vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     rpc: (name: string, args: Record<string, unknown>) => {
       state.rpc.push({ name, args })
-      return Promise.resolve({ data: null, error: null })
+      return Promise.resolve({ data: null, error: state.markFails ? { message: 'no' } : null })
     },
     from: (table: string) => {
       const b: Record<string, unknown> = {}
       b.select = () => (table === 'role_permissions' ? Promise.resolve({ data: state.cells, error: null }) : b)
       b.order = () => Promise.resolve({ data: state.issues, error: null })
       b.delete = () => b
-      b.eq = () => Promise.resolve({ error: null })
+      // A delete the row rules turned away: no row back, and no error.
+      b.eq = () => ({ select: () => Promise.resolve({ data: [], error: null }) })
       return b
     },
   },
@@ -158,6 +160,7 @@ beforeEach(() => {
   settings.issues_raise_scope = 'team'
   state.issues = []
   state.rpc = []
+  state.markFails = false
   clock.bounds = {
     s1: { from: NOW - HOUR, to: NOW + HOUR },
     s2: { from: NOW + 3 * HOUR, to: NOW + 4 * HOUR },
@@ -388,6 +391,28 @@ describe('the Issues page', () => {
       name: 'mark_issue',
       args: { issue: 'i1', outcome: 'persistent', remarks: 'Cable is worn; ordering one' },
     })
+  })
+
+  it('keeps the remarks when the verdict was not saved', async () => {
+    auth.ledDepartmentIds = ['sound']
+    state.issues = [issue()]
+    state.markFails = true
+    const user = show()
+    const c = await openCard(user, 'English Service')
+    await user.click(within(c).getByRole('button', { name: 'Mark' }))
+    await user.type(within(c).getByPlaceholderText(/Swapped the cable/), 'Cable is worn')
+    await user.click(within(c).getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Could not mark that issue.')).toBeInTheDocument()
+    expect(within(c).getByPlaceholderText(/Swapped the cable/)).toHaveValue('Cable is worn')
+  })
+
+  it('says so when a delete was turned away', async () => {
+    state.issues = [issue({ raised_by: 'me' })]
+    const user = show()
+    const c = await openCard(user, 'English Service')
+    await user.click(within(c).getByRole('button', { name: /Delete issue/ }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Delete/ }))
+    expect(await screen.findByText(/^That issue was not deleted\./)).toBeInTheDocument()
   })
 
   it('shows the verdict, who gave it and their remarks', async () => {

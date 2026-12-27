@@ -153,7 +153,7 @@
    "what": "One failure in the app's own work: a timed job that did not finish, notifications that could not be sent to phones, or another call the database made that failed.",
    "made": "The job at 17 minutes past each hour copies failures from the platform's own logs (through `health_collect`). The sender adds one when phones' services refuse notifications or emails about claims cannot go, and the database adds one when it cannot hand something to the sender: at most 20 such rows an hour.",
    "read": "Whoever has `settings.health`: out of the box the Owner and Admins. It is shown in [App Health](/settings/app-health).",
-   "write": "Nobody by hand. Whoever has `settings.health` can clear the list with **Put all away**.",
+   "write": "Nobody by hand. Whoever has `settings.health` can hide what is on the list with **Put all away**, which marks the rows and keeps them.",
    "kept": "30 days after it happened. The nightly job at 03:40 UTC deletes it.",
    "grows": "By how much fails. Normally nearly empty. A row is under 1 kB.",
    "columns": {
@@ -163,6 +163,7 @@
     "at": "When it failed.",
     "detail": "What was said, up to 500 characters.",
     "source_id": "Its number in the platform's log, so the same failure is copied once. Empty when the sender or the database added it directly.",
+    "put_away_at": "When somebody put it away. Empty means it is still on the list.",
     "noted_at": "When it was counted in the daily note. Empty means not yet.",
     "created_at": "When it was copied here."
    }
@@ -241,6 +242,7 @@
   "event_links_ok": "Checks the links on a church event: at most ten, each a web address of up to 2,000 characters, with a name of up to 80.",
   "health": "Answers whether the database is working, and at which numbered change it is. Anybody may ask, because the check from outside the app uses it.",
   "health_collect": "The hourly job at 17 minutes past: copies failed jobs and failed calls from the platform's short-lived logs to `health_events`, each once.",
+  "put_away_health_events": "Takes failures off the App Health list by marking them, so the hourly copy does not write them again. Answers how many. Needs `settings.health`.",
   "health_daily_note": "The job at 07:05 UTC: collects the latest failures first, as `health_collect` does. When something new has failed since the last note, puts one line in the bell of everybody with `settings.health`. An error of a kind already known is not new. Says nothing when all is well.",
   "health_overview": "Gives [App Health](/settings/app-health) its figures: the timed jobs, notifications sent in the last six hours, the size of the database, connections in use, how many errors were reported in the last day and are kept in all, and the newest change. Needs `settings.health`.",
   "health_watchers": "Used by the daily notes: lists everybody who has `settings.health`.",
@@ -256,7 +258,7 @@
   "names_each": "A helper for claims and purchases: turns a list of people into their names, in order, each once.",
   "names_listed": "The same as one line of text, with commas between the names.",
   "overwatch_pages_is_valid": "Checks the list of pages for Overwatch before it is saved: each page must be Yes or No, and the whole at most 4 kB.",
-  "overwatch_sees": "Answers whether somebody is Overwatch and a page is left open to them. A page the settings do not name is open.",
+  "overwatch_sees": "Answers whether somebody is Overwatch and a page is left open to them. A page the settings do not name is open, except Volunteers.",
   "planner_control": "Answers whether the person signed in may use at least one of the Service Planner's buttons that are named, such as start, hold or skip. Each is a right of its own that starts with `planner.`.",
   "privacy_details": "Gives the privacy page what the church has said about itself. Anybody may ask.",
   "prompt_location": "Asks people in their bell to allow location on their phone, and notes who asked and when. With no names given it asks everybody who has not allowed it. Only for people the caller may help set up: anybody else is refused. An older unread request is marked read first. The form with a key does it once.",

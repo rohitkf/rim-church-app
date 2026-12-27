@@ -11,6 +11,7 @@ import { usePermissions } from '../lib/usePermissions'
 import { useMyTeams } from '../lib/useMyTeams'
 import { useAuth } from '../auth/AuthContext'
 import { useErrorText } from '../lib/useErrorText'
+import { Refused } from '../components/PutRight'
 import { showToast } from '../lib/toast'
 import {
   SONG_LIBRARY_KEY,
@@ -64,8 +65,6 @@ export function SongsPage() {
 
   const library = useQuery({ queryKey: SONG_LIBRARY_KEY, queryFn: fetchSongLibrary })
   const refresh = () => queryClient.invalidateQueries({ queryKey: SONG_LIBRARY_KEY })
-  const failed = (fallback: string) => (err: unknown) =>
-    setError(isDuplicateSong(err) ? 'A song by that name is already in the library.' : errorText(err, fallback))
 
   const add = useMutation({
     mutationFn: addLibrarySong,
@@ -75,7 +74,6 @@ export function SongsPage() {
       showToast('Song added')
       return refresh()
     },
-    onError: failed('Could not add that song.'),
   })
   const save = useMutation({
     mutationFn: ({ id, fields }: { id: string; fields: LibraryFields }) => updateLibrarySong(id, fields),
@@ -83,7 +81,6 @@ export function SongsPage() {
       setError(null)
       return refresh()
     },
-    onError: failed('Could not save that song.'),
   })
   const remove = useMutation({
     mutationFn: removeLibrarySong,
@@ -91,7 +88,7 @@ export function SongsPage() {
       setError(null)
       return refresh()
     },
-    onError: failed('Could not remove that song.'),
+    onError: (err: unknown) => setError(errorText(err, 'Could not remove that song.')),
   })
 
   const shown = useMemo(() => {
@@ -132,7 +129,7 @@ export function SongsPage() {
           initial={EMPTY}
           busy={add.isPending}
           submitLabel="Add song"
-          onSubmit={(fields) => add.mutate(fields)}
+          onSubmit={(fields) => add.mutateAsync(fields)}
           onCancel={() => setAdding(false)}
         />
       )}
@@ -161,7 +158,7 @@ export function SongsPage() {
               song={song}
               mayEdit={mayEdit}
               saving={save.isPending}
-              onSave={(fields) => save.mutate({ id: song.id, fields })}
+              onSave={(fields) => save.mutateAsync({ id: song.id, fields })}
               onRemove={() =>
                 ask({
                   title: `Remove ${song.title} from the library?`,
@@ -189,7 +186,7 @@ function SongCard({
   song: LibrarySong
   mayEdit: boolean
   saving: boolean
-  onSave: (fields: LibraryFields) => void
+  onSave: (fields: LibraryFields) => Promise<unknown>
   onRemove: () => void
 }) {
   const [open, setOpen] = useState(false)
@@ -203,10 +200,7 @@ function SongCard({
           initial={{ title: song.title, song_key: song.song_key, link: song.link, lyrics: song.lyrics }}
           busy={saving}
           submitLabel="Save"
-          onSubmit={(fields) => {
-            onSave(fields)
-            setEditing(false)
-          }}
+          onSubmit={(fields) => onSave(fields).then(() => setEditing(false))}
           onCancel={() => setEditing(false)}
         />
       </li>
@@ -283,14 +277,20 @@ function SongForm({
   initial: LibraryFields
   busy: boolean
   submitLabel: string
-  onSubmit: (fields: LibraryFields) => void
+  /** Answers once it is saved. Refused, the form stays, with what was typed and why. */
+  onSubmit: (fields: LibraryFields) => Promise<unknown>
   onCancel: () => void
 }) {
   const [draft, setDraft] = useState<LibraryFields>(initial)
+  const [refused, setRefused] = useState<string | null>(null)
+  const errorText = useErrorText()
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!draft.title.trim()) return
-    onSubmit(draft)
+    setRefused(null)
+    onSubmit(draft).catch((err: unknown) =>
+      setRefused(isDuplicateSong(err) ? 'A song by that name is already in the library.' : errorText(err, 'Could not save that song.')),
+    )
   }
   return (
     <form onSubmit={submit} className="mb-4 rounded-[var(--radius-panel)] bg-raised p-4 sm:p-5">
@@ -340,6 +340,7 @@ function SongForm({
           />
         </Field>
       </div>
+      <Refused text={refused} className="mt-4" />
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <ActionButton type="submit" size="sm" disabled={busy || !draft.title.trim()}>
           {busy ? 'Saving…' : submitLabel}

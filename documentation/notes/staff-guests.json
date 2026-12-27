@@ -106,7 +106,7 @@
     "created_by": "Who added the visit. Empty if it came by the open link, or the account is gone.",
     "created_at": "When it was added. A visit with no days counts its 180 days from here.",
     "updated_at": "When it was last changed.",
-    "answers_by": "Who at the church filled the form in for them. Empty when the pastor did it, or nobody has yet. Emptied if their account is deleted.",
+    "answers_by": "Who at the church filled the form in for them. Empty when the pastor did it, or nobody has yet. Emptied if their account is deleted, so whether the pastor did it is told by their signature and not by this.",
     "days_theirs": "True when the pastor says which days they are coming, on the form. It becomes false once the church sets the days itself, and the form no longer moves them.",
     "plan": "What the church has arranged and the pastor sees: where they stay, who meets them and their phone number, travel, meals, the order of the days, and a note. Each part has its own limit, from 30 to 2,000 characters."
    }
@@ -171,7 +171,7 @@
    "made": "Written by **Email them the link**, **Email a reminder** and **Email them the details** on [their page](/screens/guest-pastor), and once by itself to say thank you the first time the pastor sends the form with an email address. Somebody still waiting to be approved gets none. A trigger then hands it to `push-notify`, the server function that sends it and marks how it went.",
    "read": "The Owner and whoever holds `guests.pastors` (Pastors and Admins out of the box).",
    "write": "Nobody directly. The functions add a row, and the server marks it sent or failed.",
-   "kept": "For good. No timed job removes any. When the visit is removed the row stays, no longer joined to it, and is joined again if the visit is put back.",
+   "kept": "While the visit is to come. Once it is over, rows older than 30 days go the next time an email to a guest pastor has gone. When a visit is removed the row stays, no longer joined to it, and is joined again if the visit is put back; when the visit is gone from Recently deleted for good, so are its rows.",
    "grows": "One row for each email. For one visit the link can be emailed six times at most, reminders included, and the details six times. A row is about 1 kB, or up to about 7 kB with full arrangements in it.",
    "columns": {
     "id": "The email's own number.",
@@ -210,10 +210,11 @@
   "guest_pastor_alike": "A helper: finds other entries that look like the same person, by email address, by the last nine digits of the phone number, or by name. Used by the server only.",
   "guest_pastor_approve": "Takes somebody off the waiting list and into the directory, and records who did it. For whoever holds `guests.pastors`. Refuses it if they are no longer waiting.",
   "guest_pastor_link_guest": "Joins a guest pastor to the entry for the same person on the church's guest list, or takes the join off. For whoever holds `guests.pastors`. Refuses a guest or a pastor who is not there.",
-  "guest_pastor_mail_done": "Marks an email sent, or failed and why. Called only by the server function that sends them.",
+  "guest_pastor_mail_done": "Marks an email sent, or failed and why, and clears those older than 30 days whose visit is over or gone. Called only by the server function that sends them.",
   "guest_pastor_mail_for": "Gives the emails it is asked for that have not been sent and have not failed. Called only by the server function that sends them.",
   "guest_pastor_mail_send": "Runs when emails are written, and hands them to `push-notify` to send. If the address or key it needs is not set up, nothing is sent and it is noted in [App Health](/settings/app-health).",
-  "guest_pastor_merge": "Joins two entries for the same person: moves the visits and files to the one that is kept, fills in what it did not have, puts the notes together, and deletes the other for good. For whoever holds `guests.pastors`. Refuses the same entry twice, or one that is gone.",
+  "guest_bin_gone_takes_mail": "Runs by itself when a removed guest pastor or visit leaves Recently deleted for good: deletes the emails that were about it.",
+  "guest_pastor_merge": "Joins two entries for the same person: moves the visits and files to the one that is kept, fills in what it did not have, puts the notes together, and deletes the other for good. The one kept waits for approval only if both did. For whoever holds `guests.pastors`. Refuses the same entry twice, or one that is gone.",
   "guest_pastor_remove": "Moves a guest pastor, with every visit, file, talk and sum, to Recently deleted for 30 days. For whoever holds `guests.pastors`. Does nothing if they are already gone.",
   "guest_pastor_save": "Adds a guest pastor, or changes one. For whoever holds `guests.pastors`. Refuses a name under two characters or a bad email address. A new one with an email address or phone number already in the directory opens the entry that is there; one with the same name asks first. When a new one is added and exactly one person on the guest list has that name, with no other pastor joined to them, the two are joined.",
   "guest_pastor_set_photo": "Puts a photo on a guest pastor or takes it off. For whoever holds `guests.pastors`. Refuses a file that was not uploaded for that pastor.",

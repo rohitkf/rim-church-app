@@ -3,7 +3,8 @@ import { emailWantsDoing } from './emailDelivery'
 import { pounds } from './money'
 import { canTakePromo, carriesPromo, promoHeldBy } from './promoLater'
 import type { RegistrationRights } from './registrationRights'
-import { canBeVerified, saidPaidUnconfirmed, type OrderAction, type OrderRow } from './registrations'
+import { canBeVerified, checkedInToday, saidPaidUnconfirmed, type OrderAction, type OrderRow, type TicketMailResult } from './registrations'
+import { showToast } from './toast'
 
 /*
  * A registration's menu: what can be done to it, and what each thing is
@@ -21,6 +22,13 @@ export const ACTION_DONE: Record<OrderAction, string> = {
   cancel: 'Registration cancelled',
   restore: 'Registration put back',
   refunded: 'Marked as refunded',
+}
+
+/** An email the church's own press set off: whoever pressed is told when it did not go, since nobody else would know. */
+export function sayIfNotEmailed(name: string, mail: Promise<TicketMailResult>): void {
+  void mail.then((result) => {
+    if (!result.ok) showToast(`${name} was not emailed about this. Tell them, or send their email again in a few minutes.`, 'error', 8000)
+  })
 }
 
 /**
@@ -55,6 +63,8 @@ export function orderActions(
   promo?: () => void,
   /** Take the promo code on it off again (0299). */
   removePromo?: () => void,
+  /** Its last date is behind: nobody is being let in, so an old check-in is one to put right. */
+  eventOver = false,
 ): MenuAction[] {
   const actions: MenuAction[] = []
   // Their address (0283): put right, or their email sent once more. Not once the retention job has blanked it.
@@ -123,7 +133,8 @@ export function orderActions(
     }
     if (r.checkIn) {
       actions.push(
-        o.checked_in_at
+        // Today's: on the second day the first day's check-in is not one to undo, and they are to be let in again.
+        checkedInToday(o) || (eventOver && o.checked_in_at)
           ? { label: 'Undo check-in', onSelect: () => act('undo_check_in') }
           : // Not while it owes (0266): the database refuses it, so say why here.
             o.total_pence > 0 && (o.payment_status === 'awaiting' || o.payment_status === 'reported')

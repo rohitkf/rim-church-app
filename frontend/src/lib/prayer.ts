@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import type { ViewAs } from '../auth/AuthContext'
+import type { CapabilityKey } from './permissions'
 
 /**
  * Prayer Requests (0197).
@@ -174,44 +175,49 @@ export function whoAsked(r: PrayerRequest): string {
 /**
  * The board as the role being previewed would see it.
  *
- * The database answers for whoever is really signed in — and the Owner is
- * one of the pastors — so an Owner previewing a Church Member would still
- * be handed the private requests and every anonymous author. This takes
- * away, on the screen, what that role would not have been given: the
- * pastors' view stays only for a Pastor preview; an Admin preview keeps
- * taking down general requests. It cannot add anything the Owner lacks,
- * and anything done while previewing is still done as the Owner.
+ * The database answers for whoever is really signed in, and the Owner
+ * reads everything, so an Owner previewing a Church Member would still be
+ * handed the private requests and every anonymous author. This takes
+ * away, on the screen, what that role would not have been given. `can` is
+ * the previewed role's own answers from the grid, so an Admin is shown
+ * the private requests exactly when a real one would be. It cannot add
+ * anything the Owner lacks, and anything done while previewing is still
+ * done as the Owner.
  */
-export function previewedBoard(board: PrayerBoard, viewAs: ViewAs | null | undefined): PrayerBoard {
-  if (!viewAs || viewAs.as === 'pastor') return board
-  const general = (r: PrayerRequest) => r.kind === 'general' || (r.status === 'answered' && r.shared)
-  const kept = board.requests.filter(
-    (r) => r.mine || r.assigned_to_me || (r.status !== 'closed' && general(r)) || board.lists.some((l) => l.mine && l.items.some((i) => i.request_id === r.id)),
+export function previewedBoard(
+  board: PrayerBoard,
+  viewAs: ViewAs | null | undefined,
+  can: (capability: CapabilityKey) => boolean,
+): PrayerBoard {
+  if (!viewAs) return board
+  const pastoral = board.pastoral && can('prayer.pastoral')
+  const assigns = board.may_assign && can('prayer.assign')
+  const runs = board.may_run_lists && can('prayer.lists')
+  if (pastoral && assigns && runs) return board
+  // The database's own rules (prayer_may_see, prayer_names_author).
+  const isPublic = (r: PrayerRequest) => r.kind === 'general' || (r.status === 'answered' && r.shared)
+  const asked = (r: PrayerRequest) => !!r.assigned_to_me || board.lists.some((l) => l.mine && l.items.some((i) => i.request_id === r.id))
+  const requests = board.requests.filter(
+    (r) => pastoral || r.mine || (r.status !== 'closed' && (isPublic(r) || (r.status === 'open' && asked(r)))),
   )
+  const kept = new Set(requests.map((r) => r.id))
   return {
     ...board,
-    pastoral: false,
-    moderator: viewAs.as === 'admin',
-    may_assign: false,
-    may_run_lists: false,
-    lists: board.lists.filter((l) => l.mine).map((l) => ({ ...l, members: null })),
-    requests: kept.map((r) =>
-      r.mine
-        ? r
-        : {
-            ...r,
-            // As the database would have left it for anybody but the pastors.
-            author:
-              r.status === 'answered'
-                ? r.testimony_named
-                  ? r.author
-                  : null
-                : r.kind === 'general' && !r.anonymous
-                  ? r.author
-                  : null,
-            responders: null,
-            assignees: null,
-          },
-    ),
+    pastoral,
+    moderator: pastoral || viewAs.as === 'admin',
+    may_assign: assigns,
+    may_run_lists: runs,
+    lists: board.lists
+      .filter((l) => runs || l.mine)
+      .map((l) => ({ ...l, members: runs ? l.members : null, items: l.items.filter((i) => kept.has(i.request_id)) })),
+    requests: requests.map((r) => ({
+      ...r,
+      author:
+        pastoral || r.mine || (r.status === 'answered' ? r.testimony_named && isPublic(r) : r.kind === 'general' && !r.anonymous)
+          ? r.author
+          : null,
+      responders: pastoral || r.mine ? r.responders : null,
+      assignees: assigns ? r.assignees : null,
+    })),
   }
 }

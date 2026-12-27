@@ -6,6 +6,7 @@ import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
 import { useConfirmAction } from './ConfirmAction'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { ActionButton, Row, SectionTile } from './Surface'
 import { Named } from './Named'
 
@@ -48,7 +49,7 @@ export function SecondStepPeopleCard() {
       title="Other people’s second step"
       hint="Who has set one up. Clear it for somebody who has lost their phone: their password alone signs them in again."
     >
-      <QueryState isLoading={people.isLoading || names.isLoading} error={people.error ?? names.error}>
+      <QueryState isLoading={notRead(people, names)} error={people.error ?? names.error}>
         {rows.length === 0 ? (
           <p className="text-body-sm text-on-surface-variant">Nobody else has set one up.</p>
         ) : (

@@ -71,7 +71,7 @@ export function ForgotPasswordPage() {
       {sent ? (
         <p className="text-body-sm text-on-surface-variant">
           If an account exists for {email.trim()}, we&rsquo;ve sent a link to reset the password.
-          The link expires after an hour.
+          Use it soon: it only works for a short time, and once.
         </p>
       ) : (
         <>

@@ -38,19 +38,19 @@ This is how it is out of the box. "Own team" means the teams that person is on o
 | Answer for yourself, change it, add a note | Own only | Own only | Own only | Own only | Own only | Own only | Own only | Own only | No | Being on the team's list of members |
 | Ask for a change after answers have closed, or take that ask back | Own only | Own only | Own only | Own only | Own only | Own only | Own only | Own only | No | Being on the team's list of members |
 | See the counts for a team | Yes | Yes | Yes | Own team | Own team | Own team | Own team | Own team | No | Being on or leading the team, Admin or Overwatch |
-| Open **Team responses** and see each name | Yes | Yes | Yes | No | Own team | Own team | No | No | No | `avail.edit_others` or `avail.history` |
+| Open **Team responses** and see each name | Yes | Yes | Yes | No | Own team | Own team | No | No | No | `avail.edit_others`, `avail.history` or `day.attendance` |
 | Change an answer somebody has given | Yes | Yes | No | No | Own team | Own team | No | No | No | `avail.edit_others` |
 | Give an answer for somebody who has not, or remove one | Yes | Yes | No | No | No | No | No | No | No | `avail.add_others` |
 | Approve or reject a late ask | Yes | Yes | No | No | Own team | Own team | No | No | No | `avail.late_decide` |
 | Remind a team's people who have not answered | Yes | Yes | No | No | Own team | Own team | No | No | No | `avail.nudge` |
 | Remind every team at once | Yes | Yes | No | No | No | No | No | No | No | `avail.nudge`, for every team |
 | See the log of changes to an answer | Yes | Yes | Yes | No | Own team | Own team | No | No | No | `avail.history` |
-| Mark **Present** or **No-show** | Yes | Yes | No | No | Own team | Own team | No | No | No | `avail.edit_others` to see the buttons, `day.attendance` to save |
+| Mark **Present** or **No-show** | Yes | Yes | No | No | Own team | Own team | No | No | No | `day.attendance`. On your own row, `avail.edit_others` as well |
 | Set when answers close for one service (in Service Planner) | Yes | Yes | No | No | No | No | No | No | No | `svc.manage` |
 
 Notes on the table:
 
-- **Own answers.** An Owner, Admin or Overwatch is asked only about teams they are on or lead. For all other teams they see the answers and are not asked for one. A Pastor or a Team Coordinator can answer when they are on a team. Leading a team is not the same as being on its list of members: to answer or to ask late, somebody has to be on the list.
+- **Own answers.** Everybody is asked only about the teams whose list they are on. Somebody who leads a team and may also give answers for others there (`avail.add_others`: an Admin or the Owner) is asked about that team too. For all other teams they see the answers and are not asked for one. A Pastor or a Team Coordinator can answer when they are on a team. Leading a team is not the same as being on its list of members: to answer or to ask late, somebody has to be on the list.
 - **What the church can change.** The cells for the `avail.` rights are in Settings › Access & Privileges. A Team Head, Assisting Head or Team Member can be given a right for their own team or for every team. An Admin, Overwatch, Pastor, Team Coordinator or Church Member can be given it for every team or not at all. `avail.history` can also be given to a Team Head, Assisting Head or Team Member for their own answers only: they then see **Your changes** under their own answer and nobody else's log.
 - **Overwatch and the log.** Overwatch reads every team's log for as long as its switch for this page is on. It has no cell of its own for this.
 - **One team, or one person, can differ.** A team can have its own cells for its Head, Assisting Heads, Team Members and Team Coordinator, which count instead of the church's for that team. One person or one team can also be given a right by name, and one person can be refused one (never the Owner or an Admin).
@@ -171,7 +171,7 @@ Once answers have closed you cannot change your own answer. In its place the row
 | Field | Kind | Needed | Notes |
 | --- | --- | --- | --- |
 | The answer you want | One of **Yes, I can serve**, **Maybe**, **No, I can't make it** | Yes | Starts on No if you had said Yes, otherwise on Yes |
-| **Why — this is what they are deciding on** | Text box | No | The hint is **My daughter is ill this morning**. Keep it to a sentence or two: when the ask is approved it becomes the note on your answer, and a note holds 200 characters. The box does not count them for you |
+| **Why — this is what they are deciding on** | Text box | No | The hint is **My daughter is ill this morning**. It holds 200 characters: when the ask is approved it becomes the note on your answer. If the ask could not be sent, what you wrote stays |
 | **Send the request** | Button | | Sends it to the team |
 | **Cancel** | Button | | Closes the form and sends nothing |
 
@@ -200,7 +200,7 @@ Under them: **Approving is what changes their answer — and frees their rota ro
 
 ### Remind the ones still to answer
 
-In a team's row, while somebody has not answered and the service is not over, whoever has `avail.nudge` for the team sees **Remind the 3 still to answer**, with the real number. It works like the button for every team, for this team only. When the press reminded nobody, it says **Only you left to answer** beside the button. That also happens when everybody still to answer has a reminder already, or has no account to send one to. People with no account are part of the number on the button.
+In a team's row, while somebody has not answered and the service is not over, whoever has `avail.nudge` for the team sees **Remind the 3 still to answer**, with the real number. It works like the button for every team, for this team only. The number leaves out you and anybody with no account, because neither is sent one. When only they are left there is no button. When the press reminded nobody, it says **Nobody new to remind: the rest were reminded already**.
 
 ### Team responses
 
@@ -248,7 +248,7 @@ A note given with an answer is quoted under its line. A line also says who did i
 | **Present**, green | Records that they came |
 | **No-show**, red | Records that they did not |
 
-- The buttons are there for people with an account who said **Yes**.
+- The buttons are there for people with an account who said **Yes**. `day.attendance` for the team is enough to press them. On your own row you also need `avail.edit_others`.
 - They open at the time the team is called in on the day of the service. That is the call time set on [Team rota](/screens/team-rota), or 07:00 when none is set. Before that the list says when: "Present and no-show can be marked from 08:30 on" the day, "when" the team "is called in."
 - Press the same one again to clear it.
 - They stay after the service is over, until the end of that day.
@@ -460,12 +460,13 @@ If the time is after the service starts, it warns **That is after the service be
 | The server cannot be reached | **Could not reach the server. Check your connection and try again.** | Try again |
 | The server is slow, for more than a minute | **The server took too long to respond. Check your connection and try again.** | Try again |
 | You may not change somebody else's answer, or decide an ask | **You don't have permission to do that.**, or the exact rule in words | Ask an Admin or the Owner about the right |
-| Your own answer, or a Present or No-show, does not save | It stays as it was | Press it again. If it still does not change, ask your team head |
+| Your own answer does not save | **Your answer was not saved. Try again.**, or the exact rule in words | Press it again. If it still does not change, ask your team head |
+| A Present or No-show does not save | **Who turned up was not recorded. Try again.**, or **That was not recorded. Marking who turned up may not be open to you for this team.** | Press it again, or ask an Admin about the right |
 | Two people added an answer for the same person at once | **There is already an answer recorded for that person on this service.** | The page shows the answer that is there. Change that one |
 | Answers closed while you had the page open | The three answers are replaced by **Ask to change it** | Ask your team head |
 | The service has finished | "That service has finished", with what can no longer be changed | Nothing: it is a record now |
 | Somebody else decided the late ask first | **This request has already been decided** | Read their decision |
-| You press a reminder and nobody is told | **Everyone has answered, or has a reminder already** for every team, **Only you left to answer** for one team | Wait: nobody is reminded by hand twice in 6 hours, or while they have one they have not read |
+| You press a reminder and nobody is told | **Everyone has answered, or has a reminder already** for every team, **Nobody new to remind: the rest were reminded already** for one team | Wait: nobody is reminded by hand twice in 6 hours, or while they have one they have not read |
 
 An Admin and the Owner also see the database's own words for a fault, to pass on to whoever looks after the app.
 

@@ -28,7 +28,8 @@ export function CallSettingsCard() {
       <p className="px-1 text-body-sm text-on-surface-variant">
         People ask the Pastor to call them on the Call Requests page. Whoever oversees calls hands each request to somebody, reads their report, and closes it.
       </p>
-      <CategoriesTile />
+      {/* Whoever holds Permissions alone may say who helps, but not change these. */}
+      {can('calls.oversee') && <CategoriesTile />}
       <HelpersTile />
     </div>
   )

@@ -19,6 +19,7 @@ import type { ServiceTemplate } from '../lib/types'
 import { useErrorText } from '../lib/useErrorText'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { Select } from '../components/Select'
+import { Refused } from '../components/PutRight'
 import { todayIso } from '../lib/monthGrid'
 import { CloseIcon } from '../components/icons'
 import { DragHandle } from '../components/DragHandle'
@@ -97,6 +98,13 @@ async function countUpcomingFromTemplate(templateId: string): Promise<number> {
     .gte('date', todayIso())
   if (error) throw error
   return count ?? 0
+}
+
+/** How many repeats still running make their services from this template. */
+async function countRunningRepeats(templateId: string): Promise<number> {
+  const { data, error } = await supabase.from('service_series').select('id').is('stopped_at', null).eq('template_id', templateId)
+  if (error) throw error
+  return data.length
 }
 
 function savedText(r: z.infer<typeof saveResult>): string {
@@ -184,6 +192,8 @@ export function ServiceTemplatesPage() {
   // As drawn: during a drag that is a step ahead of what is kept.
   const shown = ordered.map((key) => drafts.find((d) => d.key === key)).filter((d): d is SessionDraft => !!d)
   const [formError, setFormError] = useState<string | null>(null)
+  // What went wrong with a template in the list: said there, not up in the form.
+  const [listError, setListError] = useState<string | null>(null)
   const [upcoming, setUpcoming] = useState<Upcoming>('keep')
   const [savedNote, setSavedNote] = useState<string | null>(null)
   // What the form looked like when it was last loaded or saved — anything
@@ -249,7 +259,39 @@ export function ServiceTemplatesPage() {
       if (id === editingId) resetForm()
       queryClient.invalidateQueries({ queryKey: ['service-templates'] })
     },
+    onError: (err: unknown) => setListError(errorText(err, 'Could not delete that template.')),
   })
+
+  /** Whatever would empty the form asks first while there are changes in it. */
+  const orDiscard = (go: () => void) =>
+    isDirty
+      ? ask({ title: 'Discard your changes?', body: 'What you have changed on the form has not been saved.', confirmLabel: 'Discard changes', onConfirm: go })
+      : go()
+
+  async function askToDelete(template: ServiceTemplate) {
+    setListError(null)
+    try {
+      const repeats = await countRunningRepeats(template.id)
+      ask({
+        title: `Delete the template ${template.name}?`,
+        body: [
+          'Services already made from it keep their running order, but lose what it says to do in each session.',
+          repeats > 0 &&
+            `${repeats === 1 ? 'A repeat uses' : `${repeats} repeats use`} it: the services ${repeats === 1 ? 'it makes' : 'they make'} from now on will have no running order.`,
+        ]
+          .filter(Boolean)
+          .join(' '),
+        onConfirm: () => deleteTemplate.mutate(template.id),
+      })
+    } catch (err) {
+      setListError(errorText(err, 'Could not check what uses that template.'))
+    }
+  }
+
+  const openTemplate = (template: ServiceTemplate) => {
+    setListError(null)
+    startEditing(template).catch((err: unknown) => setListError(errorText(err, 'Could not open that template.')))
+  }
 
   async function startEditing(template: ServiceTemplate) {
     const [sessions, descriptions] = await Promise.all([fetchTemplateSessions(template.id), fetchTemplateDescriptions(template.id)])
@@ -428,7 +470,7 @@ export function ServiceTemplatesPage() {
               className="mt-1.5 sm:max-w-md"
             />
             <p className="mt-1 text-label-md text-on-surface-faint">
-              A service already under way is never changed. People assigned to a session stay assigned.
+              A service already under way is never changed. People stay on their session when you move or rename it, and come off one you take out.
             </p>
           </div>
         )}
@@ -447,7 +489,7 @@ export function ServiceTemplatesPage() {
             {saveTemplate.isPending ? 'Saving…' : editingId ? 'Save changes' : 'Create template'}
           </button>
           {editingId && (
-            <button type="button" onClick={resetForm} className="text-body-sm text-on-surface-variant hover:underline">
+            <button type="button" onClick={() => orDiscard(resetForm)} className="text-body-sm text-on-surface-variant hover:underline">
               Cancel editing
             </button>
           )}
@@ -468,6 +510,7 @@ export function ServiceTemplatesPage() {
           emptyMessage="No templates yet — create your first one above."
         >
           <ListSearch search={search} label="Find a template" placeholder="Find a template" noun={['template', 'templates']} className="mt-3" />
+          <Refused text={listError} className="mt-3" />
           <ul className="mt-3 flex flex-col gap-3">
             {search.shown.map((t) => (
               <li
@@ -482,20 +525,14 @@ export function ServiceTemplatesPage() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => startEditing(t)}
+                  onClick={() => orDiscard(() => openTemplate(t))}
                   className="shrink-0 text-body-sm font-medium text-accent-blue-soft hover:underline"
                 >
                   Edit
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    ask({
-                      title: `Delete the template ${t.name}?`,
-                      body: 'Services already built from it are untouched — only the template goes.',
-                      onConfirm: () => deleteTemplate.mutate(t.id),
-                    })
-                  }
+                  onClick={() => void askToDelete(t)}
                   disabled={deleteTemplate.isPending}
                   className="shrink-0 text-body-sm text-error hover:underline disabled:opacity-50"
                 >

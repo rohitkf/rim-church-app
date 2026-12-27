@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
+import { PlainRefusal } from './humanError'
 import { LABEL_ORIGIN } from './qrLink'
 import { shrinkReceipt } from './expenses'
 import { guestAnswersSchema, morePhoneSchema, tidyPhones, type MorePhone, type GuestAnswers } from './guestForm'
@@ -385,10 +386,10 @@ const extOf = (type: string, name: string) =>
 
 /** A photo made small enough to keep: a JPEG where shrinking helps, the picture as it is where it does not. */
 async function smallPhoto(file: File): Promise<{ body: Blob; ext: string; type: string }> {
-  if (!PHOTO_TYPES.includes(file.type)) throw new Error('Choose a photo: a JPEG, a PNG or a WebP picture.')
+  if (!PHOTO_TYPES.includes(file.type)) throw new PlainRefusal('Choose a photo: a JPEG, a PNG or a WebP picture.')
   const body = await shrinkReceipt(file)
   const type = body === file ? file.type : 'image/jpeg'
-  if (body.size > FILE_MAX_BYTES) throw new Error('That photo is over 10 MB.')
+  if (body.size > FILE_MAX_BYTES) throw new PlainRefusal('That photo is over 10 MB.')
   return { body, ext: extOf(type, file.name), type }
 }
 
@@ -404,9 +405,9 @@ export const clearPastorPhoto = (pastorId: string) => call('guest_pastor_set_pho
 
 /** A file for a pastor, or for one of their visits: into the bucket, then onto the record. */
 export async function addGuestFile(pastorId: string, visitId: string | null, file: File): Promise<void> {
-  if (!FILE_TYPES.includes(file.type)) throw new Error(`${file.name} is not a picture, a PDF or a Word document.`)
+  if (!FILE_TYPES.includes(file.type)) throw new PlainRefusal(`${file.name} is not a picture, a PDF or a Word document.`)
   const body = PHOTO_TYPES.includes(file.type) ? await shrinkReceipt(file) : file
-  if (body.size > FILE_MAX_BYTES) throw new Error(`${file.name} is over 10 MB.`)
+  if (body.size > FILE_MAX_BYTES) throw new PlainRefusal(`${file.name} is over 10 MB.`)
   const type = body === file ? file.type : 'image/jpeg'
   const path = `files/${pastorId}/${crypto.randomUUID()}.${extOf(type, file.name)}`
   const { error: upload } = await supabase.storage.from(GUEST_BUCKET).upload(path, body, { contentType: type })
@@ -566,7 +567,8 @@ export type FormState = 'received' | 'entered' | 'waiting' | 'not_sent' | 'none'
  * is over — one added after the fact, perhaps.
  */
 export function formState(v: GuestVisit, mail: GuestMail[], today: string): FormState {
-  if (v.answers) return v.answers_by ? 'entered' : 'received'
+  // By the signature, which only they can give: who filled it in is forgotten when that account goes (0444).
+  if (v.answers) return v.answers.signed_name ? 'received' : 'entered'
   if (visitWhen(v, today) === 'past') return 'none'
   return mail.some((m) => m.visit_id === v.id && isLinkMail(m)) ? 'waiting' : 'not_sent'
 }
@@ -584,6 +586,11 @@ export function lastSend(visitId: string, mail: GuestMail[]): GuestMail | null {
 /** The last time the visit's details were emailed (0384), and how that went. */
 export function lastPlanSend(visitId: string, mail: GuestMail[]): GuestMail | null {
   return mail.find((m) => m.visit_id === visitId && m.kind === 'plan') ?? null
+}
+
+/** Neither sent nor refused, and past the day it is tried again for (0443): it did not go, and will not now. */
+export function neverWent(mail: GuestMail, now = Date.now()): boolean {
+  return !mail.sent_at && !mail.failed && now - new Date(mail.created_at).getTime() > 86_400_000
 }
 
 /** What a visit cost that the church wrote down itself, in pence. */

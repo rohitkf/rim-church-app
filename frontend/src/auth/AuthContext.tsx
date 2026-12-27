@@ -11,6 +11,7 @@ import { fetchMyProfileGaps } from '../lib/gettingSetUp'
 import { noteSession } from '../lib/clientErrors'
 import { forgetRecent } from '../lib/searchRecent'
 import { forgetDocumentation } from '../lib/documentation'
+import { releasePushDevice } from '../lib/pushDevice'
 
 /**
  * Who an Admin is previewing the app as. The pages, the dock and the
@@ -210,6 +211,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (session && stoodIdle) {
           noteIdleSignOut()
           forgetRecent()
+          await releasePushDevice(session.user.id)
           await supabase.auth.signOut({ scope: SIGN_OUT_SCOPE }).catch(() => undefined)
           stoodIdle = false
           setSession(null)
@@ -352,6 +354,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // one's to sign in on this phone (lib/globalSearch).
     forgetRecent()
     forgetDocumentation()
+    if (session) await releasePushDevice(session.user.id)
     await supabase.auth.signOut({ scope: SIGN_OUT_SCOPE })
   }
 

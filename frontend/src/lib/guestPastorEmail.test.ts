@@ -28,7 +28,7 @@ interface Guest {
 }
 const [guest] = Object.values(import.meta.glob('../../../supabase/functions/push-notify/guestPastor.ts', { eager: true })) as Guest[]
 
-const facts: Facts = { name: 'Pastor Godlee <Cherian>', occasion: 'Anniversary weekend', from: '2027-06-05', to: '2027-06-07', token: 'a'.repeat(32), by: 'Ada Admin', returning: false }
+const facts: Facts = { name: 'Pastor Gideon <Clayton>', occasion: 'Anniversary weekend', from: '2027-06-05', to: '2027-06-07', token: 'a'.repeat(32), by: 'Ada Admin', returning: false }
 const SITE = 'https://church.example/'
 
 describe('a guest pastor’s emails', () => {
@@ -53,7 +53,7 @@ describe('a guest pastor’s emails', () => {
   it('invites with the link, what the visit is, and who is arranging it', () => {
     const mail = guest.guestEmail('invite', facts, SITE, 'Grace Church')
     expect(mail.subject).toBe('Grace Church: your visit, 5 to 7 June 2027')
-    expect(mail.text).toContain('Dear Pastor Godlee <Cherian>,')
+    expect(mail.text).toContain('Dear Pastor Gideon <Clayton>,')
     expect(mail.text).toContain('Anniversary weekend, 5 to 7 June 2027')
     expect(mail.text).toContain(`Fill in the form: https://church.example/guest-form/${facts.token}`)
     expect(mail.text).toContain('Ada Admin at Grace Church is arranging your visit')
@@ -89,8 +89,8 @@ describe('a guest pastor’s emails', () => {
 
   it('never puts a name into the page as markup', () => {
     const { html } = guest.guestEmail('invite', facts, SITE, 'Grace Church')
-    expect(html).toContain('Pastor Godlee &lt;Cherian&gt;')
-    expect(html).not.toContain('<Cherian>')
+    expect(html).toContain('Pastor Gideon &lt;Clayton&gt;')
+    expect(html).not.toContain('<Clayton>')
   })
 
   // What the church has arranged (0384): every part in the email itself, in the order somebody arriving needs them.

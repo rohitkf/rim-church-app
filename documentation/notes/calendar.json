@@ -65,6 +65,7 @@
   "event_run_split": "Turns an event over several days into one entry a day, all sharing a new `series_id`, so that one day can be changed or removed alone. The first day keeps the start time and the last day the finish time. Needs `svc.events` for every team it is for. If it is already one day or part of a series, nothing changes.",
   "event_series_date": "Works out the date of the nth time of a repeat. A monthly date that a month does not have becomes its last day, the last such weekday of a month stays the last, and 29 February becomes the 28th in other years.",
   "extend_event_series": "Makes the missing events of open-ended repeats up to 183 days ahead, and answers how many it made. It never makes a past date or the same date twice. The Calendar calls it for one repeat just after saving, which needs `svc.events` for every team it is for. The timed job runs it for all of them at 00:20 UTC.",
-  "touch_church_event": "On every change to an event, stamps `updated_at` and puts back who added it and when, so those two cannot be altered."
+  "touch_church_event": "On every change to an event, stamps `updated_at` and puts back who added it and when, so those two cannot be altered.",
+  "event_series_open": "Answers whether the person signed in may add to or change a repeat or run: they need the right for every team it is for. Used by the table rules on `church_events`."
  }
 }

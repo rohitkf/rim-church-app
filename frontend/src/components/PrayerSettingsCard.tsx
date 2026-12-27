@@ -11,8 +11,8 @@ import { AudienceEditor } from './AudienceEditor'
 /**
  * Settings › Prayer (0197).
  *
- * Who reads the private prayer requests besides the Pastors and the Owner,
- * who always do; and who besides them asks members to pray on their
+ * Who reads the private prayer requests besides the Pastors, the Admins
+ * and the Owner; and who besides them asks members to pray on their
  * behalf, and runs the prayer lists (0198). How long closed requests and
  * testimonies are kept is in Page by Page, with everything else deleted
  * on a clock.
@@ -42,12 +42,12 @@ export function PrayerSettingsCard() {
   return (
     <div className="flex flex-col gap-4">
       <p className="px-1 text-body-sm text-on-surface-variant">
-        Anybody can ask the whole church to pray, with or without their name, or ask only the Pastors. Make
+        Anybody can ask the whole church to pray, with or without their name, or send it to the Pastors. Make
         somebody a Pastor on the Volunteers page.
       </p>
       <SectionTile
         title="Who reads private requests"
-        hint="The Pastors do out of the box, and the Owner always. Admins do not, unless they are named here. Each role’s own answer is in Access & Privileges."
+        hint="The Pastors and the Admins do out of the box, and the Owner always. Each role’s own answer is in Access & Privileges."
       >
         <AudienceEditor
           label="Who else reads private requests"
@@ -56,7 +56,7 @@ export function PrayerSettingsCard() {
           allTeams={allTeams}
           withPeople
           editable
-          empty="Nobody else: the Pastors, out of the box, and the Owner."
+          empty="Nobody else: the Pastors and the Admins, out of the box, and the Owner."
           onChange={carers.set}
         />
         <p className="mt-2 px-1 text-label-sm text-on-surface-faint">
@@ -66,7 +66,7 @@ export function PrayerSettingsCard() {
       </SectionTile>
       <SectionTile
         title="Who asks people to pray"
-        hint="The Pastors can, out of the box. On any request they can see, they ask members to pray on their behalf."
+        hint="The Pastors and the Admins can, out of the box. On any request they can see, they ask members to pray on their behalf."
       >
         <AudienceEditor
           label="Who else asks people to pray"
@@ -75,13 +75,13 @@ export function PrayerSettingsCard() {
           allTeams={allTeams}
           withPeople
           editable
-          empty="Only the Pastors."
+          empty="Only the Pastors and the Admins."
           onChange={assigners.set}
         />
       </SectionTile>
       <SectionTile
         title="Who runs prayer lists"
-        hint="The Pastors can, out of the box. A list is a set of requests seen by the people and teams on it, for chain prayer."
+        hint="The Pastors and the Admins can, out of the box. A list is a set of requests seen by the people and teams on it, for chain prayer."
       >
         <AudienceEditor
           label="Who else runs prayer lists"
@@ -90,7 +90,7 @@ export function PrayerSettingsCard() {
           allTeams={allTeams}
           withPeople
           editable
-          empty="Only the Pastors."
+          empty="Only the Pastors and the Admins."
           onChange={runners.set}
         />
       </SectionTile>

@@ -80,7 +80,7 @@ export async function saveNavLayout(layout: NavLayout | null): Promise<void> {
     .eq('id', true)
     .select('nav_layout')
   if (error) throw error
-  if (!data || data.length === 0) throw new Error('The menu was not saved — only an Admin can change it.')
+  if (!data || data.length === 0) throw new Error('The menu was not saved. Changing it is not open to you.')
 }
 
 /**

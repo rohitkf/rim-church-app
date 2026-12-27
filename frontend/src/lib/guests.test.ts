@@ -3,7 +3,7 @@ import { alreadyOnTheRoll, guestLabel, guestsMatching, pickable, type Guest } fr
 
 const guest = (over: Partial<Guest> = {}): Guest => ({
   id: 'g1',
-  name: 'Godlee Cherian',
+  name: 'Gideon Clayton',
   title: null,
   note: null,
   became_member: null,
@@ -12,18 +12,18 @@ const guest = (over: Partial<Guest> = {}): Guest => ({
 
 describe('how a guest is written', () => {
   /*
-   * "Pastor Godlee" is not "Godlee" with a label stuck on it — the
+   * "Pastor Gideon" is not "Gideon" with a label stuck on it — the
    * designation is part of how a church says the name, so it is printed
    * in front of it.
    */
   it('puts the designation in front of the name', () => {
-    expect(guestLabel(guest({ title: 'Pastor' }))).toBe('Pastor Godlee Cherian')
-    expect(guestLabel(guest({ title: 'Ps' }))).toBe('Ps Godlee Cherian')
+    expect(guestLabel(guest({ title: 'Pastor' }))).toBe('Pastor Gideon Clayton')
+    expect(guestLabel(guest({ title: 'Ps' }))).toBe('Ps Gideon Clayton')
   })
 
   it('is just the name when there is no designation', () => {
-    expect(guestLabel(guest())).toBe('Godlee Cherian')
-    expect(guestLabel(guest({ title: '   ' }))).toBe('Godlee Cherian')
+    expect(guestLabel(guest())).toBe('Gideon Clayton')
+    expect(guestLabel(guest({ title: '   ' }))).toBe('Gideon Clayton')
   })
 })
 
@@ -33,7 +33,7 @@ describe('who the pickers offer', () => {
     // once as the guest they used to be — and a rota gets half assigned
     // to the half that no longer means anything.
     const roll = [guest(), guest({ id: 'g2', name: 'Sam', became_member: 'profile-1' })]
-    expect(pickable(roll).map((g) => g.name)).toEqual(['Godlee Cherian'])
+    expect(pickable(roll).map((g) => g.name)).toEqual(['Gideon Clayton'])
   })
 })
 
@@ -58,21 +58,21 @@ describe('recognising a name already on the roll', () => {
 
 describe('finding a guest', () => {
   const roll = [
-    guest({ id: 'g1', name: 'Godlee Cherian', title: 'Pastor', note: 'Visiting from Kochi' }),
+    guest({ id: 'g1', name: 'Gideon Clayton', title: 'Pastor', note: 'Visiting from Kochi' }),
     guest({ id: 'g2', name: 'Sam Thomas', title: null, note: null }),
     guest({ id: 'g3', name: 'Anna George', title: 'Sr', note: 'Guest musician', became_member: 'p1' }),
   ]
   const ids = (typed: string) => guestsMatching(roll, typed).map((g) => g.id)
 
   it('finds by name, by designation with the name, and by the note', () => {
-    expect(ids('godlee')).toEqual(['g1'])
-    expect(ids('pastor godlee')).toEqual(['g1'])
+    expect(ids('gideon')).toEqual(['g1'])
+    expect(ids('pastor gideon')).toEqual(['g1'])
     expect(ids('kochi')).toEqual(['g1'])
     expect(ids('musician')).toEqual(['g3'])
   })
 
   it('forgives a slip and finds somebody who has since joined', () => {
-    expect(ids('godle cherien')).toEqual(['g1'])
+    expect(ids('gideo claytan')).toEqual(['g1'])
     expect(ids('anna')).toEqual(['g3'])
   })
 

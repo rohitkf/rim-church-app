@@ -167,7 +167,7 @@ Nobody is sent a notification, a push or an email. Menus that are open change by
 | "No signal. This is waiting, and saves when the signal is back. Keep the app open." | You pressed the button with no signal. The save is held in the open app | Keep the app open. When the signal is back it says "The signal is back, and what was waiting is saved." or that the change did not save |
 | **Could not reach the server. Check your connection and try again.** | The save got no answer, though the phone thought it had a signal | Look at your connection and press the button again |
 | **Could not save the menu.** | The database refused the save for some other reason | Press **Save menu** again. The arrangement is still on the page |
-| **The menu was not saved — only an Admin can change it.** | You no longer hold any right to change settings | Ask the Owner, or whoever looks after Access & Privileges |
+| **The menu was not saved. Changing it is not open to you.** | You no longer hold any right to change settings | Ask the Owner, or whoever looks after Access & Privileges |
 | **Changing that setting is not open to you.** | You hold the right to another room of Settings, but no longer this one | The same |
 | The cross beside a group cannot be pressed | Pages are still in it | Drag them to another group first |
 | Somebody cannot find a page you moved | They may not be allowed to open it, so it is not in their menu at all | Look at them by name in [Access & Privileges](/settings/access-and-privileges) |

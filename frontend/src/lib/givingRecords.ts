@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import { pounds } from './money'
+import { addDays } from './dateRange'
+import { everyRow } from './everyRow'
 
 /**
  * Giving records and Gift Aid (0364).
@@ -98,6 +100,8 @@ const declarationSchema = z.object({
   // 0390. For one made out loud, the day its written record went; and the last day it was said to be still right.
   written_sent_on: z.string().nullable().optional(),
   confirmed_on: z.string().nullable().optional(),
+  // 0439. Cancelled within 30 days of its written record: as if it had never been made.
+  voided: z.boolean().optional(),
 })
 export type Declaration = z.infer<typeof declarationSchema>
 
@@ -132,7 +136,7 @@ const claimSchema = z.object({
 export type GiftAidClaim = z.infer<typeof claimSchema>
 
 const GIVER_COLUMNS = 'id, number, reference, reference_was, reference_from_name, user_id, title, first_name, last_name, house, postcode, address, residence, country, email, phone, notes, created_at'
-const DECLARATION_COLUMNS = 'id, giver_id, made_on, covers_from, how, wording, cancelled_on, written_sent_on, confirmed_on'
+const DECLARATION_COLUMNS = 'id, giver_id, made_on, covers_from, how, wording, cancelled_on, written_sent_on, confirmed_on, voided'
 const GIFT_COLUMNS = 'id, giver_id, amount_pence, given_on, method, fund, aidable, note, bank_text, claim_id, created_at'
 
 // ---- tax years -------------------------------------------------------------------------
@@ -182,23 +186,52 @@ export interface GivingBook {
   standings: Record<string, Standing>
 }
 
+const standingRows = z.array(z.object({ gift_id: z.string(), standing: z.enum(STANDINGS) }))
+const fetchStandings = async (from: string, to: string) =>
+  standingRows.parse(await everyRow((first, last) => supabase.rpc('gift_aid_standings', { p_from: from, p_to: to }).order('gift_id').range(first, last)))
+
+/** What a claim for these days would take in, asked of the records themselves: the days may reach outside the tax year on screen. */
+export async function fetchClaimable(from: string, to: string): Promise<{ gifts: number; pence: number }> {
+  const [gifts, standings] = await Promise.all([
+    everyRow((first, last) => supabase.from('gifts').select('id, amount_pence').gte('given_on', from).lte('given_on', to).order('id').range(first, last)),
+    fetchStandings(from, to),
+  ])
+  const ready = new Set(standings.filter((s) => s.standing === 'claimable').map((s) => s.gift_id))
+  const taken = z.array(z.object({ id: z.string(), amount_pence: z.number() })).parse(gifts).filter((g) => ready.has(g.id))
+  return { gifts: taken.length, pence: taken.reduce((n, g) => n + g.amount_pence, 0) }
+}
+
+/** A claim's own gifts, whatever tax year they fell in: what its schedule is made from. */
+export async function fetchClaimGifts(claimId: string): Promise<Gift[]> {
+  return z.array(giftSchema).parse(await everyRow((first, last) => supabase.from('gifts').select(GIFT_COLUMNS).eq('claim_id', claimId).order('id').range(first, last)))
+}
+
 /** Everything for one tax year, for whoever keeps the records. */
 export async function fetchGivingBook(year: TaxYear): Promise<GivingBook> {
   const [givers, declarations, gifts, claims, standings] = await Promise.all([
-    supabase.from('givers').select(GIVER_COLUMNS).order('last_name').order('first_name'),
-    supabase.from('gift_aid_declarations').select(DECLARATION_COLUMNS).order('made_on', { ascending: false }),
-    supabase.from('gifts').select(GIFT_COLUMNS).gte('given_on', year.from).lte('given_on', year.to).order('given_on', { ascending: false }).order('created_at', { ascending: false }),
+    everyRow((first, last) => supabase.from('givers').select(GIVER_COLUMNS).order('last_name').order('first_name').order('id').range(first, last)),
+    everyRow((first, last) => supabase.from('gift_aid_declarations').select(DECLARATION_COLUMNS).order('made_on', { ascending: false }).order('id').range(first, last)),
+    everyRow((first, last) =>
+      supabase
+        .from('gifts')
+        .select(GIFT_COLUMNS)
+        .gte('given_on', year.from)
+        .lte('given_on', year.to)
+        .order('given_on', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(first, last),
+    ),
     supabase.from('gift_aid_claims').select('id, number, period_from, period_to, gifts, total_pence, aid_pence, made_by_name, made_at, sent_on, hmrc_reference').order('number', { ascending: false }),
-    supabase.rpc('gift_aid_standings', { p_from: year.from, p_to: year.to }),
+    fetchStandings(year.from, year.to),
   ])
-  for (const r of [givers, declarations, gifts, claims, standings]) if (r.error) throw r.error
-  const standingRows = z.array(z.object({ gift_id: z.string(), standing: z.enum(STANDINGS) })).parse(standings.data ?? [])
+  if (claims.error) throw claims.error
   return {
-    givers: z.array(giverSchema).parse(givers.data ?? []),
-    declarations: z.array(declarationSchema).parse(declarations.data ?? []),
-    gifts: z.array(giftSchema).parse(gifts.data ?? []),
+    givers: z.array(giverSchema).parse(givers),
+    declarations: z.array(declarationSchema).parse(declarations),
+    gifts: z.array(giftSchema).parse(gifts),
     claims: z.array(claimSchema).parse(claims.data ?? []),
-    standings: Object.fromEntries(standingRows.map((s) => [s.gift_id, s.standing])),
+    standings: Object.fromEntries(standings.map((s) => [s.gift_id, s.standing])),
   }
 }
 
@@ -217,14 +250,14 @@ export async function fetchMyGiving(me: string): Promise<MyGiving> {
   const id = giver.data.id as string
   const [declarations, gifts] = await Promise.all([
     supabase.from('gift_aid_declarations').select(DECLARATION_COLUMNS).eq('giver_id', id).order('made_on', { ascending: false }),
-    supabase.from('gifts').select(GIFT_COLUMNS).eq('giver_id', id).order('given_on', { ascending: false }),
+    everyRow((first, last) => supabase.from('gifts').select(GIFT_COLUMNS).eq('giver_id', id).order('given_on', { ascending: false }).order('id').range(first, last)),
   ])
-  for (const r of [declarations, gifts]) if (r.error) throw r.error
+  if (declarations.error) throw declarations.error
   const all = z.array(declarationSchema).parse(declarations.data ?? [])
   return {
     giver: giverSchema.parse(giver.data),
     declaration: all.find((d) => !d.cancelled_on) ?? null,
-    gifts: z.array(giftSchema).parse(gifts.data ?? []),
+    gifts: z.array(giftSchema).parse(gifts),
   }
 }
 
@@ -342,6 +375,14 @@ export const confirmDeclaration = (id: string, on: string) => call('gift_aid_con
  * it has been sent to the giver; every other kind does from the day it is made.
  */
 export const inForce = (d: Pick<Declaration, 'how' | 'written_sent_on'>): boolean => d.how !== 'spoken' || !!d.written_sent_on
+
+/**
+ * Whether cancelling it today is as if it had never been made (0439): one made out loud, whose written
+ * record has not gone yet or went no more than 30 days ago (HMRC, 3.10.1). `gift_aid_cancel_one()` in the
+ * database decides the same way: one rule written twice, change both.
+ */
+export const cancelVoids = (d: Pick<Declaration, 'how' | 'written_sent_on'>, today: string): boolean =>
+  d.how === 'spoken' && (!d.written_sent_on || today <= addDays(d.written_sent_on, 30))
 
 /** The day a declaration was last said to be right: when it was confirmed, else when it was made. */
 export const lastChecked = (d: Pick<Declaration, 'made_on' | 'confirmed_on'>): string => d.confirmed_on ?? d.made_on
@@ -780,7 +821,7 @@ export function declarationSheetRows(rows: DeclarationRow[]): string[][] {
     DECLARATION_STATE_LABEL[state],
     d.made_on,
     HOW_LABEL[d.how],
-    d.covers_from,
+    d.voided ? 'None: as if never made' : d.covers_from,
     d.how === 'spoken' ? (d.written_sent_on ?? 'Not yet') : '',
     lastChecked(d),
     d.cancelled_on ?? '',

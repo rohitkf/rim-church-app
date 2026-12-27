@@ -3,6 +3,7 @@ import type { AppSettings } from '../lib/appSettings'
 import { columnsOf, settingsForRoom } from '../lib/settingsCatalog'
 import { useSettingsDraft } from '../lib/useSettingsDraft'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { SettingEntries } from './SettingEntry'
 import { SaveBar, SettingList } from './SettingRows'
 import { Tile } from './Surface'
@@ -22,7 +23,7 @@ export function SettingsRoomCard({ room, footnote }: { room: string; footnote?: 
   const [open, setOpen] = useState<string | null>(null)
 
   return (
-    <QueryState isLoading={draft.query.isLoading} error={draft.query.error}>
+    <QueryState isLoading={notRead(draft.query)} error={draft.query.error}>
       {draft.draft && (
         <div className="flex flex-col gap-4">
           <Tile padded={false} className="px-5 py-3">

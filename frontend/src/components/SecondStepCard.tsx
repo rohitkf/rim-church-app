@@ -16,6 +16,7 @@ import { useErrorText } from '../lib/useErrorText'
 import { useConfirmAction } from './ConfirmAction'
 import { QrCode } from './QrCode'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { ActionButton, Field, SectionTile, inputClasses } from './Surface'
 import { READER_LOCALE } from '../lib/readerLocale'
 
@@ -81,7 +82,7 @@ export function SecondStepCard() {
       title="A second step at sign-in"
       hint="After your password, a six-digit code from an authenticator app on your phone. Somebody who learns your password still cannot sign in as you."
     >
-      <QueryState isLoading={mine.isLoading} error={mine.error}>
+      <QueryState isLoading={notRead(mine)} error={mine.error}>
         {on ? (
           <div className="flex flex-col gap-3">
             <p className="text-body-md text-on-surface">

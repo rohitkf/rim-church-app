@@ -108,7 +108,7 @@ export async function fetchClientErrors(): Promise<ClientError[]> {
 }
 
 export async function fetchHealthEvents(): Promise<HealthEvent[]> {
-  const { data, error } = await supabase.from('health_events').select('id, kind, name, at, detail').order('at', { ascending: false }).limit(200)
+  const { data, error } = await supabase.from('health_events').select('id, kind, name, at, detail').is('put_away_at', null).order('at', { ascending: false }).limit(200)
   if (error) throw error
   return z.array(healthEventSchema).parse(data ?? [])
 }
@@ -152,9 +152,10 @@ export async function clearClientErrors(ids: string[]): Promise<number> {
 
 export async function clearHealthEvents(ids: number[]): Promise<number> {
   if (ids.length === 0) return 0
-  const { data, error } = await supabase.from('health_events').delete().in('id', ids).select('id')
+  // Marked, not deleted (0446): the hourly copy would write a deleted one again.
+  const { data, error } = await supabase.rpc('put_away_health_events', { p_ids: ids })
   if (error) throw error
-  return data?.length ?? 0
+  return z.number().parse(data)
 }
 
 /** What the broken page showed for this report: the first eight of its id, as report_client_error() answers. */

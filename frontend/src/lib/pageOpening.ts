@@ -31,6 +31,8 @@ export interface PageWho {
   opens?: (cap: CapabilityKey, where?: Where) => boolean
   /** Named to give the final approval on checklists (0410): opens Checklists whatever their standing (0411). */
   finalApprover?: boolean
+  /** Named on a purchase that has been sent (0417): opens Purchase Requests whatever their standing. */
+  namedOnPurchase?: boolean
 }
 
 /** Why a page opens to somebody, or what it waits for when it does not. */
@@ -80,11 +82,11 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
       ? { open: true, via: 'grant', level }
       : { open: false, level }
   }
-  // Purchase requests (0417): anybody on a team, and whoever is on one of its lists. Asking and
+  // Purchase requests (0417): anybody on a team, whoever is on one of its lists, and whoever is named on one. Asking and
   // deciding reach only their own teams out of the box, so each is asked for team by team as well.
   if (path === '/purchases') {
     const onTheirs = (c: CapabilityKey) => who.teamIds.some((departmentId) => !!who.opens?.(c, { departmentId }))
-    return who.isOwner || (['inv.purchase_ask', 'inv.purchase_decide', 'buy.approve', 'buy.purchase', 'buy.office'] as CapabilityKey[]).some((c) => !!who.opens?.(c) || onTheirs(c))
+    return who.isOwner || !!who.namedOnPurchase || (['inv.purchase_ask', 'inv.purchase_decide', 'buy.approve', 'buy.purchase', 'buy.office'] as CapabilityKey[]).some((c) => !!who.opens?.(c) || onTheirs(c))
       ? { open: true, via: 'grant', level }
       : // Overwatch looks at every team's and changes none (0425), where its room leaves the page open.
         who.isOverwatch && overwatchOpens(path, settings.overwatch_pages)

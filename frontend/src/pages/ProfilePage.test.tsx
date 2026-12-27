@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
     phone: '+447812345678' as string | null,
   },
   phone: null as string | null,
+  visa: { visa_type: 'graduate', visa_has_expiry: false as boolean | null },
 }))
 
 vi.mock('../auth/AuthContext', () => ({
@@ -55,7 +56,7 @@ vi.mock('../lib/supabaseClient', () => ({
         eq: () => ({
           single: () =>
             Promise.resolve({
-              data: { visa_type: 'graduate', has_dbs: false, visa_expiry: null, visa_has_expiry: false, visa_note: null },
+              data: { ...state.visa, has_dbs: false, visa_expiry: null, visa_note: null },
               error: null,
             }),
         }),
@@ -85,6 +86,7 @@ beforeEach(() => {
   state.refreshed = 0
   state.emergency = { name: 'Ama Mensah', relation: 'mother', phone: '+447812345678' }
   state.phone = null
+  state.visa = { visa_type: 'graduate', visa_has_expiry: false }
 })
 
 const profileSaves = () => state.updates.filter((u) => u.table === 'profiles').map((u) => u.row)
@@ -101,6 +103,44 @@ describe('the profile saves itself', () => {
     })
     expect(await screen.findByText('Profile saved')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Save changes/ })).toBeNull()
+  })
+
+  it('holds the dates once married until the wedding date is given, and saves the rest', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('combobox', { name: 'Marital status' }))
+    await user.click(await screen.findByRole('option', { name: 'Married' }))
+    expect(screen.getByText('Enter the date you married. Not saved yet.')).toBeInTheDocument()
+    const first = screen.getByDisplayValue('Rohit')
+    await user.clear(first)
+    await user.type(first, 'Rohan')
+    await waitFor(() => expect(profileSaves()).toHaveLength(1), { timeout: 3000 })
+    expect(profileSaves()[0]).toMatchObject({ first_name: 'Rohan', marital_status: 'single', anniversary: null, dob: '1990-01-01' })
+  })
+
+  it('keeps the phone number on record while the box is empty, and saves the rest', async () => {
+    state.phone = '+447700900123'
+    const user = userEvent.setup()
+    show()
+    await user.clear(screen.getByLabelText('Phone'))
+    expect(screen.getByText('Enter your phone number. Not saved yet.')).toBeInTheDocument()
+    const first = screen.getByDisplayValue('Rohit')
+    await user.clear(first)
+    await user.type(first, 'Rohan')
+    await waitFor(() => expect(profileSaves()).toHaveLength(1), { timeout: 3000 })
+    expect(profileSaves()[0]).toMatchObject({ first_name: 'Rohan', phone: '+447700900123' })
+  })
+
+  it('answers whether a visa runs out as the box shows it, for somebody never asked', async () => {
+    state.visa = { visa_type: 'british_citizen', visa_has_expiry: null }
+    const user = userEvent.setup()
+    show()
+    await user.click(await screen.findByRole('combobox', { name: 'Your status in the UK' }))
+    await user.click(await screen.findByRole('option', { name: /Graduate/ }))
+    expect(screen.getByRole('checkbox', { name: 'It has an expiry date' })).not.toBeChecked()
+    await waitFor(() => expect(state.updates.find((u) => u.table === 'profile_sensitive')?.row).toMatchObject({ visa_type: 'graduate', visa_has_expiry: false }), {
+      timeout: 3000,
+    })
   })
 
   it('saves a name the way a name is written, and shows it so once the box is left', async () => {
@@ -281,9 +321,9 @@ describe('who to ring in an emergency', () => {
     expect(profileSaves()).toHaveLength(0)
   })
 
-  it('says only they and the Owner see it', () => {
+  it('says they, the Owner and the Admins see it', () => {
     show()
-    expect(screen.getByText(/Somebody we can ring if something happens to you at church\. Only you and the Owner can see these\./)).toBeInTheDocument()
+    expect(screen.getByText(/Somebody we can ring if something happens to you at church\. Only you, the Owner and the Admins can see these\./)).toBeInTheDocument()
   })
 })
 

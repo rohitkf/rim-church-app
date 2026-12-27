@@ -256,6 +256,15 @@ describe('things somebody wrote', () => {
     expect(updates.ors[0]).toBe('title.ilike."%projector%",body.ilike."%projector%"')
   })
 
+  it('opens the update or the poll itself, not only its page', async () => {
+    tables.rows = {
+      church_updates: [{ id: 'u1', title: 'Picnic', body: 'Bring a dish', created_at: null }],
+      team_polls: [{ id: 'p1', question: 'Which day for the picnic?', created_at: null }],
+    }
+    const hits = await searchWritten('picnic')
+    expect(hits.map((h) => h.to)).toEqual(expect.arrayContaining(['/updates?update=u1', '/polls?poll=p1']))
+  })
+
   it('cannot be broken, or widened, by what is typed', () => {
     // A comma or a bracket ended the value early and broke the request for every kind at once.
     expect(wordFilter(['body'], 'a,b')).toBe('body.ilike."%a,b%"')

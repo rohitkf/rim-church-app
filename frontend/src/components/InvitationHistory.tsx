@@ -5,6 +5,7 @@ import { invokeEdgeFunction } from "../lib/edgeFunction";
 import { fetchInvitations } from "../lib/queries";
 import { formatRelativeTime } from "../lib/relativeTime";
 import { useErrorText } from "../lib/useErrorText";
+import { PlainRefusal } from "../lib/humanError";
 import {
   invitationStatus,
   invitationTally,
@@ -77,9 +78,10 @@ export function InvitationHistory() {
 
   const resend = useMutation({
     mutationFn: async (invitation: Invitation) => {
-      // The same edge function the dialog calls. Its upsert lands on this
-      // row rather than adding another, so the list stays one line per
-      // address and the date becomes the date of the latest attempt.
+      // The same edge function the dialog calls. It writes on this row
+      // rather than adding another, so the list stays one line per address
+      // and the date becomes the date of the latest attempt. Core or guest
+      // is not said, so it stays as it was.
       await invokeEdgeFunction("invite", {
         email: invitation.email,
         department_id: invitation.department_id,
@@ -100,11 +102,17 @@ export function InvitationHistory() {
       // Only the record goes. A link already in somebody's inbox is not
       // something this app can reach into and cancel, which is why the
       // confirmation says so rather than implying otherwise.
-      const { error: deleteError } = await supabase
+      const { data, error: deleteError } = await supabase
         .from("invitations")
         .delete()
-        .eq("id", invitation.id);
+        .eq("id", invitation.id)
+        .select("id");
       if (deleteError) throw deleteError;
+      // A delete the rules turn away is not an error: it takes nothing and says nothing.
+      if (data.length === 0)
+        throw new PlainRefusal(
+          "That invitation was not removed. It may have been answered or removed already.",
+        );
     },
     onSuccess: () => {
       setError(null);

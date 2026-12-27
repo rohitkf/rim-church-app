@@ -215,11 +215,12 @@ Sends the emails about [events and tickets](/screens/registrations). It has two 
 | `paid` | The church | **Your ticket is confirmed** | `reg.manage`, `reg.approve`, or `reg.door_pay` while Reception is open |
 | `unmatched` | The church | **About your payment for** the event | `reg.manage` or `reg.approve` |
 | `again` | The church | The ticket once more | `reg.manage`, `reg.email`, or `reg.door_fix` while Reception is open |
-| `event_cancelled` | The church | **Cancelled:** and the event's name, to everybody with a live registration or a refund owed | `reg.manage` or `reg.cancel` |
+| `event_cancelled` | The church | **Cancelled:** and the event's name, to everybody with a live registration or a refund owed who has not been told already | `reg.manage` or `reg.cancel` |
+| `sweep` | The database, each night | Nothing. It removes receipts and event pictures that nothing uses any more | Only the database's own key |
 
 For `paid`, `unmatched` and `again` the event must also be one the person works for, where the church has limited somebody's Reception work to some events. [Settings › Reception](/settings/reception) has those rules.
 
-An email only ever goes to the address on the registration itself. The caller cannot name another one. A registration with no address gets nothing.
+An email only ever goes to the address on the registration itself. The caller cannot name another one. A registration with no address, or whose details have been cleared, gets nothing.
 
 ### The steps
 
@@ -249,7 +250,7 @@ flowchart TD
 | Answer | When |
 |---|---|
 | `ok: true`, and nothing more | Always, for `resend`, whether or not an email went, unless the address has the wrong shape, the mail secrets are missing or the database did not answer |
-| `ok: true`, with `sent` and `count` | It worked, or there was nothing to send |
+| `ok: true`, with `sent` and `count` | It worked, or there was nothing to send. For `event_cancelled` there is also `failed`, how many could not be sent |
 | `ok: false`, reason `not configured` | The mail secrets are missing |
 | `ok: false`, reason `not sent` | The mail company refused, or could not be reached. Never said for `resend` |
 | 400, **That is not a ticket code.** | A code must be 12 capital letters and digits |
@@ -327,9 +328,9 @@ Sends somebody an email that lets them make an account. It is called from **Invi
 
 1. Find out who is calling, from their token.
 2. Ask the database (`may_invite`) whether they hold `people.invite` for that team. With no team named, holding it for any team is enough. Out of the box that is Admins for everybody, and a Team Head or Assisting Head for their own team. A blocked account holds nothing.
-3. Look for an account that has the address already. If there is one, stop.
+3. Look for an account that has the address already. If there is one, stop, unless its invitation is not answered, it has never signed in, and the caller may invite to the team that invitation is for. Then the invitation is sent again.
 4. Ask the sign-in service to send the invitation. The link in it leads to the app's own [set a password](/screens/reset-password) page, at the address in `SITE_URL`.
-5. Write the invitation down, with the team and the kind of member. An earlier one to the same address is replaced. If this step fails, the invitation has still gone.
+5. Write the invitation down, with the team and the kind of member. One that is sent again keeps its line, with the new team and kind if they were given. If this step fails, the invitation has still gone.
 
 When the person first signs in, the team in the invitation is theirs. See [Sign up](/screens/sign-up).
 
@@ -344,7 +345,7 @@ When the person first signs in, the team in the invitation is theirs. See [Sign 
 | 400, **Expected a JSON body.** | A fault in whatever called it |
 | 401, **Not signed in.** | |
 | 403, **Inviting people to that team is not open to you.** | |
-| 409, **That address already has an account.** | |
+| 409, **That address already has an account.** | Somebody uses it, or the caller may not invite to the team it was invited to |
 | 405, **POST only** | It was called in another way than `POST` |
 | 500, **Could not check your permissions.** or **Could not check that address.** | The database did not answer |
 

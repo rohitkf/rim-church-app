@@ -36,7 +36,7 @@ const facts = (over: Partial<Facts> = {}): Facts => ({
   held_status: null,
   raised_by: 'Hana Head',
   raised_on: '2026-12-01',
-  owed_to: 'Pastor Godlee Cherian',
+  owed_to: 'Pastor Gideon Clayton',
   guest: true,
   for_somebody: true,
   team: 'Worship',
@@ -44,12 +44,12 @@ const facts = (over: Partial<Facts> = {}): Facts => ({
   amount: '£40.00',
   spent_on: '2026-11-29',
   what_for: 'Train fare from Leeds — return',
-  bank: { name: 'G Cherian', sort_code: '123456', account_number: '12345678', last4: '5678' },
+  bank: { name: 'G Clayton', sort_code: '123456', account_number: '12345678', last4: '5678' },
   bank_wiped: false,
   receipts: ['ticket.jpg'],
   no_receipt_reason: null,
   reject_reason: null,
-  declaration: 'Tax declaration\nI have shown these words to Pastor Godlee Cherian, and Pastor Godlee Cherian has agreed that:\n• Pastor Godlee Cherian is not employed by Rehoboth International Ministries, and this payment is not a wage.',
+  declaration: 'Tax declaration\nI have shown these words to Pastor Gideon Clayton, and Pastor Gideon Clayton has agreed that:\n• Pastor Gideon Clayton is not employed by Rehoboth International Ministries, and this payment is not a wage.',
   declared_by: 'Hana Head',
   declared_at: '2026-12-01T10:00:00Z',
   confirmed_at: null,
@@ -75,7 +75,7 @@ describe('a claim as a PDF', () => {
   it('gives a guest their copy, and once paid their payment confirmation', async () => {
     const guest = await pdf.claimPdf(lib, facts(), { church, reader: 'guest', made, link: 'https://example.org/claim/abc' })
     expect(await titleOf(guest)).toBe(`Your expense claim 31 · ${church}`)
-    const paid = facts({ status: 'paid', paid_at: '2026-12-03T09:00:00Z', bank: { name: 'G Cherian', sort_code: '123456', last4: '5678' } })
+    const paid = facts({ status: 'paid', paid_at: '2026-12-03T09:00:00Z', bank: { name: 'G Clayton', sort_code: '123456', last4: '5678' } })
     expect(pdf.isPaymentConfirmation(paid, 'guest')).toBe(true)
     expect(pdf.isPaymentConfirmation(paid, 'church')).toBe(false)
     expect(pdf.claimPdfName(paid, 'guest')).toBe('Payment confirmation - claim 31.pdf')
@@ -216,7 +216,7 @@ describe('a claim of several items as a PDF', () => {
 // 0404: the PDF carries its raiser's word that the claim is true.
 describe('a claim confirmed true, as a PDF', () => {
   it('draws for the church and for a guest without running long', async () => {
-    const confirmed = facts({ certification: 'I confirm this claim is true, as far as I know: the money was spent by Pastor Godlee Cherian for the church.', certified_by: 'Hana Head', certified_at: '2026-12-01T10:00:00Z' })
+    const confirmed = facts({ certification: 'I confirm this claim is true, as far as I know: the money was spent by Pastor Gideon Clayton for the church.', certified_by: 'Hana Head', certified_at: '2026-12-01T10:00:00Z' })
     expect(await pagesOf(await pdf.claimPdf(lib, confirmed, { church, reader: 'church', made }))).toBeLessThanOrEqual(2)
     expect(await pagesOf(await pdf.claimPdf(lib, confirmed, { church, reader: 'guest', made }))).toBeLessThanOrEqual(2)
   })

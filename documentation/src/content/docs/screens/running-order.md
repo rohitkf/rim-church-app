@@ -40,7 +40,7 @@ These are the values a new church starts with. Every row with a key is a cell in
 | Add, name, time, reorder, duplicate and remove sessions, clear the plan | Yes | Yes | No | No | No | No | No | No | No | `svc.sessions` |
 | Put people on a session, write its note | Yes | Yes | No | No | No | No | No | No | No | `svc.sessions` |
 | Describe what one person should do | Yes | Yes | No | No | No | No | No | No | No | `svc.sessions` |
-| Change the service's name, date and link | Yes | Yes | No | No | No | No | No | No | No | `svc.sessions` and `svc.manage` |
+| Change the service's name, date and link | Yes | Yes | No | No | No | No | No | No | No | `svc.manage` |
 | Change when availability answers close | Yes | Yes | No | No | No | No | No | No | No | `svc.manage` |
 | Delete the service | Yes | Yes | No | No | No | No | No | No | No | `svc.manage` |
 | End the service, mark it **Not ended**, reopen it | Yes | Yes | No | No | No | No | No | No | No | `svc.manage` or `planner.end` |
@@ -75,11 +75,11 @@ The database holds the same rules. Somebody with only some buttons can change on
 | What you see | What it does | When it shows |
 |---|---|---|
 | **Services** (back link) | Goes to the Calendar's Services view, or to the Service Planner if the person may not open the Calendar | Always |
-| The service's name | A field you type in. It saves on Enter or when you leave it. Emptied, the old name comes back | A field for `svc.sessions` until changes close; plain text for everybody else |
+| The service's name | A field you type in. It saves on Enter or when you leave it. Emptied, the old name comes back | A field for `svc.manage` until changes close; plain text for everybody else |
 | **Service date** | Opens a month to choose another day. The first session keeps its clock time on the new day and the rest follow it | As above; a plain date for everybody else |
 | Links to this service's other pages | Availability, Team Rota, Checklists, Set Lists, Stage Layout, and from the service's day on Debriefs and Issues. Each opens on this service. They carry the names the church has given those pages in the menu | Only the pages this person may open |
 | The service link, with ↗ | Opens the livestream, slides or folder in a new tab | When a link is set |
-| **+ Add a link** or **Change link** | Opens the link form | `svc.sessions`, until changes close |
+| **+ Add a link** or **Change link** | Opens the link form | `svc.manage`, until changes close |
 | **Availability answers close** (or **closed**) and a day and time, then how it was worked out: **the night before**, a number of hours **before the service**, **when the service begins**, or **set for this service** | Says the deadline for answering whether you can serve | Until the end is called; not in Preview |
 | **Change** | Opens **When answers close** | `svc.manage`, until changes close |
 | **Repeats every week on Sunday**, **Repeats every two weeks on Sunday**, **Repeats monthly on the first Sunday** or **Repeats monthly on the 14th** | Says which repeat made this service. **Made by a repeat that has been stopped** when it no longer makes new ones | When the service came from a repeat |
@@ -90,7 +90,7 @@ The browser tab is named after the service.
 
 | What you see | What it does | When it shows |
 |---|---|---|
-| **Undo** and what it undoes, for example **Undo starting Worship** | Puts back what the last change replaced: start times, whether sessions were skipped and why, and the words of a note. Says **Undoing…** while it works | For somebody with a button that runs the order, once they have changed something. It remembers the last 25 changes, in this tab, since the page was opened. Its tooltip is **Only what has been changed since this page was opened** |
+| **Undo** and what it undoes, for example **Undo starting Worship** | Puts back what the last change replaced: start times, added minutes, **Not started** marks, whether sessions were skipped and why, and the words of a note. Says **Undoing…** while it works | For somebody with a button that runs the order, once they have changed something. It remembers the last 25 changes, in this tab, since the page was opened. Its tooltip is **Only what has been changed since this page was opened** |
 | **Done reordering** | Hides the drag handles again | After **Reorder sessions** |
 | **Who is on the rota** | Opens the rota for this service, to read | The Owner, but not while [previewing](/access/previews) as somebody else |
 | **+ Add Session** | Adds **New Session**, 5 minutes long, at the end. The first session of an empty service starts at 09:00. Says **Adding…** while it works | `svc.sessions`, until changes close |
@@ -118,7 +118,7 @@ In every menu the arrow keys move, Home and End jump to the first and last, Ente
 | Purple bar **Preview**, which stays at the top as you scroll | **This is the running order as everyone who isn’t an Admin sees it.** with **Back to editing** | In Preview |
 | Green bar **Finished** | **This service is over. The running order is a record of it now, still open to be corrected.** and **Changes close at** a time | After the service, to somebody who can still change it |
 | The same bar | **This service is over, so the running order is now a record of it and can’t be changed.** | After the service, to everybody else |
-| In the same bar | **Attendance and checklists can still be filled in.** | To `svc.sessions` or `svc.manage` |
+| In the same bar | **Who turned up can still be marked on Availability. The After the service checklist stays open for a while.** | To `svc.sessions` or `svc.manage` |
 | Red line | Why the last change was not saved | After a refused change, until the next one that works |
 
 ### The running order
@@ -332,7 +332,7 @@ The Owner's sheet, for reading only: **sessions are still filled in here by hand
 
 | Question | What it says | Buttons |
 |---|---|---|
-| **End the service?** | The time it will be recorded as finishing, and that the running order becomes a record that can still be corrected for a while | **Cancel**, **Yes, end it** (**Ending…**) |
+| **End the service?** | The time it will be recorded as finishing, and that the running order becomes a record, how long it can still be corrected for, and that it is closed after that | **Cancel**, **Yes, end it** (**Ending…**) |
 | **Clear the whole running order for "English Sunday"?** | How many sessions go. **The service itself, its checklists, and attendance stay. This can't be undone.** | **Yes, clear plan** (**Clearing…**), **Cancel** |
 | **Delete "English Sunday" on** and the date | **Its running order, checklists, and attendance records go with it. This can't be undone.** For one from a repeat it adds **Only this one goes — the other services in the repeat stay as they are, and this date is not made again.** | **Yes, delete service** (**Deleting…**), **Cancel** |
 | **Stop repeating English Sunday?** | **No more will be made from now on. Every one already in the planner stays exactly as it is — delete any you no longer want one at a time.** | **Stop repeating**, **Cancel** |
@@ -341,7 +341,7 @@ The Owner's sheet, for reading only: **sessions are still filled in here by hand
 
 ### The start times
 
-Only the first session has a start time that is chosen. Each one after it starts when the one before it ends. Changing the first start, a length, the order or the date works out the others again.
+Only the first session has a start time that is chosen. Each one after it starts when the one before it ends. Added minutes count, and a skipped session takes no time. Changing the first start, a length, the order or the date works out the others again.
 
 Sessions that come from the church's list and appear more than once are numbered from top to bottom, for example Worship 1 and Worship 2. The numbers are put right after anything is added, moved, renamed or removed. A name that is not on the list is never changed.
 
@@ -366,7 +366,7 @@ stateDiagram-v2
 ```
 
 1. The service counts as running from the start of its first session that is not skipped.
-2. It is finished when somebody presses **End service**. If nobody does, it is finished when the last session's planned time is up.
+2. It is finished when somebody presses **End service**. If nobody does, it is finished when the last session's time is up. Minutes added count, and skipped sessions do not.
 3. A session marked **Not started**, or **Not ended** on the last one, holds the service open past that time, for 6 hours at most. Calling the end takes **Not ended** off. A service left held closes for corrections 6 hours after its planned end, or when the correction time is up if that is later.
 4. After the end, the running order can be corrected for a set time. A new church starts with 60 minutes. It is 720 minutes (12 hours) now. The **Finished** bar shows when it closes.
 5. After that the database itself refuses changes to sessions, the people on them and descriptions. Comments can still be written, and the service can still be deleted or reopened.

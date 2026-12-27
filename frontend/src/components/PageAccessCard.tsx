@@ -7,7 +7,8 @@ import { ROLE_NAME } from '../lib/roleNames'
 import { useAppSettingsState } from '../lib/appSettings'
 import { usePageLevels } from '../lib/usePageLevels'
 import { usePermissions } from '../lib/usePermissions'
-import { reachOf, type GridRole } from '../lib/permissions'
+import { reachOf, type CapabilityKey, type GridRole } from '../lib/permissions'
+import { DOOR_RIGHTS, OFFICE_RIGHTS } from '../lib/registrationRights'
 import { pageSlug } from '../lib/pageSettings'
 import { QueryState } from './QueryState'
 import { Pill, SectionTile } from './Surface'
@@ -59,7 +60,7 @@ const PREVIEWS: { value: Preview; label: string; blurb: string }[] = [
     label: ROLE_NAME.overwatch,
     blurb: 'On no team: what Settings › Overwatch leaves open to it, and every page open to everyone.',
   },
-  { value: 'pastor', label: ROLE_NAME.pastor, blurb: 'On no team: what a Church Member opens, and Prayer Requests always.' },
+  { value: 'pastor', label: ROLE_NAME.pastor, blurb: 'On no team: what a Church Member opens, and what a Pastor is given.' },
 ]
 const NOBODY: PageWho = {
   myId: 'preview',
@@ -81,15 +82,6 @@ const WHO: Record<Preview, Partial<PageWho>> = {
   admin: { standing: 'admin', isAdmin: true },
   overwatch: { isOverwatch: true },
   pastor: { isPastor: true },
-}
-/** The grid column each preview reads its cells from — for a page that opens by a cell of its own (the Countdown, 0264). */
-const COLUMN: Record<Preview, GridRole> = {
-  church: 'newcomer',
-  member: 'member',
-  lead: 'head',
-  admin: 'admin',
-  overwatch: 'overwatch',
-  pastor: 'pastor',
 }
 /**
  * Every column a preview answers from: may() passes whoever any of their
@@ -121,6 +113,8 @@ export function PageAccessCard() {
   // Issues follows "Who can raise one" in Page by Page.
   const scope = settings.issues_raise_scope
   const pages = pagesWithRules()
+  // Any standing they hold: everybody signed in is a Church Member, as may() counts it.
+  const holds = (cap: CapabilityKey) => TIERS[preview].some((role) => reachOf(overrides, cap, role) !== 'none')
   const opens = (path: string) =>
     pageOpening(
       path,
@@ -129,11 +123,12 @@ export function PageAccessCard() {
       {
         ...NOBODY,
         ...WHO[preview],
-        opens: (cap) =>
-          // The Countdown opens by its own column alone (0264); a page opens to any tier they hold.
-          (cap === 'countdown.view' ? [COLUMN[preview]] : TIERS[preview]).some((role) => reachOf(overrides, cap, role) !== 'none'),
+        opens: holds,
         // Clock In opens by its cell, an Admin's included (0275).
-        clockInViewer: TIERS[preview].some((role) => reachOf(overrides, 'clockin.view', role) !== 'none'),
+        clockInViewer: holds('clockin.view'),
+        regManager: OFFICE_RIGHTS.some(holds),
+        doorWorker: DOOR_RIGHTS.some(holds),
+        prayerCarer: holds('prayer.pastoral'),
       },
       settings,
       access,

@@ -1,6 +1,7 @@
-import { Children, cloneElement, isValidElement, useEffect, useId, useState } from 'react'
+import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react'
 import { defaultNavLabel, useNavNames } from '../lib/navNames'
 import { usePageTitle } from '../lib/pageTitle'
+import { useDialogFocus } from '../lib/dialogFocus'
 import { Chevron } from './Collapsible'
 import { createPortal } from 'react-dom'
 import type { ComponentPropsWithoutRef, ComponentType, ElementType, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
@@ -1076,7 +1077,8 @@ export function Overlay({
   }, [me])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && overlayStack[overlayStack.length - 1] === me) onDismiss()
+      // Not one a menu inside has already used to shut itself.
+      if (e.key === 'Escape' && !e.defaultPrevented && overlayStack[overlayStack.length - 1] === me) onDismiss()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -1096,6 +1098,9 @@ export function Overlay({
     return unlockPageScroll
   }, [])
 
+  const box = useRef<HTMLDivElement>(null)
+  useDialogFocus(box)
+
   // Dismissing on a click outside the dialog, on either of the two
   // wrappers below — whichever the click actually landed on.
   const dismissIfOutside = (e: ReactMouseEvent) => {
@@ -1113,11 +1118,13 @@ export function Overlay({
      * middle and a tall one simply makes the overlay scroll.
      */
     <div
+      ref={box}
       role="dialog"
       aria-modal="true"
       aria-label={label}
+      tabIndex={-1}
       onClick={dismissIfOutside}
-      className="overlay-scrim fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-black/55"
+      className="overlay-scrim outline-none fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-black/55"
     >
       {/* The dialog grows into place, a sheet rises from the bottom edge —
           the keyframes in index.css — on the wrapper rather than the

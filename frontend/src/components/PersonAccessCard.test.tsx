@@ -13,10 +13,10 @@ vi.mock('../lib/appSettings', async (original) => {
   return { ...real, useAppSettings: () => real.DEFAULT_SETTINGS }
 })
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, session: { user: { id: 'me' } } }) }))
-const perms = vi.hoisted(() => ({ grants: [] as unknown[], blocks: [] as { userId: string; capability: string }[], rpc: [] as { fn: string; args: unknown }[] }))
+const perms = vi.hoisted(() => ({ grants: [] as unknown[], blocks: [] as { userId: string; capability: string }[], overrides: {} as Record<string, unknown>, rpc: [] as { fn: string; args: unknown }[] }))
 vi.mock('../lib/usePermissions', () => ({
   PERMISSIONS_KEY: ['role-permissions'],
-  usePermissions: () => ({ overrides: {}, teams: {}, grants: perms.grants, blocks: perms.blocks, can: () => true }),
+  usePermissions: () => ({ overrides: perms.overrides, teams: {}, grants: perms.grants, blocks: perms.blocks, can: () => true }),
 }))
 vi.mock('../lib/queries', () => ({
   fetchDepartments: () =>
@@ -78,6 +78,8 @@ beforeEach(() => {
   perms.grants = []
   perms.blocks = []
   perms.rpc = []
+  perms.overrides = {}
+  TABLES.user_roles = [{ role_type: 'department_head', department_id: '22222222-2222-2222-2222-222222222222' }]
 })
 
 function show(at = '/settings/access') {
@@ -120,6 +122,22 @@ describe('Settings › Access › By person', () => {
     expect(within(what).getByText('Team Member · Media')).toBeInTheDocument()
     expect(within(what).getByText('Team Member · Welcome (guest)')).toBeInTheDocument()
     expect(within(what).queryByText(/Coordinator/)).not.toBeInTheDocument()
+  })
+
+  it('offers an Admin only what the church has set to No for Admins', async () => {
+    TABLES.user_roles = [{ role_type: 'admin', department_id: null }]
+    perms.overrides = { 'people.unadmin': { admin: 'none' }, 'staff.manage': { admin: 'all' } }
+    const { user } = show()
+    await chooseAsha(user)
+    expect(await screen.findByText('Nothing more, by name or through a team.')).toBeInTheDocument()
+    expect(screen.queryByText(/may already do everything a grant could give/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Give them more…' }))
+    await user.type(screen.getByRole('searchbox'), 'admin')
+    expect(screen.getByRole('checkbox', { name: /Take Admin away/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('checkbox').map((b) => b.closest('label')?.textContent)).toEqual([
+      'Show what they can’t',
+      'Remove AdminsTake Admin away from somebody elseEverywhere only',
+    ])
   })
 
   it('lists the pages they can open, and why', async () => {

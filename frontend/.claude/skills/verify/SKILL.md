@@ -74,7 +74,7 @@ backend is fixtures.
    lands in `$S` as `tour_<step>_<size>.png`.
    `PROBE="<expression>"` evaluates it in the page and prints the answer,
    to measure what a check flagged (where a row's words start, say).
-   `TYPE="Find somebody=godlee"` types into the box with that label first,
+   `TYPE="Find somebody=gideon"` types into the box with that label first,
    so a page is measured as it is while something is being looked for.
    `CLICK="Add,type:Name=Grace,Save"` types part way through the presses,
    so a whole job can be done as a person does it.

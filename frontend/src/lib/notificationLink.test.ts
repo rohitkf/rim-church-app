@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NOTIFICATION_TYPES, notificationHref, notificationLabel } from './notificationLink'
 import pushSource from '../../../supabase/functions/push-notify/index.ts?raw'
+import worker from '../../public/sw.js?raw'
 
 describe('notificationLabel', () => {
   it('says what happened in a sentence', () => {
@@ -39,6 +40,19 @@ describe('notificationHref', () => {
     expect(notificationHref('expense_claim', 'c1')).toBe('/expenses?claim=c1')
     expect(notificationHref('purchase_request', 'p1')).toBe('/purchases?request=p1')
     expect(notificationHref('expense_claim', null)).toBe('/expenses')
+  })
+
+  it('opens a team’s own chat for what was said there, and the board for what was said on it', () => {
+    expect(notificationHref('team_alert', 'm1')).toBe('/team-chat?message=m1')
+    expect(notificationHref('team_mention', 'm1')).toBe('/team-chat?message=m1')
+    expect(notificationHref('mention', 'm1')).toBe('/messages')
+  })
+
+  it('takes an offer of ownership, and its answer, to where it is answered', () => {
+    for (const type of ['ownership_offered', 'ownership_accepted', 'ownership_declined']) {
+      expect(notificationHref(type, 't1')).toBe('/volunteers')
+      expect(notificationLabel(type)).toMatch(/ownership/)
+    }
   })
 
   it('sends an unrecognised type somewhere rather than nowhere', () => {
@@ -134,4 +148,14 @@ describe('the push sender’s copy of the map', () => {
       href: notificationHref(type),
     })
   })
+
+  const deepLink = new Function('type', 'referenceId', /function deepLink\([^)]*\)[^{]*\{([\s\S]*?)\n\}/.exec(pushSource.replace(/\r/g, ''))![1]) as (type: string, id: string) => string | null
+
+  it.each(NOTIFICATION_TYPES.map((t) => [t]))('opens the same %s from the phone as from the bell', (type) => {
+    expect(deepLink(type, 'r1') ?? entries.get(type)!.href).toBe(notificationHref(type, 'r1'))
+  })
+})
+
+it('a tap with the app open goes to the place on the page, not only the page', () => {
+  expect(worker).toContain('href: target.pathname + target.search + target.hash')
 })

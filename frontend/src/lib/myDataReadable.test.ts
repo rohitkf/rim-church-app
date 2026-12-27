@@ -117,6 +117,12 @@ describe('one value', () => {
     expect(readableValue('note', 'Running late, sorry', NO_LOOKUPS)).toBe('Running late, sorry')
   })
 
+  it('words the church’s records of somebody: money as money, and the family they wrote in', () => {
+    const d = readableData({ tables: { expense_claims: [{ id: 'c1', amount_pence: 1250, what_for: 'Strings' }], gifts: [{ id: 'g1', amount_pence: 500, given_on: '2026-12-01' }], 'household_members (written in)': [{ id: 'm1', first_name: 'Ann', kind: 'child' }], prayer_updates: [{ id: 'u1', body: 'Better now' }] } }, look)
+    expect(d.sections.map((s) => s.title)).toEqual(['Your family (written in)', 'Expense claims', 'What you have given', 'Updates you wrote on your prayer requests'])
+    expect(d.sections[1].entries[0].lines).toEqual([['Amount', '£12.50'], ['What for', 'Strings']])
+  })
+
   it('names nobody it cannot name', () => {
     expect(readableValue('changed_by', ADA, NO_LOOKUPS)).toBeNull()
     expect(readableValue('department_id', TEAM, NO_LOOKUPS)).toBeNull()

@@ -49,7 +49,7 @@ On a phone, **All settings** at the top goes back to the list of rooms. On a wid
 | Setting | What it says under it | Out of the box | What can be chosen |
 | --- | --- | --- | --- |
 | **The church's time zone** | "Every deadline and call time is on this clock. Summer time looks after itself." | `Europe/London` | Any time zone name the database knows |
-| **Each person's bell keeps** | "Their newest ones; older ones are deleted as new ones arrive." | 10 notifications | 5 to 50 |
+| **Each person's bell keeps** | "Their newest ones. Older ones they have read are deleted as new ones arrive." | 10 notifications | 5 to 50 |
 | **A message stays for** | "The short messages at the bottom of the screen, like “Saved”." | 3 seconds | 2 to 20 seconds |
 | **Deleted things can be put back for** | "Then they are gone for good. An expense claim, a call request, a diary entry, a guest pastor or a visit." | 30 days | 1 to 90 days |
 | **Bell notifications are also cleared after** | "On top of the per-person limit above." | For ever | For ever, or 1 to 365 days |

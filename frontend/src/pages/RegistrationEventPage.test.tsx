@@ -27,6 +27,9 @@ const state = vi.hoisted(() => ({
   promoRemoved: [] as string[],
   promoRemoveRefused: null as string | null,
   marked: [] as unknown[],
+  listFollows: false,
+  toldAnswer: { ok: true, sent: true } as { ok: boolean; sent?: boolean; failed?: number },
+  notifyAnswer: { ok: true, sent: true } as { ok: boolean; sent?: boolean },
   notes: [] as unknown[],
   statuses: [] as unknown[],
   notified: [] as unknown[],
@@ -117,6 +120,8 @@ vi.mock('../lib/registrations', async (original) => ({
   fetchRegistrationOrders: () => Promise.resolve(state.orders),
   markOrder: (id: string, action: string) => {
     state.marked.push([id, action])
+    // The list read again after a check-in says so, for a test that reads it off the page.
+    if (state.listFollows && action === 'check_in') state.orders = (state.orders as OrderRow[]).map((o) => (o.id === id ? { ...o, checked_in_at: new Date().toISOString() } : o))
     return Promise.resolve()
   },
   payAndCheckIn: (id: string) => {
@@ -142,12 +147,12 @@ vi.mock('../lib/registrations', async (original) => ({
   },
   notifyEventCancelled: (id: string) => {
     state.toldCancelled.push(id)
-    return Promise.resolve({ ok: true, sent: true })
+    return Promise.resolve(state.toldAnswer)
   },
   fetchRefundDetails: () => Promise.resolve({ account_name: 'Cash Payer', sort_code: '200000', account_number: '12345678', iban: null, note: null, created_at: '2026-11-05T10:00:00Z' }),
   notifyPayment: (kind: string, code: string) => {
     state.notified.push([kind, code])
-    return Promise.resolve({ ok: true, sent: true })
+    return Promise.resolve(state.notifyAnswer)
   },
   proofUrl: (path: string) => Promise.resolve(`https://signed/${path}`),
   setOrderEmail: (id: string, email: string) => {
@@ -263,6 +268,9 @@ beforeEach(() => {
   state.promoRemoved = []
   state.promoRemoveRefused = null
   state.marked = []
+  state.listFollows = false
+  state.toldAnswer = { ok: true, sent: true }
+  state.notifyAnswer = { ok: true, sent: true }
   state.notes = []
   state.statuses = []
   state.notified = []
@@ -760,6 +768,7 @@ describe('an event’s page', () => {
   })
 
   it('opens the door scanner, which checks a ticket in', async () => {
+    state.listFollows = true
     const user = show()
     await screen.findByRole('listitem', { name: 'Ama Owusu' })
     await user.click(screen.getByRole('button', { name: 'Scan tickets' }))
@@ -768,9 +777,43 @@ describe('an event’s page', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Enter code' }))
     // Ben has paid, so reading his ticket checks him in with no tap.
     await waitFor(() => expect(state.marked).toEqual([['o-ben', 'check_in']]))
-    expect(within(dialog).getByText('Checked in')).toBeInTheDocument()
+    expect(await within(dialog).findByText('Checked in')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Done' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('takes no money from the scanner for somebody who may not take payments', async () => {
+    rights.now = { ...rights.now, takePayment: false }
+    const user = show()
+    await screen.findByRole('listitem', { name: 'Ama Owusu' })
+    await user.click(screen.getByRole('button', { name: 'Scan tickets' }))
+    const dialog = screen.getByRole('dialog', { name: 'Scan tickets' })
+    await user.type(within(dialog).getByRole('textbox', { name: 'Ticket code' }), 'ABCDEFGHJKMN')
+    await user.click(within(dialog).getByRole('button', { name: 'Enter code' }))
+    expect(within(dialog).getByText('Payment needed')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Paid & check in/ })).toBeNull()
+  })
+
+  it('offers Check in again on the second day to somebody who came on the first', async () => {
+    const day = (n: number, h: number) => new Date(new Date().setHours(h, 0, 0, 0) + n * 86400_000).toISOString()
+    const two = full()
+    state.full = { ...two, dates: [{ ...two.dates[0], starts_at: day(-1, 9), ends_at: day(-1, 17) }, { ...two.dates[0], id: 'd2', starts_at: day(0, 9), ends_at: day(0, 17) }] }
+    state.orders = [order({ id: 'o-ben', name: 'Ben Joseph', payment_status: 'received', checked_in_at: day(-1, 9) })]
+    const user = show()
+    const row = await screen.findByRole('listitem', { name: 'Ben Joseph' })
+    expect(within(row).getByRole('button', { name: 'Check in' })).toBeInTheDocument()
+    const menu = await openMenu(user, 'Ben Joseph')
+    expect(within(menu).queryByRole('menuitem', { name: 'Undo check-in' })).toBeNull()
+    await user.click(within(menu).getByRole('menuitem', { name: /^Check in/ }))
+    await waitFor(() => expect(state.marked).toEqual([['o-ben', 'check_in']]))
+  })
+
+  it('says so when the email that follows a payment did not go', async () => {
+    state.notifyAnswer = { ok: false }
+    const user = show()
+    const ama = await screen.findByRole('listitem', { name: 'Ama Owusu' })
+    await user.click(within(ama).getByRole('button', { name: 'Mark as paid' }))
+    await waitFor(() => expect(state.toasts).toContainEqual(expect.objectContaining({ tone: 'error', text: expect.stringContaining('Ama Owusu was not emailed about this.') })))
   })
 
   it('shows no scanner on a draft', async () => {
@@ -817,7 +860,7 @@ describe('an event’s page', () => {
     await screen.findByRole('listitem', { name: 'Ama Owusu' })
     await user.click(within(await openMenu(user, 'Pastors & Leaders 2026')).getByRole('menuitem', { name: /Cancel event/ }))
     const dialog = screen.getByRole('dialog', { name: 'Cancel Pastors & Leaders 2026?' })
-    expect(dialog).toHaveTextContent(/2 paid orders will be marked as owing a refund/)
+    expect(dialog).toHaveTextContent(/1 paid order will be marked as owing a refund/)
     await user.type(within(dialog).getByRole('textbox', { name: /A word to everyone/ }), 'The hall flooded.')
     // The name typed back first, with a tap to copy it.
     expect(within(dialog).getByRole('button', { name: 'Cancel the event' })).toBeDisabled()
@@ -827,6 +870,41 @@ describe('an event’s page', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancel the event' }))
     await waitFor(() => expect(state.cancelledEvents).toEqual([['e1', 'The hall flooded.']]))
     expect(state.toldCancelled).toEqual(['e1'])
+    expect(state.toasts.filter((t) => t.tone === 'error')).toEqual([])
+  })
+
+  it('says how many were not told the event is cancelled, and sends to them again', async () => {
+    state.toldAnswer = { ok: true, sent: true, failed: 2 }
+    const user = show()
+    await screen.findByRole('listitem', { name: 'Ama Owusu' })
+    await user.click(within(await openMenu(user, 'Pastors & Leaders 2026')).getByRole('menuitem', { name: /Cancel event/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Cancel Pastors & Leaders 2026?' })
+    await user.type(within(dialog).getByRole('textbox', { name: /Type the event’s name to cancel it/ }), 'Pastors & Leaders 2026')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel the event' }))
+    await waitFor(() => expect(state.toasts).toContainEqual(expect.objectContaining({ tone: 'error', text: '2 people were not emailed that the event is cancelled.' })))
+    state.toldAnswer = { ok: true, sent: true, failed: 0 }
+    const failed = state.toasts.find((t) => t.tone === 'error')!
+    expect(failed.action!.label).toBe('Send the emails again')
+    failed.action!.run()
+    await waitFor(() => expect(state.toldCancelled).toEqual(['e1', 'e1']))
+  })
+
+  it('keeps saying who has not been emailed about a cancelled event that is still ahead', async () => {
+    const ahead = new Date(Date.now() + 5 * 86400_000).toISOString()
+    const off = full({ status: 'closed', cancelled_at: '2026-11-04T10:00:00Z' })
+    state.full = { ...off, dates: [{ ...off.dates[0], starts_at: ahead, ends_at: null }] }
+    state.orders = [
+      order({ id: 'o-told', name: 'Told', email: 'told@example.org', email_sent_at: '2026-11-04T10:01:00Z' }),
+      order({ id: 'o-before', name: 'Before', email: 'before@example.org', email_sent_at: '2026-11-02T10:01:00Z' }),
+      order({ id: 'o-never', name: 'Never', email: 'never@example.org', email_sent_at: null }),
+      order({ id: 'o-none', name: 'No Address', email: null }),
+      order({ id: 'o-left', name: 'Left Earlier', email: 'left@example.org', status: 'cancelled' }),
+    ]
+    const user = show()
+    const banner = await screen.findByRole('region', { name: 'Cancelled' })
+    expect(await within(banner).findByText('2 people have not been emailed about this.')).toBeInTheDocument()
+    await user.click(within(banner).getByRole('button', { name: 'Send the emails again' }))
+    await waitFor(() => expect(state.toldCancelled).toEqual(['e1']))
   })
 
   it('shows a cancelled event, what is owed, and works a refund through', async () => {

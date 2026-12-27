@@ -198,7 +198,7 @@ T.expense_claims = [
     files: [{ id: 'f1', path: 'ec1/a.jpg', file_name: 'receipt-argos.jpg', mime: 'image/jpeg', bytes: 240000, created_at: at(0, -5) },
       { id: 'f2', path: 'ec1/b.pdf', file_name: 'Argos order confirmation 2026-11-27 (with VAT breakdown).pdf', mime: 'application/pdf', bytes: 90000, created_at: at(0, -5) }],
     events: [claimEvent('e1', 'raised', 'Grace Mensah', null, -5), claimEvent('e2', 'file_added', 'Grace Mensah', 'receipt-argos.jpg', -5)] },
-  { id: 'ec2', number: 13, raised_by: 'u9', raised_by_name: 'Grace Mensah', owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', department_id: 'd2', team_name: 'Worship',
+  { id: 'ec2', number: 13, raised_by: 'u9', raised_by_name: 'Grace Mensah', owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Gideon Clayton', department_id: 'd2', team_name: 'Worship',
     amount_pence: 800, spent_on: day(-6), what_for: 'Guitar strings', account_name: 'G Mensah', sort_code: '223344', account_number: '11112222', account_last4: '2222',
     bank_wiped_at: null, status: 'question', held_status: 'checked', reject_reason: null, created_at: at(-3, 0), paid_at: null, files: [],
     events: [claimEvent('e3', 'raised', 'Grace Mensah', null, -72), claimEvent('e4', 'checked', 'Ada Accounts', null, -50), claimEvent('e5', 'asked', 'Ada Accounts', 'Is there a receipt for these?', -49)] },
@@ -309,10 +309,10 @@ const filed = (id) => { const c = T.expense_claim_categories.find((x) => x.id ==
 // The tax declaration (0355): the guest's claim has it, accepted; the honorarium (ec6) waits for it.
 Object.assign(T.expense_claims[0], filed('cat1'))
 Object.assign(T.expense_claims[3], filed('cat1'))
-Object.assign(T.expense_claims[1], { payee_email: 'godlee.cherian@example.org', status_token: '0123456789abcdef0123456789abcdef', payee_confirmed_at: null, tax_declared_by_name: 'Grace Mensah', tax_declared_at: at(-3, 0),
-  tax_declaration: 'Tax declaration\nI have shown these words to Pastor Godlee Cherian, and Pastor Godlee Cherian has agreed that:\n• Pastor Godlee Cherian is not employed by Rehoboth International Ministries, and this payment is not a wage.' })
-T.expense_claims.push({ id: 'ec6', number: 17, raised_by: 'u3', raised_by_name: 'Paul Pastor', owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', department_id: null, team_name: null,
-  amount_pence: 15000, spent_on: day(-1), what_for: 'Honorarium for preaching at the anniversary service', account_name: 'G Cherian', sort_code: '404040', account_number: '87654321', account_last4: '4321',
+Object.assign(T.expense_claims[1], { payee_email: 'gideon.clayton@example.org', status_token: '0123456789abcdef0123456789abcdef', payee_confirmed_at: null, tax_declared_by_name: 'Grace Mensah', tax_declared_at: at(-3, 0),
+  tax_declaration: 'Tax declaration\nI have shown these words to Pastor Gideon Clayton, and Pastor Gideon Clayton has agreed that:\n• Pastor Gideon Clayton is not employed by Rehoboth International Ministries, and this payment is not a wage.' })
+T.expense_claims.push({ id: 'ec6', number: 17, raised_by: 'u3', raised_by_name: 'Paul Pastor', owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Gideon Clayton', department_id: null, team_name: null,
+  amount_pence: 15000, spent_on: day(-1), what_for: 'Honorarium for preaching at the anniversary service', account_name: 'G Clayton', sort_code: '404040', account_number: '87654321', account_last4: '4321',
   bank_wiped_at: null, status: 'raised', held_status: null, reject_reason: null, created_at: at(0, -1), paid_at: null, files: [], ...filed('cat5'),
   events: [claimEvent('e11', 'raised', 'Paul Pastor', null, -1)] })
 
@@ -386,7 +386,7 @@ RPC.my_open_requests = [{ kind: 'call_report', ref_id: 'cr5', title: 'Grace Mens
 // Recently deleted (0359): one thing in the bin on each page, with a long label.
 RPC.recycle_bin_list = [{ id: 'bin1', kind: 'expense_claim', item_id: 'ec9', label: 'Claim 12 · £64.20 · Taxi to and from the conference centre for the visiting worship team, both nights · for Bartholomew-Alexander Kunnumpurathu-Varghesekutty', deleted_at: at(-2, 0), deleted_by_name: 'Grace Mensah', kept_until: at(28, 0) }]
 // A guest's claim status page (0358), as the link in their emails opens it.
-RPC.expense_claim_status_view = { number: 17, payee: 'Pastor Godlee Cherian', raised_by: 'Paul Pastor', amount_pence: 15000, what_for: 'Honorarium for preaching at the anniversary service, and the train fare from Manchester Piccadilly', category: 'Honorarium', spent_on: day(-1), raised_on: day(-1), stage: 'approved', paid_on: null, account_last4: null, check: { account_name: 'G Cherian', sort_code: '401122', account_last4: '7319' }, confirmed_at: null, may_confirm: true }
+RPC.expense_claim_status_view = { number: 17, payee: 'Pastor Gideon Clayton', raised_by: 'Paul Pastor', amount_pence: 15000, what_for: 'Honorarium for preaching at the anniversary service, and the train fare from Manchester Piccadilly', category: 'Honorarium', spent_on: day(-1), raised_on: day(-1), stage: 'approved', paid_on: null, account_last4: null, check: { account_name: 'G Clayton', sort_code: '401122', account_last4: '7319' }, confirmed_at: null, may_confirm: true }
 // Whose diary the Owner may open (0356): the sweep signs in as the Owner, so the page offers the Pastor's.
 RPC.diary_keepers = [{ id: 'u3', name: 'Paul Pastor' }]
 // The Pastor's Diary (0354): this week's office hours every week, a visit today, and a day off.
@@ -474,15 +474,15 @@ RPC.gift_aid_wording = 'I want to Gift Aid my donation and any donations I make 
 
 // The guest pastors directory (0366): one coming whose form is not back (the link emailed), with a long name;
 // one who has been twice, the last visit with a whole form, a talk, money, a file and a possible duplicate.
-const gAnswers = { full_name: 'Pastor Godlee Cherian', phone: '+91 98470 12345', email: 'godlee.cherian@gracechurch-kochi.example.org', home_church: 'Grace Community Church',
+const gAnswers = { full_name: 'Pastor Gideon Clayton', phone: '+91 98470 12345', email: 'gideon.clayton@gracechurch-kochi.example.org', home_church: 'Grace Community Church',
   place: 'Kochi, Kerala, India', meeting_times: 'Saturday afternoon, or Sunday after the second service', arrival: `${day(-12)}T14:30`, departure: `${day(-9)}T09:00`,
   travel_mode: 'airplane', travel_details: 'EK 17 into Manchester, then the train', assist_local: true, assist_notes: 'A lift from the station if somebody is free',
   accommodation: 'pastors_house', accessibility: 'A ground-floor room if possible', diet: ['vegetarian', 'allergies'], allergies: 'Peanuts and shellfish',
-  other_needs: 'A lectern, and a translator for the evening meeting', confirmed: true, signed_name: 'Godlee Cherian', signed_on: day(-30),
+  other_needs: 'A lectern, and a translator for the evening meeting', confirmed: true, signed_name: 'Gideon Clayton', signed_on: day(-30),
   arrival_from: 'Kochi, by way of Dubai', departure_to: 'Leicester', accessibility_needed: true,
   signature: 'M60 96 L72 60 L90 44 L104 58 L96 96 L88 120 L120 92 L150 70 L160 96 L176 100 L196 74 L214 96 L240 88 L262 64 L270 100 L300 96 L330 80 L360 104 L420 92 L500 96 M300 120 L420 126' }
 T.guest_pastors = [
-  { id: 'gp1', number: 1, title: 'Pastor', name: 'Godlee Cherian', email: 'godlee.cherian@gracechurch-kochi.example.org', phone: '+91 98470 12345', home_church: 'Grace Community Church',
+  { id: 'gp1', number: 1, title: 'Pastor', name: 'Gideon Clayton', email: 'gideon.clayton@gracechurch-kochi.example.org', phone: '+91 98470 12345', home_church: 'Grace Community Church',
     // Their other numbers (0369): the one they message on, and the church office.
     more_phones: [{ label: 'whatsapp', number: '+447400123456' }, { label: 'office', number: '+914842345678' }],
     place: 'Kochi, Kerala, India', photo_path: null, notes: 'Preaches for forty minutes. Prefers tea to coffee.', guest_id: 'g1', created_at: now },
@@ -541,11 +541,11 @@ T.guest_pastor_money = [{ id: 'gm3', visit_id: 'gvF', kind: 'accommodation', amo
   { id: 'gm1', visit_id: 'gvB', kind: 'honorarium', amount_pence: 15000, note: 'In cash, by the treasurer', paid_on: day(-10) },
   { id: 'gm2', visit_id: 'gvB', kind: 'travel', amount_pence: 4250, note: null, paid_on: null }]
 T.guest_pastor_files = [{ id: 'gf1', pastor_id: 'gp1', visit_id: 'gvB', path: 'files/gp1/x.pdf', file_name: 'Signed guest form - Missions conference 2026.pdf', mime: 'application/pdf', bytes: 348211, created_at: now }]
-T.guest_pastor_mail = [{ id: 'gml1', visit_id: 'gvA', kind: 'invite', email: 'godlee.cherian@gracechurch-kochi.example.org', created_at: at(-1, 0), sent_at: at(-1, 0), failed: null }]
+T.guest_pastor_mail = [{ id: 'gml1', visit_id: 'gvA', kind: 'invite', email: 'gideon.clayton@gracechurch-kochi.example.org', created_at: at(-1, 0), sent_at: at(-1, 0), failed: null }]
 // What the pastor's own link opens: a returning pastor, last time's answers in it.
-RPC.guest_form_view = { state: 'open', name: 'Pastor Godlee Cherian', occasion: 'Church anniversary weekend', from: day(20), to: day(22), sent: false, sent_at: null,
+RPC.guest_form_view = { state: 'open', name: 'Pastor Gideon Clayton', occasion: 'Church anniversary weekend', from: day(20), to: day(22), sent: false, sent_at: null,
   plan: gPlan, talks: [{ on: day(21), name: 'English Service', time: '10:30', topic: 'Faith that works' }, { on: day(21), name: 'Youth evening', time: '18:00' }],
-  from_last_time: true, has_photo: false, answers: { full_name: 'Pastor Godlee Cherian', phone: '+91 98470 12345', email: 'godlee.cherian@gracechurch-kochi.example.org',
+  from_last_time: true, has_photo: false, answers: { full_name: 'Pastor Gideon Clayton', phone: '+91 98470 12345', email: 'gideon.clayton@gracechurch-kochi.example.org',
     home_church: 'Grace Community Church', place: 'Kochi, Kerala, India', accommodation: 'pastors_house', diet: ['vegetarian', 'allergies'], allergies: 'Peanuts and shellfish' } }
 
 // Where the sweep's own claims notifications are emailed (0345).
@@ -553,7 +553,7 @@ T.expense_claim_email_to = [{ email: 'rohit.test@example.com' }, { email: 'churc
 
 // The guest list on Volunteers: enough for its search box, one with a long name and note.
 T.guests = [
-  { id: 'g1', name: 'Godlee Cherian', title: 'Pastor', note: 'Visiting from Kochi', became_member: null },
+  { id: 'g1', name: 'Gideon Clayton', title: 'Pastor', note: 'Visiting from Kochi', became_member: null },
   { id: 'g2', name: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty', title: 'Evangelist', note: 'Guest speaker for the anniversary weekend, staying with the Thomas family', became_member: null },
   { id: 'g3', name: 'Anna George', title: null, note: null, became_member: 'u9' },
 ]
@@ -703,7 +703,7 @@ const DBS_OF_WHOLE = { user_id: 'u7', first_name: whole.first_name, last_name: w
 // What Guest Pastors has in Recently deleted: a pastor with a long name, a visit of gp1's and one of somebody else's.
 const BIN_GUESTS = [
   { id: 'bing1', kind: 'guest_pastor', item_id: 'gp9', label: 'Evangelist Bartholomew-Alexander Kunnumpurathu-Varghesekutty', deleted_at: at(-3, 0), deleted_by_name: 'Grace Mensah', kept_until: at(27, 0), parent_id: null },
-  { id: 'bing2', kind: 'guest_visit', item_id: 'gv9', label: 'Pastor Godlee Cherian · Anniversary weekend and the leaders’ retreat · 14 Mar 2026', deleted_at: at(-1, 0), deleted_by_name: 'Paul Pastor', kept_until: at(29, 0), parent_id: 'gp1' },
+  { id: 'bing2', kind: 'guest_visit', item_id: 'gv9', label: 'Pastor Gideon Clayton · Anniversary weekend and the leaders’ retreat · 14 Mar 2026', deleted_at: at(-1, 0), deleted_by_name: 'Paul Pastor', kept_until: at(29, 0), parent_id: 'gp1' },
   { id: 'bing3', kind: 'guest_visit', item_id: 'gv8', label: 'Anna George · A visit', deleted_at: at(-9, 0), deleted_by_name: null, kept_until: at(21, 0), parent_id: 'gp2' },
 ]
 
@@ -982,7 +982,7 @@ for (const route of routes) {
   // So does one of a set of choices: CLICK="Add a visit,Ask them".
   // And something in a menu: CLICK="Actions for Message,Take who leads from a rota".
   for (const asked of (process.env.CLICK ?? '').split(',').filter(Boolean)) {
-    // "type:Find somebody=godlee" types into the box of that name in the middle of the presses, a key at a time.
+    // "type:Find somebody=gideon" types into the box of that name in the middle of the presses, a key at a time.
     if (asked.startsWith('type:')) {
       const [label, ...words] = asked.slice(5).split('=')
       const box = p.getByLabel(label, { exact: true }).first()
@@ -1067,7 +1067,7 @@ for (const route of routes) {
     await file.saveAs(to)
     console.log(`saved ${to}`)
   }
-  // TYPE="Find somebody=godlee": type into the box with that label before anything is measured.
+  // TYPE="Find somebody=gideon": type into the box with that label before anything is measured.
   if (process.env.TYPE) {
     const [label, ...words] = process.env.TYPE.split('=')
     await p.getByLabel(label, { exact: true }).first().fill(words.join('='))

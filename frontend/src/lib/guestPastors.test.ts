@@ -6,6 +6,7 @@ import {
   formState,
   formUrl,
   moneyTotal,
+  neverWent,
   pastorInitials,
   pastorName,
   summarise,
@@ -93,7 +94,9 @@ describe('where a visit’s form stands', () => {
   it('is not sent, then awaited, then received', () => {
     expect(formState(coming, [], TODAY)).toBe('not_sent')
     expect(formState(coming, [mail('invite')], TODAY)).toBe('waiting')
-    expect(formState({ ...coming, answers: { full_name: 'G' } }, [mail('invite')], TODAY)).toBe('received')
+    expect(formState({ ...coming, answers: { full_name: 'G', signed_name: 'G' } }, [mail('invite')], TODAY)).toBe('received')
+    // Unsigned, it is what the church filled in for them, whatever became of the account that did.
+    expect(formState({ ...coming, answers: { full_name: 'G' }, answers_by: null }, [mail('invite')], TODAY)).toBe('entered')
   })
 
   it('is no form at all for a visit that is over without one', () => {
@@ -186,8 +189,17 @@ describe('names', () => {
   })
 
   it('gives two letters for a pastor with no photo', () => {
-    expect(pastorInitials('Godlee Cherian')).toBe('GC')
+    expect(pastorInitials('Gideon Clayton')).toBe('GC')
     expect(pastorInitials('Bartholomew Alexander Kunnumpurathu')).toBe('BK')
     expect(pastorInitials('Cher')).toBe('C')
+  })
+})
+
+describe('an email that never went', () => {
+  const mail = { id: 'm', visit_id: 'v', kind: 'invite', email: 'a@b.test', created_at: '2026-12-01T10:00:00Z', sent_at: null, failed: null } as GuestMail
+  it('is said to have failed once the day it is tried again for is over, and not before', () => {
+    expect(neverWent(mail, Date.parse('2026-12-02T09:59:00Z'))).toBe(false)
+    expect(neverWent(mail, Date.parse('2026-12-02T10:01:00Z'))).toBe(true)
+    expect(neverWent({ ...mail, sent_at: '2026-12-01T10:00:05Z' }, Date.parse('2026-12-09T10:00:00Z'))).toBe(false)
   })
 })

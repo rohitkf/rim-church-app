@@ -218,6 +218,8 @@ export function openingFor(
     opens?: (cap: CapabilityKey, where?: Where) => boolean
     /** Named to give the final approval (0410): opens Checklists on no team (0411). */
     finalApprover?: boolean
+    /** Named on a purchase that has been sent (0417): opens Purchase Requests. */
+    namedOnPurchase?: boolean
   } = {},
 ): PageOpening {
   const led = [...person.headTeams, ...person.assistTeams]
@@ -245,6 +247,7 @@ export function openingFor(
       doorWorker: !!granted.doorWorker,
       opens: granted.opens,
       finalApprover: granted.finalApprover,
+      namedOnPurchase: granted.namedOnPurchase,
     },
     settings,
     granted.levels ?? {},

@@ -7,6 +7,7 @@ import { Select } from '../components/Select'
 import { PhoneField } from '../components/PhoneField'
 import { ScannerPanel } from '../components/TicketScanner'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { ReceptionLockCard, ReceptionLocked } from '../components/ReceptionLockCard'
 import { useReceptionLock } from '../lib/receptionLock'
 import { useErrorText } from '../lib/useErrorText'
@@ -14,6 +15,7 @@ import { usePageAccess } from '../lib/usePageAccess'
 import { offerUndo, orderIdOfCode, runUndo, useRecentUndo } from '../lib/registrationUndo'
 import { ActionMenu, type MenuAction } from '../components/ActionMenu'
 import { useDoorTools } from '../lib/useDoorTools'
+import { sayIfNotEmailed } from '../lib/orderActions'
 import { parsePounds, pounds } from '../lib/money'
 import { ticketUrl } from '../lib/registrationLinks'
 import type { PhoneStatus } from '../lib/phone'
@@ -139,7 +141,7 @@ function Door({ eventId, refresh, manager }: { eventId: string; refresh: () => P
   // Money taken at the door: marked received, and "your ticket is
   // confirmed" to whoever gave an address. The email waits for the offer
   // of an undo to pass (0281): a slip taken back never writes to them.
-  const tookMoney = (order: OrderRow) => (order.email ? () => void notifyPayment('paid', order.code) : undefined)
+  const tookMoney = (order: OrderRow) => (order.email ? () => sayIfNotEmailed(order.name, notifyPayment('paid', order.code)) : undefined)
   // What was done, with Undo on it: a door is where a thumb lands on the wrong row.
   const done = (order: OrderRow, text: string, then?: () => void) =>
     void offerUndo({ text, orderId: order.id, then, refresh, words: errorText })
@@ -187,7 +189,7 @@ function Door({ eventId, refresh, manager }: { eventId: string; refresh: () => P
   })
   const busy = checkIn.isPending || undoCheckIn.isPending || paid.isPending || tools.busy
 
-  if (full.isLoading) return <QueryState isLoading error={null}>{null}</QueryState>
+  if (notRead(full)) return <QueryState isLoading error={null}>{null}</QueryState>
   if (full.error || !full.data) {
     return (
       <QueryState isLoading={false} error={full.error ?? new Error('No such event.')}>
@@ -195,8 +197,16 @@ function Door({ eventId, refresh, manager }: { eventId: string; refresh: () => P
       </QueryState>
     )
   }
+  // Before the registrations are here every ticket would read as "Not a ticket for this event", and every count as nought.
+  if (!orders.data) {
+    return (
+      <QueryState isLoading={notRead(orders)} error={orders.error}>
+        {null}
+      </QueryState>
+    )
+  }
   const { event, dates, ticketTypes } = full.data
-  const rows = orders.data ?? []
+  const rows = orders.data
   const confirmed = rows.filter((o) => o.status === 'confirmed')
   const tickets = confirmed.reduce((n, o) => n + o.quantity, 0)
   // Today's door: a check-in from the first day of a two-day event is not here now.
@@ -257,8 +267,8 @@ function Door({ eventId, refresh, manager }: { eventId: string; refresh: () => P
             orders={rows}
             dates={dates}
             busy={busy}
-            onCheckIn={(order) => checkIn.mutate(order)}
-            onPaidAndCheckIn={(order) => paid.mutate({ order, andIn: true })}
+            onCheckIn={(order) => checkIn.mutateAsync(order)}
+            onPaidAndCheckIn={(order) => paid.mutateAsync({ order, andIn: true })}
             onUndoCheckIn={(order) => undoCheckIn.mutate(order)}
             canTakePayment={rights.takePayment}
             askFirst
@@ -633,7 +643,7 @@ function WalkIn({
       const undo = offerUndo({
         text: here && !owing ? `Registered ${who}, and checked in` : owing ? `Registered ${who} — not checked in until it is paid` : `Registered ${who}`,
         orderId: () => orderIdOfCode(code),
-        then: address ? () => void sendTicketEmail(code) : undefined,
+        then: address ? () => sayIfNotEmailed(who, sendTicketEmail(code)) : undefined,
         refresh,
         // Gone: the card comes down and the form is there again, as it was typed, to put right.
         onUndone: () => setDone((current) => (current?.code === code ? null : current)),
@@ -696,7 +706,7 @@ function WalkIn({
         <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" maxLength={120} className={inputClasses} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <PhoneField key={round} value={phone} onChange={setPhone} onStatus={setPhoneStatus} showError={submitted} label="Phone (optional)" eyebrow />
+        <PhoneField key={round} value={phone} onChange={setPhone} onStatus={setPhoneStatus} showError={submitted} label="Phone (optional)" eyebrow autoComplete="off" />
         <Field label="Email (optional)">
           <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="off" autoCapitalize="off" maxLength={254} className={inputClasses} />
         </Field>

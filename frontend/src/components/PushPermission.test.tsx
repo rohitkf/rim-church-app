@@ -9,6 +9,7 @@ const subscribeToPush = vi.fn()
 const requestPermission = vi.fn()
 const unsubscribeFromPush = vi.fn()
 let permission = 'default'
+let turnedOff = false
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'u1' } } }) }))
 
@@ -27,6 +28,8 @@ vi.mock('../lib/push', () => ({
   requestPermission: () => requestPermission(),
   subscribeToPush: () => subscribeToPush(),
   unsubscribeFromPush: () => unsubscribeFromPush(),
+  pushTurnedOff: () => turnedOff,
+  rememberPushOff: (off: boolean) => (turnedOff = off),
 }))
 
 const aSubscription = {
@@ -36,6 +39,7 @@ const aSubscription = {
 
 beforeEach(() => {
   permission = 'default'
+  turnedOff = false
   rpc.mockReset().mockResolvedValue({ error: null })
   del.mockReset().mockResolvedValue({ error: null })
   subscribeToPush.mockReset().mockResolvedValue(aSubscription)
@@ -121,6 +125,32 @@ describe('PushPermissionRow', () => {
       render(<PushPermissionRow />)
       await user.click(await screen.findByRole('button', { name: 'Turn off' }))
       await waitFor(() => expect(del).toHaveBeenCalledWith('endpoint', aSubscription.endpoint))
+    })
+
+    it('stays off the next time it is opened, until Turn on is pressed', async () => {
+      const user = userEvent.setup()
+      const first = render(<PushPermissionRow />)
+      await screen.findByText('Notifications are on for this device.')
+      await user.click(screen.getByRole('button', { name: 'Turn off' }))
+      expect(await screen.findByText('Notifications are off for this device.')).toBeInTheDocument()
+      first.unmount()
+      rpc.mockClear()
+
+      render(<PushPermissionRow />)
+      expect(screen.getByText('Notifications are off for this device.')).toBeInTheDocument()
+      expect(rpc).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'Turn on' }))
+      expect(await screen.findByText('Notifications are on for this device.')).toBeInTheDocument()
+      expect(rpc).toHaveBeenCalledWith('register_push_device', expect.anything())
+    })
+
+    it('says so when it could not be turned off, and does not call it off', async () => {
+      unsubscribeFromPush.mockRejectedValue(new Error('no'))
+      const user = userEvent.setup()
+      render(<PushPermissionRow />)
+      await user.click(await screen.findByRole('button', { name: 'Turn off' }))
+      expect(await screen.findByText('This device could not be turned off. Try again.')).toBeInTheDocument()
+      expect(turnedOff).toBe(false)
     })
   })
 })

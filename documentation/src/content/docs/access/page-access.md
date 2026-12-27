@@ -111,6 +111,7 @@ Nobody who is signed out opens any of these.
 - **Overwatch** starts with every switch on except the one for Volunteers.
 - **Admin** starts at Yes for all but the Staff Rota.
 - **Checklists** also opens to anybody named to give the final approval on a team's checklists, on a team or not.
+- **Purchase Requests** also opens to anybody named on a request that was sent: whoever asked for it, sent it or is responsible for it.
 - **Prayer Requests** always opens to a Pastor and to anybody who holds `prayer.pastoral`.
 - **Reception** opens to the people put on it by name or through a team, in [Settings › Reception](/settings/reception).
 - **Registrations and Reception** open to a Pastor because a Pastor starts with the rights to look at both.
@@ -144,7 +145,7 @@ Nobody who is signed out opens any of these.
 | Giving | `page.giving` | Everyone, Teams, Heads, Admins, Owner | Yes | **Database.** Links and bank details follow the page |
 | Expense Claims | `claims.raise`, `claims.handle`, `claims.decide` | None. Opens by any one of the rights | No. By the right, like anybody else | **Database.** Somebody who only raises reads their own, and those waiting for their approval |
 | Giving Records | `giving.records` | None. Opens by the right | No. By the right, like anybody else | **Database** |
-| Purchase Requests | `inv.purchase_ask`, `inv.purchase_decide`, `buy.approve`, `buy.purchase`, `buy.office` | None. Opens by any one of the rights | Yes | **Database.** Each right reads its own part. Overwatch reads all that were sent and changes none |
+| Purchase Requests | `inv.purchase_ask`, `inv.purchase_decide`, `buy.approve`, `buy.purchase`, `buy.office` | None. Opens by any one of the rights | Yes | **Database.** Each right reads its own part. Overwatch reads all that were sent and changes none. Somebody named on a request that was sent opens the page for it, on a team or not |
 | Arrivals | `page.on_my_way` | Teams, Heads, Admins, Owner | Yes | **Database.** Everybody else gets only the teams they are on |
 | Clock In | `clockin.view` | None. Opens by the right | Yes | **Database.** Everybody else reads only their own clock-ins |
 | Volunteers | `page.volunteers` | Teams, Heads, Admins, Owner | Yes | **Database, in part.** Who is on which team and who holds which role follow the page. Contact, visa and DBS details each have their own right |

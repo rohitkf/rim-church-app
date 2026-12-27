@@ -1,6 +1,6 @@
 ---
 title: Prayer Requests
-description: Where anybody asks the whole church, or only the pastors, to pray, prays for others, and shares what God has done.
+description: Where anybody asks the whole church, or the pastors privately, to pray, prays for others, and shares what God has done.
 sidebar:
   order: 47
 ---
@@ -65,7 +65,7 @@ These are the values out of the box.
 |---|---|
 | **Prayer Requests** and **Ask the pastors privately, or ask the whole church. Pray for each other, and see what God has done.** | Names the page |
 | **+ Ask for prayer** | Opens the form below. Everybody has it |
-| A green line, **Shared with the church.** or **Sent to the pastors. Only they and the Owner can read it.** | Shows after a request has gone. It stays until you press **Ask for prayer** again or leave the page |
+| A green line, **Shared with the church.** or **Sent to the pastors. The pastors, the Admins and the Owner can read it, and anybody they ask to pray for it.** | Shows after a request has gone. It stays until you press **Ask for prayer** again or leave the page |
 
 ### The list of sections
 
@@ -160,15 +160,15 @@ While loading there are three grey bars. If it cannot load there is a red strip 
 
 ### Ask for prayer
 
-A sheet that rises from the bottom on a phone and sits in the middle on a wide screen. It opens with **Everybody here can pray with you — or only the pastors, if you prefer.**
+A sheet that rises from the bottom on a phone and sits in the middle on a wide screen. It opens with **Everybody here can pray with you, or it can go to the pastors, if you prefer.**
 
 | Field | Kind | Needed | Limits and starting value |
 |---|---|---|---|
-| Who it is for | Two choices: **The church** or **Only the pastors** | Yes | Starts on **The church** |
+| Who it is for | Two choices: **The church** or **The pastors** | Yes | Starts on **The church** |
 | What to pray for | Plain text, saying "What can the church pray for?" or "What would you like the pastors to pray about?" | Yes | Up to 2,000 letters. More cannot be typed |
-| **Post anonymously** | A switch, with **Your name is hidden from everyone except the Owner and the pastors.** | No | Off. Only for the church |
+| **Post anonymously** | A switch, with **Your name is hidden from everyone except the pastors, the Admins and the Owner.** | No | Off. Only for the church |
 
-With **Only the pastors** the switch is replaced by **Only the pastors and the Owner can read it.**
+With **The pastors** the switch is replaced by **The pastors, the Admins and the Owner can read it, and anybody they ask to pray for it.**
 
 The writing box is ready to type in as the sheet opens. The button is **Ask the church** or **Send to the pastors**, and **Sending…** while it works. It is grey until something is written. **Cancel**, the cross, Escape and a press outside the sheet all close it. What was typed is then lost, and the app does not ask first. If it fails: **Could not send it.**, or the reason. The sheets for marking answered, asking someone to pray and adding to a list open and close the same way.
 
@@ -187,7 +187,7 @@ One box, "How are things now?", up to 1,000 letters. **Post update** is grey unt
 
 ### Praise God — answered
 
-The sheet for **Mark answered** and **Change testimony**. On a request to the church it says **It moves to Testimonies, for everybody to see what God has done.** On a private one, **It stays with the pastors, unless you share it as a testimony.**
+The sheet for **Mark answered** and **Change testimony**. On a request to the church it says **It moves to Testimonies, for everybody to see what God has done.** On a private one, **It stays with the pastors, the Admins and the Owner, unless you share it as a testimony. Anybody who was asked to pray for it stops seeing it.**
 
 | Field | Kind | Needed | Notes |
 |---|---|---|---|
@@ -284,13 +284,13 @@ flowchart TD
   B -->|"No"| C{"Is it closed?"}
   C -->|"Yes"| N["You do not"]
   C -->|"No"| D{"Asked to pray for it, or on a list it is on?"}
-  D -->|"Yes"| Y
-  D -->|"No"| E{"To the church, or a shared testimony?"}
+  D -->|"Yes, and it is to the church, or still open"| Y
+  D -->|"No, or it is private and answered"| E{"To the church, or a shared testimony?"}
   E -->|"No"| N
   E -->|"Yes, and the page is open to you"| Y
 ```
 
-Being asked, or being on the list, goes on counting after the request is answered. So somebody on a prayer list still sees an answered private request there, with its testimony, until it is taken off the list or deleted.
+Being asked, or being on the list, counts for a private request only while it is open. Once it is answered, only its author and the pastors see it, unless the author shares it as a testimony.
 
 ### Who sees the name
 
@@ -300,7 +300,7 @@ Being asked, or being on the list, goes on counting after the request is answere
 | Any | You are one of the pastors |
 | To the church, not answered | It was not posted anonymously |
 | Private, passed on to you, not answered | **Show who asked** was on when you were asked, or when it was put on a list you are on |
-| Answered | **Show my name** was on |
+| Answered | **Show my name** was on, and everybody may see the testimony. Switching the sharing off hides the name too |
 
 So a request asked under a name becomes anonymous when it is answered, unless **Show my name** is switched on.
 
@@ -340,7 +340,7 @@ While the page is open on screen, a change anybody makes shows almost at once. T
 
 ### Previewing the page as somebody else
 
-In a [preview](/access/previews), other people's private requests, the hidden names and the pastors' tools are taken off the screen, unless the preview is of a Pastor. A preview of an Admin keeps **Take down** on requests to the church and on testimonies. A private request you were asked to pray for, or that is on a list you are on, stays. Anything done in a preview is still done as yourself.
+In a [preview](/access/previews), other people's private requests, the hidden names and the pastors' tools are taken off the screen, unless the kind of person previewed has the right in Access & Privileges. Out of the box that is a Pastor and an Admin. A private request you were asked to pray for, or that is on a list you are on, stays. Anything done in a preview is still done as yourself.
 
 ## What it tells people
 
@@ -350,10 +350,10 @@ In a [preview](/access/previews), other people's private requests, the hidden na
 | Somebody is asked to pray | Each person newly asked | "(name) asked you to pray: “(the first 80 letters)”" | Yes | Yes | **Asked of me** |
 | A request is added to a list | Everybody on the list, except whoever added it and whoever asked | "Added to (list): “(the first 80 letters)”" | Yes | Yes | **Lists** |
 | An update is added | Whoever answered **Still praying** or **Fasting** and can still read it | "An update on “(the first 80 letters)”: (the first 120 letters of the update)" | Yes | Yes | **Requests** |
-| It is marked answered | The same people | "A prayer answered — praise God! “(the first 80 letters)”" | Yes | Yes | **Testimonies** |
+| It is marked answered | The same people, if they may still read it. For a private request that was not shared, that is only the pastors | "A prayer answered — praise God! “(the first 80 letters)”" | Yes | Yes | **Testimonies** |
 
 - The name of the person who asked is only in the first of these.
-- The last two open the same section whether the request is private or not. A private request is not in **Requests**, and is in **Testimonies** only if it was shared. Whoever was asked to pray finds it in **Asked of me** while it is open, and whoever is on its prayer list in **Lists**.
+- The last two open the same section whether the request is private or not. A private request is not in **Requests**, and is in **Testimonies** only if it was shared. Whoever was asked to pray finds it in **Asked of me** while it is open, and whoever is on its prayer list in **Lists**, for a private one also only while it is open.
 - If a request is reopened and answered again, somebody who still has the first notice in their bell is not told a second time.
 - A phone is reached only if its owner turned notifications on. See [Phone push](/messages/phone-push). These cannot be switched off one kind at a time.
 - **Nobody is told** when a request to the church is asked, edited, closed, reopened, deleted or taken down, when somebody presses an answer, when somebody is no longer asked, or when a request leaves a list.

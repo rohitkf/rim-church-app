@@ -24,6 +24,7 @@ import { ROLE_NAME, ROLE_SHORT } from '../lib/roleNames'
 import { useErrorText } from '../lib/useErrorText'
 import { Chevron } from './Collapsible'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { Select } from './Select'
 import { PermissionPicker, ReachToggle } from './PermissionPicker'
 import { oneWayOnly, reachFor } from '../lib/permissionGroups'
@@ -126,7 +127,7 @@ export function TeamAccessCard() {
         title="Which team?"
         hint="Who is on it, what they may do on it, and what the team has been given beyond that."
       >
-        <QueryState isLoading={teams.isLoading} error={teams.error}>
+        <QueryState isLoading={notRead(teams)} error={teams.error}>
           <Select
             search
             aria-label="Team"
@@ -137,7 +138,7 @@ export function TeamAccessCard() {
           />
         </QueryState>
         {teamId && (
-          <QueryState isLoading={people.isLoading} error={people.error}>
+          <QueryState isLoading={notRead(people)} error={people.error}>
             <dl aria-label={`Who is on ${name}`} className="mt-4 flex flex-col gap-2">
               {[
                 [ROLE_NAME.head, heads],

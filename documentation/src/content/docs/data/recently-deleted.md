@@ -16,7 +16,7 @@ There is no single page for it. Each kind waits on the page it was deleted from.
 | An expense claim | Its items, receipts, history, and who the receipts were emailed to | [Expense Claims](/screens/expense-claims) |
 | A call request | Its history | [Call Requests](/screens/call-requests) |
 | An entry in a pastor's diary | The whole entry, with its repeat | [Pastor's Diary](/screens/pastors-diary) |
-| A guest pastor | Every visit, talk, gift and cost, file, and which emails were about which visit. The record of the emails itself is never deleted | [Guest Pastors](/screens/guest-pastors), under **Recently removed** |
+| A guest pastor | Every visit, talk, gift and cost, file, and which emails were about which visit. The record of the emails goes when these are gone for good | [Guest Pastors](/screens/guest-pastors), under **Recently removed** |
 | One visit of a guest pastor | Its talks, gifts and costs, files, and which emails were about it | [Guest Pastors](/screens/guest-pastors), and [the pastor's own page](/screens/guest-pastor) |
 
 It does not matter how the thing is deleted. The Owner's deletions go there too.
@@ -116,7 +116,7 @@ What comes back is the same record, with the same number and the same history. L
 |---|---|
 | A claim | It returns at the step it was at. Its history gains the line "Put back after being deleted." Whoever raised it is told. If they put it back themselves, whoever is reviewing it is told. A guest who is owed the money gets an email again, unless the claim is already paid, closed or turned down |
 | A call request | It returns with its history. If it still needs a call, whoever was to call is told, or everybody who takes calls if nobody was |
-| A diary entry | It returns to the diary. A meeting that somebody booked stays cancelled, because they were told so when it was deleted. They need to book again |
+| A diary entry | It returns to the diary. A meeting that somebody booked is booked again, and they are told it is on after all. If somebody else has been given that time since, it is refused until theirs is moved. One deleted before 27 December 2026 stays cancelled |
 | A guest pastor | They return with every visit that went with them. A visit removed on its own earlier stays where it is |
 | A visit | It returns to its pastor. The pastor has to be in the directory first |
 
@@ -130,6 +130,7 @@ If a person, a guest or a service has gone from the app since, a guest pastor or
 | **That is not yours to put back.** | You may not do this one |
 | **It is already back.** | Somebody put it back already |
 | **Their pastor is not in the directory. Put the pastor back first, then the visit.** | A visit cannot stand without its pastor |
+| **Somebody else has a meeting booked at that time now. Move theirs first, then put this one back.** | A pastor gave the time of a deleted meeting to somebody else | Move the other meeting in the diary, then press **Put back** again |
 | **It can't be put back: somebody or something it names is no longer in the app.** | It needs something that is gone, such as an account that was removed or a team that was deleted |
 | **This is claimed back already, on expense claim** and its number | The purchase was claimed again on another claim while this one was deleted |
 | **It could not be put back.** | Something else went wrong. Try again |
@@ -210,7 +211,7 @@ Some parts of the five kinds do not go there either:
 - a guest pastor joined to another as the same person
 - one day taken out of a repeating diary entry (**Taken out**), or a repeat that is ended from a day on (**Ended**). The message has its own **Undo**. If that does not work it says **It could not be put back. Open the entry and change when it repeats.**
 - a booked meeting that the person who booked it cancels
-- the call requests of an account that is removed
+- the call requests and the diary of an account that is removed. Diary entries of theirs already there go for good
 
 Nothing cleared by a timed job goes there. What [Erase data](/settings/erase-data) clears cannot be put back.
 

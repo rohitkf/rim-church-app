@@ -1,8 +1,9 @@
-import { type FormEvent, useEffect, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
+import { notRead } from '../lib/notRead'
 import { celebrationDate, fetchBirthDates } from '../lib/birthDates'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
@@ -31,7 +32,9 @@ import {
   type DiaryKind,
 } from '../lib/churchDiary'
 import { fetchEvents, pastDiaryEntries } from '../lib/churchEvents'
-import { useDisplay } from '../lib/appSettings'
+import { useAppSettings, useDisplay } from '../lib/appSettings'
+import { daysWords } from '../lib/recycleBin'
+import { showToast } from '../lib/toast'
 import { Select } from '../components/Select'
 import { DateRangePicker } from '../components/DateRangePicker'
 import { DateField, TimeField } from '../components/DateTimeFields'
@@ -134,6 +137,13 @@ const KIND_TONE: Record<Category, { dot: string; chip: string }> = {
   service: { dot: 'bg-primary', chip: 'bg-primary/15 text-accent-blue-soft' },
   event: { dot: 'bg-accent-green', chip: 'bg-accent-green/15 text-accent-green-soft' },
 }
+
+/** A write that reaches no row is no error to the database: the event has gone, or is not theirs to change. */
+function landed(res: { data: unknown[] | null; error: unknown }, said = 'Nothing was changed. The event may have been removed already, or is not yours to change.') {
+  if (res.error) throw res.error
+  if (!res.data?.length) throw Object.assign(new Error(said), { code: 'P0001' })
+}
+const NOT_ALL = 'Some of them were not changed. They may have been removed already, or are not yours to change.'
 
 /**
  * One line of the diary.
@@ -356,6 +366,8 @@ export function EventsPage() {
   const queryClient = useQueryClient()
   const today = todayIso()
   const keepPastDays = useDisplay().windows.diaryPastDays
+  // An event is listed for as long as the page looks back, and no longer than it is kept.
+  const pastDaysShown = Math.min(keepPastDays, useAppSettings().church_event_retention_days ?? Infinity)
   const now = new Date()
 
   const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() })
@@ -378,7 +390,8 @@ export function EventsPage() {
    * nowhere to be read, so it was typed in and never seen again.
    */
   const [reading, setReading] = useState<DiaryEvent | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  /** The repeat being added, one id for as long as the form is open: a second press is the same repeat. */
+  const newSeries = useRef<string | null>(null)
 
   const [title, setTitle] = useState('')
   /**
@@ -633,12 +646,21 @@ export function EventsPage() {
       // fact about who decided, not about who last touched a field.
       const runDays = endDate && endDate > date ? Math.round((Date.parse(endDate) - Date.parse(date)) / 86_400_000) : 0
       const dayBefore = (iso: string) => new Date(Date.parse(iso) - 86_400_000).toISOString().slice(0, 10)
+      // A save whose answer never came may have landed: what it made goes first, so the repeat is not in twice.
+      const tried = newSeries.current
+      const series = tried ?? crypto.randomUUID()
+      if (tried) {
+        const { error: rowsError } = await supabase.from('church_events').delete().eq('series_id', tried)
+        if (rowsError) throw rowsError
+        const { error: ruleError } = await supabase.from('church_event_series').delete().eq('id', tried)
+        if (ruleError) throw ruleError
+      }
+      if (!editing && repeat) newSeries.current = series
       if (!editing && repeat && noEnd) {
         // No end date (0235): the series says what each time is, and the
         // database makes them six months ahead and keeps them that far.
-        const id = crypto.randomUUID()
         const { error: seriesError } = await supabase.from('church_event_series').insert({
-          id,
+          id: series,
           title: fields.title,
           category: fields.category,
           details: fields.details,
@@ -655,13 +677,12 @@ export function EventsPage() {
           generated_through: dayBefore(date),
         })
         if (seriesError) throw seriesError
-        const { error: extendError } = await supabase.rpc('extend_event_series', { only_series: id })
+        const { error: extendError } = await supabase.rpc('extend_event_series', { only_series: series })
         if (extendError) throw extendError
         return
       }
       if (!editing && repeat) {
         // One row a time it happens (0234), joined by the series.
-        const series = crypto.randomUUID()
         const rows = occurrences(date, repeat, until || defaultUntil(date, repeat)).map((d) => ({
           ...fields,
           ...shiftRun(date, endDate, d),
@@ -681,8 +702,7 @@ export function EventsPage() {
         if (scope === 'one') {
           const target = days.find((d) => d.event_date === day)
           if (!target) throw new Error('That day is not part of the event any more.')
-          const { error: dayError } = await supabase.from('church_events').update(fields).eq('id', target.id)
-          if (dayError) throw dayError
+          landed(await supabase.from('church_events').update(fields).eq('id', target.id).select('id'))
           return
         }
         const moved = Math.round((Date.parse(date) - Date.parse(day)) / 86_400_000)
@@ -696,11 +716,11 @@ export function EventsPage() {
               supabase
                 .from('church_events')
                 .update({ ...same, event_date: new Date(Date.parse(d.event_date) + moved * 86_400_000).toISOString().slice(0, 10), ends_on: null })
-                .eq('id', d.id),
+                .eq('id', d.id)
+                .select('id'),
             ),
         )
-        const failed = results.find((res) => res.error)
-        if (failed?.error) throw failed.error
+        results.forEach((res) => landed(res, NOT_ALL))
         return
       }
       if (editing && editing.series_id && (scope === 'following' || scope === 'all')) {
@@ -718,19 +738,20 @@ export function EventsPage() {
           later.map((ev) => {
             const start = new Date(Date.parse(ev.event_date) + moved * 86_400_000).toISOString().slice(0, 10)
             const run = shiftRun(editing.event_date, endDate, start)
-            return supabase.from('church_events').update({ ...same, ...run }).eq('id', ev.id)
+            return supabase.from('church_events').update({ ...same, ...run }).eq('id', ev.id).select('id')
           }),
         )
-        const failed = results.find((r) => r.error)
-        if (failed?.error) throw failed.error
+        results.forEach((res) => landed(res, NOT_ALL))
         const seriesId = editing.series_id
         if (isOpenSeries(seriesId)) {
           // What it makes from now on says the same.
-          const { error: seriesError } = await supabase
-            .from('church_event_series')
-            .update({ ...same, anchor_date: date, run_days: runDays })
-            .eq('id', seriesId)
-          if (seriesError) throw seriesError
+          landed(
+            await supabase
+              .from('church_event_series')
+              .update({ ...same, anchor_date: date, run_days: runDays })
+              .eq('id', seriesId)
+              .select('id'),
+          )
         } else if (noEnd) {
           const lastMade = later.map((ev) => ev.event_date).sort().pop() ?? editing.event_date
           const shifted = new Date(Date.parse(lastMade) + moved * 86_400_000).toISOString().slice(0, 10)
@@ -743,7 +764,8 @@ export function EventsPage() {
             rule: editing.repeat_rule,
             generated_through: shifted,
           })
-          if (seriesError) throw seriesError
+          // Already there: a save before this one landed and its answer was lost.
+          if (seriesError && seriesError.code !== '23505') throw seriesError
         }
         if (isOpenSeries(seriesId) || noEnd) {
           const { error: extendError } = await supabase.rpc('extend_event_series', { only_series: seriesId })
@@ -751,16 +773,15 @@ export function EventsPage() {
         }
         return
       }
-      const { error: writeError } = editing
-        ? await supabase.from('church_events').update(fields).eq('id', editing.id)
-        : await supabase
-            .from('church_events')
-            .insert({ ...fields, created_by: session!.user.id })
+      if (editing) {
+        landed(await supabase.from('church_events').update(fields).eq('id', editing.id).select('id'))
+        return
+      }
+      const { error: writeError } = await supabase.from('church_events').insert({ ...fields, created_by: session!.user.id })
       if (writeError) throw writeError
     },
     onSuccess: () => {
       closeForm()
-      setError(null)
       queryClient.invalidateQueries({ queryKey: ['church-events'] })
     },
   })
@@ -774,39 +795,34 @@ export function EventsPage() {
         // or a day and after, splits it first and takes those days away.
         const { run, day, which } = target
         if (which === 'all') {
-          const { error: allError } = run.series_id
-            ? await supabase.from('church_events').delete().eq('series_id', run.series_id)
-            : await supabase.from('church_events').delete().eq('id', run.id)
-          if (allError) throw allError
+          const all = supabase.from('church_events').delete()
+          landed(await (run.series_id ? all.eq('series_id', run.series_id) : all.eq('id', run.id)).select('id'))
           return
         }
         const days = (await splitRun(run)).filter((d) => (which === 'one' ? d.event_date === day : d.event_date >= day))
-        const { error: dayError } = await supabase.from('church_events').delete().in('id', days.map((d) => d.id))
-        if (dayError) throw dayError
+        landed(await supabase.from('church_events').delete().in('id', days.map((d) => d.id)).select('id'))
         return
       }
-      const { error: deleteError } =
-        typeof target === 'string'
-          ? await supabase.from('church_events').delete().eq('id', target)
-          : // This one and every one after it in the series.
-            await supabase.from('church_events').delete().eq('series_id', target.series).gte('event_date', target.from)
-      if (deleteError) throw deleteError
-      // And an open-ended one makes no more (0235).
-      if (typeof target !== 'string' && 'series' in target && isOpenSeries(target.series)) {
-        const { error: stopError } = await supabase
-          .from('church_event_series')
-          .update({ stopped_at: new Date().toISOString() })
-          .eq('id', target.series)
-        if (stopError) throw stopError
+      // An open-ended one makes no more (0235): stopped first, so trying again after a failure finds the events still there.
+      if (typeof target !== 'string' && isOpenSeries(target.series)) {
+        landed(await supabase.from('church_event_series').update({ stopped_at: new Date().toISOString() }).eq('id', target.series).select('id'))
       }
+      const gone = supabase.from('church_events').delete()
+      // This one, or it and every one after it in the series.
+      landed(await (typeof target === 'string' ? gone.eq('id', target) : gone.eq('series_id', target.series).gte('event_date', target.from)).select('id'))
     },
-    onSuccess: () => {
-      setRemoving(null)
-      setError(null)
-      queryClient.invalidateQueries({ queryKey: ['church-events'] })
+    onSuccess: () => setRemoving(null),
+    // The question about a repeat stays open and says why itself; a single event's has closed by now.
+    onError: (err: unknown) => {
+      if (!removing) showToast(errorText(err, 'Could not remove that event.'), 'error', 6000)
     },
-    onError: (err: unknown) => setError(errorText(err, 'Could not remove that event.')),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['church-events'] }),
   })
+  /** Close the question about which ones to remove, and what it last said went wrong. */
+  const closeRemoving = () => {
+    removeEvent.reset()
+    setRemoving(null)
+  }
 
   /*
    * A repeat with a range under When longer than the repeat itself — a
@@ -825,7 +841,12 @@ export function EventsPage() {
 
   function closeForm() {
     form.clear()
-    if (saveEvent.isError) saveEvent.reset()
+    if (saveEvent.isError) {
+      saveEvent.reset()
+      // Part of it may have been saved, or what was open may have gone.
+      queryClient.invalidateQueries({ queryKey: ['church-events'] })
+    }
+    newSeries.current = null
     setAdding(false)
     setEditing(null)
     setTitle(''); setCategory(null); setDate(''); setEndDate(null); setStartTime(''); setEndTime('')
@@ -1017,8 +1038,7 @@ export function EventsPage() {
           </div>
   )
 
-  const isLoading =
-    peopleQuery.isLoading || servicesQuery.isLoading || eventsQuery.isLoading
+  const isLoading = notRead(peopleQuery, servicesQuery, eventsQuery)
   const loadError = peopleQuery.error || servicesQuery.error || eventsQuery.error
 
   return (
@@ -1046,12 +1066,6 @@ export function EventsPage() {
       />
       {/* The services say how long they are kept themselves (ServicesView). */}
       {!servicesView && <Lifespan page="events" className="mb-4" />}
-
-      {error && (
-        <p className="mt-4 rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
-          {error}
-        </p>
-      )}
 
       {servicesView ? (
         /* The services, as the planner showed them. It keeps the month this
@@ -1213,7 +1227,7 @@ export function EventsPage() {
                 id="past-events"
                 aside={
                   <span className="text-label-md text-on-surface-faint">
-                    The last 12 months, most recent first
+                    The last {daysWords(pastDaysShown)}, most recent first
                   </span>
                 }
               >
@@ -1332,10 +1346,10 @@ export function EventsPage() {
             </div>
             <p className="mt-1 text-body-sm text-on-surface-variant">
               {editing
-                ? 'Everyone sees the change, wherever it appears in the diary.'
+                ? 'Everybody it is for sees the change, wherever it appears in the diary.'
                 : category === 'meeting'
-                  ? 'Every one of them appears in everyone’s diary, with your name on it.'
-                  : 'It appears in everyone’s diary, with your name on it.'}
+                  ? 'Every one of them appears in the diary of everybody it is for, with your name on it.'
+                  : 'It appears in the diary of everybody it is for, with your name on it.'}
             </p>
 
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1344,6 +1358,7 @@ export function EventsPage() {
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
+                  maxLength={120}
                   placeholder={category === 'meeting' ? 'Bible study, choir practice, prayer meeting…' : 'Conference, baptism, workday…'}
                   autoFocus
                   className={`${inputClasses} ${form.of('title') ? 'field-error' : ''}`}
@@ -1537,6 +1552,7 @@ export function EventsPage() {
                 <input
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
+                  maxLength={160}
                   placeholder="Main hall"
                   className={inputClasses}
                 />
@@ -1569,13 +1585,14 @@ export function EventsPage() {
                     ? 'Tick at least one team.'
                     : departmentIds.length === 0
                       ? 'Everybody sees it.'
-                      : 'Only people on the teams ticked see it, with their heads, Admins and you.'}
+                      : 'Only people on the teams ticked see it, with their heads, whoever added it, the Owner, Admins, Overwatch and anybody who manages events for the whole church.'}
                 </p>
               </FieldGroup>
               <Field label="Anything else (optional)" className="sm:col-span-2">
                 <textarea
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
+                  maxLength={1000}
                   rows={3}
                   className={`${inputClasses} resize-y`}
                 />
@@ -1747,7 +1764,7 @@ export function EventsPage() {
       )}
 
       {removing && (
-        <Overlay onDismiss={() => setRemoving(null)} label={`Remove ${removing.title}?`}>
+        <Overlay onDismiss={closeRemoving} label={`Remove ${removing.title}?`}>
           <div className="w-full max-w-sm rounded-[var(--radius-card)] bg-surface-lowest p-6 shadow-[var(--shadow-lifted)]">
             <h2 className="text-headline-md">Remove {removing.title}?</h2>
             {isRun(removing) || isSplitRun(removing) ? (
@@ -1772,7 +1789,7 @@ export function EventsPage() {
                       {label}
                     </ActionButton>
                   ))}
-                  <ActionButton tone="quiet" onClick={() => setRemoving(null)} disabled={removeEvent.isPending}>
+                  <ActionButton tone="quiet" onClick={closeRemoving} disabled={removeEvent.isPending}>
                     Keep it
                   </ActionButton>
                 </div>
@@ -1793,12 +1810,13 @@ export function EventsPage() {
               >
                 This one and every one after it
               </ActionButton>
-              <ActionButton tone="quiet" onClick={() => setRemoving(null)} disabled={removeEvent.isPending}>
+              <ActionButton tone="quiet" onClick={closeRemoving} disabled={removeEvent.isPending}>
                 Keep them
               </ActionButton>
             </div>
             </>
             )}
+            <Refused className="mt-4" text={removeEvent.error ? errorText(removeEvent.error, 'Could not remove that event.') : null} />
           </div>
         </Overlay>
       )}

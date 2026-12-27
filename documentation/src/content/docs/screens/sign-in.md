@@ -59,7 +59,7 @@ If a box is empty, or the email has no @ in it, the browser's own message points
 
 | What it says | Why |
 |---|---|
-| **Your account has been removed, and everything that was yours went with it.** | They have just removed their own account in [Settings › Your account](/settings/your-account). It shows for two minutes after |
+| **Your account has been removed, and what was only yours went with it. The church keeps its own records, such as expense claims and giving.** | They have just removed their own account in [Settings › Your account](/settings/your-account). It shows for two minutes after |
 | **Your account is no longer active. Speak to a church Admin if you think that is wrong.** | Their account was removed by somebody else. If they had the app open at the time, the next thing they do in it brings them here |
 | **This device had not been used for 30 days, so it was signed out. Sign in again to carry on.** | See [Staying signed in](#staying-signed-in). It is said once |
 | **That link has expired, or has already been used. If you have confirmed your email, sign in below. If not, sign up again with the same address and a new link is sent.** | They pressed the link in a confirmation email too late, or a second time |
@@ -73,7 +73,7 @@ A message about a removed account takes the place of the others, so nobody reads
 |---|---|
 | **That email and password don't match.** then **Check the email address first. If the password is the part you're not sure of, trying it again won't help — set a new one instead.** and a link, **Reset my password** | No account has that email with that password. The sign-in service does not say which of the two is wrong |
 | **That email and password don't match.** then what is wrong with the address, and **Did you mean** with a corrected address to press | The address typed cannot be a real one, for example it ends in ".con". Pressing the corrected address puts it in the box |
-| **Too many wrong passwords. Try again in 1 minute, or use “Forgot password?” to choose a new one.** | They pressed again during the wait that follows five wrong passwords, see below. Each press shows the time that is left |
+| **Too many wrong passwords. Try again in 1 minute, or press “Forgot?” to choose a new one.** | They pressed again during the wait that follows five wrong passwords, see below. Each press shows the time that is left |
 | **Could not reach the server. Check your connection and try again.** | The device is offline, or nothing answered |
 | **The server took too long to respond. Check your connection and try again.** | The answer never came |
 
@@ -137,7 +137,7 @@ Some networks let a phone read the app and yet stop the sign-in itself. So the a
 
 ### Five wrong passwords
 
-Wrong passwords are counted for each email address. Five within **15 minutes** and the page asks for a wait before it tries that address again:
+Wrong passwords are counted for each email address. Five within **15 minutes** and the page asks for a wait before it tries that address again. The fifth says so by itself: **That is 5 wrong passwords. Try again in 1 minute, or press “Forgot?” to choose a new one.**
 
 | Which time | The wait |
 |---|---|

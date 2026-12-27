@@ -1,11 +1,11 @@
-fastapi==0.168.0
-uvicorn[standard]==0.56.0
-supabase==2.34.1
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+supabase==2.34.3
 pydantic==2.14.4
 pydantic-settings==2.16.4
 python-dotenv==1.2.4
-python-multipart==0.0.34
-anthropic==2.20.0
+python-multipart==0.0.37
+anthropic==2.23.0
 faster-whisper==1.2.1
 # faster-whisper imports requests directly but doesn't declare it as a
 # dependency in this release — pin it explicitly or the import breaks.

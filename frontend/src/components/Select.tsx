@@ -325,7 +325,8 @@ export function Select({
         choose(active)
         break
       case 'Tab':
-        close(false)
+        // From the search box, which goes with the menu, Tab carries on from the field.
+        close(search)
         break
       default:
         if (e.key.length === 1) typeahead(e.key)

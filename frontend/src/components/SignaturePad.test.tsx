@@ -54,7 +54,7 @@ describe('the signature pad', () => {
 
 describe('a signature read back', () => {
   it('draws the path it was given, under its name', () => {
-    render(<SignatureMark path="M10 20 L30 40" label="Signed by hand: Godlee Cherian" />)
-    expect(screen.getByRole('img', { name: 'Signed by hand: Godlee Cherian' }).querySelector('path')?.getAttribute('d')).toBe('M10 20 L30 40')
+    render(<SignatureMark path="M10 20 L30 40" label="Signed by hand: Gideon Clayton" />)
+    expect(screen.getByRole('img', { name: 'Signed by hand: Gideon Clayton' }).querySelector('path')?.getAttribute('d')).toBe('M10 20 L30 40')
   })
 })

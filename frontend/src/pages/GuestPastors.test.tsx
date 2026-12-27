@@ -65,7 +65,7 @@ const iso = (days: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 const TOKEN = 'ab'.repeat(16)
-const pastor = { id: 'p1', number: 1, title: 'Pastor', name: 'Godlee Cherian', email: 'godlee@example.org', phone: '+91 98470 12345', home_church: 'Grace Church', place: 'Kochi', photo_path: null, notes: null, guest_id: null, created_at: '2026-01-01T00:00:00Z' }
+const pastor = { id: 'p1', number: 1, title: 'Pastor', name: 'Gideon Clayton', email: 'gideon@example.org', phone: '+91 98470 12345', home_church: 'Grace Church', place: 'Kochi', photo_path: null, notes: null, guest_id: null, created_at: '2026-01-01T00:00:00Z' }
 const visit = (id: string, from: number, to: number, over: Record<string, unknown> = {}) => ({
   id,
   pastor_id: 'p1',
@@ -81,7 +81,7 @@ const visit = (id: string, from: number, to: number, over: Record<string, unknow
   created_at: '2026-01-01T00:00:00Z',
   ...over,
 })
-const answers = { full_name: 'Pastor Godlee Cherian', phone: '+91 98470 12345', accommodation: 'hotel', diet: ['vegetarian'], confirmed: true, signed_name: 'Godlee Cherian', signed_on: iso(-40) }
+const answers = { full_name: 'Pastor Gideon Clayton', phone: '+91 98470 12345', accommodation: 'hotel', diet: ['vegetarian'], confirmed: true, signed_name: 'Gideon Clayton', signed_on: iso(-40) }
 
 beforeEach(() => {
   calls.length = 0
@@ -190,7 +190,7 @@ describe('the timeline', () => {
     await user.click(pick.getByRole('button', { name: 'Anna George' }))
     expect(within(screen.getByRole('list', { name: 'Visits' })).getAllByRole('link').map(whose)).toEqual(['p2'])
     expect(screen.getByRole('status')).toHaveTextContent('One visit · £42.50 given')
-    await user.click(pick.getByRole('button', { name: 'Pastor Godlee Cherian' }))
+    await user.click(pick.getByRole('button', { name: 'Pastor Gideon Clayton' }))
     expect(within(screen.getByRole('list', { name: 'Visits' })).getAllByRole('link')).toHaveLength(3)
     await user.click(pick.getByRole('button', { name: 'Everybody' }))
     expect(pick.getByRole('button', { name: 'Anna George' })).toHaveAttribute('aria-pressed', 'false')
@@ -200,7 +200,7 @@ describe('the timeline', () => {
     const user = show('/guest-pastors/p1')
     await user.click(await screen.findByRole('link', { name: 'See as a timeline' }))
     const pick = within(await screen.findByRole('group', { name: 'Pick pastors' }))
-    expect(pick.getByRole('button', { name: 'Pastor Godlee Cherian' })).toHaveAttribute('aria-pressed', 'true')
+    expect(pick.getByRole('button', { name: 'Pastor Gideon Clayton' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(screen.getByRole('list', { name: 'Visits' })).getAllByRole('link').map(whose)).toEqual(['p1', 'p1'])
   })
 
@@ -236,7 +236,7 @@ describe('the overview', () => {
     // A claim paid for somebody on the guest list is said beside the total, never inside it; one not paid is not said at all.
     expect(totals.getByText(/£88.00 was paid to them through 1 expense claim/)).toBeInTheDocument()
     const next = within(screen.getByRole('region', { name: 'Now and next' }))
-    expect(next.getByRole('link', { name: 'Pastor Godlee Cherian' })).toBeInTheDocument()
+    expect(next.getByRole('link', { name: 'Pastor Gideon Clayton' })).toBeInTheDocument()
     expect(next.getByText(/in 10 days · Anniversary weekend/)).toBeInTheDocument()
     expect(next.getByText('1 visit still to come has no form back yet.')).toBeInTheDocument()
     const kinds = within(screen.getByRole('region', { name: 'What it was for' }))
@@ -248,7 +248,7 @@ describe('the overview', () => {
     const user = show('/guest-pastors?tab=overview')
     const list = within(await screen.findByRole('region', { name: 'Pastor by pastor' }))
     const lines = list.getAllByRole('listitem')
-    expect(lines.map((l) => within(l).getByRole('link').textContent)).toEqual(['Pastor Godlee Cherian', 'Anna George'])
+    expect(lines.map((l) => within(l).getByRole('link').textContent)).toEqual(['Pastor Gideon Clayton', 'Anna George'])
     expect(lines[0]).toHaveTextContent('£150.00')
     expect(lines[0]).toHaveTextContent('1 visit · 1 service')
     expect(lines[0]).toHaveTextContent(/ · coming \d+ \w+ \d{4}/)
@@ -359,19 +359,19 @@ describe('a pastor or a visit removed', () => {
   })
 
   it('on a pastor’s page, lists only the visits that were theirs', async () => {
-    fill([binned('b2', 'guest_visit', 'Pastor Godlee Cherian · Easter · 3 Apr 2026', 'p1'), binned('b3', 'guest_visit', 'Anna George · A visit', 'p2')])
+    fill([binned('b2', 'guest_visit', 'Pastor Gideon Clayton · Easter · 3 Apr 2026', 'p1'), binned('b3', 'guest_visit', 'Anna George · A visit', 'p2')])
     const user = show('/guest-pastors/p1')
     await user.click(await screen.findByRole('button', { name: /Recently removed visits/ }))
-    expect(screen.getByText('Pastor Godlee Cherian · Easter · 3 Apr 2026')).toBeInTheDocument()
+    expect(screen.getByText('Pastor Gideon Clayton · Easter · 3 Apr 2026')).toBeInTheDocument()
     expect(screen.queryByText('Anna George · A visit')).toBeNull()
     expect(screen.getByText(/^One visit\./)).toBeInTheDocument()
   })
 
   it('on a pastor’s page, a removed visit can be deleted for good too', async () => {
-    fill([binned('b2', 'guest_visit', 'Pastor Godlee Cherian · Easter · 3 Apr 2026', 'p1')])
+    fill([binned('b2', 'guest_visit', 'Pastor Gideon Clayton · Easter · 3 Apr 2026', 'p1')])
     const user = show('/guest-pastors/p1')
     await user.click(await screen.findByRole('button', { name: /Recently removed visits/ }))
-    await user.click(screen.getByRole('button', { name: 'Delete Pastor Godlee Cherian · Easter · 3 Apr 2026 for good' }))
+    await user.click(screen.getByRole('button', { name: 'Delete Pastor Gideon Clayton · Easter · 3 Apr 2026 for good' }))
     const asked = await screen.findByRole('alertdialog')
     expect(asked).toHaveTextContent('The visit, the form they sent for it and its files go.')
     await user.click(within(asked).getByRole('button', { name: 'Delete for good' }))
@@ -391,7 +391,7 @@ describe('a pastor or a visit removed', () => {
     await user.click(within(asked).getByRole('button', { name: 'Remove them' }))
     await waitFor(() => expect(calls).toContainEqual({ fn: 'guest_pastor_remove', args: { p_id: 'p1' } }))
     const toast = await waitFor(() => {
-      const t = toasts.find((x) => x.text === 'Pastor Godlee Cherian is removed from the directory.')
+      const t = toasts.find((x) => x.text === 'Pastor Gideon Clayton is removed from the directory.')
       expect(t).toBeDefined()
       return t!
     })
@@ -432,7 +432,7 @@ describe('a pastor or a visit removed', () => {
 describe('one pastor’s page', () => {
   it('shows who they are, and each visit as a card that is closed until opened', async () => {
     const user = show('/guest-pastors/p1')
-    expect(await screen.findByRole('heading', { name: 'Pastor Godlee Cherian', level: 1 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Pastor Gideon Clayton', level: 1 })).toBeInTheDocument()
     const cards = screen.getAllByRole('article')
     expect(cards).toHaveLength(2)
     for (const card of cards) expect(within(card).getByRole('button', { expanded: false })).toBeInTheDocument()
@@ -470,7 +470,7 @@ describe('one pastor’s page', () => {
 })
 
 describe('the form, from a pastor’s link', () => {
-  const open = { state: 'open', name: 'Pastor Godlee Cherian', occasion: 'Anniversary weekend', from: iso(10), to: iso(12), sent: false, sent_at: null, from_last_time: true, has_photo: false, answers: { full_name: 'Pastor Godlee Cherian', phone: '+91 98470 12345', diet: ['vegetarian'] } }
+  const open = { state: 'open', name: 'Pastor Gideon Clayton', occasion: 'Anniversary weekend', from: iso(10), to: iso(12), sent: false, sent_at: null, from_last_time: true, has_photo: false, answers: { full_name: 'Pastor Gideon Clayton', phone: '+91 98470 12345', diet: ['vegetarian'] } }
 
   it('says nothing for a link that is not one of ours, without asking the database', async () => {
     show('/guest-form/not-a-link')
@@ -488,9 +488,9 @@ describe('the form, from a pastor’s link', () => {
   it('comes with last time’s answers, and is not sent unsigned', async () => {
     rpcData.guest_form_view = open
     const user = show(`/guest-form/${TOKEN}`)
-    expect(await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })).toBeInTheDocument()
     expect(screen.getByText(/Welcome back/)).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Full Name' })).toHaveValue('Pastor Godlee Cherian')
+    expect(screen.getByRole('textbox', { name: 'Full Name' })).toHaveValue('Pastor Gideon Clayton')
     expect(screen.getByRole('checkbox', { name: 'Vegetarian' })).toBeChecked()
 
     await user.click(screen.getByRole('button', { name: 'Send to the church' }))
@@ -501,13 +501,13 @@ describe('the form, from a pastor’s link', () => {
   it('sends what was filled in, tidied, and thanks them', async () => {
     rpcData.guest_form_view = open
     const user = show(`/guest-form/${TOKEN}`)
-    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })
     await user.click(screen.getByRole('radio', { name: 'Train' }))
     await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
     await user.type(screen.getByRole('textbox', { name: 'Arriving from' }), 'Newtown')
     await user.type(screen.getByRole('textbox', { name: 'Going on to' }), 'Leicester')
     await user.click(screen.getByRole('checkbox', { name: 'Accessibility requirements' }))
-    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), '  Godlee Cherian ')
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), '  Gideon Clayton ')
     await user.click(screen.getByRole('button', { name: 'Send to the church' }))
     await waitFor(() => expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(true))
     const sent = calls.find((c) => c.fn === 'guest_form_submit')!.args
@@ -515,7 +515,7 @@ describe('the form, from a pastor’s link', () => {
     expect(sent.p_photo).toBeNull()
     // The number goes as it is dialled from anywhere: the country code and no spaces.
     expect(sent.p_answers).toMatchObject({
-      full_name: 'Pastor Godlee Cherian',
+      full_name: 'Pastor Gideon Clayton',
       phone: '+919847012345',
       diet: ['vegetarian'],
       travel_mode: 'train',
@@ -523,7 +523,7 @@ describe('the form, from a pastor’s link', () => {
       departure_to: 'Leicester',
       accessibility_needed: true,
       confirmed: true,
-      signed_name: 'Godlee Cherian',
+      signed_name: 'Gideon Clayton',
     })
     // Nothing was drawn, so no signature is sent: the typed name is the one that is needed.
     expect(sent.p_answers).not.toHaveProperty('signature')
@@ -533,7 +533,7 @@ describe('the form, from a pastor’s link', () => {
   it('asks what the paper form asks, under the paper’s headings and with its confirmation', async () => {
     rpcData.guest_form_view = open
     show(`/guest-form/${TOKEN}`)
-    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })
     const headings = screen.getAllByRole('group').flatMap((g) => (g.tagName === 'FIELDSET' ? [g.querySelector('legend')?.textContent] : []))
     expect(headings).toEqual(['Personal Information', 'Meeting Schedule', 'Travel Details', 'Accommodation Preferences', 'Dietary Requirements', 'Additional Needs or Preferences', 'Confirmation'])
     for (const name of ['Full Name', 'Phone Number', 'Email Address', 'Organization Name', 'Place', 'Preferred Meeting Times', 'Arriving from', 'Going on to', 'Other Requirements or Preferences']) {
@@ -550,26 +550,26 @@ describe('the form, from a pastor’s link', () => {
   })
 
   it('takes a phone number of any country, by its country or typed with a plus', async () => {
-    rpcData.guest_form_view = { ...open, answers: { full_name: 'Pastor Godlee Cherian' } }
+    rpcData.guest_form_view = { ...open, answers: { full_name: 'Pastor Gideon Clayton' } }
     const user = show(`/guest-form/${TOKEN}`)
-    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })
     expect(screen.getByRole('combobox', { name: 'Country of the phone number' })).toBeInTheDocument()
     // Pasted from their contacts, a Nigerian number: the plus says the country by itself.
     await user.type(screen.getByRole('textbox', { name: 'Phone Number' }), '+234 803 123 4567')
     await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
-    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Godlee Cherian')
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Gideon Clayton')
     await user.click(screen.getByRole('button', { name: 'Send to the church' }))
     await waitFor(() => expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(true))
     expect(calls.find((c) => c.fn === 'guest_form_submit')!.args.p_answers).toMatchObject({ phone: '+2348031234567' })
   })
 
   it('will not send a number that is not one, and says so', async () => {
-    rpcData.guest_form_view = { ...open, answers: { full_name: 'Pastor Godlee Cherian', email: 'godlee@example.org' } }
+    rpcData.guest_form_view = { ...open, answers: { full_name: 'Pastor Gideon Clayton', email: 'gideon@example.org' } }
     const user = show(`/guest-form/${TOKEN}`)
-    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })
     await user.type(screen.getByRole('textbox', { name: 'Phone Number' }), '12')
     await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
-    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Godlee Cherian')
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Gideon Clayton')
     await user.click(screen.getByRole('button', { name: 'Send to the church' }))
     expect(screen.getByRole('button', { name: 'That phone number does not look right for the country chosen.' })).toBeInTheDocument()
     expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(false)
@@ -589,17 +589,17 @@ describe('the form, from a pastor’s link', () => {
  * each said to be what it is.
  */
 describe('a pastor’s other phone numbers', () => {
-  const open = { state: 'open', name: 'Pastor Godlee Cherian', occasion: null, from: iso(10), to: iso(12), sent: false, sent_at: null, from_last_time: false, has_photo: false, answers: { full_name: 'Pastor Godlee Cherian', phone: '+919847012345' } }
+  const open = { state: 'open', name: 'Pastor Gideon Clayton', occasion: null, from: iso(10), to: iso(12), sent: false, sent_at: null, from_last_time: false, has_photo: false, answers: { full_name: 'Pastor Gideon Clayton', phone: '+919847012345' } }
   const sign = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
-    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Godlee Cherian')
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Gideon Clayton')
     await user.click(screen.getByRole('button', { name: 'Send to the church' }))
   }
 
   it('are not on the form until asked for, so it reads as the paper does', async () => {
     rpcData.guest_form_view = open
     const user = show(`/guest-form/${TOKEN}`)
-    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })
     expect(screen.queryByRole('group', { name: /number$/ })).toBeNull()
     await sign(user)
     await waitFor(() => expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(true))
@@ -609,7 +609,7 @@ describe('a pastor’s other phone numbers', () => {
   it('take a second and a third number, each of any country, and no fourth', async () => {
     rpcData.guest_form_view = open
     const user = show(`/guest-form/${TOKEN}`)
-    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })
     await user.click(screen.getByRole('button', { name: 'Add another number' }))
     // The second number is most often the one they message on.
     await user.type(screen.getByRole('textbox', { name: 'WhatsApp number' }), '+44 7911 123456')
@@ -630,7 +630,7 @@ describe('a pastor’s other phone numbers', () => {
   it('leave out a row that was added and not filled in, and one that was taken off', async () => {
     rpcData.guest_form_view = { ...open, answers: { ...open.answers, more_phones: [{ label: 'home', number: '+912222222222' }] } }
     const user = show(`/guest-form/${TOKEN}`)
-    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })
     // What the church has of them is there already.
     expect(screen.getByRole('group', { name: 'Home number' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add another number' }))
@@ -644,7 +644,7 @@ describe('a pastor’s other phone numbers', () => {
   it('will not send one that is not a number', async () => {
     rpcData.guest_form_view = open
     const user = show(`/guest-form/${TOKEN}`)
-    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })
     await user.click(screen.getByRole('button', { name: 'Add another number' }))
     await user.type(screen.getByRole('textbox', { name: 'WhatsApp number' }), '12')
     await sign(user)
@@ -655,7 +655,7 @@ describe('a pastor’s other phone numbers', () => {
   it('show on the pastor’s page, a WhatsApp number opening WhatsApp and the rest rung', async () => {
     rows.guest_pastors = [{ ...pastor, more_phones: [{ label: 'whatsapp', number: '+447911123456' }, { label: 'office', number: '+913532500000' }] }]
     show('/guest-pastors/p1')
-    await screen.findByRole('heading', { name: 'Pastor Godlee Cherian', level: 1 })
+    await screen.findByRole('heading', { name: 'Pastor Gideon Clayton', level: 1 })
     expect(screen.getByRole('link', { name: '+44 7911 123456' })).toHaveAttribute('href', 'https://wa.me/447911123456')
     expect(screen.getByRole('link', { name: '+91 353 250 0000' })).toHaveAttribute('href', 'tel:+913532500000')
   })
@@ -665,7 +665,7 @@ describe('a pastor’s other phone numbers', () => {
     rpcData.guest_pastor_save = { id: 'p1' }
     const user = show('/guest-pastors/p1')
     await user.click(await screen.findByRole('button', { name: 'Change their details' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Pastor Godlee Cherian' })
+    const sheet = await screen.findByRole('dialog', { name: 'Pastor Gideon Clayton' })
     await user.click(within(sheet).getByRole('button', { name: 'Take the Office number off' }))
     await user.click(within(sheet).getByRole('button', { name: 'Save the changes' }))
     await waitFor(() => expect(calls.some((c) => c.fn === 'guest_pastor_save')).toBe(true))
@@ -696,7 +696,7 @@ describe('asking the pastor for the days', () => {
     rpcData.guest_visit_save = 'new-visit'
     const user = show('/guest-pastors/p1')
     await user.click(await screen.findByRole('button', { name: 'Add a visit' }))
-    const sheet = await screen.findByRole('dialog', { name: 'A visit by Pastor Godlee Cherian' })
+    const sheet = await screen.findByRole('dialog', { name: 'A visit by Pastor Gideon Clayton' })
     await user.type(within(sheet).getByRole('textbox', { name: /^What for/ }), 'Convention')
     // Knowing the days is how it starts; asking takes the two day boxes away.
     expect(within(sheet).getByRole('radio', { name: /We know the days/ })).toBeChecked()
@@ -710,7 +710,7 @@ describe('asking the pastor for the days', () => {
   it('still wants the first day when the days are ours to say', async () => {
     const user = show('/guest-pastors/p1')
     await user.click(await screen.findByRole('button', { name: 'Add a visit' }))
-    const sheet = await screen.findByRole('dialog', { name: 'A visit by Pastor Godlee Cherian' })
+    const sheet = await screen.findByRole('dialog', { name: 'A visit by Pastor Gideon Clayton' })
     await user.click(within(sheet).getByRole('button', { name: 'Add the visit' }))
     expect(await within(sheet).findByText('Say the first day of the visit.')).toBeInTheDocument()
     expect(calls.some((c) => c.fn === 'guest_visit_save')).toBe(false)
@@ -761,16 +761,16 @@ describe('asking the pastor for the days', () => {
 })
 
 describe('the form, where the church asked for the days', () => {
-  const asked = { state: 'open', name: 'Pastor Godlee Cherian', occasion: 'Convention', from: null, to: null, asks_days: true, sent: false, sent_at: null, from_last_time: false, has_photo: false, answers: { full_name: 'Pastor Godlee Cherian', email: 'godlee@example.org' } }
+  const asked = { state: 'open', name: 'Pastor Gideon Clayton', occasion: 'Convention', from: null, to: null, asks_days: true, sent: false, sent_at: null, from_last_time: false, has_photo: false, answers: { full_name: 'Pastor Gideon Clayton', email: 'gideon@example.org' } }
 
   it('says so, names no days, and will not be sent without them', async () => {
     rpcData.guest_form_view = asked
     const user = show(`/guest-form/${TOKEN}`)
-    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })
     expect(screen.getByText(/for Convention\. Please tell us the days you can come/)).toBeInTheDocument()
     expect(screen.getByText(/these are the days of your visit/)).toBeInTheDocument()
     await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
-    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Godlee Cherian')
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Gideon Clayton')
     await user.click(screen.getByRole('button', { name: 'Send to the church' }))
     expect(screen.getByRole('button', { name: 'Give the day you arrive.' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Give the day you leave.' })).toBeInTheDocument()
@@ -780,7 +780,7 @@ describe('the form, where the church asked for the days', () => {
   it('sends the days alone, or with a time where one is given', async () => {
     rpcData.guest_form_view = asked
     const user = show(`/guest-form/${TOKEN}`)
-    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })
     // The time waits for the day.
     expect(screen.getByLabelText('Arrival time')).toBeDisabled()
     await user.type(screen.getByLabelText('Arrival Date'), iso(30))
@@ -788,7 +788,7 @@ describe('the form, where the church asked for the days', () => {
     await user.type(screen.getByLabelText('Arrival time'), '19:00')
     await user.type(screen.getByLabelText('Departure Date'), iso(32))
     await user.click(screen.getByRole('checkbox', { name: /I confirm/ }))
-    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Godlee Cherian')
+    await user.type(screen.getByRole('textbox', { name: 'Signature: your full name, typed' }), 'Gideon Clayton')
     await user.click(screen.getByRole('button', { name: 'Send to the church' }))
     await waitFor(() => expect(calls.some((c) => c.fn === 'guest_form_submit')).toBe(true))
     expect(calls.find((c) => c.fn === 'guest_form_submit')!.args.p_answers).toMatchObject({ arrival: `${iso(30)}T19:00`, departure: iso(32) })
@@ -807,7 +807,7 @@ describe('the church filling a form in for them', () => {
     await user.click(within(cards[0]).getByRole('button', { name: 'Fill it in for them' }))
     const sheet = await screen.findByRole('dialog', { name: 'Fill in their form' })
     // What the directory knows of them is there already.
-    expect(within(sheet).getByRole('textbox', { name: 'Full Name' })).toHaveValue('Pastor Godlee Cherian')
+    expect(within(sheet).getByRole('textbox', { name: 'Full Name' })).toHaveValue('Pastor Gideon Clayton')
     expect(within(sheet).getByRole('textbox', { name: 'Organization Name' })).toHaveValue('Grace Church')
     expect(within(sheet).queryByRole('checkbox', { name: /I confirm/ })).toBeNull()
     await user.type(within(sheet).getByRole('textbox', { name: 'Arriving from' }), 'Newtown')
@@ -817,12 +817,12 @@ describe('the church filling a form in for them', () => {
     await waitFor(() => expect(calls.some((c) => c.fn === 'guest_visit_answers_save')).toBe(true))
     const sent = calls.find((c) => c.fn === 'guest_visit_answers_save')!.args
     expect(sent.p_id).toBe('coming')
-    expect(sent.p_answers).toMatchObject({ full_name: 'Pastor Godlee Cherian', phone: '+919847012345', arrival_from: 'Newtown', accommodation: 'pastors_house', diet: ['non_vegetarian'] })
+    expect(sent.p_answers).toMatchObject({ full_name: 'Pastor Gideon Clayton', phone: '+919847012345', arrival_from: 'Newtown', accommodation: 'pastors_house', diet: ['non_vegetarian'] })
     for (const k of ['confirmed', 'signed_name', 'signature']) expect(sent.p_answers, k).not.toHaveProperty(k)
   })
 
   it('says a form the church entered is not signed, and lets it be changed', async () => {
-    rows.guest_pastor_visits = [visit('coming', 10, 12, { occasion: 'Anniversary weekend', answers: { full_name: 'Pastor Godlee Cherian', arrival_from: 'Newtown' }, answers_by: 'me', answered_at: '2026-11-30T10:00:00Z' })]
+    rows.guest_pastor_visits = [visit('coming', 10, 12, { occasion: 'Anniversary weekend', answers: { full_name: 'Pastor Gideon Clayton', arrival_from: 'Newtown' }, answers_by: 'me', answered_at: '2026-11-30T10:00:00Z' })]
     const user = show('/guest-pastors/p1')
     const card = (await screen.findAllByRole('article'))[0]
     expect(within(card).getByText('Filled in by the church')).toBeInTheDocument()
@@ -837,7 +837,7 @@ describe('the church filling a form in for them', () => {
     const user = show('/guest-pastors/p1')
     const card = (await screen.findAllByRole('article'))[0]
     await user.click(within(card).getByRole('button', { name: /Missions conference/ }))
-    expect(within(card).getByRole('img', { name: 'Signed by hand: Godlee Cherian' })).toBeInTheDocument()
+    expect(within(card).getByRole('img', { name: 'Signed by hand: Gideon Clayton' })).toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: /Fill it in|Change what you entered/ })).toBeNull()
   })
 
@@ -859,10 +859,10 @@ describe('the church filling a form in for them', () => {
  */
 describe('the visit as the church has arranged it (0384)', () => {
   const open = {
-    state: 'open', name: 'Pastor Godlee Cherian', occasion: 'Anniversary weekend', from: iso(10), to: iso(12), sent: true, sent_at: '2026-12-01T10:00:00Z', from_last_time: false, has_photo: false,
+    state: 'open', name: 'Pastor Gideon Clayton', occasion: 'Anniversary weekend', from: iso(10), to: iso(12), sent: true, sent_at: '2026-12-01T10:00:00Z', from_last_time: false, has_photo: false,
     plan: { stay: 'The Grange Hotel, 4 Mill Lane', contact_name: 'Ada Admin', contact_phone: '07700 900111' },
     talks: [{ on: '2027-06-06', name: 'English Service', time: '10:30', topic: 'Faith that works' }],
-    answers: { full_name: 'Pastor Godlee Cherian', phone: '+919847012345' },
+    answers: { full_name: 'Pastor Gideon Clayton', phone: '+919847012345' },
   }
 
   it('shows the pastor, on their link, when they speak, where they stay and who to call', async () => {
@@ -879,7 +879,7 @@ describe('the visit as the church has arranged it (0384)', () => {
   it('shows nothing of it while the church has arranged nothing', async () => {
     rpcData.guest_form_view = { ...open, plan: null, talks: [] }
     show(`/guest-form/${TOKEN}`)
-    await screen.findByRole('heading', { name: 'Dear Pastor Godlee Cherian,' })
+    await screen.findByRole('heading', { name: 'Dear Pastor Gideon Clayton,' })
     expect(screen.queryByRole('region', { name: 'Your visit' })).toBeNull()
   })
 
@@ -910,7 +910,7 @@ describe('the visit as the church has arranged it (0384)', () => {
   })
 
   it('still calls the form “not sent yet” when only the details were emailed', async () => {
-    rows.guest_pastor_mail = [{ id: 'm9', visit_id: 'coming', kind: 'plan', email: 'godlee@example.org', created_at: '2026-12-01T10:00:00Z', sent_at: '2026-12-01T10:00:05Z', failed: null }]
+    rows.guest_pastor_mail = [{ id: 'm9', visit_id: 'coming', kind: 'plan', email: 'gideon@example.org', created_at: '2026-12-01T10:00:00Z', sent_at: '2026-12-01T10:00:05Z', failed: null }]
     const user = show('/guest-pastors/p1')
     const cards = await screen.findAllByRole('article')
     expect(within(cards[0]).getByText('Form not sent yet')).toBeInTheDocument()
@@ -959,7 +959,7 @@ describe('the open registration link (0384)', () => {
     expect(within(waiting).getByRole('heading', { name: 'One registration is waiting for you' })).toBeInTheDocument()
     expect(within(waiting).getByRole('link', { name: 'Pastor Mary Koshy' })).toHaveAttribute('href', '/guest-pastors/p3')
     // Not in the directory's own list, which is the two the church added.
-    expect(screen.getAllByRole('link', { name: /Godlee Cherian|Anna George|Mary Koshy/ })).toHaveLength(3)
+    expect(screen.getAllByRole('link', { name: /Gideon Clayton|Anna George|Mary Koshy/ })).toHaveLength(3)
     await user.click(within(waiting).getByRole('button', { name: 'Approve Pastor Mary Koshy' }))
     await waitFor(() => expect(calls.find((c) => c.fn === 'guest_pastor_approve')?.args).toEqual({ p_id: 'p3' }))
   })

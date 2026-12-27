@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { PublicNothing, PublicShell } from '../components/PublicShell'
 import { StaffBackBar } from '../components/StaffBackBar'
 import { ActionButton, Field, FieldGroup, Pill, RequiredKey, Steps, Tile, inputClasses } from '../components/Surface'
+import { useNow } from '../lib/useNow'
 import { registerFormSteps } from '../lib/registrationSteps'
 import { LinkedText } from '../components/LinkedText'
 import { PlaceMap } from '../components/PlaceMap'
@@ -118,6 +119,7 @@ export function RegisterPage() {
 }
 
 function EventPage({ event, onRegistered }: { event: PublicEvent; onRegistered: () => void }) {
+  const now = useNow()
   const navigate = useNavigate()
   const errorText = useErrorText()
   const [dateId, setDateId] = useState<string | null>(event.date_mode === 'choose' ? (event.dates.find((d) => d.open)?.id ?? null) : null)
@@ -371,14 +373,17 @@ function EventPage({ event, onRegistered }: { event: PublicEvent; onRegistered: 
     setConfirming(false)
   }
 
+  // The church can close registration days before: only an event that has started closed because of it.
+  const starts = event.dates.map((d) => d.starts_at).sort()
+  const started = starts.length > 0 && new Date(event.date_mode === 'choose' ? starts[starts.length - 1] : starts[0]).getTime() <= now
   const closedWords =
     event.closed_reason === 'not_yet' && event.opens_at
       ? `Registration opens ${whenWords(event.opens_at, null)}.`
       : event.closed_reason === 'cancelled'
         ? `This event has been cancelled.${event.cancel_note ? ` ${event.cancel_note}` : ''}`
-      : event.closed_reason === 'over'
+      : event.closed_reason === 'over' && started
         ? 'Registration closed when the event started.'
-        : event.closed_reason === 'closed'
+        : event.closed_reason === 'closed' || event.closed_reason === 'over'
           ? 'Registration has closed.'
           : null
 

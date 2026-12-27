@@ -38,6 +38,13 @@ const NOT_A_ROW: (keyof AppSettings)[] = [
 const KNOWN_PAGES = new Set([...SETTINGS_PAGES.map((p) => p.to), SERVICE_PAGES_REF])
 
 describe('the settings catalog', () => {
+  it('lets every dial land on what the app starts with: HMRC’s 10,000 miles was between two marks', () => {
+    const stuck = SETTINGS_CATALOG.flatMap((e) =>
+      e.kind === 'dial' ? [[e.id, ((e.fallback as number) - e.min) % (e.dialStep ?? 1)] as const] : [],
+    ).filter(([, off]) => Math.abs(off) > 1e-9)
+    expect(stuck).toEqual([])
+  })
+
   it('names every column of the settings row that is a setting, once', () => {
     const ids = SETTINGS_CATALOG.map((e) => e.id)
     expect(new Set(ids).size).toBe(ids.length)

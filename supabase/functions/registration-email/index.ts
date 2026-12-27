@@ -17,7 +17,16 @@
  *   { kind: 'again', code }           the ticket as it stands, once more — after the
  *                                     church corrects an address, or because the
  *                                     first one never arrived (0283)
- *   { kind: 'event_cancelled', event_id }  the event is off: everyone on it, with their refund
+ *   { kind: 'event_cancelled', event_id }  the event is off: everyone on it, with their refund.
+ *                                     Asked again, it writes only to whoever has not been told
+ *                                     yet, and it answers how many could not be sent (0438)
+ *
+ * One more is the database's own, with the service key: { kind: 'sweep' }
+ * removes the receipts and pictures nothing points at, every night (0438).
+ * Nobody signed in can ask for it, and it sends nothing.
+ *
+ * Nothing here is ever sent about a registration whose details have been
+ * cleared: the address on it is a placeholder.
  *
  * Nothing here takes an address from the caller and sends to it: a confirm
  * goes to the address on the order, and a resend goes to the address asked
@@ -53,7 +62,7 @@
  * ticket either way, the email only carries its link.
  */
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2.119.0'
-import { heldByQuiet, QUIET_MINUTES } from './quiet.ts'
+import { heldByQuiet, QUIET_MINUTES, toldSince } from './quiet.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -94,6 +103,7 @@ interface Order {
   refund_status: string | null
   status: string
   email_sent_at: string | null
+  anonymised_at: string | null
   tickets: Ticket[]
   date: EventDate | null
   event: {
@@ -115,7 +125,7 @@ interface Order {
 }
 
 const ORDER_SELECT =
-  'id, code, name, email, quantity, total_pence, payment_status, payment_method, proof_reference, refund_status, status, email_sent_at, ' +
+  'id, code, name, email, quantity, total_pence, payment_status, payment_method, proof_reference, refund_status, status, email_sent_at, anonymised_at, ' +
   'tickets:registration_order_tickets(attendee_name, unit_price_pence, type:registration_ticket_types(name)), ' +
   'date:registration_event_dates(starts_at, ends_at, label, sort_order), ' +
   'event:registration_events(id, slug, title, status, location_name, address, payment_note, allow_pay_at_reception, attendance, join_url, join_details, cancelled_at, cancel_note, dates:registration_event_dates(starts_at, ends_at, label, sort_order))'
@@ -294,6 +304,36 @@ function ticketEmail(asked: Kind, orders: Order[], siteUrl: string, tz: string):
 
 type Admin = SupabaseClient
 
+/** The role a token carries. The gateway has checked its signature before this runs (verify_jwt). */
+function jwtRole(token: string): string | null {
+  const parts = token.split('.')
+  if (parts.length !== 3) return null
+  try {
+    const pad = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    const claims = JSON.parse(atob(pad + '='.repeat((4 - (pad.length % 4)) % 4)))
+    return typeof claims?.role === 'string' ? claims.role : null
+  } catch {
+    return null
+  }
+}
+
+/** Take away the files nothing points at: only the Storage API can, so the database asks for it here. */
+async function sweepFiles(admin: Admin): Promise<Response> {
+  const { data, error } = await admin.rpc('registration_files_unused')
+  if (error) {
+    console.error('could not list the files to remove', error.message)
+    return json({ ok: false, reason: 'failed' }, 500)
+  }
+  const files = (data ?? []) as { bucket: string; name: string }[]
+  let removed = 0
+  for (const bucket of new Set(files.map((f) => f.bucket))) {
+    const gone = await admin.storage.from(bucket).remove(files.filter((f) => f.bucket === bucket).map((f) => f.name))
+    if (gone.error) console.error('could not remove files', bucket, gone.error.message)
+    else removed += gone.data?.length ?? 0
+  }
+  return json({ ok: true, removed })
+}
+
 /** Why Resend would not take an email, in a line the office can read. */
 function refusal(status: number, body: string): string {
   let said = ''
@@ -354,7 +394,6 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get('RESEND_API_KEY')
   const from = Deno.env.get('REGISTRATION_FROM')
   const siteUrl = (Deno.env.get('SITE_URL') ?? 'https://rim-church-app.vercel.app').replace(/\/+$/, '')
-  if (!apiKey || !from) return json({ ok: false, reason: 'not configured' })
 
   let payload: { kind?: string; code?: string; slug?: string; email?: string }
   try {
@@ -364,7 +403,16 @@ Deno.serve(async (req) => {
   }
 
   // The service role: these rows belong to nobody who signs in.
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey)
+
+  if (payload.kind === 'sweep') {
+    const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+    if (!bearer || (bearer !== serviceKey && jwtRole(bearer) !== 'service_role')) return json({ error: 'Not allowed.' }, 403)
+    return await sweepFiles(admin)
+  }
+
+  if (!apiKey || !from) return json({ ok: false, reason: 'not configured' })
   const { data: settings } = await admin.from('app_settings').select('timezone').limit(1).maybeSingle()
   const tz = (settings as { timezone?: string } | null)?.timezone ?? 'Europe/London'
 
@@ -409,25 +457,50 @@ Deno.serve(async (req) => {
     const { data: allowed } = await admin.rpc('registration_can', { uid: who.user.id, what: 'cancel' })
     if (!allowed) return json({ error: 'Cancelling events is not one of your rights.' }, 403)
     const eventId = (payload as { event_id?: string }).event_id ?? ''
-    const { data, error } = await admin
-      .from('registration_orders')
-      .select(ORDER_SELECT)
-      .eq('event_id', eventId)
-      .not('email', 'is', null)
-      .order('created_at', { ascending: true })
-    if (error) return json({ error: 'Could not read the registrations.' }, 500)
-    const all = ((data ?? []) as unknown as Order[]).filter((o) => o.event?.cancelled_at && (o.status === 'confirmed' || o.refund_status === 'owed'))
+    // The Data API hands back a thousand at most, so a big event is read a page at a time.
+    const read: Order[] = []
+    for (let start = 0; ; start += 1000) {
+      const { data, error } = await admin
+        .from('registration_orders')
+        .select(ORDER_SELECT)
+        .eq('event_id', eventId)
+        .not('email', 'is', null)
+        .is('anonymised_at', null)
+        .order('created_at', { ascending: true })
+        .order('id')
+        .range(start, start + 999)
+      if (error) return json({ error: 'Could not read the registrations.' }, 500)
+      read.push(...((data ?? []) as unknown as Order[]))
+      if ((data ?? []).length < 1000) break
+    }
+    const all = read.filter((o) => o.event?.cancelled_at && (o.status === 'confirmed' || o.refund_status === 'owed'))
     const byAddress = new Map<string, Order[]>()
     for (const o of all) {
       const key = o.email!.toLowerCase()
       byAddress.set(key, [...(byAddress.get(key) ?? []), o])
     }
     let sentCount = 0
+    let failed = 0
     for (const group of byAddress.values()) {
+      if (toldSince(group, group[0].event.cancelled_at!)) continue
+      // Stamped before the send, in one statement: of two runs at once, one writes to an address and the other passes it over.
+      const { data: took, error: tookError } = await admin
+        .from('registration_orders')
+        .update({ email_sent_at: new Date().toISOString() })
+        .in('id', group.map((o) => o.id))
+        .or(`email_sent_at.is.null,email_sent_at.lt.${new Date(group[0].event.cancelled_at!).toISOString()}`)
+        .select('id')
+      if (!tookError && !took?.length) continue
       const mail = ticketEmail('event_cancelled', group, siteUrl, tz)
-      if (await sendTracked(admin, apiKey, from, group[0].email!, mail, group.map((o) => o.id))) sentCount += 1
+      if (!tookError && (await sendTracked(admin, apiKey, from, group[0].email!, mail, group.map((o) => o.id)))) sentCount += 1
+      else {
+        failed += 1
+        // It did not go, so the stamp is given back and the next press writes to them.
+        const mine = new Set((took ?? []).map((r) => (r as { id: string }).id))
+        for (const o of group.filter((o) => mine.has(o.id))) await admin.from('registration_orders').update({ email_sent_at: o.email_sent_at }).eq('id', o.id)
+      }
     }
-    return json({ ok: true, sent: sentCount > 0, count: sentCount })
+    return json({ ok: true, sent: sentCount > 0, count: sentCount, failed })
   } else if (kind === 'resend') {
     const slug = (payload.slug ?? '').trim().toLowerCase()
     const email = (payload.email ?? '').trim().toLowerCase()
@@ -456,7 +529,7 @@ Deno.serve(async (req) => {
 
   // Nothing to send (no live order, or no address to send to), or — for
   // the attendee's own kinds — sent a moment ago: the same quiet answer.
-  orders = orders.filter((o) => o.status === 'confirmed' && o.event && o.email)
+  orders = orders.filter((o) => o.status === 'confirmed' && o.event && o.email && !o.anonymised_at)
   let claimed: string[] = []
   if (orders.length === 0) return said({ ok: true, sent: false })
   if (kind === 'confirm' || kind === 'resend') {

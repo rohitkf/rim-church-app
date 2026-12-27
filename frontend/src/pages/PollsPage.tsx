@@ -13,6 +13,7 @@ import { todayIso } from '../lib/monthGrid'
 import { formatServiceDay } from '../lib/sunday'
 import { POLLS_KEY, POLL_AUDIENCES, audienceLabel, type PollAudience } from '../lib/pollAudience'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { ListSearch } from '../components/ListSearch'
 import { useListSearch } from '../lib/useListSearch'
 import { ActionButton, Eyebrow, Field, PageHeader, Pill, SegmentedControl, Tile, inputClasses, type PillTone } from '../components/Surface'
@@ -42,6 +43,7 @@ import {
   POLL_NOTE_PROMPT_MAX,
   fetchPollOptionNotes,
   fetchPollWritten,
+  alsoRead,
   type PollOptionNotes,
   type PollWritten,
 } from '../lib/pollWritten'
@@ -72,6 +74,8 @@ const pollSchema = z.object({
   include_guests: z.boolean().default(true),
   guest_ids: z.array(z.string()).nullable().default(null),
   closes_at: z.string().nullable(),
+  /** Whether it was put to this person (0443): Overwatch reads every poll, and answers only its own. */
+  asked_of_me: z.boolean().default(true),
   /** When it is deleted with every answer (0128). */
   clears_at: z.string(),
   created_at: z.string(),
@@ -130,7 +134,7 @@ async function fetchPolls(): Promise<Poll[]> {
   const { data, error } = await supabase
     .from('team_polls')
     .select(
-      'id, audience, department_id, service_id, recipient_ids, include_guests, guest_ids, created_by, question, choice_mode, answer_kind, answers_seen_by, anonymous, closes_at, clears_at, created_at, department:departments(name), service:services(date, service_type), options:team_poll_options(id, label, sort_order, asks_note, note_prompt), votes:team_poll_votes(option_id, user_id, voter:profiles(first_name, last_name, teams:department_members(member_type, department:departments(name))))',
+      'id, audience, department_id, service_id, recipient_ids, include_guests, guest_ids, created_by, question, choice_mode, answer_kind, answers_seen_by, anonymous, asked_of_me, closes_at, clears_at, created_at, department:departments(name), service:services(date, service_type), options:team_poll_options(id, label, sort_order, asks_note, note_prompt), votes:team_poll_votes(option_id, user_id, voter:profiles(first_name, last_name, teams:department_members(member_type, department:departments(name))))',
     )
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -247,7 +251,7 @@ function useNow(active: boolean): number {
  * are two different promises and both are needed.
  */
 export function PollsPage() {
-  const { session, isAdmin, ledDepartmentIds } = useAuth()
+  const { session, isAdmin, ledDepartmentIds, viewAs } = useAuth()
   const errorText = useErrorText()
   const queryClient = useQueryClient()
   const myId = session?.user.id ?? null
@@ -322,6 +326,10 @@ export function PollsPage() {
     isAdmin ||
     poll.created_by === myId ||
     (pollRules.poll_top_seen_by === 'leads' && leadsTeam(poll))
+
+  // Seen as Overwatch, the way the database will answer Overwatch itself.
+  const askedOfMe = (poll: Poll) =>
+    viewAs?.as === 'overwatch' ? poll.audience === 'everyone' || poll.created_by === myId : poll.asked_of_me
 
   const vote = useMutation({
     mutationFn: async ({ poll, optionId, on }: { poll: Poll; optionId: string; on: boolean }) => {
@@ -416,6 +424,7 @@ export function PollsPage() {
         <ul className="mt-4 flex flex-col gap-4">
           {search.shown.map((poll) => {
             const open = pollIsOpen(poll.closes_at, now)
+            const askedMe = askedOfMe(poll)
             const asked = [...poll.options].sort((a, b) => a.sort_order - b.sort_order)
             const { counts, mine, voters } = tallyFromRows(
               asked.map((o) => o.id),
@@ -552,6 +561,8 @@ export function PollsPage() {
                       open={open}
                       seenBy={poll.answers_seen_by}
                       anonymous={poll.anonymous}
+                      also={alsoRead(pollRules.poll_voters_seen_by, !!poll.department_id)}
+                      asked={askedMe}
                       asker={poll.created_by === myId}
                     />
                   ) : (
@@ -565,7 +576,7 @@ export function PollsPage() {
                         <li key={option.id}>
                           <button
                             type="button"
-                            disabled={!open || vote.isPending}
+                            disabled={!open || !askedMe || vote.isPending}
                             aria-pressed={picked}
                             onClick={() => vote.mutate({ poll, optionId: option.id, on: !picked })}
                             className={`tap relative flex w-full items-center gap-3 overflow-hidden rounded-[var(--radius-chip)] px-3 py-2 text-left transition-colors duration-200 ${
@@ -574,7 +585,7 @@ export function PollsPage() {
                                 : picked
                                   ? 'hairline-strong'
                                   : 'hairline'
-                            } ${open ? 'hover:bg-raised' : 'cursor-default opacity-90'}`}
+                            } ${open && askedMe ? 'hover:bg-raised' : 'cursor-default opacity-90'}`}
                           >
                             {/* The bar is behind the label rather than beside
                                 it, so a long option keeps the whole width. */}
@@ -665,6 +676,12 @@ export function PollsPage() {
                   )}
 
                   </>
+                  )}
+
+                  {open && !askedMe && (
+                    <p className="mt-2 text-label-sm text-on-surface-faint">
+                      This was asked of other people: you can read it, not answer it.
+                    </p>
                   )}
 
                   {!open && (
@@ -759,13 +776,14 @@ function OptionDetail({
   )
 }
 
-type PollSpot = 'team' | 'service' | 'people' | 'question' | 'options' | 'clears'
+type PollSpot = 'team' | 'service' | 'people' | 'question' | 'options' | 'closes' | 'clears'
 const TWO_OPTIONS = 'Write at least two options to pick from.'
 /** The empty option boxes still to be filled for there to be two: which to ring. */
 const stillBlank = (labels: string[]) => {
   const short = 2 - labels.filter((l) => l.trim()).length
   return labels.flatMap((l, i) => (l.trim() ? [] : [i])).slice(0, Math.max(0, short))
 }
+const DEADLINE_PASSED = 'The deadline has already passed. Choose a later one.'
 
 /**
  * Changing a poll after it is asked: whoever may delete it may edit it
@@ -808,10 +826,13 @@ function PollEditor({
   const kept = options.filter((o) => o.label.trim())
   const wrong: Fault<PollSpot>[] = []
   if (!question.trim()) wrong.push({ spot: 'question', text: 'Write the question.' })
+  // Emptied, an option somebody picked would be taken off with their answer.
+  const emptied = options.flatMap((o, i) => (o.id && counts[o.id] > 0 && !o.label.trim() ? [i] : []))
   if (!written && kept.length < 2) wrong.push({ spot: 'options', text: TWO_OPTIONS })
+  else if (emptied.length > 0) wrong.push({ spot: 'options', text: 'Somebody picked that option, so it needs its words. It can be renamed, not removed.' })
   if (clearProblem) wrong.push({ spot: 'clears', text: clearProblem })
   const form = usePutRight(wrong)
-  const blanks = form.of('options') ? stillBlank(options.map((o) => o.label)) : []
+  const blanks = form.of('options') ? [...emptied, ...stillBlank(options.map((o) => o.label))] : []
   // Words to be read: a written poll's answers, or the notes under an option that asks (0409).
   const hasWords = written || kept.some((o) => o.ask)
 
@@ -1070,7 +1091,6 @@ function PollComposer({
   onCancel: () => void
   onError: (message: string | null) => void
 }) {
-  const { session } = useAuth()
   const errorText = useErrorText()
   // Asking everybody, or people by name, takes "Everywhere" for msg.polls;
   // a team's own poll takes that team.
@@ -1108,7 +1128,7 @@ function PollComposer({
   const [anonymous, setAnonymous] = useState(true)
   const [closesAt, setClosesAt] = useState('')
   // Follows the deadline until the asker picks a clear time of their own.
-  const clearDays = useAppSettings().poll_retention_days
+  const { poll_retention_days: clearDays, poll_voters_seen_by: votersSeenBy } = useAppSettings()
   const [chosenClear, setChosenClear] = useState<string | null>(null)
   const now = useNow(true)
   const clearsAt = chosenClear ?? defaultPollClear(closesAt, new Date(now), clearDays)
@@ -1168,9 +1188,9 @@ function PollComposer({
       const kept = labels
         .map((l, i) => ({ label: l.trim(), ask: details[i]?.ask ?? false, prompt: details[i]?.prompt.trim() ?? '' }))
         .filter((o) => o.label)
-      const { data, error } = await supabase
-        .from('team_polls')
-        .insert({
+      // The poll and its options in one call, so half of it is never left behind for somebody to be told about.
+      const { error } = await supabase.rpc('post_poll', {
+        p_poll: {
           audience,
           department_id:
             audience === 'team' || audience === 'service' ? teamId || null : null,
@@ -1179,7 +1199,6 @@ function PollComposer({
           ...(audience === 'people'
             ? { include_guests: true, guest_ids: null }
             : guestPayload(includeGuests, picked, guests)),
-          created_by: session!.user.id,
           question: question.trim(),
           // A written poll keeps choice_mode 'single' for the app already in people's hands (0407).
           choice_mode: kind === 'written' ? 'single' : mode,
@@ -1190,22 +1209,13 @@ function PollComposer({
           // local time is what the person typing it meant.
           closes_at: closesAt ? new Date(closesAt).toISOString() : null,
           clears_at: new Date(clearsAt).toISOString(),
-        })
-        .select('id')
-        .single()
+        },
+        p_options:
+          kind === 'written'
+            ? []
+            : kept.map((o) => ({ label: o.label, asks_note: o.ask, note_prompt: o.ask && o.prompt ? o.prompt : null })),
+      })
       if (error) throw error
-      if (kind === 'written') return
-
-      const { error: optionError } = await supabase.from('team_poll_options').insert(
-        kept.map((o, i) => ({
-          poll_id: (data as { id: string }).id,
-          label: o.label,
-          sort_order: i,
-          asks_note: o.ask,
-          note_prompt: o.ask && o.prompt ? o.prompt : null,
-        })),
-      )
-      if (optionError) throw optionError
     },
     onSuccess: () => {
       onError(null)
@@ -1226,8 +1236,10 @@ function PollComposer({
   if (audience === 'people' && personIds.length === 0) wrong.push({ spot: 'people', text: 'Tick at least one person to ask.' })
   if (!question.trim()) wrong.push({ spot: 'question', text: 'Write the question.' })
   if (kind === 'choice' && kept.length < 2) wrong.push({ spot: 'options', text: TWO_OPTIONS })
+  if (closesAt && new Date(closesAt).getTime() <= now) wrong.push({ spot: 'closes', text: DEADLINE_PASSED })
   if (clearProblem) wrong.push({ spot: 'clears', text: clearProblem })
   const form = usePutRight(wrong)
+  const also = alsoRead(votersSeenBy, (audience === 'team' || audience === 'service') && !!teamId)
   const blanks = form.of('options') ? stillBlank(labels) : []
 
   function handleSubmit(e: FormEvent) {
@@ -1336,7 +1348,7 @@ function PollComposer({
                 ))}
               </div>
             )}
-            <QueryState isLoading={peopleQuery.isLoading} error={peopleQuery.error}>
+            <QueryState isLoading={notRead(peopleQuery)} error={peopleQuery.error}>
               <ul className="mt-3 flex max-h-56 flex-col gap-1.5 overflow-y-auto">
                 {matches.map((person) => (
                   <li key={person.id}>
@@ -1507,7 +1519,7 @@ function PollComposer({
           </div>
 
           <div className="grid w-full gap-4 sm:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
+            <div ref={form.at('closes')} className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
               Deadline (optional)
               <DateTimeField
                 value={closesAt}
@@ -1515,6 +1527,7 @@ function PollComposer({
                 label="Poll deadline"
                 min={todayIso()}
               />
+              <Reason id={form.reasonId('closes')} text={form.of('closes')} />
             </div>
 
             <div ref={form.at('clears')} className="flex min-w-0 flex-col gap-1 text-body-sm text-on-surface-variant">
@@ -1538,7 +1551,7 @@ function PollComposer({
         </p>
         <p className="mt-1 text-label-sm text-on-surface-faint">
           {kind === 'written'
-            ? `${seenBy === 'asker' ? 'You read the answers; everybody else sees how many there are and their own.' : 'Everybody it is for reads the answers.'} ${
+            ? `${seenBy === 'asker' ? `Whoever asks reads the answers, and so can ${also}. Everybody else sees how many there are and their own.` : 'Everybody it is for reads the answers.'} ${
                 anonymous ? 'Whose each one is stays with the Owner, and whoever Settings › Polls lets see the names.' : 'Each one shows whose it is.'
               }`
             : anonymous
@@ -1548,7 +1561,7 @@ function PollComposer({
         {asksDetail && (
           <p className="mt-1 text-label-sm text-on-surface-faint">
             A box opens under an option that asks for a detail, for whoever picks it. The note is optional.{' '}
-            {seenBy === 'asker' ? 'You read the notes.' : 'Everybody it is for reads the notes.'}
+            {seenBy === 'asker' ? `Whoever asks reads the notes, and so can ${also}.` : 'Everybody it is for reads the notes.'}
           </p>
         )}
         <p className="mt-1 text-label-sm text-on-surface-faint">

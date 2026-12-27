@@ -189,6 +189,21 @@ describe('snapshotFor', () => {
     expect(back.find((w) => w.id === 'c')?.patch).toEqual({ start_time: T('11:53') })
   })
 
+  it('takes back time that was given, and a session marked not started', () => {
+    const p = plan()
+    const given = addTimePlan(p, 1, 10, 'asked for', at('11:47'))
+    expect(snapshotFor(p, given).find((w) => w.id === 'b')?.patch).toMatchObject({ added_minutes: 0, added_grants: [] })
+    expect(snapshotFor(p, holdPlan(p, 2, at('11:55')))).toEqual([{ id: 'c', patch: { held_at: null } }])
+  })
+
+  it('puts a hold back when the start that cleared it is undone, for whoever may hold', () => {
+    const p = plan()
+    p[2].held_at = T('11:55')
+    const writes = startAtPlan(p, 2, at('11:58'))
+    expect(snapshotFor(p, writes).find((w) => w.id === 'c')?.patch.held_at).toBe(T('11:55'))
+    expect(snapshotFor(p, writes, false).find((w) => w.id === 'c')?.patch).not.toHaveProperty('held_at')
+  })
+
   it('covers every row the plan touches', () => {
     const writes = skipPlan(plan(), 1, at('11:47'), 'why')
     expect(snapshotFor(plan(), writes).map((w) => w.id)).toEqual(writes.map((w) => w.id))

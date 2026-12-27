@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabaseClient'
+import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { useErrorText } from '../lib/useErrorText'
 import { ActionButton, Overlay, SectionTile, inputClasses } from './Surface'
@@ -9,19 +10,22 @@ type Mode = 'activity' | 'everything'
 
 const CONFIRM_PHRASE = 'RESET'
 
+const KEPT = 'Expense claims, giving records, registrations, guest pastors, the staff rota, songs and settings'
+
 /**
  * The owner's escape hatch for trying the app out: clear the data and start
  * again. Two levels, because "start fresh" usually means either "clear what
  * we did" or "clear everything including the setup".
  *
- * Not an Admin's out of the box. Admin is a job several people hold and
- * is handed out freely; the one irreversible button in the app starts with
- * ownership, which is held by a single account on purpose. Since 0277 the
- * Owner can give it — "Erase the app's data" in Access & Privileges — and
+ * An Admin's too out of the box (0361). The Owner can take it away, or give
+ * it to somebody else — "Erase the app's data" in Access & Privileges — and
  * whoever presses it, the Owner's own account is never removed.
  */
 export function AdminResetCard() {
-  const mayErase = usePermissions().can('settings.erase')
+  const { can } = usePermissions()
+  const mayErase = can('settings.erase')
+  const { isSuperAdmin } = useAuth()
+  const survivors = isSuperAdmin ? 'your own account' : 'your own account and the Owner’s'
   const errorText = useErrorText()
   const queryClient = useQueryClient()
   const [mode, setMode] = useState<Mode | null>(null)
@@ -30,6 +34,8 @@ export function AdminResetCard() {
   const [done, setDone] = useState<string | null>(null)
 
   const reset = useMutation({
+    // Refused at once with no signal: an erase must not wait and go ahead later by itself.
+    networkMode: 'always',
     mutationFn: async (which: Mode) => {
       const { error } = await supabase.rpc('admin_reset_data', {
         include_setup: which === 'everything',
@@ -42,7 +48,7 @@ export function AdminResetCard() {
       setError(null)
       setDone(
         which === 'everything'
-          ? 'Everything cleared. You are the only account left.'
+          ? `Cleared. ${KEPT} are still here, and so ${isSuperAdmin ? 'is' : 'are'} ${survivors}.`
           : 'Activity cleared. Teams, roles, members, templates and inventory are untouched.',
       )
       // Nothing on screen survives this, so drop every cached query
@@ -104,8 +110,10 @@ export function AdminResetCard() {
         hint="All of the above, plus every team, role, checklist, template, inventory item and every other account."
       >
         <p className="text-body-sm text-on-surface-faint">
-          Only your own account survives. Any team made afterwards still comes with its Coordinator
-          role.
+          {KEPT} stay, and so {isSuperAdmin ? 'does' : 'do'} {survivors}. Any team made afterwards still
+          comes with its Coordinator role.
+          {!can('people.unadmin') &&
+            ' Taking Admin away is not open to you, so this is refused while anybody else is an Admin.'}
         </p>
         <ActionButton tone="danger-quiet" size="sm" className="mt-4" onClick={() => choose('everything')}>
           Clear everything
@@ -120,7 +128,7 @@ export function AdminResetCard() {
             </h3>
             <p className="mt-2 text-body-sm text-on-surface-variant">
               {mode === 'everything'
-                ? "This deletes every service, team, role, checklist, template, inventory item and account except your own. There's no undo and no backup — anything you still need should be exported first."
+                ? `This deletes every service, team, role, checklist, template, inventory item and account except ${survivors}. ${KEPT} stay. There’s no undo and no backup, so export anything you still need first.`
                 : "This deletes every service and everything recorded against it, plus the message board. Teams, roles, members, templates and inventory are left alone. There's no undo."}
             </p>
 

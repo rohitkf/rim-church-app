@@ -38,6 +38,8 @@ const coreSchema = z.object({
   last_name: z.string(),
   anniversary: z.string().nullable(),
   avatar_url: z.string().nullable().optional(),
+  /** When they finished the joining form. Null until then, when a no on their record is not their answer. */
+  onboarded_at: z.string().nullable().optional(),
 })
 
 const membershipSchema = z.object({
@@ -57,7 +59,7 @@ export interface PersonCore {
 /** Who they are, what they hold and the teams they are on. Null for nobody by that id. */
 export async function fetchPersonCore(id: string): Promise<PersonCore | null> {
   const [profile, roles, teams, dates] = await Promise.all([
-    supabase.from('profiles').select('id, first_name, last_name, anniversary, avatar_url').eq('id', id).maybeSingle(),
+    supabase.from('profiles').select('id, first_name, last_name, anniversary, avatar_url, onboarded_at').eq('id', id).maybeSingle(),
     supabase.from('user_roles').select('id, role_type, department_id, service_id').eq('user_id', id),
     supabase.from('department_members').select('department_id, member_type').eq('user_id', id),
     fetchBirthDates([id]),

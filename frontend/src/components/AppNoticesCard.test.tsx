@@ -161,6 +161,17 @@ describe('the notices already written', () => {
     await waitFor(() => expect(ended).toHaveBeenCalledWith(running))
   })
 
+  it('keeps the way to open the app on a notice that has stopped showing while the app is still closed', async () => {
+    const running = notice({ id: 'm', kind: 'maintenance', title: 'App maintenance', dismissible: false, starts_at: at(-3), ends_at: at(-1), closes_app: true, closed_from: at(-2), closed_until: at(5) })
+    stored.mockReturnValue([running])
+    const user = show()
+    const row = (await screen.findByText('App maintenance')).closest('li') as HTMLElement
+    expect(within(row).getByRole('button', { name: 'Change' })).toBeInTheDocument()
+    await user.click(within(row).getByRole('button', { name: 'Open the app now' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Open the app' }))
+    await waitFor(() => expect(ended).toHaveBeenCalledWith(running))
+  })
+
   it('says that ending a notice cancels the closure it had scheduled', async () => {
     stored.mockReturnValue([notice({ id: 'm', kind: 'maintenance', title: 'App maintenance', dismissible: false, closes_app: true, closed_from: at(24), closed_until: at(48) })])
     const user = show()

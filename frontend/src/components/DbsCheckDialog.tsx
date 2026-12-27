@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { Overlay } from './Surface'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { useErrorText } from '../lib/useErrorText'
 import { todayIso } from '../lib/monthGrid'
 import {
@@ -62,9 +63,8 @@ function logLine(entry: DbsLogEntry): string {
  * date of birth. Then what the checker did, ticked by them, and a button
  * that puts their name and the time to it.
  *
- * Nobody marks their own verified, bar the Owner (0325): `people.compliance`
- * is the Owner's alone out of the box, and there is nobody above them to
- * do it. The record then has their own name against their own certificate.
+ * Nobody marks their own verified, bar the Owner (0325): there is nobody
+ * above them to do it. The record then has their own name against their own certificate.
  *
  * It does not run the check. The Update Service is GOV.UK's, used by a
  * person who has the original certificate and the holder's ID in front of
@@ -72,9 +72,12 @@ function logLine(entry: DbsLogEntry): string {
  */
 export function DbsCheckDialog({
   person,
+  answered = true,
   onClose,
 }: {
   person: { id: string; first_name: string; last_name: string }
+  /** False while they are still on the joining form: the no on record is not theirs. */
+  answered?: boolean
   onClose: () => void
 }) {
   const { profile, isSuperAdmin } = useAuth()
@@ -93,6 +96,14 @@ export function DbsCheckDialog({
   const own = profile?.id === person.id
   const ownRefused = own && !isSuperAdmin
   const today = todayIso()
+
+  // What was ticked was about the details then on screen: changed under the open window, the ticks go.
+  const seen = details?.seen
+  const [ticksFor, setTicksFor] = useState(seen)
+  if (ticksFor !== seen) {
+    setTicksFor(seen)
+    setChecks({ statusChecked: false, certificateSeen: false, idSeen: false })
+  }
 
   const settled = async () => {
     setError(null)
@@ -141,9 +152,9 @@ export function DbsCheckDialog({
       <div className="max-h-[calc(100svh-2rem)] w-full max-w-md overflow-y-auto rounded-[var(--radius-shell)] bg-surface-lowest p-6 shadow-[var(--shadow-lifted)] ring-1 ring-black/10 dark:ring-white/12">
         <h2 className="break-words pr-8 text-headline-md">{name}’s DBS</h2>
 
-        <QueryState isLoading={query.isLoading} error={query.error}>
+        <QueryState isLoading={notRead(query)} error={query.error}>
           {record && !record.has_dbs && (
-            <p className="mt-3 text-body-sm text-on-surface-variant">{first} says they do not have a DBS check.</p>
+            <p className="mt-3 text-body-sm text-on-surface-variant">{answered ? `${first} says they do not have a DBS check.` : `${first} has not answered yet. The joining form asks.`}</p>
           )}
           {record && record.has_dbs && !details && (
             <p className="mt-3 text-body-sm text-on-surface-variant">
@@ -238,8 +249,8 @@ export function DbsCheckDialog({
 
               {ownRefused ? (
                 <p className="text-body-sm text-on-surface-variant">
-                  Somebody else has to check your own DBS: the Owner, a Pastor, or anybody else the Owner has given
-                  “Safeguarding details” in Settings › Permissions.
+                  Somebody else has to check your own DBS: the Owner, an Admin, a Pastor, or anybody else the Owner has
+                  given “Safeguarding details” in Access & Privileges.
                 </p>
               ) : details.verified_at ? (
                 <div className="flex justify-end">

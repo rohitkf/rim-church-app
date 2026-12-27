@@ -4,6 +4,7 @@ import { Overlay } from './Surface'
 import { PersonForm } from './FamilyCard'
 import { PersonPicker } from './PersonPicker'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { Select, reachPickerClasses } from './Select'
 import { useErrorText } from '../lib/useErrorText'
 import { GUESTS_KEY, fetchGuests, guestLabel, type Guest } from '../lib/guests'
@@ -223,7 +224,7 @@ export function FamilyLinksPanel({
 
   return (
     <div>
-    <QueryState isLoading={query.isLoading} error={query.error}>
+    <QueryState isLoading={notRead(query)} error={query.error}>
       {family && (
         <div className="mt-4 flex flex-col gap-4">
           {FAMILY_RELATIONS.map((part) => (

@@ -227,15 +227,16 @@
     "cancelled_by": "Who cancelled it. Emptied if their account goes.",
     "made_by": "Who recorded it: the giver, or a record keeper. Emptied if their account goes.",
     "written_sent_on": "For one said out loud, the day its written record was sent to the giver. Until then no gift can be claimed on it. Empty for the other kinds.",
-    "confirmed_on": "The last day somebody said it was still right. Empty means not since it was made."
+    "confirmed_on": "The last day somebody said it was still right. Empty means not since it was made.",
+    "voided": "Yes when it was taken back as if never made: said out loud, and cancelled before its written record went or within 30 days after. It covers no gift."
    }
   }
  },
  "functions": {
   "collection_remove": "Deletes a collection of small donations. Only for whoever has `giving.records`. Refuses one that is in a small donations claim, until the claim is undone.",
   "collection_save": "Adds or changes a collection of small donations. Only for whoever has `giving.records`. Refuses a day to come, a total of nothing, a count of notes and coins that does not match the total, cash paid in before it was collected or on a day to come, a contactless one with a day paid in, any save without the tick that every gift was £30 or less with no declaration, and a change to one that is in a claim.",
-  "gift_aid_cancel": "Cancels a giver's declaration from a given day, or from today. A day before it was made becomes the day it was made. Only for whoever has `giving.records`. Refuses one that is already cancelled.",
-  "gift_aid_cancel_mine": "Cancels your own open declaration from today. Anybody signed in may call it, for themselves only. Refuses when there is none to cancel.",
+  "gift_aid_cancel": "Cancels a giver's declaration from a given day, or from today. A day before it was made becomes the day it was made. Only for whoever has `giving.records`. Refuses one that is already cancelled. One made out loud, cancelled before its written record has gone or within 30 days of it, counts as never made. A claim not sent yet lets go of gifts no declaration covers any more.",
+  "gift_aid_cancel_mine": "Cancels your own open declaration from today, with the same effect as `gift_aid_cancel`. Anybody signed in may call it, for themselves only. Refuses when there is none to cancel.",
   "gift_aid_confirm": "Notes the day a record keeper checked with a giver that their declaration is still right. Only for whoever has `giving.records`. Refuses a cancelled declaration, a day before it was made and a day to come.",
   "gift_aid_confirm_mine": "Notes that you said today your own declaration is still right. Anybody signed in may call it, for themselves only. Refuses when there is no open declaration.",
   "gift_aid_declare_for": "Records a declaration for a giver: on paper, out loud or in the app, with the wording saved in full. If it covers past gifts it goes back four years. Only for whoever has `giving.records`. Refuses when the address HMRC needs is missing, the day has not come, or the giver already has an open declaration.",
@@ -265,6 +266,7 @@
   "giving_tax_year": "Says which tax year a day is in, by the year it starts in. The year changes on 6 April. Used by the server and other functions only.",
   "my_open_requests": "Lists everything waiting on the person who asks, from the whole app, for the reminder shown when it opens. It covers polls, availability, being named on a message board, call requests, calls you said you would make, reports on calls, your yearly Gift Aid check, gifts to confirm, and claims and purchase requests. Anybody signed in may call it and sees only what waits on them.",
   "reference_from_name": "Says what a giver's reference would be from the name on their record today. The page uses it to offer **Remake the reference** when it differs from the one they have. It reads only the giver row it is given.",
-  "small_donations_year": "Adds up one tax year's small donations: collected, not yet banked, ready, already claimed, what can be claimed now, which limit cuts it, and the last day to claim. Only for whoever has `giving.records`. It changes nothing."
+  "small_donations_year": "Adds up one tax year's small donations: collected, not yet banked, ready, already claimed, what can be claimed now, which limit cuts it, and the last day to claim. Only for whoever has `giving.records`. It changes nothing.",
+  "gift_aid_cancel_one": "Cancels one open declaration, from the day given and never before it was made. One said out loud is made void if its written record has not been sent, or was sent 30 days ago or less. Gifts no longer covered leave any claim not sent yet, and a claim left with none is removed. Used by the other functions; the app cannot call it itself."
  }
 }

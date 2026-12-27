@@ -754,7 +754,7 @@ describe('the rest of the team on a session that follows a rota', () => {
     sheet({
       sessions: [
         { time: '10:00 AM', minutes: 25, name: 'Worship 1', leads: ['Joel Mathew'], team },
-        { time: '10:25 AM', minutes: 40, name: 'Message', leads: ['Ps Godlee Cherian'] },
+        { time: '10:25 AM', minutes: 40, name: 'Message', leads: ['Ps Gideon Clayton'] },
       ],
     })
   const said = (page: ReturnType<typeof serviceSheetPage>) => words(page).join(' ')

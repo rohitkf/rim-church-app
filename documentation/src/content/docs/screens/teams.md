@@ -186,7 +186,7 @@ The sign-off team and the worship team have to be service teams. The database ho
 
 ### Deleting a team
 
-**Delete (team)?** "Its membership, roles, role checklists, rota assignments and availability go with it. Nobody loses their account. There's no undo." The buttons are **Cancel** and **Yes, delete** (**Deleting…** while it works). More goes with a team than the question lists: see [What is kept](#what-is-kept-and-for-how-long) before pressing it.
+**Delete (team)?** "Everything of the team’s goes with it: its members, roles, checklists, rota and availability, its chat, polls, debriefs, issues and attendance, its whole inventory register and its purchase requests, and the events that are only its own. Nobody loses their account. There’s no undo." The buttons are **Cancel** and **Yes, delete** (**Deleting…** while it works). The whole list is under [What is kept](#what-is-kept-and-for-how-long).
 
 ### Join a team
 
@@ -196,7 +196,8 @@ At the foot of the page, for people who may ask (`team.request_join`) and do not
 | --- | --- | --- |
 | **Request to join** | You have not asked | It sends the request, and says **Sending…** |
 | "Waiting on the head" | Your request is not answered yet | **Withdraw**, which says **Withdrawing…** |
-| "Not this time — you can ask again" | The request was declined | **Ask again** |
+| "Not this time. You can ask again on Monday after 14:05", with the day and time that are true for you | The request was declined within the last day | Nothing until then |
+| "Not this time — you can ask again" | The request was declined, and a day has passed | **Ask again** |
 
 A request declined or withdrawn within the last day cannot be sent again until that day has passed.
 

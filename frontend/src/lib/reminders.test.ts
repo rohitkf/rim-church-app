@@ -33,6 +33,7 @@ describe('what the dashboard reminds somebody of (0178)', () => {
     expect(two.teams).toEqual(['Audio', 'Media', 'Worship'])
     expect(two.detail).toBeUndefined()
     expect(mention).toMatchObject({ eyebrow: 'You were mentioned', readsOnOpen: 'mention' })
+    expect(toReminders([row({ kind: 'team_mention', ref_id: 'm2', title: 'Cables?' })], now)[0]).toMatchObject({ href: '/team-chat?message=m2', readsOnOpen: 'team_mention' })
   })
 
   it('puts the soonest due first and colours what is due within a day', () => {

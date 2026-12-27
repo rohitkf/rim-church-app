@@ -443,24 +443,24 @@ describe('claim emails (0345)', () => {
 
 describe('a claim for a guest (0346)', () => {
   it('is marked by the guest it names, and says so in the spreadsheet', () => {
-    const forGuest = claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian' })
+    const forGuest = claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Gideon Clayton' })
     expect(owedToGuest(forGuest)).toBe(true)
     expect(owedToGuest(claim())).toBe(false)
-    expect(claimsSheet([forGuest]).rows[0][3]).toBe('Pastor Godlee Cherian (guest)')
+    expect(claimsSheet([forGuest]).rows[0][3]).toBe('Pastor Gideon Clayton (guest)')
     expect(claimsSheet([claim()]).rows[0][3]).toBe('Hana Head')
   })
 
   it('gives the Pastor and the accounts their buttons as on any claim, and the guest none', () => {
     // Paying a guest needs the tax declaration first (0355): no Approve without it.
     const declared = { tax_declaration: 'Tax declaration…', tax_declared_by_name: 'Hana Head', tax_declared_at: '2026-12-02T10:00:00Z' }
-    const forGuest = claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Godlee Cherian', ...declared })
+    const forGuest = claim({ owed_to: null, owed_guest: 'g1', owed_to_name: 'Pastor Gideon Clayton', ...declared })
     expect(stepsFor(forGuest, pastor).map((s) => s.step)).toEqual(['approve', 'ask', 'reject'])
     expect(stepsFor({ ...forGuest, tax_declaration: null, tax_declared_at: null }, pastor).map((s) => s.step)).toEqual(['ask', 'reject'])
     expect(stepsFor({ ...forGuest, status: 'approved' }, accounts).map((s) => s.step)).toEqual(['pay', 'ask'])
   })
 
   it('keeps the name and loses the mark once the guest is taken off the roll', () => {
-    expect(owedToGuest(claim({ owed_to: null, owed_guest: null, owed_to_name: 'Pastor Godlee Cherian' }))).toBe(false)
+    expect(owedToGuest(claim({ owed_to: null, owed_guest: null, owed_to_name: 'Pastor Gideon Clayton' }))).toBe(false)
   })
 })
 
@@ -593,9 +593,9 @@ describe('the tax declaration (0355)', () => {
     const own = taxDeclarationLines(null, 'Grace Church')
     expect(own.opening).toBe('I confirm that:')
     expect(own.points[0]).toBe('I am not employed by Grace Church, and this payment is not a wage.')
-    const guest = taxDeclarationLines('Pastor Godlee Cherian', 'Grace Church')
-    expect(guest.opening).toBe('I have shown these words to Pastor Godlee Cherian, and Pastor Godlee Cherian has agreed that:')
-    expect(guest.points[2]).toMatch(/^Pastor Godlee Cherian is responsible for telling HMRC about this payment where they need to/)
+    const guest = taxDeclarationLines('Pastor Gideon Clayton', 'Grace Church')
+    expect(guest.opening).toBe('I have shown these words to Pastor Gideon Clayton, and Pastor Gideon Clayton has agreed that:')
+    expect(guest.points[2]).toMatch(/^Pastor Gideon Clayton is responsible for telling HMRC about this payment where they need to/)
     expect(guest.points[1]).toBe('Grace Church will not take Income Tax or National Insurance off this payment.')
   })
 
@@ -617,9 +617,9 @@ describe('the tax declaration (0355)', () => {
 
 describe('a guest’s status emails and page (0358)', () => {
   it('takes an address that looks like one', () => {
-    expect(looksLikeEmail(' godlee@example.org ')).toBe(true)
-    expect(looksLikeEmail('godlee@example')).toBe(false)
-    expect(looksLikeEmail('god lee@example.org')).toBe(false)
+    expect(looksLikeEmail(' gideon@example.org ')).toBe(true)
+    expect(looksLikeEmail('gideon@example')).toBe(false)
+    expect(looksLikeEmail('gid eon@example.org')).toBe(false)
   })
 
   it('offers each guest the address their latest claim had', () => {
@@ -778,7 +778,7 @@ describe('the confirmation that a claim is true (0404)', () => {
     expect(certificationText(null, 'Grace Church')).toBe(
       'I confirm this claim is true: the money was spent, and any journey made, by me for Grace Church on church business, and none of it has been paid back to me or claimed anywhere else.',
     )
-    expect(certificationText('Pastor Godlee Cherian', 'Grace Church')).toMatch(/^I confirm this claim is true, as far as I know: .* by Pastor Godlee Cherian for Grace Church/)
+    expect(certificationText('Pastor Gideon Clayton', 'Grace Church')).toMatch(/^I confirm this claim is true, as far as I know: .* by Pastor Gideon Clayton for Grace Church/)
   })
 
   it('is long enough for the database to keep, and short enough', () => {

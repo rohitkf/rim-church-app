@@ -79,13 +79,13 @@ From top to bottom:
 | "to check" | People who have given details that nobody has checked | Amber when above 0 |
 | "details not given" | People who said they have a DBS check but have not given its details | Plain |
 | "verified" | People whose check is recorded | Green when above 0 |
-| "no DBS" | Everybody else | Plain |
+| "no DBS" | People who said they have no DBS check | Plain |
 
 The numbers are for the whole church. They do not change when you filter or search.
 
 ### The filter and the search
 
-**Show** has five choices, each with its count: **Everybody**, **To check**, **No details**, **Verified** and **No DBS**. One is chosen at a time, and it starts on **Everybody**.
+**Show** has five choices, each with its count: **Everybody**, **To check**, **No details**, **Verified** and **No DBS**. While somebody is still on the joining form there is a sixth, **No answer**. One is chosen at a time, and it starts on **Everybody**.
 
 **Find a person** searches by name within what the filter shows. Every word typed has to be found, in any order. Capitals and accents do not matter, part of a word is enough, and a small slip in a longer word is forgiven: one letter in a word of 4 to 7 letters, two in a longer one. The box has "Type a name" inside it.
 
@@ -93,7 +93,7 @@ Neither is remembered for the next visit.
 
 ### The list
 
-Everybody with an account is in it. Those to check come first, then those with no details, then verified, then no DBS, and by name within each. Each line has the person's name (or "No name"), with a sign that says whether they are online, and a label:
+Everybody with an account is in it. Those to check come first, then those with no details, then verified, then no DBS, then those who have not answered, and by name within each. Each line has the person's name (or "No name"), with a sign that says whether they are online, and a label:
 
 | Label | Colour | The line below it |
 | --- | --- | --- |
@@ -101,8 +101,7 @@ Everybody with an account is in it. Those to check come first, then those with n
 | **DBS: no details** | Blue | "Says yes, and has not given the certificate's details yet. The app asks for them." |
 | **DBS verified** | Green | The kind, the date and the age, then the day it was verified and by whom |
 | **No DBS** | Grey | "Says they have no DBS check." |
-
-Somebody who has not been asked yet is also under **No DBS**.
+| **DBS: not answered** | Grey | "Has not answered yet. The joining form asks." |
 
 Pressing a line opens that person's window.
 

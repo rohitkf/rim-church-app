@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchDepartments } from '../lib/queries'
 import { useErrorText } from '../lib/useErrorText'
@@ -19,6 +19,7 @@ import {
   fetchStageTemplates,
   personName,
   setStageTeamAccess,
+  stageGrantChanges,
   type AreaDraft,
   type StageArea,
   type StageTeamAccess,
@@ -26,13 +27,13 @@ import {
 import { ActionButton, SectionTile, inputClasses } from './Surface'
 import { usePermissions } from '../lib/usePermissions'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { GrantEffects } from './GrantEffects'
 import { SaveBar, SettingList } from './SettingRows'
 import { SettingEntries } from './SettingEntry'
 import { TeamMark } from './TeamMark'
 import { useConfirmAction } from './ConfirmAction'
 import { formatRelativeTime } from '../lib/relativeTime'
-import { sameValue } from '../lib/sameValue'
 import { Named } from './Named'
 
 /**
@@ -93,56 +94,29 @@ export function StageSettingsCard() {
     onError: (err: unknown) => setError(errorText(err, 'Could not change the areas.')),
   })
 
-  // The grid as drawn: what is stored, with every team present.
-  const [draft, setDraft] = useState<Record<string, StageTeamAccess> | null>(null)
-  useEffect(() => {
-    if (!access.data) return
-    setDraft(Object.fromEntries(access.data.map((a) => [a.department_id, a])))
-  }, [access.data])
-
-  const rowFor = (id: string) => draft?.[id] ?? blank(id)
+  // Only the ticks touched, laid over what is stored: a save from another Admin redraws the rest and leaves these.
+  const [touched, setTouched] = useState<Record<string, Partial<StageTeamAccess>>>({})
   const stored = useMemo(() => Object.fromEntries((access.data ?? []).map((a) => [a.department_id, a])), [access.data])
-  const gridChanged = useMemo(() => {
-    if (!draft) return false
-    const ids = new Set([...Object.keys(draft), ...Object.keys(stored)])
-    return [...ids].some((id) => !sameValue(draft[id] ?? blank(id), stored[id] ?? blank(id)))
-  }, [draft, stored])
+  const drawn = useMemo(
+    () => ({ ...stored, ...Object.fromEntries(Object.entries(touched).map(([id, ticks]) => [id, { ...(stored[id] ?? blank(id)), ...ticks }])) }),
+    [stored, touched],
+  )
+  const rowFor = (id: string) => drawn[id] ?? blank(id)
 
   const toggle = (id: string, column: keyof StageTeamAccess) =>
-    setDraft((d) => {
-      const row = { ...(d?.[id] ?? blank(id)) }
-      ;(row as Record<string, unknown>)[column] = !row[column]
-      return { ...(d ?? {}), [id]: row }
-    })
+    setTouched((t) => ({ ...t, [id]: { ...t[id], [column]: !rowFor(id)[column] } }))
 
-  // The ticks that moved, as the grants Save would make of them — for
-  // what saving would do to whom. Save itself says every tick again.
-  const gridChanges = useMemo(() => {
-    if (!draft || !gridChanged) return []
-    const ids = new Set([...Object.keys(draft), ...Object.keys(stored)])
-    return [...ids].flatMap((id) => {
-      const was = stored[id] ?? blank(id)
-      const now = draft[id] ?? blank(id)
-      return PRIVILEGES.filter((p) => !!was[p.column] !== !!now[p.column]).map((p) => ({
-        capability: `stage.${p.key}`,
-        team: id,
-        reach: now[p.column] ? ('all' as const) : null,
-      }))
-    })
-  }, [draft, stored, gridChanged])
+  // The ticks that moved: what Save sends, and what GrantEffects says it would do.
+  const gridChanges = useMemo(() => stageGrantChanges(stored, drawn), [stored, drawn])
+  const gridChanged = gridChanges.length > 0
 
   const saveGrid = useMutation({
-    mutationFn: async () => {
-      if (!draft) return
-      const any = (r: StageTeamAccess) => PRIVILEGES.some((p) => r[p.column] === true)
-      const rows = Object.values(draft).filter(any)
-      const remove = Object.keys(stored).filter((id) => !draft[id] || !any(draft[id]))
-      await setStageTeamAccess(rows, remove)
-    },
-    onSuccess: () => {
+    mutationFn: () => setStageTeamAccess(gridChanges),
+    onSuccess: async () => {
       setError(null)
       showToast('Stage access saved')
-      return queryClient.invalidateQueries({ queryKey: STAGE_KEY })
+      await queryClient.invalidateQueries({ queryKey: STAGE_KEY })
+      setTouched({})
     },
     onError: (err: unknown) => setError(errorText(err, 'Could not save who may draw.')),
   })
@@ -194,9 +168,12 @@ export function StageSettingsCard() {
                             type="checkbox"
                             checked={row[p.column] === true}
                             onChange={() => toggle(team.id, p.column)}
-                            aria-label={`${team.name}: ${p.label}`}
+                            aria-label={`${team.name}: ${p.label}${row[p.column] === true && row.heads_only?.includes(p.key) ? ', Heads only' : ''}`}
                           />
                           {p.label}
+                          {row[p.column] === true && row.heads_only?.includes(p.key) && (
+                            <span className="text-label-md text-on-surface-faint">Heads only</span>
+                          )}
                         </label>
                       ))}
                     </div>
@@ -224,7 +201,7 @@ export function StageSettingsCard() {
 
       {mine && (
         <SectionTile title="Areas" hint="The regions of every service’s workspace, drawn top to bottom in this order. Each has its own size and edge labels.">
-          <QueryState isLoading={areas.isLoading} error={areas.error}>
+          <QueryState isLoading={notRead(areas)} error={areas.error}>
             <ul className="flex flex-col gap-2">
               {(areas.data ?? []).map((a) => (
                 <AreaRow
@@ -308,7 +285,7 @@ export function StageSettingsCard() {
 
       {mine && (
         <SectionTile title="When layouts clear" hint="In the church’s own time. Only layouts of services already held; templates stay.">
-          <QueryState isLoading={room.query.isLoading} error={room.query.error}>
+          <QueryState isLoading={notRead(room.query)} error={room.query.error}>
             {room.draft && (
               <>
                 <SettingList>

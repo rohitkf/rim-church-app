@@ -1,13 +1,14 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { useMyTeams } from './useMyTeams'
 import { useAppSettingsState } from './appSettings'
 import { standingOf, type Standing } from './pageAccess'
-import { pageOpening } from './pageOpening'
+import { pageOpening, type PageWho } from './pageOpening'
 import { DOOR_RIGHTS, OFFICE_RIGHTS } from './registrationRights'
 import { usePermissions } from './usePermissions'
 import { usePageLevels } from './usePageLevels'
 import { useMyFinalApproval } from './useMyFinalApproval'
+import { useNamedOnPurchase } from './useNamedOnPurchase'
 
 /**
  * Whether the person in front of the screen may open a page, under this
@@ -53,29 +54,27 @@ export function usePageAccess(): {
   // Somebody named to give the final approval opens Checklists (0411).
   const { approver, settled: approvalSettled } = useMyFinalApproval()
   const finalApprover = !!approver
-  const canOpen = useCallback(
-    (path: string) =>
-      pageOpening(
-        path,
-        {
-          myId,
-          standing,
-          isAdmin,
-          isOwner: isSuperAdmin,
-          isOverwatch,
-          isPastor,
-          teamIds: [...teamIds, ...ledDepartmentIds],
-          clockInViewer,
-          prayerCarer,
-          regManager,
-          doorWorker,
-          opens: can,
-          finalApprover,
-        },
-        settings,
-        levels,
-      ).open,
-    [myId, standing, isAdmin, isSuperAdmin, isOverwatch, isPastor, teamIds, ledDepartmentIds, settings, levels, clockInViewer, prayerCarer, regManager, doorWorker, can, finalApprover],
+  const who = useMemo<PageWho>(
+    () => ({
+      myId,
+      standing,
+      isAdmin,
+      isOwner: isSuperAdmin,
+      isOverwatch,
+      isPastor,
+      teamIds: [...teamIds, ...ledDepartmentIds],
+      clockInViewer,
+      prayerCarer,
+      regManager,
+      doorWorker,
+      opens: can,
+      finalApprover,
+    }),
+    [myId, standing, isAdmin, isSuperAdmin, isOverwatch, isPastor, teamIds, ledDepartmentIds, clockInViewer, prayerCarer, regManager, doorWorker, can, finalApprover],
   )
-  return { standing, canOpen, settled: teamsSettled && settingsSettled && permissionsSettled && approvalSettled }
+  const settled = teamsSettled && settingsSettled && permissionsSettled && approvalSettled
+  // Whoever is named on a purchase opens Purchase Requests for it, asked only where no right opens it.
+  const { named: namedOnPurchase, settled: namedSettled } = useNamedOnPurchase(settled && !pageOpening('/purchases', who, settings, levels).open)
+  const canOpen = useCallback((path: string) => pageOpening(path, { ...who, namedOnPurchase }, settings, levels).open, [who, namedOnPurchase, settings, levels])
+  return { standing, canOpen, settled: settled && namedSettled }
 }

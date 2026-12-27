@@ -85,7 +85,7 @@ describe('the breakdown', () => {
     onlineManager.setOnline(false)
     try {
       await show('claims').open()
-      expect(screen.getByText(/^This needs a signal/)).toBeInTheDocument()
+      expect(screen.getByText(/there is no signal. It loads as soon as there is some/)).toBeInTheDocument()
     } finally {
       onlineManager.setOnline(true)
     }

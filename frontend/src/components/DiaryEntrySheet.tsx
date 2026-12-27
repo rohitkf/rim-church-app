@@ -322,7 +322,7 @@ export function DiaryEntrySheet({
                 ask({
                   title: `Delete ${editing.title}?`,
                   body: bookedBy
-                    ? `It is a meeting ${bookedBy} booked: they are told it is cancelled. It can be put back from Recently deleted for ${daysWords(binDays)}.`
+                    ? `It is a meeting ${bookedBy} booked: they are told it is cancelled. It can be put back from Recently deleted for ${daysWords(binDays)}, and they are then told it is on after all.`
                     : `${editing.repeat_weekly_until ? 'Every time it repeats is taken out of the diary.' : 'It is taken out of the diary.'} It can be put back from Recently deleted for ${daysWords(binDays)}.`,
                   confirmLabel: 'Delete it',
                   onConfirm: () => {

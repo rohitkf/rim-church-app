@@ -139,7 +139,7 @@ Some people have no account and still need to see something of their own. They g
 | Link | The code | What ends it |
 |---|---|---|
 | A ticket | 12 letters and digits | It no longer says whose it was once the registration is made nameless, some time after the event |
-| The state of a claim, for a guest | 32 | When the claim is removed. The bank details on it go 30 days after the claim is paid |
+| The state of a claim, for a guest | 32 | When the claim is removed. The bank details on it go 30 days after the claim is paid or turned down |
 | A guest pastor's form | 32 | The day after the visit ends. With no dates, 180 days after it was made |
 | The open form for a new guest pastor | 32 | When the church replaces or closes it |
 | An invitation to an event | 12 letters and digits | An end date, a number of uses, or the church switching it off |
@@ -241,7 +241,7 @@ The public registration form also tells most robots from people, and a robot's r
 
 | Detail | What is done |
 |---|---|
-| Bank details on a claim | Wiped 30 days after it is paid. In emails, the church chooses whether they show none, the last four digits or all, and only people who deal with claims get any. In the PDF that comes with the email, whoever raised the claim sees the last four digits |
+| Bank details on a claim | Wiped 30 days after it is paid or turned down, from a deleted claim in Recently deleted too. In emails, the church chooses whether they show none, the last four digits or all, and only people who deal with claims get any. In the PDF that comes with the email, whoever raised the claim sees the last four digits, unless the church chose none |
 | DBS details | Read only with `people.compliance`. Nobody but the Owner can check their own. The mark goes only on the details that the checker was looking at: if they changed in between, it is refused |
 | Whoever has the last word | Rights that the Owner keeps, such as handing the app on, are not in the grid and cannot be given away by mistake |
 | Changes to rights | Written down with who made them, and kept |

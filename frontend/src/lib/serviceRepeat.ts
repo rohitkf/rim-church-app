@@ -151,7 +151,7 @@ export async function createServiceSeries(input: {
   serviceType: string
   frequency: Frequency
   templateId: string | null
-}): Promise<string> {
+}): Promise<string | null> {
   const { data, error } = await supabase.rpc('create_service_series', {
     first_date: input.date,
     service_name: input.serviceType,
@@ -159,8 +159,12 @@ export async function createServiceSeries(input: {
     template: input.templateId,
   })
   if (error) throw error
-  return z.string().parse(data)
+  // Null when its first service is further ahead than a repeat fills: saved, and made when its time comes.
+  return z.string().nullable().parse(data)
 }
+
+/** The day a repeat makes its first service: today, or eight weeks before it (extend_service_series). */
+export const firstMadeOn = (date: string) => addDays(date, -56)
 
 /** Stop making new ones. Everything already made stays exactly as it is. */
 export async function stopServiceSeries(id: string): Promise<void> {

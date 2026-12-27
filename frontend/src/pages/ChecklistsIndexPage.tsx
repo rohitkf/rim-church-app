@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { PageHeader } from '../components/Surface'
 import { StatusBadge } from '../components/ChecklistStatus'
 import { TeamReadinessPanel } from '../components/TeamReadinessPanel'
@@ -55,7 +56,7 @@ import { READER_LOCALE } from '../lib/readerLocale'
 import { Named } from '../components/Named'
 
 export function ChecklistsIndexPage() {
-  const { session, isAdmin, isSuperAdmin, isDepartmentHead, previewCoordinates } = useAuth()
+  const { session, isAdmin, isSuperAdmin, isDepartmentHead, isOverwatch, roles, previewCoordinates } = useAuth()
   // Verifying somebody else's ticks, and nudging a team, are the church's
   // to grant (Settings › Access & Privileges). An Admin keeps the window:
   // they can put a service right either side of it, as the database lets them.
@@ -422,7 +423,7 @@ export function ChecklistsIndexPage() {
                     ...new Set(
                       forService
                         .map((m) => m.assignment.department_id)
-                        .filter((id) => can('day.nudge', { departmentId: id })),
+                        .filter((id) => can('day.nudge', { departmentId: id, coordinating: coordinates(id, service.id) })),
                     ),
                   ]
 
@@ -451,7 +452,9 @@ export function ChecklistsIndexPage() {
                   // What waits for the call time on this service (0374): the reminder, for the teams it
                   // would reach, and the lights of the teams this person may turn.
                   const teamsHere = servingTeams(service.id, assignments)
-                  const remindTeams = finished ? [] : can('day.nudge') ? teamsHere : myTeamsHere.length === 1 ? myTeamsHere : []
+                  // Refused by the database once the grace time is over (service_has_finished), while packing up runs on.
+                  const chaseShut = ended && afterServiceOpenUntil(service.id, settings.edit_grace_minutes) === null
+                  const remindTeams = chaseShut ? [] : can('day.nudge') ? teamsHere : myTeamsHere
                   const lightTeams = ended
                     ? []
                     : teamsHere.filter((id) => mayMarkReady({ can, myId: session?.user.id, serviceId: service.id, departmentId: id, assignments, previewCoordinates }))
@@ -475,7 +478,7 @@ export function ChecklistsIndexPage() {
                           {heading}
                         </button>
 
-                        {finished ? null : can('day.nudge') ? (
+                        {chaseShut ? null : can('day.nudge') ? (
                           <NudgeButton
                             rpc="nudge_checklist"
                             args={{ svc_id: service.id, dept_id: null }}
@@ -485,16 +488,20 @@ export function ChecklistsIndexPage() {
                             Remind whoever hasn&rsquo;t finished
                           </NudgeButton>
                         ) : (
-                          myTeamsHere.length === 1 && (
+                          // One for each team, waiting for its own call time.
+                          myTeamsHere.map((id) => (
                             <NudgeButton
+                              key={id}
                               rpc="nudge_checklist"
-                              args={{ svc_id: service.id, dept_id: myTeamsHere[0] }}
+                              args={{ svc_id: service.id, dept_id: id }}
                               nobodyLabel="Everyone is done"
-                              disabled={remindHeld}
+                              disabled={!callWindowFor(id, service.date).open}
                             >
-                              Remind whoever hasn&rsquo;t finished
+                              {myTeamsHere.length === 1
+                                ? 'Remind whoever hasn’t finished'
+                                : `Remind whoever hasn’t finished in ${(departmentsQuery.data ?? []).find((d) => d.id === id)?.name ?? 'this team'}`}
                             </NudgeButton>
-                          )
+                          ))
                         )}
                       </div>
 
@@ -842,7 +849,7 @@ export function ChecklistsIndexPage() {
                   )
   }
 
-  const isLoading = servicesQuery.isLoading || assignmentsQuery.isLoading || departmentsQuery.isLoading
+  const isLoading = notRead(servicesQuery, assignmentsQuery, departmentsQuery)
   const loadError = servicesQuery.error || assignmentsQuery.error || departmentsQuery.error
 
 
@@ -890,7 +897,13 @@ export function ChecklistsIndexPage() {
         ) : (
           <>
 
-            {mineFirst.length === 0 ? (
+            {mineFirst.length === 0 && ownTeamIds.length === 0 && (isOverwatch || (roles ?? []).some((r) => r.role_type === 'pastor')) ? (
+              // They are on no team, so "your team head puts you on a role" is not their answer.
+              <p className="mt-6 text-body-sm text-on-surface-variant">
+                This page holds the checklists of your own roles, and of teams you verify or sign off. You have none of
+                those, so it is empty for you. It does not mean the teams have nothing to do.
+              </p>
+            ) : mineFirst.length === 0 ? (
               <p className="mt-6 text-body-sm text-on-surface-variant">
                 Your checklist appears here once the rota puts you on a role for this service. Your
                 team head assigns roles under{' '}

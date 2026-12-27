@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { TeamAlertPanel } from './TeamAlertPanel'
 
 const rpc = vi.fn(() => Promise.resolve({ data: 4, error: null }))
@@ -26,14 +26,15 @@ vi.mock('../lib/supabaseClient', () => ({
   supabase: { rpc: (...args: unknown[]) => rpc(...(args as [])) },
 }))
 
-function renderPanel() {
+function renderPanel(room?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  const panel = (departmentId?: string) => (
     <QueryClientProvider client={client}>
-      <TeamAlertPanel />
-    </QueryClientProvider>,
+      <TeamAlertPanel departmentId={departmentId} />
+    </QueryClientProvider>
   )
-  return userEvent.setup()
+  const { rerender } = render(panel(room))
+  return Object.assign(userEvent.setup(), { open: (departmentId: string) => rerender(panel(departmentId)) })
 }
 
 beforeEach(() => {
@@ -55,6 +56,33 @@ describe('TeamAlertPanel', () => {
     await screen.findByText('Send an alert')
     // One team means no picker to get wrong.
     expect(screen.queryByRole('combobox', { name: /team/i })).not.toBeInTheDocument()
+  })
+
+  it('starts from the team whose room is open, and follows it to another', async () => {
+    auth = { isAdmin: true, ledDepartmentIds: [], session: { user: { id: 'u1' } } }
+    const user = renderPanel('d2')
+    await screen.findByText('Send an alert')
+    await user.type(screen.getByRole('textbox'), 'Cameras off')
+    user.open('d1')
+    user.open('d2')
+    await user.click(screen.getByRole('button', { name: 'Send alert' }))
+    expect(rpc).toHaveBeenCalledWith('alert_team', expect.objectContaining({ dept_id: 'd2' }))
+  })
+
+  it('names the only team it can go to, whatever room is open', async () => {
+    renderPanel('d2')
+    expect(await screen.findByText('To Audio')).toBeInTheDocument()
+  })
+
+  it('refuses at once with no signal, rather than sending it late', async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { message: 'TypeError: Failed to fetch' } } as never)
+    const user = renderPanel()
+    await screen.findByText('Send an alert')
+    onlineManager.setOnline(false)
+    await user.type(screen.getByRole('textbox'), 'Now')
+    await user.click(screen.getByRole('button', { name: 'Send alert' }))
+    expect(await screen.findByText(/Could not reach the server/)).toBeInTheDocument()
+    onlineManager.setOnline(true)
   })
 
   it('sends to the whole team by default', async () => {

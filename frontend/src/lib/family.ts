@@ -114,7 +114,8 @@ export function myFamily(
   const households = data?.households ?? []
   const members = data?.members ?? []
   const homeId = members.find((m) => m.user_id === myId && m.kind === 'adult')?.household_id ?? null
-  const parentsId = members.find((m) => m.user_id === myId && m.kind === 'child')?.household_id ?? null
+  const asChild = members.find((m) => m.user_id === myId && m.kind === 'child')
+  const parentsId = asChild?.household_id ?? null
   const inHome = members.filter((m) => m.household_id === homeId)
   const inParents = members.filter((m) => m.household_id === parentsId)
   return {
@@ -122,6 +123,8 @@ export function myFamily(
     spouse: inHome.find((m) => m.kind === 'adult' && m.user_id !== myId) ?? null,
     children: inHome.filter((m) => m.kind === 'child'),
     parents: inParents.filter((m) => m.kind === 'adult'),
+    /** My own place in my parents' home: what is taken away when I unlink from them. */
+    myChildRow: asChild?.id ?? null,
   }
 }
 
@@ -256,7 +259,7 @@ export type Suggestion = z.infer<typeof suggestionSchema>
  * (0127), so this is no wider than the app already is.
  *
  * It used to ask the database for names that *start* with what was typed,
- * and so "Godlee" never found "Ps Godlee Cherian" (the Owner, 22 December
+ * and so "Gideon" never found "Ps Gideon Clayton" (the Owner, 22 December
  * 2026: "nothing comes up when i type his name"): a title, or a second
  * first name, hid everybody who has one.
  */

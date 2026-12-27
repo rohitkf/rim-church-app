@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
+import { everyRow } from '../lib/everyRow'
+import { sweepTeamFiles } from '../lib/teamFiles'
+import { useAuth } from '../auth/AuthContext'
 import { QueryState } from '../components/QueryState'
 import { ListSearch } from '../components/ListSearch'
 import { useListSearch } from '../lib/useListSearch'
@@ -25,11 +28,14 @@ import { inventoryCategorySchema, inventoryItemSchema, type InventoryItem } from
  */
 async function fetchAllItems(): Promise<InventoryItem[]> {
   // Who has each thing signed out, for the export's column of it.
-  const { data, error } = await supabase
-    .from('inventory_items')
-    .select('*, holder:profiles!inventory_items_held_by_fkey(id, first_name, last_name)')
-  if (error) throw error
-  return z.array(inventoryItemSchema).parse(data)
+  const rows = await everyRow((first, last) =>
+    supabase
+      .from('inventory_items')
+      .select('*, holder:profiles!inventory_items_held_by_fkey(id, first_name, last_name)')
+      .order('id')
+      .range(first, last),
+  )
+  return z.array(inventoryItemSchema).parse(rows)
 }
 
 export function InventoryIndexPage() {
@@ -39,6 +45,9 @@ export function InventoryIndexPage() {
   const departmentsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments })
   const itemsQuery = useQuery({ queryKey: ['inventory-all'], queryFn: fetchAllItems })
   const [exporting, setExporting] = useState(false)
+  // Housekeeping, once a visit (0440): the files of deleted teams, items and requests. Never as somebody else.
+  const previewing = !!useAuth().viewAs
+  useQuery({ queryKey: ['team-file-sweep'], queryFn: sweepTeamFiles, enabled: !previewing, staleTime: Infinity, gcTime: Infinity, retry: false })
   // Every team's shelves, for the export's Shelf column; read only once asked.
   const categoriesQuery = useQuery({
     queryKey: ['inventory-categories', 'all'],
@@ -82,7 +91,7 @@ export function InventoryIndexPage() {
         title="Inventory"
         description="Every team's register. Value counts only what is in service — anything retired, missing, on loan or in repair is left out."
         action={
-          <ActionButton tone="quiet" onClick={() => setExporting(true)} disabled={!departmentsQuery.data}>
+          <ActionButton tone="quiet" onClick={() => setExporting(true)} disabled={!departmentsQuery.data || !itemsQuery.data}>
             Export
           </ActionButton>
         }
@@ -133,7 +142,7 @@ export function InventoryIndexPage() {
                 The figure keeps to the foot of the tile, so two tiles side by
                 side have their numbers on one line whichever label wrapped. */}
             <Eyebrow className="block">{tile.label}</Eyebrow>
-            <Statistic className="mt-auto pt-2.5" value={tile.value} unit={tile.note} />
+            <Statistic className="mt-auto pt-2.5" value={itemsQuery.data ? tile.value : '—'} unit={tile.note} />
           </Tile>
         ))}
       </div>
@@ -149,8 +158,8 @@ export function InventoryIndexPage() {
       </div>
 
       <QueryState
-        isLoading={departmentsQuery.isLoading}
-        error={departmentsQuery.error}
+        isLoading={departmentsQuery.isLoading || itemsQuery.isLoading}
+        error={departmentsQuery.error ?? itemsQuery.error}
         isEmpty={departmentsQuery.data?.length === 0}
         emptyMessage="No teams visible to you yet."
       >

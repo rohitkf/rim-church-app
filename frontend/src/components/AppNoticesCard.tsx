@@ -138,10 +138,12 @@ export function AppNoticesCard() {
   }
 
   const all = notices.data ?? []
+  // One that is closing the app, or will, can be changed and ended whether or not it still shows.
+  const closing = (n: Notice) => ['running', 'ahead'].includes(closureState(n, now))
   const groups: { title: string; rows: Notice[]; empty: string }[] = [
     { title: 'Showing now', rows: all.filter((n) => noticeState(n, now) === 'showing'), empty: 'Nothing is showing.' },
     { title: 'Scheduled', rows: all.filter((n) => noticeState(n, now) === 'scheduled'), empty: '' },
-    { title: 'Over', rows: all.filter((n) => noticeState(n, now) === 'over').slice(0, 8), empty: '' },
+    { title: 'Over', rows: all.filter((n) => noticeState(n, now) === 'over').filter((n, i) => i < 8 || closing(n)), empty: '' },
   ]
 
   return (
@@ -306,7 +308,7 @@ export function AppNoticesCard() {
                             </p>
                             {closureWords(notice, now) && <p className="text-body-sm font-medium text-on-surface">{closureWords(notice, now)}</p>}
                             <div className="flex flex-wrap items-center gap-2">
-                              {state !== 'over' && (
+                              {(state !== 'over' || closing(notice)) && (
                                 <ActionButton
                                   size="sm"
                                   tone="quiet"
@@ -321,7 +323,7 @@ export function AppNoticesCard() {
                                   Change
                                 </ActionButton>
                               )}
-                              {state !== 'over' && (
+                              {(state !== 'over' || closing(notice)) && (
                                 <ActionButton
                                   size="sm"
                                   tone="quiet"

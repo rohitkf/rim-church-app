@@ -87,7 +87,7 @@ A DBS check is a check of a person's criminal record, made in the United Kingdom
 - **Who can read it.** The person, the Owner, and whoever holds `people.compliance`. Out of the box that is Admin and Pastor.
 - **Permission is asked first.** The person ticks that the church may keep the details, and the wording they ticked is kept with the date.
 - **No picture of the certificate is kept.** The details are typed. The person checking says whether they saw the certificate, saw proof of identity, or looked it up online.
-- **When it goes.** With the account. If the person changes their answer to say they have no DBS check, the certificate details are deleted at once. The log keeps a line saying so.
+- **When it goes.** With the account. If the person changes their answer to say they have no DBS check, the certificate details are deleted at once. The log keeps its dated lines: that permission was given, who checked them and what they looked at, and that they were removed.
 
 See [DBS checks](/screens/dbs-checks).
 
@@ -136,7 +136,7 @@ Prayer is the most private thing in the app, so its rules are the tightest.
 |---|---|---|
 | A prayer request shared with the church | Everybody who may open [Prayer Requests](/screens/prayer-requests) | The author's, unless they chose to stay unnamed. Whoever holds `prayer.pastoral` still sees it |
 | A private prayer request | The author, and whoever holds `prayer.pastoral` (Admin, Pastor) | Those two only |
-| A private request the Pastor has passed on | Also anybody the Pastor has asked to pray, or put on that prayer list, until it is closed | Only if the Pastor chose to show it |
+| A private request the Pastor has passed on | Also anybody the Pastor has asked to pray, or put on that prayer list, until it is answered or closed | Only if the Pastor chose to show it |
 | An answered request with a story the author shared | Everybody who may open the page | Only if the author chose to show it |
 
 - Who has prayed for a request is shown by name to its author and to whoever holds `prayer.pastoral`. Others see a number.
@@ -154,7 +154,7 @@ The app takes no payments. Nobody types a card number into it.
 | Detail | Who can read it | When it goes |
 |---|---|---|
 | An expense claim: who spent what, on what, with receipts | Whoever raised it, whoever is asked to approve it first while it waits for them, whoever did approve it, whoever holds `claims.handle` or `claims.decide` (Admin, Pastor), the Owner | It is kept as the church's record |
-| The bank account on a claim: sort code and account number | Whoever raised it, whoever holds `claims.handle` or `claims.decide`, the Owner. **Not** the Team Head who gives the first approval | 30 days after the claim is paid. The account name and last four numbers stay |
+| The bank account on a claim: sort code and account number | Whoever raised it, whoever holds `claims.handle` or `claims.decide`, the Owner. **Not** the Team Head who gives the first approval | 30 days after the claim is paid or turned down. The account name and last four numbers stay |
 | Proof that a claim was paid | The same as the bank account | With the claim |
 | Bank account for a refund of an event ticket | Whoever holds the refund right for registrations (Admin) | As soon as the refund is marked as done |
 | A purchase request, with names and receipts | Whoever asked or is responsible, that team, the people on its approval steps, and Overwatch | It is kept as the church's record |
@@ -300,7 +300,7 @@ See [How the assistant works](/build/assistant).
 
 ### What is never done
 
-The app has no advertising, and no visitor counting by another company. The privacy page says that nobody outside the church is given any of the details, and that none are sold.
+The app has no advertising, and no visitor counting by another company. The privacy page says that none of the details are sold or used for advertising, and names the companies above that carry some of them.
 
 ## Getting a copy
 
@@ -311,13 +311,11 @@ Anybody with an account can take a copy without asking. It is in [Settings › Y
 | **Download a copy** | `my-data-<date>.html`, a document to read and print. A heading for each kind of thing, names in place of codes, and empty lines left out |
 | **As a data file** | `my-data-<date>.json`, the same details the way the database stores them, for another program to read |
 
-What is in it: the account, with its email address and when it was made, confirmed and last signed in, and every record that belongs to the account and would be deleted with it. That is the profile, DBS and visa, family links, teams, rota, availability, clock-ins, messages, team chat, polls, prayer requests, call requests, feedback, notifications and so on. A person can always download it, whatever their role, and nobody can download somebody else's here.
+What is in it: the account, with its email address and when it was made, confirmed and last signed in, and every record that belongs to the account and would be deleted with it. That is the profile, DBS and visa, family links, teams, rota, availability, clock-ins, messages, team chat, polls, prayer requests, call requests, feedback, notifications and so on. It also has their part of the church's own records: expense claims they raised or are owed, purchase requests, their giving record with its gifts and Gift Aid declarations, their place on the staff rota with its shifts, the address of their household and the family written in by hand. A person can always download it, whatever their role, and nobody can download somebody else's here.
 
-What is not in it, because it is the church's own record and not the account's:
+What is not in it:
 
-- expense claims and their receipts, and purchase requests
-- the giving record, gifts and Gift Aid declarations
-- a place on the staff list, with shifts
+- the pictures and papers themselves, such as receipts. Their names are listed
 - event registrations, which are made with an email address and not an account
 - the visit of a guest pastor
 
@@ -389,7 +387,7 @@ Copies that have left the app are out of its reach: emails already sent, receipt
 
 Most personal details go without anybody asking. The times above are the ones out of the box or the church's own setting. The church can change many of them, and [How long things are kept](/data/how-long-things-are-kept) says where. These are fixed and cannot be changed in the app:
 
-- bank details on a claim: 30 days after it is paid
+- bank details on a claim: 30 days after it is paid or turned down
 - finished call requests: 90 days
 - error records: 30 days
 - an account whose email was never confirmed: 7 days

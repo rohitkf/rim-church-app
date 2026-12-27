@@ -3,6 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import gsap from 'gsap'
 import { supabase } from '../lib/supabaseClient'
 import { useErrorText } from '../lib/useErrorText'
+import { PlainRefusal } from '../lib/humanError'
+import { useDialogFocus } from '../lib/dialogFocus'
 import { HANDBOOK_BUCKET } from '../lib/useHandbookUrl'
 import {
   checkHandbookFile,
@@ -45,6 +47,8 @@ export function HandbookUploadModal({
   const [message, setMessage] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
 
+  const box = useRef<HTMLDivElement>(null)
+  useDialogFocus(box)
   const dialogRef = useRef<HTMLDivElement>(null)
   const dropRef = useRef<HTMLDivElement>(null)
   const ringRef = useRef<SVGCircleElement>(null)
@@ -72,7 +76,7 @@ export function HandbookUploadModal({
   const upload = useMutation({
     mutationFn: async (chosen: File) => {
       const check = checkHandbookFile(chosen)
-      if (!check.ok) throw new Error(check.reason)
+      if (!check.ok) throw new PlainRefusal(check.reason)
 
       const path = `${departmentId}/handbook.${check.ext}`
       const { error: uploadErr } = await supabase.storage
@@ -195,10 +199,12 @@ export function HandbookUploadModal({
 
   return (
     <div
+      ref={box}
       role="dialog"
       aria-modal="true"
       aria-labelledby="handbook-upload-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+      tabIndex={-1}
+      className="outline-none fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
     >
       <div
         ref={dialogRef}

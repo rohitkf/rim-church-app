@@ -109,7 +109,7 @@ A person whose profile cannot be found is listed as **Unknown user**. With nobod
 Somebody who helps and has no account can still be listed on a team. They come from the church's **guest roll**. They are marked **No account yet**, with "On the guest roll. Link them there once they sign up." under their name. They sit after the people with accounts, in the core or the guest card.
 
 - They can be put on the rota. They are not asked for availability, because there is nobody to ask.
-- They have the same two buttons as everybody else. Removing one says "They stay on the guest roll and can be added back at any time."
+- They have the same two buttons as everybody else. Removing one says "They come off this team’s coming rotas. They stay on the guest roll and can be added back at any time."
 - When they sign up and are linked on the roll, which is on [Volunteers](/screens/volunteers), they become an ordinary member of the team. Their availability and their place on services still to come move to their account. This happens for each team whose members the person doing the linking may change.
 
 ### Adding somebody
@@ -124,7 +124,7 @@ At the foot of **Core members**, for whoever may change who is on the team (`tea
 
 - After choosing a suggestion it says "Adding (name)", so you know which person was understood.
 - While it looks it says **Searching…**. With nobody found it says "No matching registered user." and offers **Add “…” to the guest roll instead**.
-- An email address has to be the whole address of an account. If there is none, nobody is added and the page says "Could not add member." An Admin is told more: "No registered user matches that — pick someone from the suggestions."
+- An email address has to be the whole address of an account. If there is none, nobody is added and the page says "No registered user matches that — pick someone from the suggestions."
 - Pressing **Add** with a name nobody has does not fail. A box says "(name) has no account here." and asks "Add them to the guest roll and to this team as a core member? They can be put on the rota, but are not asked for availability until they sign up and are linked on the roll." Press **Add to the roll**, or **Not now** to leave it. The name stays in the box.
 - If the name is already on the guest roll, that person is used rather than a second one made. Capitals do not matter.
 - A name may have letters, spaces, hyphens, apostrophes and full stops, and has to start with a letter.
@@ -142,7 +142,7 @@ At the foot of **Core members**, for whoever may change who is on the team (`tea
 | **Make (name) a guest?**, for somebody with no account | "Guests are not counted when the team looks short." | **Make a guest** |
 | **Make (name) a core member?**, for somebody with no account | "Core members are counted when the team looks short. With no account, they are not asked for availability." | **Make core** |
 | Any of these, on a church team | "It says who the team is made of. Nothing else changes." | The same |
-| **Remove (name) from the team?** | "They keep their account and can be added back at any time." For somebody with no account: "They stay on the guest roll and can be added back at any time." | **Remove** |
+| **Remove (name) from the team?** | "They come off this team’s coming rotas. They keep their account and can be added back at any time." For somebody with no account: "They come off this team’s coming rotas. They stay on the guest roll and can be added back at any time." | **Remove** |
 
 Each has **Cancel**, and the Escape key does the same.
 
@@ -159,7 +159,7 @@ Each has **Cancel**, and the Escape key does the same.
 
 **Send invite** sends it (**Sending** while it works). Then it says "Invitation sent to (email)." and **Cancel** becomes **Done**, so several people can be invited one after another.
 
-The account is made when the invitation is sent, so the same address cannot be invited a second time: the app says "That address already has an account." To put that person on another team, or to change core or guest, use **Add** on the team's page. When the person follows the link and comes in for the first time, they are put on this team by themselves, as the type you chose. The link opens the page where they [set a password](/screens/reset-password).
+The account is made when the invitation is sent, so an address in use cannot be invited: the app says "That address already has an account." An invitation nobody has answered yet can be sent again to the same address. To put that person on another team, or to change core or guest, use **Add** on the team's page. When the person follows the link and comes in for the first time, they are put on this team by themselves, as the type you chose. The link opens the page where they [set a password](/screens/reset-password).
 
 ### The handbook
 
@@ -356,7 +356,7 @@ Being added by answering a request does tell the person. That is on [Teams](/scr
 | The handbook | A private file store named `handbooks` | Until replaced or removed |
 
 - Nothing removed here goes to [Recently deleted](/data/recently-deleted), and nothing can be undone. Add it again instead.
-- When a role is deleted, its permanent people come off the services still to come. Places given by hand, past and coming, keep the role's old name in the database but are no longer tied to a role or its checklist. Look over the coming rotas after deleting a role.
+- When a role is deleted, everybody in it comes off the services still to come. Places on services that have finished stay, and keep the role's old name. Look over the coming rotas after deleting a role.
 - There is no export button on this page. Members can be exported from [Volunteers](/screens/volunteers).
 - The tables are described in [Teams in the database](/database/teams), [Rota in the database](/database/rota) and [People in the database](/database/people). The file store is in [File rules](/database/file-rules).
 
@@ -380,7 +380,7 @@ The handbook's limit of 10 MB is fixed. It is shown in [Page by Page](/settings/
 | Core or guest did not change | "Could not change that membership." |
 | A person with no account could not be removed | "Could not remove them." |
 | Your right was taken away while the page was open | "You don't have permission to do that.", or "You cannot change who is on this team." |
-| The invited address has an account, or was invited before | "That address already has an account." Add them by name instead |
+| The invited address has an account | "That address already has an account." Add them by name instead |
 | The address is not an address | "That doesn't look like an email address." |
 | Too many invitations | "Too many invitations have gone out in the last hour — that is a limit on the account, not on this address. Try again shortly." |
 | You may not invite to this team | "Inviting people to that team is not open to you." |

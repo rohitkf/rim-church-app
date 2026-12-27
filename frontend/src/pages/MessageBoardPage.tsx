@@ -6,10 +6,11 @@ import { useAuth } from '../auth/AuthContext'
 import { QueryState } from '../components/QueryState'
 import { ListSearch } from '../components/ListSearch'
 import { useListSearch } from '../lib/useListSearch'
-import { ActionButton, PageHeader, inputClasses } from '../components/Surface'
+import { ActionButton, Overlay, PageHeader, inputClasses } from '../components/Surface'
 import { formatRelativeTime } from '../lib/relativeTime'
 import { messageRowSchema, type MessageRow } from '../lib/types'
 import { nextBoardClearTime } from '../lib/boardClear'
+import { WEEKDAYS } from '../lib/lifespan'
 import { useAppSettings } from '../lib/appSettings'
 import { Lifespan } from '../components/Lifespan'
 import { fetchDepartments } from '../lib/queries'
@@ -18,7 +19,7 @@ import { idOrNull } from '../lib/selectValue'
 import { usePermissions } from '../lib/usePermissions'
 import { MentionInput } from '../components/MentionInput'
 import { MessageBody } from '../components/MessageBody'
-import { parseMentions, type MentionablePerson } from '../lib/mentions'
+import { BOARD_POST_MAX, parseMentions, tooLong, type MentionablePerson } from '../lib/mentions'
 import { useErrorText } from '../lib/useErrorText'
 import { Link } from 'react-router-dom'
 import { Select, selectPillClasses } from '../components/Select'
@@ -67,6 +68,7 @@ export function MessageBoardPage() {
   const { can } = usePermissions()
   const everywhere = can('msg.board_post')
   const mayModerate = can('msg.board_moderate')
+  const clearDay = WEEKDAYS[useAppSettings().board_clear_dow]
 
   const [body, setBody] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -183,6 +185,8 @@ export function MessageBoardPage() {
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!body.trim()) return
+    const long = tooLong('post', body, BOARD_POST_MAX)
+    if (long) return setError(long)
     postMessage.mutate()
   }
 
@@ -345,19 +349,21 @@ export function MessageBoardPage() {
       </div>
 
       {confirm && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-message-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+        <Overlay
+          label={confirm.kind === 'all' ? 'Clear the whole board?' : 'Delete this message?'}
+          closable={false}
+          onDismiss={() => {
+            setConfirm(null)
+            setError(null)
+          }}
         >
           <div className="w-full max-w-md rounded-[var(--radius-card)] bg-surface-lowest hairline p-6 shadow-lg">
-            <h2 id="delete-message-title" className="text-headline-md">
+            <h2 className="text-headline-md">
               {confirm.kind === 'all' ? 'Clear the whole board?' : 'Delete this message?'}
             </h2>
             <p className="mt-2 text-body-sm text-on-surface-variant">
               {confirm.kind === 'all'
-                ? 'Every post disappears for everyone, along with the notifications pointing at them. There is no undo — the board would have cleared itself on Tuesday anyway.'
+                ? `Every post disappears for everyone, along with the notifications pointing at them. There is no undo. The board clears itself on ${clearDay} anyway.`
                 : 'The post disappears for everyone, along with the notification it sent. There is no undo.'}
             </p>
 
@@ -390,7 +396,7 @@ export function MessageBoardPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
     </div>
   )

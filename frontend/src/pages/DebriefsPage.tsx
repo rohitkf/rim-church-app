@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { FloatingServiceTitle } from "../components/FloatingServiceTitle";
 import { Lifespan } from '../components/Lifespan'
 import { READER_LOCALE } from '../lib/readerLocale'
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthContext";
 import { usePermissions } from "../lib/usePermissions";
 import { QueryState } from "../components/QueryState";
@@ -48,6 +48,7 @@ import {
 import { formatRange } from "../lib/dateRange";
 import { serviceTeams } from "../lib/teamKind";
 import { Named } from '../components/Named'
+import { showToast } from '../lib/toast'
 
 /**
  * What each team said after the service.
@@ -95,6 +96,7 @@ function ItemRow({
   onToggle,
   onSave,
   onRemove,
+  saving,
 }: {
   item: DebriefItem;
   /** Ticking is the Head's: whoever runs the team decides it is dealt with. */
@@ -102,8 +104,10 @@ function ItemRow({
   /** Editing and removing: a Head, or the member who wrote it (0120). */
   mayChange: boolean;
   onToggle: (done: boolean) => void;
-  onSave: (fields: { body: string }) => void;
+  /** `saved` is called once it is in: the box keeps the words until then. */
+  onSave: (fields: { body: string }, saved: () => void) => void;
   onRemove: () => void;
+  saving: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState(item.body);
@@ -123,11 +127,8 @@ function ItemRow({
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={!body.trim()}
-            onClick={() => {
-              onSave({ body });
-              setEditing(false);
-            }}
+            disabled={saving || !body.trim()}
+            onClick={() => onSave({ body }, () => setEditing(false))}
             className="rounded-full bg-primary px-3 py-1.5 text-label-md font-semibold text-on-primary hover:opacity-90 disabled:opacity-60"
           >
             Save
@@ -217,7 +218,8 @@ function ItemComposer({
   shutNote,
 }: {
   adding: boolean;
-  onAdd: (fields: { body: string }) => void;
+  /** `added` is called once it is in: the box keeps the words until then. */
+  onAdd: (fields: { body: string }, added: () => void) => void;
   /** Set while the team's window is shut: the box shows, greyed, with this said. */
   shutNote?: string | null;
 }) {
@@ -225,9 +227,9 @@ function ItemComposer({
   const [body, setBody] = useState("");
 
   const submit = () => {
-    if (shut || !body.trim()) return;
-    onAdd({ body });
-    setBody("");
+    if (shut || adding || !body.trim()) return;
+    // Emptied only of what was sent: somebody may be typing the next one already.
+    onAdd({ body }, () => setBody((now) => (now === body ? "" : now)));
   };
 
   return (
@@ -395,6 +397,8 @@ export function DebriefsPage() {
     queryKey: [...DEBRIEFS_KEY, services.map((s) => s.id).join(",")],
     queryFn: () => fetchDebriefs(services.map((s) => s.id)),
     enabled: services.length > 0,
+    // Another service joining the list must not take the page, and what is being typed, away while it is read.
+    placeholderData: keepPreviousData,
   });
   const debriefs = debriefsQuery.data ?? [];
 
@@ -402,8 +406,17 @@ export function DebriefsPage() {
     setError(null);
     return queryClient.invalidateQueries({ queryKey: DEBRIEFS_KEY });
   };
-  const complain = (fallback: string) => (err: unknown) =>
-    setError(errorText(err, fallback));
+  // The line is at the top of a long page, so it is said where they are as well.
+  const complain = (fallback: string) => (err: unknown) => {
+    const text = errorText(err, fallback);
+    setError(text);
+    showToast(text, "error", 6000);
+  };
+  /** A refusal can mean the page is behind: read the list again too. */
+  const complainAndRead = (fallback: string) => (err: unknown) => {
+    complain(fallback)(err);
+    void queryClient.invalidateQueries({ queryKey: DEBRIEFS_KEY });
+  };
 
   const add = useMutation({
     mutationFn: (fields: {
@@ -428,7 +441,7 @@ export function DebriefsPage() {
     mutationFn: (fields: { id: string; done: boolean }) =>
       setDebriefItemDone(fields.id, fields.done, myId!),
     onSuccess: refresh,
-    onError: complain("Could not tick that item off."),
+    onError: complainAndRead("Could not tick that item off."),
   });
 
   const removeItem = useMutation({
@@ -437,13 +450,13 @@ export function DebriefsPage() {
     mutationFn: (fields: { id: string; lastOne: string | null }) =>
       deleteDebriefItem(fields.id, fields.lastOne),
     onSuccess: refresh,
-    onError: complain("Could not remove that item."),
+    onError: complainAndRead("Could not remove that item."),
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => deleteDebrief(id),
     onSuccess: refresh,
-    onError: complain("Could not remove those minutes."),
+    onError: complainAndRead("Could not remove those minutes."),
   });
 
   /** Whoever the church lets write the team's debrief: any time, anything. */
@@ -469,8 +482,9 @@ export function DebriefsPage() {
       )}
 
       <QueryState
-        isLoading={servicesQuery.isLoading || departmentsQuery.isLoading}
-        error={servicesQuery.error || departmentsQuery.error}
+        isLoading={servicesQuery.isLoading || departmentsQuery.isLoading || debriefsQuery.isLoading}
+        // Only a list never read: one that could not be read again keeps what is here, and what is being typed.
+        error={servicesQuery.error || departmentsQuery.error || (debriefsQuery.isLoadingError ? debriefsQuery.error : null)}
         isEmpty={services.length === 0}
         emptyMessage="Nothing to debrief yet — minutes appear here once a service has happened."
       >
@@ -678,11 +692,12 @@ export function DebriefsPage() {
                                               done: isDone,
                                             })
                                           }
-                                          onSave={(fields) =>
-                                            edit.mutate({
-                                              id: item.id,
-                                              ...fields,
-                                            })
+                                          saving={edit.isPending}
+                                          onSave={(fields, saved) =>
+                                            edit.mutate(
+                                              { id: item.id, ...fields },
+                                              { onSuccess: saved },
+                                            )
                                           }
                                           onRemove={() =>
                                             removeItem.mutate({
@@ -731,14 +746,17 @@ export function DebriefsPage() {
                                               : "You can add to this once the service ends."
                                       }
                                       adding={add.isPending}
-                                      onAdd={(fields) =>
-                                        add.mutate({
-                                          debriefId: debrief?.id ?? null,
-                                          serviceId: service.id,
-                                          departmentId: dept.id,
-                                          sortOrder: nextSortOrder(items),
-                                          ...fields,
-                                        })
+                                      onAdd={(fields, added) =>
+                                        add.mutate(
+                                          {
+                                            debriefId: debrief?.id ?? null,
+                                            serviceId: service.id,
+                                            departmentId: dept.id,
+                                            sortOrder: nextSortOrder(items),
+                                            ...fields,
+                                          },
+                                          { onSuccess: added },
+                                        )
                                       }
                                     />
                                   )}

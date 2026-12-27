@@ -95,6 +95,8 @@ The path is the team's id, the item's id, then the time and the file's own name.
 | Change | Nobody |
 | Delete | The same people who may add |
 
+When an item or a team is deleted, its files are removed quietly the next time one of those people opens [Inventory](/screens/inventory), up to 200 at a time and never one less than a day old.
+
 A document can also be a link to somewhere else. Then nothing is stored here.
 
 ## expense-receipts
@@ -107,7 +109,7 @@ The path is the claim's id, then a name made up at random. A photo is made small
 | Open the receipts | Everybody else who may see the claim. Proof of payment is left out, because it can show an account |
 | Add | Whoever raised the claim, and whoever may see every claim. Not once the claim is closed or was not approved, and not past 30 files |
 | Change | Nobody |
-| Delete | Whoever may delete the claim at that moment. Files whose claim is gone for good: whoever gives the final approval (`claims.decide`) |
+| Delete | Nobody while the claim is there. Files whose claim is gone for good: whoever gives the final approval (`claims.decide`) |
 
 Who may delete a claim depends on where it has got to:
 
@@ -130,7 +132,7 @@ The path is the request's id, then a name made up at random. Photos are made sma
 | Add proof of the price | Whoever is checking the price for the team, or the Owner, at that step |
 | Add a receipt | Whoever buys (`buy.purchase`), once it is being bought or is bought |
 | Change | Nobody |
-| Delete | Whoever may delete the request at that moment |
+| Delete | Whoever may delete the request at that moment. Files whose request has gone with its team: whoever may create teams (`team.create`) |
 
 No request may have more than 20 files.
 

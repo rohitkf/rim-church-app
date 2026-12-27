@@ -158,7 +158,8 @@ describe('church updates', () => {
     const user = show()
     await user.click(await screen.findByRole('button', { name: 'Pin to top' }))
     await waitFor(() => expect(state.updates).toHaveLength(1))
-    expect(state.updates[0].patch.pinned).toBe(true)
+    // The patch alone: a time of change with it marked a pinned update "edited".
+    expect(state.updates[0].patch).toEqual({ pinned: true })
     expect(state.updates[0].id).toBe('u1')
   })
 
@@ -185,5 +186,6 @@ describe('church updates', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(state.updates).toHaveLength(1))
     expect(typeof state.updates[0].patch.ends_at).toBe('string')
+    expect(typeof state.updates[0].patch.updated_at).toBe('string')
   })
 })

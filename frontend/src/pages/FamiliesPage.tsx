@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ActionLink, FitFigure, PageHeader, SectionTile, Statistic, Tile, inputClasses, BackLink } from '../components/Surface'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { FamilyGraph } from '../components/FamilyGraph'
 import { FamilyLinksPanel } from '../components/FamilyLinksDialog'
 import { usePermissions } from '../lib/usePermissions'
@@ -68,7 +69,7 @@ export function FamiliesPage() {
         personId={personId}
         people={people.data}
         families={families.data ?? []}
-        loading={people.isLoading || families.isLoading}
+        loading={notRead(people, families)}
         error={people.error ?? families.error}
         onOpen={(id) => setParams({ person: id })}
       />
@@ -79,7 +80,7 @@ export function FamiliesPage() {
       <Everybody
         families={families.data ?? []}
         people={people.data ?? []}
-        loading={families.isLoading || people.isLoading}
+        loading={notRead(families, people)}
         error={families.error ?? people.error}
         onOpen={(id) => setParams({ person: id })}
       />
@@ -89,7 +90,7 @@ export function FamiliesPage() {
     <AllFamilies
       families={families.data ?? []}
       people={people.data ?? []}
-      loading={families.isLoading || people.isLoading}
+      loading={notRead(families, people)}
       error={families.error ?? people.error}
     />
   )

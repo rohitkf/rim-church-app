@@ -213,7 +213,7 @@ Inside a service, each team is a card. They stand in one, two or three columns, 
 | A dashed border | Nobody is on this team yet |
 | The team name and an arrow | Opens and folds the team |
 | "nobody yet" or "3 assigned" | How many people are on it |
-| **Assign role** | Opens the form. It turns into **Cancel** while the form is open. Shows only if you may assign for this team and the service is not finished |
+| **Assign role** | Opens the form. It turns into **Cancel** while the form is open. Shows only if you may assign for this team and the rota has not locked |
 
 A team you are on starts open, and so does the only team there is. The others start folded.
 
@@ -226,12 +226,12 @@ The Team Coordinator comes first, on a row that looks like a night sky. The chur
 | The role | What they are doing | Everybody |
 | Coloured labels | The tags on this assignment, for example "Shadow" | Everybody |
 | A small pin | **Permanent on this role: on the rota of every service without being chosen. Set on the team's page.** | Everybody |
-| **Before**, **During**, **After** | Which parts of the role's checklist this person carries. Each is a switch. A part that is off is struck through. With all three on they are grey. With only some on, those are coloured: blue for before, teal for during, indigo for after | People who may assign, while the service is not finished |
+| **Before**, **During**, **After** | Which parts of the role's checklist this person carries. Each is a switch. A part that is off is struck through. With all three on they are grey. With only some on, those are coloured: blue for before, teal for during, indigo for after | People who may assign, until the rota locks |
 | "Before only", or the parts they carry | The same, to read | Everybody else, only when some part is off |
 | The person's name, or **You** | Who it is. A green dot after a name means they are using the app now, and a grey ring means they are not. There is no sign when this phone cannot know | Everybody |
 | Words in quotes under the name | The note they gave with their availability answer, for example "only there by 8.30" | Everybody who can see the team's answers |
 | **Release requested**, in orange, in place of the name | Another team has asked for this person and nobody has answered yet | Whoever asked, those who may ask for the team that wants the person, those who may answer for the team that has them, the Owner, Admins and Overwatch. Everybody else still sees the name |
-| A cross | Takes them off the role | People who may assign, while the service is not finished |
+| A cross | Takes them off the role | People who may assign, until the rota locks |
 
 Colours: your own row is blue, a row with a release request is orange, and the Team Coordinator's row is the night sky, with a blue or orange edge in the same two cases.
 
@@ -265,7 +265,7 @@ Both menus work from the keyboard: the arrow keys, Home and End move, typing jum
 
 ### When the person is on another team
 
-If the person chosen already holds a role on another team at this service, Team Coordinator included, a box says so: **(Name) is already (role) for (team) at this service. They need to be released from that role first.** **Assign** is off, and the box ends in one of these:
+If the person chosen already holds a role on another team at this service that this one cannot sit beside, a box says so (a Team Coordinator elsewhere may take an ordinary role here, and the other way round): **(Name) is already (role) for (team) at this service. They need to be released from that role first.** **Assign** is off, and the box ends in one of these:
 
 | What it shows | When |
 |---|---|
@@ -314,11 +314,11 @@ A service is **on now** from 30 minutes before its first session to 15 minutes a
 
 A service is **finished** when somebody presses **End service** in the [running order](/screens/running-order), or when the planned end of its last session passes. It is not finished by the clock while a session is marked as not started, or while the service has been marked as not ended. That hold is believed for up to six hours past the planned end. A service with no running order never finishes by the clock.
 
-This page looks again every 30 seconds. As soon as a service is finished, it takes away **Assign role**, the cross and the checklist switches. The rota is locked in the database when **Editing stays open for** runs out.
+This page looks again every 30 seconds. A finished service moves to **Finished services**, and can still be put right there. When **Editing stays open for** runs out the page takes away **Assign role**, the cross and the checklist switches, and the database locks the rota.
 
 ### One role each
 
-Somebody may hold **one role per service**, across every team. The one exception is Team Coordinator, which can sit beside another role. On this page that means a role in the same team: somebody who holds any role on another team at the service, Team Coordinator included, has to be released by it first. Somebody can coordinate a given team only once per service. The database holds this rule as well as the page, so two Heads pressing **Assign** at the same moment cannot both get the same person.
+Somebody may hold **one role per service**, across every team. The one exception is Team Coordinator, which can sit beside another role. That is so in the same team and across teams: whoever coordinates one team may hold an ordinary role in another. Somebody can coordinate a given team only once per service. The database holds this rule as well as the page, so two Heads pressing **Assign** at the same moment cannot both get the same person.
 
 A guest with no account (a name on the church's guest list) may hold one role per service and can never be a Team Coordinator. They must be on that team's guest list.
 
@@ -331,7 +331,7 @@ flowchart TD
   B -- "Yes, and another role" --> J{"Do they hold any role at this service?"}
   J -- "Yes" --> Z["Refused: that role comes off first"]
   J -- "No" --> F
-  B -- "No" --> C{"Do they hold a role on another team here?"}
+  B -- "No" --> C{"Do they hold a role on another team here that this one cannot sit beside?"}
   C -- "Yes" --> D["Ask that team to release them"]
   C -- "No" --> E{"Do they hold a role in this team here?"}
   E -- "Yes, and neither or both are Team Coordinator" --> Y["Refused: one role per service"]
@@ -503,7 +503,7 @@ Common questions:
 - **Somebody is not in the Person menu.** They have not said they can serve at that service for that team, or they are not on that team.
 - **A service is missing.** It is further ahead than **Days ahead**, and you are not on it.
 - **A name is greyed in the Person menu.** They already hold a role in this team at this service.
-- **Assign role is not there.** The service is finished, or you do not have the right for that team.
+- **Assign role is not there.** The rota has locked, or you do not have the right for that team.
 - **Somebody permanent is not on the rota.** They said they cannot serve, they hold another role that day, or they were taken off that service by hand.
 
 ## Where it lives in the code

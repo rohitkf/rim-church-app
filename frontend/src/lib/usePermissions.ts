@@ -47,7 +47,8 @@ export interface StoredPermissions {
 
 /**
  * The cells the church changed, the teams' own (0162), and the grants
- * (0208). Everybody may read them; only set_permissions() and
+ * (0208). The cells are everybody's to read. A grant or a block is read by whom it is
+ * about, their team, and whoever may give it (0445). Only set_permissions() and
  * set_permission_grants() write.
  */
 export async function fetchOverrides(): Promise<StoredPermissions> {

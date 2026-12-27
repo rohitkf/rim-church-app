@@ -23,7 +23,7 @@ This room shows, person by person, who has filled in their details, taken the to
 | Signed out | No |
 
 - The right is `people.onboard`. In the grid it is the row "Send the tour of the app to somebody, see who has set up what, and ask them to finish". It can be changed in [Access & Privileges](/settings/access-and-privileges).
-- The room opens to somebody who holds the right for the **whole church**.
+- The room opens to somebody who holds the right for the **whole church**, or for **their own team**. For a team, it lists and sends to the people on that team only.
 - Somebody without it does not see the card, and the address takes them back to the settings hall.
 - **The database enforces it.** It lists only the people you may onboard, and refuses a send to anybody else.
 
@@ -49,7 +49,7 @@ Under the heading it says: "Whoever you send it to gets a notification, and the 
 
 | Button | What it does | When it can be pressed |
 |---|---|---|
-| **Send to everyone** | Asks first, then sends the tour to every account | Always |
+| **Send to everyone** | Asks first, then sends the tour to everybody the room lists | Always |
 | **Send to those ticked below** | Becomes **Send to 1 person**, or **Send to 5 people**. Sends at once, with no second question | When at least one person is ticked in the table |
 
 ### Getting set up
@@ -106,7 +106,7 @@ Under the table, Admins and the Owner see: "Which phone and browser each person 
 | Part | Words |
 |---|---|
 | Title | **Send the tour to everyone?** |
-| Text | "Every account gets the tour for their standing the next time they open the app, and a notification saying so." |
+| Text | "Everybody on the list below", how many that is, and that they get the tour for their standing the next time they open the app, and a notification saying so |
 | Buttons | **Cancel** and **Send to everyone** |
 
 ### The question before asking everyone
@@ -123,7 +123,7 @@ Escape, or a tap outside, closes either question and sends nothing.
 
 | Message | When |
 |---|---|
-| **Tour sent to everyone (40)** | The tour went to every account |
+| **Tour sent to everyone (40)** | The tour went to everybody the room lists |
 | **Tour sent to 3 people** | The tour went to those ticked |
 | **Asked 3 people to finish setting up** | The ask went out |
 | **Nobody to ask — they have nothing left** | Everybody you ticked was already done |

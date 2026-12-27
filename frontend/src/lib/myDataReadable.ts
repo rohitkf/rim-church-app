@@ -55,10 +55,11 @@ export interface ReadableData {
 /** Each table the app is known to keep about a person, in the order a person would ask about them. */
 const TABLES: Record<string, { title: string; about?: string }> = {
   profiles: { title: 'Your profile', about: 'What you gave when you joined, and have changed since.' },
-  profile_sensitive: { title: 'DBS and visa', about: 'Seen by you, the Owner and a Pastor.' },
+  profile_sensitive: { title: 'DBS and visa', about: 'Seen by you, the Owner, the Admins and a Pastor.' },
   dbs_details: { title: 'Your DBS certificate', about: 'The details you gave so that it could be checked.' },
   dbs_log: { title: 'What has happened to your DBS details' },
-  household_members: { title: 'Your family', about: 'Where you are linked to a household.' },
+  households: { title: 'Your home address', about: 'Shared with a linked husband or wife.' },
+  household_members: { title: 'Your family', about: 'Where you are linked to a household, and the family written in by hand.' },
   family_link_requests: { title: 'Family links you asked for' },
   department_members: { title: 'Teams you are on' },
   user_roles: { title: 'Roles you hold' },
@@ -75,13 +76,19 @@ const TABLES: Record<string, { title: string; about?: string }> = {
   clock_in_history: { title: 'Changes to your clock-ins' },
   clock_in_requests: { title: 'Times you asked to be clocked in' },
   celebration_wishes: { title: 'Birthday and anniversary wishes today', about: 'Wishes you sent today, and wishes sent to you. Cleared overnight.' },
-  expense_claims: { title: 'Expense claims', about: 'Claims you raised, or that were raised for you, with the bank details given until they are wiped 30 days after payment. Kept as the church’s financial record.' },
+  expense_claims: { title: 'Expense claims', about: 'Claims you raised, or that were raised for you. The bank details are on the ones you raised, until they are wiped 30 days after it is paid or turned down. Kept as the church’s financial record.' },
+  expense_claim_items: { title: 'What each expense claim was for', about: 'Each cost on a claim, with its amount.' },
   expense_claim_files: { title: 'Receipts on expense claims', about: 'Receipts and screenshots you attached to a claim.' },
   expense_claim_file_emails: { title: 'Receipts emailed to you', about: 'Which receipts on expense claims have been sent to the addresses you listed, so each is sent once.' },
   expense_claim_email_to: { title: 'Where your expense claim emails go', about: 'The addresses you asked claims notifications to be emailed to.' },
   expense_claim_events: { title: 'What happened to your expense claims', about: 'Each step you took on a claim, and the questions and answers.' },
+  purchase_requests: { title: 'Purchase requests', about: 'What you asked the church to buy. Kept as the church’s record.' },
   purchase_request_files: { title: 'Files on purchase requests', about: 'Pictures, quotes and receipts you put on a purchase request.' },
   purchase_request_events: { title: 'What happened to purchase requests', about: 'Each step you took on a purchase request.' },
+  givers: { title: 'Your giving record', about: 'The name and address your giving is kept under, and any note on it. Kept as the church’s financial record.' },
+  gifts: { title: 'What you have given', about: 'Each gift the church has written down as yours.' },
+  gift_reports: { title: 'Gifts you told the church about' },
+  gift_aid_declarations: { title: 'Your Gift Aid declarations', about: 'What you declared, and when. The law has the church keep these.' },
   church_staff: { title: 'Your place on the church staff', about: 'Your job title and weekly hours, on the staff rota.' },
   staff_shifts: { title: 'Your shifts and hours worked', about: 'What you were down to work, what you worked, holidays and sick days.' },
   staff_weeks: { title: 'Time sheets signed off' },
@@ -94,6 +101,7 @@ const TABLES: Record<string, { title: string; about?: string }> = {
   team_poll_votes: { title: 'Your answers to polls' },
   announcements: { title: 'Alerts you sent' },
   prayer_requests: { title: 'Your prayer requests' },
+  prayer_updates: { title: 'Updates you wrote on your prayer requests' },
   prayer_responses: { title: 'Requests you prayed for' },
   prayer_assignments: { title: 'Prayer requests given to you' },
   app_feedback: { title: 'Feedback you sent' },
@@ -141,7 +149,7 @@ const COLUMNS: Record<string, string> = {
   previous_at: 'Time before',
   call_at: 'Due in at',
   method: 'How',
-  address: 'Where your phone was',
+  address: 'Address',
   latitude: 'Latitude',
   longitude: 'Longitude',
   accuracy_m: 'How exact the position was (metres)',
@@ -205,6 +213,16 @@ const COLUMNS: Record<string, string> = {
   details: 'Details',
   onboarded_at: 'Finished joining',
   welcomed_at: 'First welcomed',
+  address_line1: 'Address line 1',
+  address_line2: 'Address line 2',
+  town: 'Town',
+  postcode: 'Postcode',
+  amount_pence: 'Amount',
+  given_on: 'Given on',
+  what_for: 'What for',
+  spent_on: 'Spent on',
+  raised_by_name: 'Raised by',
+  owed_to_name: 'Owed to',
   created_at: 'Added',
   updated_at: 'Last changed',
   changed_at: 'When',
@@ -246,7 +264,7 @@ function momentWords(iso: string): string {
 export function readableValue(column: string, value: unknown, look: Lookups): string | null {
   if (value === null || value === undefined || value === '') return null
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
-  if (typeof value === 'number') return String(value)
+  if (typeof value === 'number') return column.endsWith('_pence') ? `£${(value / 100).toFixed(2)}` : String(value)
   if (Array.isArray(value)) {
     const parts = value.map((v) => readableValue(column, v, look)).filter((v): v is string => v !== null)
     return parts.length ? parts.join(', ') : null
@@ -404,7 +422,7 @@ ${s.entries.map((entry) => `<article>${lines(entry.lines)}</article>`).join('\n'
 </head>
 <body>
 <h1>${e(title)}</h1>
-<p>Made on ${e(doc.made)}. This is everything the app keeps that is yours: each thing that would be deleted if your account were removed.</p>
+<p>Made on ${e(doc.made)}. This is what the app keeps that is tied to your account: what would be deleted if your account were removed, and your part of the records the church keeps. A place booked at an event is kept by the email address on it and not by an account, so it is not here: ask the church for that.</p>
 <section>
 <h2>Your account</h2>
 <article>${lines(doc.account)}</article>

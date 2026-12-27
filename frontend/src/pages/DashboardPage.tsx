@@ -8,6 +8,7 @@ import { DashboardReminders } from '../components/ReminderBanner'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { Chevron, Fold } from '../components/Collapsible'
 import { SegmentedProgressBar } from '../components/ChecklistStatus'
 import {
@@ -455,7 +456,7 @@ export function DashboardPage() {
   const departmentName = (id: string) =>
     departmentsQuery.data?.find((d) => d.id === id)?.name ?? 'Unknown department'
 
-  const isLoading = servicesQuery.isLoading || departmentsQuery.isLoading
+  const isLoading = notRead(servicesQuery, departmentsQuery)
   const error = servicesQuery.error || departmentsQuery.error
 
   return (

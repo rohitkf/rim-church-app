@@ -228,9 +228,14 @@
   "poll_words_readable": "Answers whether a person may read the notes everybody added to a poll's options. That is whoever asked it, everybody who can see the poll if the poll says so, the Owner, and Admins or the team's Heads if the settings say so.",
   "poll_written": "Gives the written answers to a poll: your own always, everybody's if you may read them, and names only if you may see who answered.",
   "post_church_update": "Posts a church update and notifies every account but the one that posted it. Needs `msg.updates`. Refuses a missing title or words, an end that has passed, and one more than 366 days ahead. There are four forms: with or without an end time, and with or without a key. With a key, one press posts once.",
-  "push_onboarding": "Sends the tour to chosen people, or to everybody: it opens the next time they open the app, and they get a notification. Needs `people.onboard` for each person chosen, and answers with how many were sent it. The form with a key sends once for one press.",
+  "push_onboarding": "Sends the tour to chosen people, or to everybody the sender may send it to: it opens the next time they open the app, and they get a notification. Needs `people.onboard` for each person chosen, and answers with how many were sent it. The form with a key sends once for one press.",
   "record_activity": "Writes one line of Live activity. Used by all the functions that write to Live activity; no person can call it. Writes nothing if the thing belongs to no service, or the service has gone.",
   "send_announcement": "Sends an alert to everybody, to chosen teams (with their Heads) or to chosen people, keeps a record of it, and answers with how many were told. The sender is not told. Needs `msg.alert`. Refuses empty words and more than 500 characters. The form with a key sends once for one press.",
-  "team_message_stamp_insert": "Runs by itself: gives a new team chat message the database's own time, and lists each person named in it once."
+  "team_message_stamp_insert": "Runs by itself: gives a new team chat message the database's own time, and lists each person named in it once.",
+  "post_poll": "Asks a poll, with its options, in one go, so a poll can never be left without them. Refuses somebody who may not ask that poll, a deadline that has passed, and a choice poll with fewer than two options. Sent twice by a poor connection, it asks once.",
+  "asked_of_me": "Answers whether a poll is asked of the person signed in, so that only they can answer it. Overseeing the app is not being asked.",
+  "poll_option_keeps_its_answers": "Runs before an option is removed from a poll. Refuses if somebody has picked it; it can be renamed instead. A whole poll being deleted takes its options and answers with it.",
+  "message_gone_takes_its_words": "Runs when Message Board posts are deleted. Removes the notifications about them, so the words do not stay behind there.",
+  "team_message_gone_takes_its_words": "Runs when a team chat message is deleted. Removes the notifications of who it mentioned, and takes its words out of the ones that quoted it."
  }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { humanError } from './humanError'
+import { humanError, PlainRefusal } from './humanError'
 import { NO_ANSWER, TOOK_TOO_LONG, isNetworkFailure, noAnswerText } from './networkFailure'
 import { errorMessage } from './errorMessage'
 import { RequestTimeoutError } from './fetchTimeout'
@@ -26,6 +26,12 @@ describe('humanError', () => {
       expect(humanError({ code, message: 'They are not on that team.' }, 'That did not go through.', false)).toBe('They are not on that team.')
     expect(humanError({ code: '22023', message: 'cannot extract elements from a scalar' }, 'That did not go through.', false)).toBe('That did not go through.')
     expect(humanError({ code: '42501', message: 'permission denied for table expense_claims' }, 'That did not go through.', false)).toBe('You don\'t have permission to do that.')
+  })
+
+  it('shows everybody a refusal the app wrote itself, and keeps an unknown error to Admins', () => {
+    expect(humanError(new PlainRefusal('That file is over 10 MB.'), 'Could not add that document.', false)).toBe('That file is over 10 MB.')
+    expect(humanError(new PlainRefusal('That file is over 10 MB.'), 'Could not add that document.', true)).toBe('That file is over 10 MB.')
+    expect(humanError(new Error('x is undefined'), 'Could not add that document.', false)).toBe('Could not add that document.')
   })
 
   it('explains the rule to someone who is not an Admin', () => {

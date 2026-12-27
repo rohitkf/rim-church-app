@@ -137,6 +137,16 @@ describe('the keeper answering', () => {
     expect(screen.getByText('In the order they asked. Each sees their place in the queue.')).toBeInTheDocument()
   })
 
+  it('leaves out one whose time passed with no answer, and tells whoever asked', () => {
+    const lapsed = booking({ status: 'lapsed' })
+    const { container, unmount } = render(<DiaryRequestsWaiting bookings={[lapsed]} onAnswer={() => {}} />)
+    expect(container).toBeEmptyDOMElement()
+    unmount()
+    render(<MyDiaryRequests bookings={[lapsed]} now={t('12:00')} onChanged={async () => {}} />)
+    expect(screen.getByText('Not answered in time')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Cancel the request/ })).toBeNull()
+  })
+
   it('shows nothing when nobody is asking', () => {
     const { container } = render(<DiaryRequestsWaiting bookings={[booking({ status: 'declined' })]} onAnswer={() => {}} />)
     expect(container).toBeEmptyDOMElement()

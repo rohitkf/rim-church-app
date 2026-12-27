@@ -16,6 +16,7 @@ function open(isOwner: boolean) {
       adminIds={new Set()}
       ownerId={null}
       isOwner={isOwner}
+      serviceDays={14}
       onClose={() => {}}
     />,
   )

@@ -59,14 +59,14 @@ Each tile says in short what it does:
 | Tile | Words |
 |---|---|
 | **Clear activity** | "Services and their running orders, rota, checklist progress, availability, attendance and the message board." and "Teams, roles, members, service templates and inventory all stay, so you can test again straight away." |
-| **Clear everything** | "All of the above, plus every team, role, checklist, template, inventory item and every other account." and "Only your own account survives. Any team made afterwards still comes with its Coordinator role." |
+| **Clear everything** | "All of the above, plus every team, role, checklist, template, inventory item and every other account." and "Expense claims, giving records, registrations, guest pastors, the staff rota, songs and settings stay, and so do your own account and the Owner's. Any team made afterwards still comes with its Coordinator role." To the Owner it says only "your own account". Somebody who may not take Admin away also reads that it is refused while anybody else is an Admin |
 
 After it has worked, a green line at the top says so:
 
 | Message | After |
 |---|---|
 | **Activity cleared. Teams, roles, members, templates and inventory are untouched.** | Clear activity |
-| **Everything cleared. You are the only account left.** | Clear everything. If you are not the Owner, the Owner's account is still there too |
+| **Cleared. Expense claims, giving records, registrations, guest pastors, the staff rota, songs and settings are still here, and so are your own account and the Owner's.** | Clear everything. To the Owner it says "and so is your own account" |
 
 ### The dialog Clear activity?
 
@@ -80,7 +80,7 @@ After it has worked, a green line at the top says so:
 
 | Part | Words or use |
 |---|---|
-| Text | "This deletes every service, team, role, checklist, template, inventory item and account except your own. There's no undo and no backup — anything you still need should be exported first." |
+| Text | "This deletes every service, team, role, checklist, template, inventory item and account except" those that stay, then what else stays, and "There's no undo and no backup, so export anything you still need first." |
 | "Type RESET to confirm" | A box. You have to type the word. Small letters are fine |
 | **Cancel** | Closes it. Nothing is deleted |
 | **Yes, clear everything** | Grey until the word is right. Then it deletes, and says **Resetting…** while it works |
@@ -123,7 +123,7 @@ Deleting a record also deletes what belongs to it. So both buttons take away mor
 | [Messages](/screens/messages) | The message board |
 | [Notifications](/screens/notifications-bell) | Everybody's bell is emptied |
 
-Teams, roles, members, service templates, inventory, accounts, clock-ins and team chat stay. A team that has no Coordinator role is given one again.
+Teams, roles, members, service templates, inventory, accounts, clock-ins and team chat stay. A service team that has no Team Coordinator role is given one again.
 
 ### What Clear everything deletes as well
 
@@ -184,7 +184,7 @@ What stays follows its usual clock: see [How long things are kept](/data/how-lon
 | You do not hold the right | **Erasing the app's data is not open to you.** |
 | **Clear everything** is refused because of a purchase request | A message that names the request and ends "Only the Owner removes it, or the team it is for." Ask the Owner to press the button |
 | **Clear everything** is refused because of another Admin | **Taking Admin away from somebody else is not open to you.** |
-| There is no signal when you press | **No signal. This is waiting, and saves when the signal is back. Keep the app open.** It will go ahead by itself when the signal is back. If you have changed your mind, close the app before then |
+| There is no signal when you press | It is refused at once with **Could not reach the server. Check your connection and try again.** Nothing was deleted, and it does not go ahead later by itself |
 | It could not be done | **Could not reset the data.** or the reason, in the dialog. Nothing was deleted |
 | The connection drops part way | **Could not reach the server. Check your connection and try again.** Look at the calendar before you press again, as it may have gone through |
 | **Yes, clear everything** stays grey | The word in the box is not RESET |

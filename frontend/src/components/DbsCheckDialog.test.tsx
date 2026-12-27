@@ -78,10 +78,12 @@ vi.mock('../lib/supabaseClient', () => ({
 
 const GRACE = { id: 'u1', first_name: 'Grace', last_name: 'Mensah' }
 
+let client: QueryClient
 function show(person = GRACE) {
   const closed = vi.fn()
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <DbsCheckDialog person={person} onClose={closed} />
     </QueryClientProvider>,
   )
@@ -164,6 +166,17 @@ describe('checking somebody’s DBS', () => {
     expect(state.calls.at(-1)).toEqual({ name: 'verify_dbs', args: { p_person: 'u1', p_status_checked: false, p_certificate_seen: true, p_id_seen: false, p_seen: 'fp-2' } })
   })
 
+  it('takes the ticks off when the details change under the open window', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.click(await screen.findByRole('checkbox', { name: 'Seen the original certificate' }))
+    state.details = { ...DETAILS, certificate_number: '009999999999', seen: 'fp-2' }
+    await client.invalidateQueries()
+    expect(await screen.findByText('009999999999')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Seen the original certificate' })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Mark as verified' })).toBeDisabled()
+  })
+
   it('does not mark anything verified until something is ticked, and records what was', async () => {
     const user = userEvent.setup()
     show()
@@ -195,7 +208,7 @@ describe('checking somebody’s DBS', () => {
   it('does not offer somebody their own to verify, and says who can', async () => {
     state.me = 'u1'
     show()
-    expect(await screen.findByText(/Somebody else has to check your own DBS: the Owner, a Pastor/)).toBeInTheDocument()
+    expect(await screen.findByText(/Somebody else has to check your own DBS: the Owner, an Admin, a Pastor/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mark as verified' })).toBeNull()
     expect(screen.queryByRole('checkbox')).toBeNull()
   })

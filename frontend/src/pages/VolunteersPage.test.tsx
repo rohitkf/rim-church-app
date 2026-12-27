@@ -98,6 +98,8 @@ vi.mock('../lib/supabaseClient', () => ({
         if (table === 'profiles') {
           who.selected.push(columns ?? '')
           return {
+            // Nobody here is still on the joining form.
+            is: () => Promise.resolve({ data: [], error: null }),
             order: () =>
               Promise.resolve({
                 data: [

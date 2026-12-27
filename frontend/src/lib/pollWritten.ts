@@ -45,6 +45,23 @@ export async function fetchPollWritten(pollIds: string[]): Promise<Map<string, P
   return new Map(Object.entries(z.record(z.string(), writtenSchema).catch({}).parse(data ?? {})))
 }
 
+/** Who reads the words in a poll besides its asker, and may always see whose they are: as may_see_poll_voters() has it. */
+export function alsoRead(setting: 'owner' | 'admins' | 'leads', teamPoll: boolean): string {
+  if (setting === 'owner') return 'the Owner'
+  return setting === 'leads' && teamPoll ? 'the Owner, the Admins and the team’s Heads' : 'the Owner and the Admins'
+}
+
+/** Said under the box, so nobody writes something private thinking it is, or the other way round. */
+export function whoReadsAnswers(poll: { seenBy: 'asker' | 'everyone'; anonymous: boolean; also: string }): string {
+  const { also, anonymous } = poll
+  const names = anonymous ? 'without names' : 'with names'
+  const Also = also[0].toUpperCase() + also.slice(1)
+  if (poll.seenBy === 'everyone') {
+    return `Everybody it is for reads the answers, ${names}.${anonymous ? ` ${Also} can see whose they are.` : ''}`
+  }
+  return `Whoever asked reads the answers, ${names}. ${Also} can read them too${anonymous ? ', and see whose they are' : ''}.`
+}
+
 /** Give, change, or (with nothing) take back this person's answer. */
 export async function setPollAnswer(pollId: string, answer: string): Promise<void> {
   const { error } = await supabase.rpc('poll_answer_set', { p_poll: pollId, p_answer: answer.trim() })

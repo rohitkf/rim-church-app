@@ -171,14 +171,14 @@ describe('deleting for good', () => {
   })
 
   it('says so when it cannot be deleted, and leaves the row', async () => {
-    db.rows = [{ ...row('b8', 'Pastor Godlee Cherian · A visit'), kind: 'guest_visit' }]
+    db.rows = [{ ...row('b8', 'Pastor Gideon Clayton · A visit'), kind: 'guest_visit' }]
     db.fail = true
     const { user } = list('guest_visit')
     await user.click(await screen.findByRole('button', { name: /Recently removed pastors/ }))
-    await user.click(screen.getByRole('button', { name: /Delete Pastor Godlee Cherian · A visit for good/ }))
+    await user.click(screen.getByRole('button', { name: /Delete Pastor Gideon Clayton · A visit for good/ }))
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete for good' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('That is no longer in Recently deleted.')
-    expect(screen.getByText('Pastor Godlee Cherian · A visit')).toBeInTheDocument()
+    expect(screen.getByText('Pastor Gideon Clayton · A visit')).toBeInTheDocument()
     db.fail = false
   })
 

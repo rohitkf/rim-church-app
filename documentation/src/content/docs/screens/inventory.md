@@ -60,7 +60,7 @@ Whoever can open the page can read **every** team's register, not only their own
 
 ### The three totals
 
-These count every team together.
+These count every team together. While the items are being read, or if they cannot be, each shows a dash and **Export** cannot be pressed.
 
 | Tile | What it counts |
 | --- | --- |

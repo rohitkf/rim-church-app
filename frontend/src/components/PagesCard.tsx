@@ -27,6 +27,7 @@ import { PlannerControlsCard } from './PlannerControlsCard'
 import { KeptOnPurpose } from './KeptOnPurpose'
 import { ChangeEffects } from './ChangeEffects'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { SaveBar, SettingList } from './SettingRows'
 import { SettingEntries } from './SettingEntry'
 import { Eyebrow, IconBadge, Tile } from './Surface'
@@ -165,7 +166,7 @@ export function PagesCard() {
   const groups = [...new Set(SETTINGS_PAGES.map((p) => p.group))]
 
   return (
-    <QueryState isLoading={room.query.isLoading} error={room.query.error}>
+    <QueryState isLoading={notRead(room.query)} error={room.query.error}>
       {draft && (
         <div className="flex flex-col gap-4">
           {/* On a phone the words take the width and Open all sits under them, not beside in a squeezed column. */}

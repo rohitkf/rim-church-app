@@ -32,6 +32,7 @@ import {
 import { GrowingField } from '../components/GrowingField'
 import { NOTE_MAX, noteOf, tidyNote } from '../lib/sessionNote'
 import { DateField, TimeField } from '../components/DateTimeFields'
+import { formatMinutes } from '../lib/lifespan'
 import { grantsOf, runsForMinutes } from '../lib/sessionLength'
 import { QueryState } from '../components/QueryState'
 import { ActionButton, ActionLink, Eyebrow, Overlay, Panel, Row, Tile, BackLink } from '../components/Surface'
@@ -120,6 +121,11 @@ async function fetchProfileOptions(): Promise<ProfileOption[]> {
   const { data, error } = await supabase.from('profiles').select('id, first_name, last_name').order('first_name')
   if (error) throw error
   return z.array(profileOptionSchema).parse(data)
+}
+
+/** When a session is over: its length and the time it was given, or at once when it was skipped. */
+function endOfSession(session: ServiceSessionRow): string {
+  return addMinutesIso(session.start_time, session.skipped_at ? 0 : runsForMinutes(session))
 }
 
 export function ServicePlannerPage() {
@@ -257,6 +263,8 @@ export function ServicePlannerPage() {
    * never touched.
    */
   const numberRunningOrder = async () => {
+    // Renaming is a planner's: somebody given only a button to add or remove one would be refused.
+    if (!mayPlan) return
     const kinds = kindsQuery.data ?? []
     if (kinds.length === 0) return
     for (const change of renames(await fetchSessions(serviceId!), kinds)) {
@@ -418,7 +426,7 @@ export function ServicePlannerPage() {
       const writes = build(current, Date.now())
       if (writes.length === 0) return null
       await applyWrites(writes)
-      return { label, writes: snapshotFor(current, writes) }
+      return { label, writes: snapshotFor(current, writes, mayControl('hold')) }
     },
     onSuccess: (entry) => {
       setServiceError(null)
@@ -516,7 +524,7 @@ export function ServicePlannerPage() {
       const last = current[current.length - 1]
       const nextOrderIndex = (last?.order_index ?? 0) + 1
       const startTime = last
-        ? addMinutesIso(last.start_time, last.duration_minutes)
+        ? endOfSession(last)
         : combineDateAndTime(serviceQuery.data!.date, '09:00')
 
       const { error } = await supabase.from('service_sessions').insert({
@@ -560,7 +568,7 @@ export function ServicePlannerPage() {
       const last = current[current.length - 1]
       const nextOrderIndex = (last?.order_index ?? 0) + 1
       const startTime = last
-        ? addMinutesIso(last.start_time, last.duration_minutes)
+        ? endOfSession(last)
         : combineDateAndTime(serviceQuery.data!.date, '09:00')
 
       const { data: created, error } = await supabase
@@ -601,12 +609,14 @@ export function ServicePlannerPage() {
       const { error: deleteError } = await supabase.from('service_sessions').delete().eq('id', sessionId)
       if (deleteError) throw deleteError
 
+      const at = sessions.findIndex((s) => s.id === sessionId)
       const remaining = sessions.filter((s) => s.id !== sessionId)
       let cursor: string | null = null
       for (let i = 0; i < remaining.length; i++) {
         const s = remaining[i]
         const newOrderIndex = i + 1
-        const newStart = i === 0 ? s.start_time : cursor!
+        // What came before it keeps the time it was recorded as starting.
+        const newStart = i === 0 || i < at ? s.start_time : cursor!
         if (newOrderIndex !== s.order_index || newStart !== s.start_time) {
           const { error } = await supabase
             .from('service_sessions')
@@ -614,7 +624,7 @@ export function ServicePlannerPage() {
             .eq('id', s.id)
           if (error) throw error
         }
-        cursor = addMinutesIso(newStart, s.duration_minutes)
+        cursor = endOfSession({ ...s, start_time: newStart })
       }
       await numberRunningOrder()
     },
@@ -642,7 +652,7 @@ export function ServicePlannerPage() {
         .insert({
           service_id: serviceId,
           order_index: (last?.order_index ?? 0) + 1,
-          start_time: last ? addMinutesIso(last.start_time, last.duration_minutes) : combineDateAndTime(serviceQuery.data!.date, '09:00'),
+          start_time: last ? endOfSession(last) : combineDateAndTime(serviceQuery.data!.date, '09:00'),
           duration_minutes: kind.minutes,
           session_name: kind.name,
         })
@@ -685,7 +695,7 @@ export function ServicePlannerPage() {
         .insert({
           service_id: serviceId,
           order_index: last.order_index + 1,
-          start_time: addMinutesIso(last.start_time, last.duration_minutes),
+          start_time: endOfSession(last),
           duration_minutes: original.duration_minutes,
           session_name: original.session_name,
           department_id: original.department_id ?? null,
@@ -970,19 +980,11 @@ export function ServicePlannerPage() {
 
   const updateService = useMutation({
     mutationFn: async (patch: { service_type?: string; date?: string; link?: string | null; link_label?: string | null; availability_closes_override?: string | null }) => {
-      const { error } = await supabase.from('services').update(patch).eq('id', serviceId)
+      // Moving the service to another day moves its sessions too, in the database (0441).
+      const { data, error } = await supabase.from('services').update(patch).eq('id', serviceId).select('id')
       if (error) throw error
-      // Moving the service to another day: re-anchor the first session to
-      // the same clock time on the new date — the cascade trigger walks
-      // the rest of the timeline onto that day.
-      if (patch.date && sessions.length > 0) {
-        const first = sessions[0]
-        const { error: shiftError } = await supabase
-          .from('service_sessions')
-          .update({ start_time: combineDateAndTime(patch.date, timeInputValue(first.start_time)) })
-          .eq('id', first.id)
-        if (shiftError) throw shiftError
-      }
+      // A write the rules leave out changes no row and says nothing.
+      if (!data?.length) throw Object.assign(new Error('That was not saved: changing the service itself is not open to you.'), { code: '42501' })
     },
     onSuccess: () => {
       setServiceError(null)
@@ -1187,7 +1189,7 @@ export function ServicePlannerPage() {
         <BackLink to={servicesHome(canOpen)}>Services</BackLink>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            {canEdit ? (
+            {mayService && !locked ? (
               <>
                 {/* The name is a field here, and a field is not a heading:
                     the page still has one, for a screen reader and for
@@ -1229,7 +1231,7 @@ export function ServicePlannerPage() {
             {serviceQuery.data && serviceId && <ServiceLinks serviceId={serviceId} date={serviceQuery.data.date} here="/service-planner" className="mt-3" />}
             <ServiceLinkControl
               service={serviceQuery.data}
-              canEdit={canEdit}
+              canEdit={mayService && !locked}
               busy={updateService.isPending}
               error={serviceError}
               onSave={(patch, done) => updateService.mutate(patch, { onSuccess: done })}
@@ -1355,7 +1357,7 @@ export function ServicePlannerPage() {
             )}
             {canManage && (
               <span className="text-label-md text-on-surface-faint">
-                Attendance and checklists can still be filled in.
+                Who turned up can still be marked on Availability. The After the service checklist stays open for a while.
               </span>
             )}
           </div>
@@ -1451,8 +1453,10 @@ export function ServicePlannerPage() {
                 {formatTime(new Date(toTheMinute(clock)).toISOString())}
               </span>
               , which is what gives the closing session its over or under. The running order
-              becomes a record of it, still open to be corrected for an hour — after that an Admin
-              has to reopen it.
+              becomes a record of it
+              {settings.edit_grace_minutes > 0
+                ? `, still open to be corrected for ${formatMinutes(settings.edit_grace_minutes)}. After that it is closed.`
+                : ' and cannot be corrected.'}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
               <button

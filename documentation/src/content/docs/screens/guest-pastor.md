@@ -115,7 +115,7 @@ Shown when the form gave an email or a phone that another entry has. **This form
 | **No, they are different** | Takes the question away |
 | **Open the other entry** | Goes to it |
 
-What it can take: a title, an email, phones, a home church, a place, a photo and the link to the guest list. The notes of both are joined. A merge has no undo, and the entry merged away does not go to Recently removed.
+What it can take: a title, an email, phones, a home church, a place, a photo and the link to the guest list. The notes of both are joined. A merge has no undo, and the entry merged away does not go to Recently removed. If either entry was already approved, the one that is left is approved.
 
 #### Their form
 
@@ -143,7 +143,7 @@ Until the visit is over there is a box with their link:
 | The address of their form | It can be read and selected |
 | **Email them the link** | Emails it: **The link is on its way to `{email}`.** After the first time it is **Email a reminder**: **A reminder is on its way to `{email}`.** Grey, with **Add their email first**, when no email is written down |
 | **Copy the link** | **The link is copied. Send it to them and nobody else: it is theirs alone.** or **This browser would not copy the link. Email it to them instead.** |
-| A line under it | When it was last emailed and to which address, that one is on its way, or that the last one could not be sent. With no email address: **No email is written down for them: copy the link and send it yourself, or add their email.** |
+| A line under it | When it was last emailed and to which address, that one is on its way, or that the last one could not be sent, which it also says of one that has not gone after a day. With no email address: **No email is written down for them: copy the link and send it yourself, or add their email.** |
 | **They can change the form until the visit is over; after that the link stops working.** | |
 
 **Fill it in for them**, or **Change what you entered**, shows until the pastor has sent the form themselves.
@@ -334,7 +334,7 @@ The first email also says, for somebody who has been before, that what they told
 | Services spoken at | Until taken off | `guest_pastor_talks` |
 | Money | Until taken off | `guest_pastor_money` |
 | Files | Until removed | `guest_pastor_files`, and the same file store |
-| Each email to them, and whether it went | Kept, also after the visit is removed | `guest_pastor_mail` |
+| Each email to them, and whether it went | Kept while the visit is. When a removed visit is gone for good they go with it. Once a visit is over, those older than 30 days are cleared the next time an email to a guest pastor goes | `guest_pastor_mail` |
 | A removed pastor or visit, whole | 30 days out of the box, then cleared at 03:50 [UTC](/start/words#keeping-and-clearing) | `recycle_bin` |
 
 - **No clock deletes a pastor or a visit.** They stay until somebody removes them.

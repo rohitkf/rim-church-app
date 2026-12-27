@@ -20,6 +20,7 @@ import { ACCESS_LEVELS, levelOf, type AccessLevel } from '../lib/pageAccess'
 import { ActionButton, inputClasses } from './Surface'
 import { DragHandle } from './DragHandle'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { CloseIcon, UndoIcon } from './icons'
 
 /**
@@ -226,7 +227,7 @@ export function NavLayoutCard() {
         open each page does not change.
       </p>
 
-      <QueryState isLoading={query.isLoading} error={query.error}>
+      <QueryState isLoading={notRead(query)} error={query.error}>
         <ul className="mt-4 flex flex-col gap-1" aria-label="Menu arrangement">
           {ordered.map((id, index) => {
             const row = byId.get(id)

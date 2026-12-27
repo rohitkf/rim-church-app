@@ -16,7 +16,7 @@
 
 /** What the database copied onto the email when it was asked for. */
 export interface GuestFacts {
-  /** "Pastor Godlee Cherian" */
+  /** "Pastor Gideon Clayton" */
   name: string
   occasion: string | null
   /** Null while the days are the pastor's to say on the form (0368). */

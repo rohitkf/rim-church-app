@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
 import { useErrorText } from '../lib/useErrorText'
+import { PlainRefusal } from '../lib/humanError'
+import { usePermissions } from '../lib/usePermissions'
 import { QueryState } from './QueryState'
 import { Chevron, useExpanded } from './Collapsible'
 import { useConfirmAction } from './ConfirmAction'
@@ -12,6 +14,7 @@ import { Overlay } from './Surface'
 import { GUESTS_KEY, addGuest, alreadyOnTheRoll, fetchGuests, guestLabel, guestsMatching, type Guest } from '../lib/guests'
 import { SearchField } from './SearchField'
 import { FAMILIES_KEY, fetchFamilies } from '../lib/families'
+import { notRead } from '../lib/notRead'
 import { personJoined, writtenLine, writtenMatches, type WrittenMatch } from '../lib/personJoined'
 import { Named } from './Named'
 
@@ -34,15 +37,19 @@ async function fetchPeople() {
   return z.array(profileSchema).parse(data)
 }
 
+/** A change the rules turn away is not an error: it changes nothing and says nothing. */
+function changed({ data, error }: { data: unknown[] | null; error: unknown }) {
+  if (error) throw error
+  if (!data?.length) throw new PlainRefusal('Nothing was changed. That guest may be gone already, or changing the guest list is not open to you.')
+}
+
 /**
  * The church's guest roll.
  *
  * Guests used to belong to a service: next month's visitor was assumed to
  * be a different person, so every planner started with an empty box and
- * whoever was planning it typed the name in again. This church's own data
- * said how that ends — "Godlee Cherian" and "Ps Godlee Cherian", "Sam"
- * and "Ps Sam", the same few people spelled however the hurry of the
- * moment spelled them.
+ * whoever was planning it typed the name in again: one person on two or
+ * three rows, spelled however the hurry of the moment spelled them.
  *
  * So they are people the church knows, kept in one place, picked from
  * wherever a name is needed. They sit on this page because this is the
@@ -62,6 +69,8 @@ async function fetchPeople() {
  */
 export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamilies?: boolean; find?: string }) {
   const errorText = useErrorText()
+  // Reading the list is open to more people than changing it (guests_insert, _update and _delete).
+  const mayChange = usePermissions().can('svc.guests')
   const queryClient = useQueryClient()
   const { ask, dialog } = useConfirmAction()
   const { isExpanded, toggle } = useExpanded()
@@ -115,15 +124,17 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
 
   const save = useMutation({
     mutationFn: async (id: string) => {
-      const { error: err } = await supabase
-        .from('guests')
-        .update({
-          name: nameToSave(draft.name, 'A guest’s name'),
-          title: draft.title.trim() || null,
-          note: draft.note.trim() || null,
-        })
-        .eq('id', id)
-      if (err) throw err
+      changed(
+        await supabase
+          .from('guests')
+          .update({
+            name: nameToSave(draft.name, 'A guest’s name'),
+            title: draft.title.trim() || null,
+            note: draft.note.trim() || null,
+          })
+          .eq('id', id)
+          .select('id'),
+      )
     },
     onSuccess: () => {
       setEditing(null)
@@ -139,8 +150,7 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
         await personJoined(member, id, written.map((w) => w.id))
         return
       }
-      const { error: err } = await supabase.from('guests').update({ became_member: member }).eq('id', id)
-      if (err) throw err
+      changed(await supabase.from('guests').update({ became_member: member }).eq('id', id).select('id'))
     },
     onSuccess: (_d, v) => {
       const also = v.written ?? []
@@ -161,8 +171,7 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error: err } = await supabase.from('guests').delete().eq('id', id)
-      if (err) throw err
+      changed(await supabase.from('guests').delete().eq('id', id).select('id'))
     },
     onSuccess: refresh,
     onError: (err: unknown) =>
@@ -213,7 +222,7 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
             <Chevron open={open} />
           </span>
         </button>
-        {!adding && (
+        {mayChange && !adding && (
           <button
             type="button"
             onClick={() => {
@@ -235,7 +244,7 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
       <div id="guest-roll" hidden={!open}>
         {/* Asked for, not standing at the foot of the list: the Owner, 29 November 2026 — "we have the form at the
             very end. Better would be to have like a '+add guest' which would then open the form". */}
-        {adding && (
+        {mayChange && adding && (
           <form onSubmit={submit} aria-label="Add a guest" className="mt-5 flex flex-col gap-2 rounded-[var(--radius-chip)] bg-raised p-3 hairline">
             <div className="flex flex-wrap gap-2">
               <input
@@ -316,7 +325,7 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
           <ul className={`${waiting.length > 0 ? 'mt-5' : ''} flex flex-col gap-2.5`}>
             {waiting.map((guest) => (
               <li key={guest.id} className="rounded-[var(--radius-row)] bg-raised p-3.5 hairline">
-                {editing === guest.id ? (
+                {mayChange && editing === guest.id ? (
                   <div className="flex flex-col gap-2">
                     <div className="flex flex-wrap gap-2">
                       <input
@@ -373,7 +382,7 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
                         </span>
                       )}
                     </span>
-                    <span className="flex shrink-0 flex-wrap items-center gap-3">
+                    {mayChange && <span className="flex shrink-0 flex-wrap items-center gap-3">
                       <button
                         type="button"
                         onClick={() => startEditing(guest)}
@@ -393,7 +402,7 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
                         onClick={() =>
                           ask({
                             title: `Remove ${guestLabel(guest)} from the guest list?`,
-                            body: 'Any service that named them goes back to nobody. If they have simply joined the app, use “Now a member” instead — that keeps the record.',
+                            body: 'They come off every team, and off every rota and running order that names them, past services too. Their availability answers go. There is no undo. If they have simply joined the app, use “Now a member” instead: that keeps the record.',
                             confirmLabel: 'Remove',
                             onConfirm: () => remove.mutate(guest.id),
                           })
@@ -402,7 +411,7 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
                       >
                         Remove
                       </button>
-                    </span>
+                    </span>}
                   </div>
                 )}
               </li>
@@ -429,13 +438,15 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
                     className="flex items-center gap-2 rounded-full bg-surface-container px-3 py-1.5 text-label-md text-on-surface-variant"
                   >
                     {guestLabel(guest)}
-                    <button
-                      type="button"
-                      onClick={() => link.mutate({ id: guest.id, member: null })}
-                      className="tap text-label-sm text-on-surface-faint hover:text-on-surface hover:underline"
-                    >
-                      Undo
-                    </button>
+                    {mayChange && (
+                      <button
+                        type="button"
+                        onClick={() => link.mutate({ id: guest.id, member: null })}
+                        className="tap text-label-sm text-on-surface-faint hover:text-on-surface hover:underline"
+                      >
+                        Undo
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -463,7 +474,7 @@ export function GuestRollCard({ linksFamilies = false, find = '' }: { linksFamil
           onPick={(member, written) => link.mutate({ id: linking.id, member, written })}
           saving={link.isPending}
           families={linksFamilies ? familiesQuery.data : undefined}
-          familiesLoading={linksFamilies && familiesQuery.isLoading}
+          familiesLoading={linksFamilies && notRead(familiesQuery)}
           error={error}
         />
       )}
@@ -600,7 +611,7 @@ function LinkToMemberDialog({
               className={`${fieldClasses} mt-4`}
             />
 
-            <QueryState isLoading={peopleQuery.isLoading || familiesLoading} error={peopleQuery.error}>
+            <QueryState isLoading={notRead(peopleQuery) || familiesLoading} error={peopleQuery.error}>
               <ul className="mt-2 max-h-64 overflow-y-auto">
                 {matches.map((person) => (
                   <li key={person.id}>

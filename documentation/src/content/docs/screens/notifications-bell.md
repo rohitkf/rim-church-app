@@ -59,7 +59,7 @@ Pressing anywhere outside the list closes it.
 | **Mark all as read** | Marks every unread notification of yours as read, including any too old to be on the list | When something is unread |
 | A line | One notification: its sentence, and how long ago it came. Pressing it marks it read, closes the list and opens its page | One for each, newest first, 20 at most |
 | A tinted line with a dot | It is unread | Until it is opened or marked read |
-| **No notifications yet.** | There is nothing to list | When the list is empty, and for a moment while it is being fetched |
+| **No notifications yet.** | There is nothing to list | When the list is empty. Until it is fetched it says **Loading your notifications…**, and with no signal **Your notifications could not be loaded. Check your signal and open this again.** |
 | "Your bell keeps your newest 10; older ones are deleted as new ones arrive." | How many are kept. The number is the church's own choice | Always |
 | The phone row | See [below](#the-phone-row) | When there is something to say about this phone |
 
@@ -75,15 +75,16 @@ The last row says whether this phone or computer can be reached. Each device is 
 | **Turn on notifications** | The phone has not been asked yet | The words are the button. It says **Just a moment…** while the phone asks its own question |
 | **Notifications are on. Checking this device…** | Allowed, and the app is registering the device | **Turn off** |
 | **Notifications are on for this device.** | It will be told even while the app is shut | **Turn off** |
-| **Notifications are on while the app is open.** | Allowed, but this device is not registered to be reached while the app is shut. This is what it says after **Turn off** | **Turn off** |
+| **Notifications are on while the app is open.** | Allowed, but this device is not registered to be reached while the app is shut | **Turn off** |
+| **Notifications are off for this device.** | Turned off here | **Turn on** |
 | **Notifications are on here, but not while the app is closed.** | Registering this device did not work | **Try again** |
 | **Notifications are blocked for this site. Your browser's site settings can undo that.** | Somebody said no to the phone's own question. The app cannot ask again | Nothing. It is undone in the browser's settings |
 
 A browser that cannot show notifications at all has no row.
 
-**Turn off** takes this device off the list, so nothing is sent to it while the app is shut. The phone's own permission stays as it was, and a device that is allowed is registered again the next time this row is opened. To stop a device for good, block notifications for the app in the phone's or browser's own settings.
+**Turn off** takes this device off the list, so nothing is sent to it while the app is shut. It stays off until **Turn on** is pressed.
 
-A device belongs to whoever is signed in on it.
+A device belongs to whoever is signed in on it. Signing out takes it off the list, and signing in again as the same person puts it back.
 
 The same row is in [Settings › Notifications](/settings/notifications), with two more switches under **Phone notifications**:
 
@@ -292,7 +293,7 @@ A bell is short on purpose. It is not a history.
 | Unread notifications | Kept past the 10, until there are more than 50 unread. Then the oldest go |
 | Message board posts | One for each person, the newest |
 | Any notification, by age | No limit unless the church sets one |
-| A registered phone or browser | Until it is turned off, the phone's service says it is gone, or the account is deleted |
+| A registered phone or browser | Until it is turned off or signed out of, the phone's service says it is gone, or the account is deleted |
 | The two phone switches | For as long as the account |
 
 If the church chooses a number other than 10, the limit for unread ones is five times that number, and never less than 50. Everything here goes with the account when it is deleted. The tables are in [The database: notifications](/database/notifications).

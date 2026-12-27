@@ -14,6 +14,7 @@ import { todayIso } from '../lib/monthGrid'
 const state = vi.hoisted(() => ({
   people: [] as { id: string; first_name: string; last_name: string }[],
   says: [] as string[],
+  joining: [] as string[],
   rows: [] as Record<string, unknown>[],
   rpcs: [] as string[],
 }))
@@ -28,7 +29,12 @@ vi.mock('../lib/supabaseClient', () => ({
     },
     from: (table: string) => ({
       select: () => {
-        if (table === 'profiles') return { order: () => Promise.resolve({ data: state.people, error: null }) }
+        if (table === 'profiles') {
+          return {
+            order: () => Promise.resolve({ data: state.people, error: null }),
+            is: () => Promise.resolve({ data: state.joining.map((id) => ({ id })), error: null }),
+          }
+        }
         if (table === 'profile_sensitive') {
           return Promise.resolve({ data: state.people.map((p) => ({ user_id: p.id, has_dbs: state.says.includes(p.id) })), error: null })
         }
@@ -76,6 +82,7 @@ beforeEach(() => {
     { id: 'owner', first_name: 'Rohit', last_name: 'Owner' },
   ]
   state.says = ['anna', 'tom', 'rose']
+  state.joining = []
   state.rows = [row('anna', { verified_at: '2026-11-21T09:30:00Z', verified_by: 'owner', certificate_seen: true }), row('tom', { kind: 'basic', issued_on: '2024-06-01' })]
 })
 
@@ -145,6 +152,16 @@ describe('the DBS checks page', () => {
     await user.click(await screen.findByRole('button', { name: 'DBS of Tom Jacob: DBS to check' }))
     expect(await screen.findByRole('heading', { name: 'Tom Jacob’s DBS' })).toBeInTheDocument()
     expect(state.rpcs).toContain('dbs_of')
+  })
+
+  it('does not call it a no before they have answered', async () => {
+    state.joining = ['joel']
+    const user = show()
+    const joel = await screen.findByRole('button', { name: 'DBS of Joel Skaria: DBS: not answered' })
+    expect(joel).toHaveTextContent('Has not answered yet. The joining form asks.')
+    expect(listed().at(-1)).toBe('Joel Skaria')
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Show' })).getByRole('radio', { name: 'No answer 1' }))
+    expect(listed()).toEqual(['Joel Skaria'])
   })
 
   it('does not count a row left behind a no as a DBS', async () => {

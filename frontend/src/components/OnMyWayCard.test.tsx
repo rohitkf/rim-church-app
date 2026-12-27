@@ -165,7 +165,7 @@ describe('saying "On my way"', () => {
     expect(within(choices).getAllByRole('radio').map((r) => r.textContent)).toEqual(['5 min', '10 min', '15 min', '20 min', '30 min', '45 min', '60 min'])
     // Nothing is sent until a time is chosen.
     expect(within(card).getByRole('button', { name: 'Tell my team' })).toBeDisabled()
-    expect(card).toHaveTextContent('Your phone is read once. Only the time is sent, never where you are.')
+    expect(card).toHaveTextContent('Where you are is used once to work it out, and is not kept.')
     await user.click(within(choices).getByRole('radio', { name: '20 min' }))
     expect(card).toHaveTextContent(/Your team will see: about \d\d:\d\d\./)
     await user.click(within(card).getByRole('button', { name: 'Tell my team' }))
@@ -338,6 +338,18 @@ describe('Clock in inside the card, sized by what was said', () => {
     await user.click(within(clock).getByRole('button', { name: /On my way/ }))
     expect(within(card).getByRole('radiogroup', { name: 'How long will you be?' })).toBeInTheDocument()
     expect(within(card).getByTestId('clock-in')).toHaveAttribute('data-size', 'small')
+  })
+
+  it('says so when “Can’t make it” beside it was not sent', async () => {
+    state.clock = open(20)
+    state.arrivals = calledIn(20)
+    state.sayFails = true
+    const user = show()
+    const card = await screen.findByRole('region', { name: 'Who is here' })
+    await waitFor(() => expect(within(card).getByTestId('clock-in')).toHaveAttribute('data-size', 'paired'))
+    await user.click(within(card).getByRole('button', { name: 'Can’t make it' }))
+    await user.click(await screen.findByRole('button', { name: 'Tell them' }))
+    expect(await within(card).findByRole('alert')).toHaveTextContent('Could not tell your team. Try again.')
   })
 
   it('is small, under what they told the team, while they are on the way', async () => {

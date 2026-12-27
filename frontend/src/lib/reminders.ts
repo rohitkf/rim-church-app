@@ -189,6 +189,14 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
     detail: () => undefined,
     readsOnOpen: 'mention',
   },
+  // The same, in a team's chat (0443).
+  team_mention: {
+    eyebrow: 'You were mentioned in your team chat',
+    action: 'Open',
+    href: (r) => notificationHref('team_mention', r.ref_id),
+    detail: () => undefined,
+    readsOnOpen: 'team_mention',
+  },
 }
 
 /**

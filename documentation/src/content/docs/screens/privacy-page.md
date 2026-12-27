@@ -103,7 +103,7 @@ flowchart TD
 ```
 
 - **Most of the page is written into the app.** It changes only when the app does. If the church starts keeping something new or changes who sees it, a developer has to change the words here as well.
-- **The page does not follow the church's settings.** Where it gives a number, it is one that is fixed in the app: an account never confirmed goes after seven days, a claim's bank details go 30 days after it is paid. Where the church can choose the number, the page says "some weeks", and each page of the app gives the exact one. The church's own choices are on [How long things are kept](/data/how-long-things-are-kept).
+- **The page does not follow the church's settings.** Where it gives a number, it is one that is fixed in the app: an account never confirmed goes after seven days, a claim's bank details go 30 days after it is paid or turned down. Where the church can choose the number, the page says "some weeks", and each page of the app gives the exact one. The church's own choices are on [How long things are kept](/data/how-long-things-are-kept).
 - **It does not follow the grid either.** If the Owner gives somebody a right to read private details, this page does not mention it by itself. The church can say so in its own words.
 - The church's own texts are asked for again when the page is opened after 5 minutes.
 

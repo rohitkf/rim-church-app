@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabaseClient'
 import { useErrorText } from '../lib/useErrorText'
+import { PlainRefusal } from '../lib/humanError'
+import { READER_LOCALE } from '../lib/readerLocale'
+import { formatTime } from '../lib/time'
 import { TeamAvatar } from './TeamMark'
 import { joinableTeams, joinOptions, type TeamJoinOption } from '../lib/joinRequests'
 import type { Department, JoinRequest } from '../lib/types'
@@ -32,7 +35,7 @@ function withDeadline<T>(work: PromiseLike<T>): Promise<T> {
     Promise.resolve(work),
     new Promise<never>((_, reject) =>
       setTimeout(
-        () => reject(new Error('The server didn’t answer. Check your connection and try again.')),
+        () => reject(new PlainRefusal('The server didn’t answer. Check your connection and try again.')),
         REQUEST_TIMEOUT_MS,
       ),
     ),
@@ -153,7 +156,11 @@ function JoinTeamRow({
   onAsk: () => void
   onWithdraw: () => void
 }) {
-  const { department, state } = option
+  const { department, state, askAgainAt } = option
+  // Within a day, so its weekday and time say it all.
+  const againWhen = askAgainAt
+    ? `${new Date(askAgainAt).toLocaleDateString(READER_LOCALE, { weekday: 'long' })} after ${formatTime(askAgainAt)}`
+    : null
 
   return (
     <li className="flex items-center gap-3 rounded-xl bg-surface-low px-3.5 py-3 ring-1 ring-black/5 dark:ring-white/8">
@@ -169,7 +176,12 @@ function JoinTeamRow({
           <span className="text-label-sm text-on-surface-variant">Waiting on the head</span>
         )}
         {state === 'declined' && (
-          <span className="text-label-sm text-on-surface-variant">Not this time — you can ask again</span>
+          <span className="text-label-sm text-on-surface-variant">
+            {againWhen ? `Not this time. You can ask again on ${againWhen}` : 'Not this time — you can ask again'}
+          </span>
+        )}
+        {state === 'open' && againWhen && (
+          <span className="text-label-sm text-on-surface-variant">You can ask again on {againWhen}</span>
         )}
       </span>
 
@@ -182,7 +194,7 @@ function JoinTeamRow({
         >
           {busy ? 'Withdrawing…' : 'Withdraw'}
         </button>
-      ) : (
+      ) : againWhen ? null : (
         <button
           type="button"
           onClick={onAsk}

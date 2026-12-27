@@ -21,7 +21,8 @@ import { ActionButton, Field, SectionTile, inputClasses } from './Surface'
  * Settings › Your account: a copy of what the app holds about you (0334).
  *
  * One press, one document: everything whose rows would be deleted with
- * the account, under plain headings, with a name where the database keeps
+ * the account, and their part of what the church keeps (claims, giving,
+ * the staff rota: 0444), under plain headings, with a name where the database keeps
  * an id (lib/myDataReadable). It opens in any browser and prints.
  *
  * The first version handed over the database's rows as they are stored,
@@ -54,7 +55,8 @@ export function MyDataCard() {
       title="A copy of what is kept about you"
       hint={
         <>
-          Everything the app holds that is yours, as one document you can read, print and keep.{' '}
+          What the app holds that is tied to your account, as one document you can read, print and keep. A place booked
+          at an event is kept by the email address on it, so ask the church for that.{' '}
           <Link to="/privacy" className="font-medium text-accent-blue-soft hover:underline">
             What the app keeps, and for how long
           </Link>
@@ -137,7 +139,8 @@ export function CloseAccountCard() {
           }}
         >
           <p className="text-body-sm text-on-surface-variant">
-            A line you wrote for a team, such as a debrief note, stays without your name. If you only want a break
+            A line you wrote for a team, such as a debrief note, stays without your name. The church’s own records keep the name written on them: expense claims, giving and
+            Gift Aid, event registrations and the staff rota. If you only want a break
             from the rota, speak to your team&rsquo;s head instead: nothing needs removing for that.
           </p>
           <Field required label="Type your email address to confirm" hint={email ? `This account is ${email}.` : undefined}>

@@ -75,13 +75,6 @@ export async function fetchSetListItems(serviceIds: string[]): Promise<SetListIt
   return z.array(setListItemSchema).parse(data)
 }
 
-/** Whether this person may keep a set list: an Admin, or the worship team. */
-export async function fetchCanEditSetList(userId: string): Promise<boolean> {
-  const { data, error } = await supabase.rpc('can_edit_set_list', { uid: userId })
-  if (error) throw error
-  return data === true
-}
-
 export async function fetchRoleGroups(departmentId: string): Promise<DepartmentRoleGroup[]> {
   return fetchRoleGroupsFor([departmentId])
 }

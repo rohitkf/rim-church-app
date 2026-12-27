@@ -43,6 +43,7 @@ import { CallSettingsCard } from '../components/CallSettingsCard'
 import { useAppSettings } from '../lib/appSettings'
 import { withPageAccess } from '../lib/permissionMatrix'
 import { usePageLevels } from '../lib/usePageLevels'
+import { usePermissionDraft } from '../lib/usePermissionDraft'
 import {
   maySee,
   sectionFor,
@@ -333,6 +334,8 @@ export function AccessSettingsPane() {
   const setTab = (next: AccessTab) => open(next)
   const settings = useAppSettings()
   const levels = usePageLevels()
+  // Held here, so what is not saved yet outlives a switch of tab.
+  const draft = usePermissionDraft()
   const areas = withPageAccess(levels, settings.issues_raise_scope, settings.overwatch_pages)
   const go = (target: AccessTarget) => {
     if (target.kind === 'page') open('page', { page: target.path })
@@ -384,9 +387,9 @@ export function AccessSettingsPane() {
       ) : tab === 'person' ? (
         <PersonAccessCard onOpenRoles={() => setTab('rules')} />
       ) : tab === 'rules' ? (
-        <PermissionsCard key={params.get('role') ?? ''} areas={areas} initialRole={params.get('role')} />
+        <PermissionsCard key={params.get('role') ?? ''} areas={areas} initialRole={params.get('role')} draft={draft} />
       ) : (
-        <AccessByPage areas={areas} />
+        <AccessByPage areas={areas} draft={draft} />
       )}
     </div>
   )

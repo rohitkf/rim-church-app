@@ -39,7 +39,7 @@ Nobody opens these by choice. This is who can meet each one, out of the box:
 | Close the app, and open it again | Yes | Yes | No | No | No | No | No | No | No | `settings.notices` |
 | Use the app while it is closed | Yes | Yes | No | No | No | No | No | No | No | `app.open_when_closed` or `settings.notices` |
 | Block and unblock somebody | Yes | Yes | No | No | No | No | No | No | No | `people.block` |
-| Block or unblock an Admin | Yes | No | No | No | No | No | No | No | No | The Owner's alone |
+| Block or unblock somebody who is an Admin | Yes | Not until Admin is taken away | No | No | No | No | No | No | No | The Owner's alone while they are an Admin |
 | Read what went wrong on people's devices | Yes | Yes | No | No | No | No | No | No | No | `settings.health` |
 
 Those with a key are cells in [Access & Privileges](/settings/access-and-privileges), so the Owner can give them to other people or take them from Admins.
@@ -100,7 +100,7 @@ How blocking works:
 - It is done from [Volunteers](/screens/volunteers) or from a [person's page](/screens/person), with an optional reason of up to 300 letters. Only people with `people.block` can read the reason. The page never says who blocked them or why.
 - A blocked person can still sign in. This page is all they get, whatever roles they hold.
 - They stay on their teams and on the rota, and all that is theirs stays. Unblocking gives everything back as it was.
-- Nobody can block themselves or the Owner. Only the Owner can block or unblock an Admin.
+- Nobody can block themselves or the Owner. While somebody is an Admin, only the Owner can block or unblock them.
 - Blocking is not removing. Removing an account deletes it, and that person is sent to [Sign in](/screens/sign-in) with a message.
 
 ## The app is being updated

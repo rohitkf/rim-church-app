@@ -4,6 +4,7 @@ import { ActionButton, Field, PageHeader, Pill, SectionTile, Tile } from '../com
 import { DateField } from '../components/DateTimeFields'
 import { FormSheet } from '../components/FormSheet'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { StaffPersonForm } from '../components/StaffPersonForm'
 import { StaffShiftEditor } from '../components/StaffShiftEditor'
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from '../components/icons'
@@ -138,7 +139,7 @@ export function StaffRotaPage() {
         )}
       </div>
 
-      <QueryState isLoading={query.isLoading} error={query.error}>
+      <QueryState isLoading={notRead(query)} error={query.error}>
         <div className="flex flex-col gap-5">
           {shown.length === 0 ? (
             <Tile>

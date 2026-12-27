@@ -92,7 +92,7 @@ How far these can be changed:
 | **Add item** | Opens the form for a new item. It then reads **Close** | `inv.items` |
 | **View only** | A grey note, not a button. It stands where the two buttons above would be | Anybody without `inv.items` for this team |
 
-If something pressed on the page is refused or does not get through, a red strip near the top says why. When there is no better reason to give, it says "That did not go through." The forms for adding, editing and removing an item, and for categories, use the same strip. The Owner and Admins are shown the database's own message as well as the plain one.
+If something pressed on the page is refused or does not get through, a red strip near the top says why. When there is no better reason to give, it says "That did not go through." The form for adding an item and the ones for categories use the same strip. The windows for editing and removing an item, and the one a scan opens, say it inside themselves. The Owner and Admins are shown the database's own message as well as the plain one.
 
 The windows and sheets on this page also close with the Escape key or a press outside them. What was typed and not saved is gone.
 
@@ -179,12 +179,13 @@ The buttons show only to people who have `inv.items` or `inv.stock` for this tea
 
 | Button | What it does | When it shows | Right |
 | --- | --- | --- | --- |
-| **Sign out** | Records that the item has left, and that the person pressing has it | An asset in service | `inv.stock` |
+| **Sign out** | Asks for the day it is back by, which may be left empty, then **Sign it out** records that the item has left and that the person pressing has it | An asset in service | `inv.stock` |
 | **Book back in** | Records that it is back. It is in service again and counts as checked today | An asset that is signed out | `inv.stock` |
 | **−1** and **+1** | Takes one off the count, or adds one, and sets Last checked | A consumable | `inv.stock` |
 | **Stock check** | Records that the person has seen the item and that it is as the register says. This sets Last checked | Any item | `inv.stock` |
 | **Repair** | Marks it as in repair. It stops counting towards the team's value | Not already in repair, and not retired | `inv.stock` |
-| **Back in service** | Marks it as ready to use again | In repair | `inv.stock` |
+| **Mark missing** | Marks it as missing. It stops counting towards the team's value | An asset that is not already missing or retired | `inv.stock` |
+| **Back in service** | Marks it as ready to use again | In repair, missing or retired | `inv.stock` |
 | **Link** | Opens the product page in a new tab | It has a product page | Either |
 | **Paperwork** | Opens its invoices, insurance and warranties | Always | `inv.items` |
 | **QR** | Shows its code and label number | Always | `inv.items` |
@@ -193,7 +194,7 @@ The buttons show only to people who have `inv.items` or `inv.stock` for this tea
 
 ### Edit an item
 
-The window is headed **Edit** and the item's name, with its tag above. It has the same boxes as the form for a new item, except the kind and the tag word: an item keeps its kind and its tag for life. **Save changes** saves, reading **Saving** while it works, and **Cancel** or closing the window does not. The name cannot be left empty. When it cannot be saved the window stays open, and the red strip on the page behind it says "Could not save those changes." or a better reason.
+The window is headed **Edit** and the item's name, with its tag above. It has the same boxes as the form for a new item, except the kind and the tag word: an item keeps its kind and its tag for life. **Save changes** saves, reading **Saving** while it works, and **Cancel** or closing the window does not. The name cannot be left empty. When it cannot be saved the window stays open and says "Could not save those changes." or a better reason.
 
 Changing the count here is for putting a wrong number right. It is not written in the item's history. The **−1** and **+1** buttons are.
 
@@ -207,12 +208,12 @@ Changing the count here is for putting a wrong number right. It is not written i
 | **Retire instead** | Marks the item **Retired** and keeps it, with its history. "Retired from the register" is written in the history. It reads **Retiring…** while it works |
 | **Delete for good** | Removes the item, its history and its list of paperwork. This cannot be undone. It reads **Deleting…** while it works |
 
-If it does not work, the red strip on the page says "Could not retire that item." or "Could not delete that item."
+If it does not work, the window says "Could not retire that item." or "Could not delete that item."
 
-A file uploaded as paperwork is not taken out of storage when its item is deleted. To delete the file too, use **Remove** in the **Paperwork** window first.
+A file uploaded as paperwork goes from storage a little later, when somebody who may change that team's items opens [Inventory](/screens/inventory) and the file is over a day old. To delete it at once, use **Remove** in the **Paperwork** window first.
 
 :::caution
-There is no undo for **Delete for good**, and a deleted item is not in [Recently deleted](/data/recently-deleted). There is also no button that takes an item out of **Retired**. Use retire for something that has truly gone, and **Repair** for something that will be back.
+There is no undo for **Delete for good**, and a deleted item is not in [Recently deleted](/data/recently-deleted). **Retire instead** can be undone: **Back in service** brings a retired item back.
 :::
 
 ### Paperwork
@@ -234,7 +235,7 @@ Choosing a file clears the link, and typing a link clears the file. **Save** can
 
 **Remove** asks "Remove this document?" first. For a link it says that "Whatever it points at is untouched." For a file it says that "The file is deleted from storage as well as from the item."
 
-When something fails, a red strip in the window says "Could not add that document.", "Could not remove that document." or "Could not open that document." For a file or link that will not do, the Owner and Admins read the exact reason: "That file type is not accepted — PDF, image or spreadsheet only.", "That file is over 5 MB." or "A link needs to start with http:// or https://". Anybody else who reads "Could not add that document." should check those three things first.
+When something fails, a red strip in the window says "Could not add that document.", "Could not remove that document." or "Could not open that document." For a file that will not do, it says why: "That file type is not accepted — PDF, image or spreadsheet only.", "That file is over 5 MB." or "A link needs to start with http:// or https://".
 
 ### The code and the label
 
@@ -376,6 +377,9 @@ flowchart TD
   S -->|"Repair"| R["In repair"]
   O -->|"Repair"| R
   R -->|"Back in service"| S
+  S -->|"Mark missing"| M["Missing"]
+  M -->|"Back in service"| S
+  X -->|"Back in service"| S
   S -->|"Retire instead"| X["Retired"]
   O -->|"Retire instead"| X
   R -->|"Retire instead"| X
@@ -387,8 +391,7 @@ A few rules the database holds:
 - Only an asset can be signed out. A consumable's count is changed instead.
 - An item that is already signed out, in repair, missing or retired cannot be signed out.
 - A count cannot go below nought.
-- **Sign out** always records the person pressing it. The page does not ask for a date to bring it back.
-- The register has a fifth status, **Missing**. The page shows it and counts it, but has no button that sets it.
+- **Sign out** always records the person pressing it.
 
 ### Tags and label numbers
 
@@ -447,7 +450,7 @@ Two things linked to this page do reach people:
 | --- | --- | --- |
 | An item | Until somebody deletes it, or its team is deleted | No |
 | Its history | As long as the item | No |
-| Its paperwork | The list goes with the item. An uploaded file goes from storage when it is removed in **Paperwork** | No |
+| Its paperwork | The list goes with the item. An uploaded file goes from storage when it is removed in **Paperwork**, or after its item has gone, when Inventory is next opened by somebody who may change that team's items | No |
 | A category | Until it is deleted. Its items stay | No |
 | A wish | Until it is removed | No |
 | A purchase request that made an item | It stays if the item is deleted later | |
@@ -473,7 +476,7 @@ The categories belong to each team and are made on this page, not in Settings. T
 | **"Team not found"** | The team was removed, the link is wrong, or it is not open to this person | **Inventory** goes to the list of teams. **Back to the Dashboard** goes home |
 | "You can only sign out equipment belonging to your own team" | The person does not have `inv.stock` for this team | Ask the Team Head |
 | "That item is already signed out" | Somebody else signed it out a moment ago | Look again. The register shows who has it |
-| "That item is marked in_repair and cannot be signed out" (or missing, or retired) | Its status changed a moment ago | Look again. An item in repair needs **Back in service** first |
+| "That item is marked in_repair and cannot be signed out" (or missing, or retired) | Its status changed a moment ago | Look again. An item in repair, missing or retired needs **Back in service** first |
 | "That item is not signed out" | It was already booked back in | Nothing to do |
 | "Consumables are counted, not signed out — adjust the quantity instead" | A consumable cannot be signed out | Use **−1** |
 | "That would take the count below zero" | There are none left to take | Correct the count with **Edit** if it is wrong |

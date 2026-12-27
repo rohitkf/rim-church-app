@@ -18,6 +18,7 @@ import {
 import { AccountCard, LinkCard, UploadedQr } from '../pages/GivingPage'
 import { useConfirmAction } from './ConfirmAction'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { FileButton } from './FileButton'
 import { ActionButton, SectionTile, inputClasses } from './Surface'
 
@@ -34,7 +35,7 @@ export function GivingSettingsCard() {
   const giving = useGiving()
   if (!isAdmin) return null
   return (
-    <QueryState isLoading={giving.isLoading} error={giving.error}>
+    <QueryState isLoading={notRead(giving)} error={giving.error}>
       {giving.data && (
         <div id="giving" className="flex flex-col gap-4">
           {/* No payment goes through the app: a link opens the provider’s

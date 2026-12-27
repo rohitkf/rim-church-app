@@ -61,7 +61,7 @@ export const EXPENSE_CLAIM_GUIDE: TourChapter = {
       at: CLAIM_GUIDE_FORM,
       target: 'claim-bank',
       title: 'Where to pay it',
-      body: 'The account the money is paid into. It is not asked for when the church card paid or it is self sponsored. Only you and whoever deals with claims see it, and the sort code and account number are wiped 30 days after it is paid.',
+      body: 'The account the money is paid into. It is not asked for when the church card paid or it is self sponsored. Only you and whoever deals with claims see it, and the sort code and account number are wiped 30 days after it is paid or turned down.',
     },
     {
       path: '/expenses',

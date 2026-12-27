@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { ActionButton, Field, PageHeader, Panel, SegmentedControl, Statistic, Tile, FitFigure } from '../components/Surface'
 import { SearchField } from '../components/SearchField'
 import { Select } from '../components/Select'
@@ -14,7 +15,6 @@ import { pounds } from '../lib/money'
 import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
 import { downloadFile } from '../lib/downloadFile'
-import { supabase } from '../lib/supabaseClient'
 import { matchScore } from '../lib/searchMatch'
 import {
   CHECK_MONTHS_KEEPER,
@@ -24,6 +24,8 @@ import {
   STANDING_LABEL,
   checkDue,
   dayWords,
+  fetchClaimGifts,
+  fetchClaimable,
   fetchGivingBook,
   giftAidOn,
   giverName,
@@ -103,7 +105,7 @@ export function GivingRecordsPage() {
         {/* Five tabs: three to a row on a phone, on a line of their own there. */}
         <SegmentedControl label="Show" kind="tab" value={tab} onChange={setTab} options={TABS} threeAcross className="min-w-0 flex-1 basis-full sm:basis-0" />
       </div>
-      <QueryState isLoading={book.isLoading} error={book.error}>
+      <QueryState isLoading={notRead(book)} error={book.error}>
         {book.data && (
           <>
             {/* 0395. What givers have told the church and nobody has confirmed: above the gifts, where it is dealt with. */}
@@ -120,7 +122,7 @@ export function GivingRecordsPage() {
             )}
             {tab === 'gifts' && <Gifts book={book.data} filter={standingFilter} setFilter={setStandingFilter} onChanged={refresh} />}
             {tab === 'givers' && <Givers book={book.data} year={year} onChanged={refresh} />}
-            {tab === 'gift-aid' && <GiftAid book={book.data} year={year} onChanged={refresh} />}
+            {tab === 'gift-aid' && <GiftAid key={year.start} book={book.data} year={year} onChanged={refresh} />}
             {tab === 'declarations' && <GiftAidDeclarations book={book.data} onChanged={refresh} />}
           </>
         )}
@@ -404,8 +406,8 @@ function GiftAid({ book, year, onChanged }: { book: GivingBook; year: TaxYear; o
   const [sending, setSending] = useState<GiftAidClaim | null>(null)
   const errorText = useErrorText()
   const { ask, dialog } = useConfirmAction()
-  const ready = book.gifts.filter((g) => book.standings[g.id] === 'claimable' && g.given_on >= from && g.given_on <= to)
-  const readyTotal = ready.reduce((n, g) => n + g.amount_pence, 0)
+  // Asked of the records and not of the year on screen: the claim takes in every gift between the two days.
+  const ready = useQuery({ queryKey: [...GIVING_RECORDS_KEY, 'claimable', from, to], queryFn: () => fetchClaimable(from, to), enabled: !!from && !!to })
   const givers = useMemo(() => new Map(book.givers.map((v) => [v.id, v])), [book.givers])
 
   const act = async (work: () => Promise<unknown>, said: string) => {
@@ -422,11 +424,12 @@ function GiftAid({ book, year, onChanged }: { book: GivingBook; year: TaxYear; o
   }
 
   const schedule = async (c: GiftAidClaim) => {
-    // The claim's own gifts, whatever tax year they fell in.
-    const { data, error } = await supabase.from('gifts').select('id, giver_id, amount_pence, given_on, method, fund, aidable, note, bank_text, claim_id, created_at').eq('claim_id', c.id)
-    if (error) return showToast(errorText(error, 'The schedule could not be made.'), 'error')
-    const rows = hmrcScheduleRows((data ?? []) as Gift[], givers)
-    downloadFile(new TextEncoder().encode(toCsv([[...HMRC_SCHEDULE_HEADINGS], ...rows])), `gift-aid-claim-${c.number}.csv`, 'text/csv')
+    try {
+      const rows = hmrcScheduleRows(await fetchClaimGifts(c.id), givers)
+      downloadFile(new TextEncoder().encode(toCsv([[...HMRC_SCHEDULE_HEADINGS], ...rows])), `gift-aid-claim-${c.number}.csv`, 'text/csv')
+    } catch (err) {
+      showToast(errorText(err, 'The schedule could not be made.'), 'error')
+    }
   }
 
   return (
@@ -446,12 +449,16 @@ function GiftAid({ book, year, onChanged }: { book: GivingBook; year: TaxYear; o
           </Field>
         </div>
         <p className="mt-4 text-body-md text-on-surface">
-          {ready.length
-            ? `${ready.length} ${ready.length === 1 ? 'gift' : 'gifts'}, ${pounds(readyTotal)}: Gift Aid of ${pounds(giftAidOn(readyTotal))}.`
-            : 'No gift in this period can be claimed on yet.'}
+          {ready.error
+            ? errorText(ready.error, 'The gifts in this period could not be counted.')
+            : !ready.data
+              ? 'Counting the gifts in this period…'
+              : ready.data.gifts
+                ? `${ready.data.gifts} ${ready.data.gifts === 1 ? 'gift' : 'gifts'}, ${pounds(ready.data.pence)}: Gift Aid of ${pounds(giftAidOn(ready.data.pence))}.`
+                : 'No gift in this period can be claimed on yet.'}
         </p>
         <div className="mt-3">
-          <ActionButton disabled={busy || !ready.length} onClick={() => void act(() => makeClaim(from, to), 'The claim is made. Download its schedule below.')}>
+          <ActionButton disabled={busy || ready.isFetching || !ready.data?.gifts} onClick={() => void act(() => makeClaim(from, to), 'The claim is made. Download its schedule below.')}>
             Make the claim
           </ActionButton>
         </div>

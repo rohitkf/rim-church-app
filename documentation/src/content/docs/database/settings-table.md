@@ -160,7 +160,7 @@ Changed in [Page by Page](/settings/page-by-page).
 | `registration_retention_days` | **Registration details are kept for** | 90 | 1 to 3,650, or empty for ever. On screen up to 365 | Days after an event's last date before names, email addresses and phone numbers are removed |
 | `expense_claim_email_bank` | **Bank details in claim emails** | `last4` | `none`, `last4`, `full` | **Nothing**, **Name and last four digits**, or **Full details**. Only whoever deals with claims is ever sent them |
 | `mileage_car_pence` | **Mileage by car or van** | 45 | 1 to 200. On screen up to 100 | Pence a mile |
-| `mileage_car_after_miles` | **Car miles a year at that rate** | 10,000 | 100 to 100,000. On screen up to 20,000 | Miles in a tax year before the lower rate begins |
+| `mileage_car_after_miles` | **Car miles a year at that rate** | 10,000 | 100 to 100,000. On screen 500 to 20,000 | Miles in a tax year before the lower rate begins |
 | `mileage_car_after_pence` | **Mileage after that** | 25 | 1 to 200. On screen up to 100 | Pence a mile |
 | `mileage_motorcycle_pence` | **Mileage by motorcycle** | 24 | 1 to 200. On screen up to 100 | Pence a mile |
 | `mileage_bicycle_pence` | **Mileage by bicycle** | 20 | 1 to 200. On screen up to 100 | Pence a mile |

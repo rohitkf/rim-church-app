@@ -192,6 +192,8 @@ personal details are tidied away after the event.
   email to everyone if the event is called off.
 - Blanks names, emails and phone numbers a set number of days after the
   event (`registration_anonymise()`). Counts and totals stay.
+  Somebody still owed a refund is left until it is marked as sent.
+- Removes receipts and event pictures nothing uses any more, each night.
 
 ## Payments and refunds
 

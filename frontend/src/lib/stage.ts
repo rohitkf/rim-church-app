@@ -169,6 +169,8 @@ export const stageMoveRequestSchema = z.object({
   id: z.string(),
   block_id: z.string(),
   layout_id: z.string(),
+  /** Which area x and y are measured in; null on an ask made before 0446: the block's own. */
+  area_id: z.string().nullable().default(null),
   x: z.coerce.number(),
   y: z.coerce.number(),
   w: z.coerce.number(),
@@ -190,6 +192,8 @@ export const stageTeamAccessSchema = z.object({
   can_delete: z.boolean(),
   can_comment: z.boolean(),
   can_templates: z.boolean(),
+  /** The switches that are for the team's Heads alone (0213). */
+  heads_only: z.array(z.enum(['add', 'edit', 'delete', 'comment', 'templates'])).optional(),
 })
 export type StageTeamAccess = z.infer<typeof stageTeamAccessSchema>
 
@@ -307,20 +311,20 @@ export async function fetchStageTemplateRequests(): Promise<StageTemplateRequest
 export async function fetchStageTeamAccess(): Promise<StageTeamAccess[]> {
   const { data, error } = await supabase
     .from('permission_grants')
-    .select('capability, department_id, expires_at')
+    .select('capability, department_id, expires_at, leads_only')
     .like('capability', 'stage.%')
     .not('department_id', 'is', null)
   if (error) throw error
   return stageAccessFromGrants(
     z
-      .array(z.object({ capability: z.string(), department_id: z.string(), expires_at: z.string().nullable().default(null) }))
+      .array(z.object({ capability: z.string(), department_id: z.string(), expires_at: z.string().nullable().default(null), leads_only: z.boolean().default(false) }))
       .parse(data ?? [])
       .filter((g) => inDate(g.expires_at)),
   )
 }
 
 /** The teams' rows, from their grants: a switch is on where the team holds `stage.<key>`. */
-export function stageAccessFromGrants(grants: readonly { capability: string; department_id: string }[]): StageTeamAccess[] {
+export function stageAccessFromGrants(grants: readonly { capability: string; department_id: string; leads_only?: boolean }[]): StageTeamAccess[] {
   const rows = new Map<string, StageTeamAccess>()
   for (const g of grants) {
     const priv = PRIVILEGES.find((p) => `stage.${p.key}` === g.capability)
@@ -334,6 +338,7 @@ export function stageAccessFromGrants(grants: readonly { capability: string; dep
       can_templates: false,
     }
     ;(row as Record<string, unknown>)[priv.column] = true
+    if (g.leads_only) row.heads_only = [...(row.heads_only ?? []), priv.key]
     rows.set(g.department_id, row)
   }
   return [...rows.values()]
@@ -359,6 +364,8 @@ export type BlockPatch = Partial<Pick<StageBlock, 'label' | 'person_id' | 'color
 
 /** What a new block is made of; the rest is the database's defaults. */
 export type NewStageBlock = {
+  /** Only when putting back a block that was removed: its pinned notes find it by this. */
+  id?: string
   area_id: string
   label: string
   x: number
@@ -406,8 +413,10 @@ export async function updateStageBlock(id: string, patch: BlockPatch): Promise<v
 }
 
 export async function deleteStageBlock(id: string): Promise<void> {
-  const { error } = await supabase.from('stage_blocks').delete().eq('id', id)
+  const { data, error } = await supabase.from('stage_blocks').delete().eq('id', id).select('id')
   if (error) throw error
+  // RLS refuses a delete by removing no row, not with an error.
+  if (!data || data.length === 0) throw new Error('That block was not removed: it is locked or already gone, or removing blocks is not open to you.')
 }
 
 export async function addStageComment(layoutId: string, body: string, author: string, blockId: string | null): Promise<void> {
@@ -446,11 +455,11 @@ export async function lockStageBlock(id: string, lock: boolean): Promise<void> {
 
 export async function requestStageMove(
   blockId: string,
-  box: { x: number; y: number; w: number; h: number },
+  box: { x: number; y: number; w: number; h: number; area_id: string },
   note: string,
 ): Promise<void> {
   const { error } = await supabase.rpc('request_stage_move', {
-    p_block: blockId, p_x: box.x, p_y: box.y, p_w: box.w, p_h: box.h, p_note: note.trim() || null,
+    p_block: blockId, p_x: box.x, p_y: box.y, p_w: box.w, p_h: box.h, p_note: note.trim() || null, p_area: box.area_id,
   })
   if (error) throw error
 }
@@ -499,18 +508,22 @@ export async function deleteStageArea(id: string): Promise<void> {
   if (error) throw error
 }
 
-/** The grants that make these rows so, and clear these teams (0212): every switch said, on or off. */
-export function stageGrantChanges(rows: StageTeamAccess[], removeIds: string[]) {
-  return [
-    ...rows.flatMap((r) =>
-      PRIVILEGES.map((p) => ({ capability: `stage.${p.key}`, team: r.department_id, reach: r[p.column] ? ('all' as const) : null })),
-    ),
-    ...removeIds.flatMap((id) => PRIVILEGES.map((p) => ({ capability: `stage.${p.key}`, team: id, reach: null }))),
-  ]
+/**
+ * The ticks that moved between what is stored and what is drawn, as the
+ * grants Save makes of them. Only those: saying a tick again would give a
+ * Heads-only one to the whole team.
+ */
+export function stageGrantChanges(stored: Record<string, StageTeamAccess>, drawn: Record<string, StageTeamAccess>) {
+  return [...new Set([...Object.keys(stored), ...Object.keys(drawn)])].flatMap((team) =>
+    PRIVILEGES.filter((p) => !!stored[team]?.[p.column] !== !!drawn[team]?.[p.column]).map((p) => ({
+      capability: `stage.${p.key}`,
+      team,
+      reach: drawn[team]?.[p.column] ? ('all' as const) : null,
+    })),
+  )
 }
 
-export async function setStageTeamAccess(rows: StageTeamAccess[], removeIds: string[]): Promise<void> {
-  const changes = stageGrantChanges(rows, removeIds)
+export async function setStageTeamAccess(changes: ReturnType<typeof stageGrantChanges>): Promise<void> {
   if (changes.length === 0) return
   const { error } = await supabase.rpc('set_permission_grants', { p_changes: changes })
   if (error) throw error

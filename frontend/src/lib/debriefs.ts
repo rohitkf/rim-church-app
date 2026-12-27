@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import { addDays, dayCount } from './dateRange'
+import { changedRow } from './changedRow'
 
 /**
  * What a team said after the service, and how long it is kept.
@@ -173,14 +174,19 @@ export async function addDebriefItem(fields: {
   if (error) throw error
 }
 
+const NOT_SAVED = 'That was not saved. It may be closed to you now, or somebody else may have removed it.'
+const NOT_REMOVED = 'That was not removed. It may be closed to you now, or somebody else may have removed it already.'
+
 export async function updateDebriefItem(id: string, fields: { body: string }): Promise<void> {
   const body = fields.body.trim()
   if (!body) return
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('service_debrief_items')
     .update({ body })
     .eq('id', id)
+    .select('id')
   if (error) throw error
+  changedRow(data, NOT_SAVED)
 }
 
 /**
@@ -194,13 +200,15 @@ export async function setDebriefItemDone(
   done: boolean,
   userId: string,
 ): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('service_debrief_items')
     .update(
       done ? { done_at: new Date().toISOString(), done_by: userId } : { done_at: null, done_by: null },
     )
     .eq('id', id)
+    .select('id')
   if (error) throw error
+  changedRow(data, NOT_SAVED)
 }
 
 /**
@@ -213,8 +221,9 @@ export async function setDebriefItemDone(
  */
 export async function deleteDebriefItem(id: string, lastOne?: string | null): Promise<void> {
   if (lastOne) return deleteDebrief(lastOne)
-  const { error } = await supabase.from('service_debrief_items').delete().eq('id', id)
+  const { data, error } = await supabase.from('service_debrief_items').delete().eq('id', id).select('id')
   if (error) throw error
+  changedRow(data, NOT_REMOVED)
 }
 
 /** The number a newly added item sorts after. */
@@ -223,8 +232,9 @@ export function nextSortOrder(items: DebriefItem[]): number {
 }
 
 export async function deleteDebrief(id: string): Promise<void> {
-  const { error } = await supabase.from('service_debriefs').delete().eq('id', id)
+  const { data, error } = await supabase.from('service_debriefs').delete().eq('id', id).select('id')
   if (error) throw error
+  changedRow(data, NOT_REMOVED)
 }
 
 /** The minutes for one team on one service, if anybody has written them. */

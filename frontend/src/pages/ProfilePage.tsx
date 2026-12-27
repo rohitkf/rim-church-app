@@ -66,7 +66,8 @@ function sensitiveRowOf(s: SensitiveByUser) {
     // A status that does not run out cannot carry a date: a stale one
     // from an older visa would outlive it.
     visa_expiry: settled ? null : s.visa_expiry,
-    visa_has_expiry: settled ? false : (s.visa_has_expiry ?? null),
+    // Never asked reads as the empty box shown for it: saved as no answer, it would bring the joining form back.
+    visa_has_expiry: settled ? false : (s.visa_has_expiry ?? (s.visa_type ? false : null)),
     // Blank is no note at all.
     visa_note: s.visa_note?.trim() || null,
   }
@@ -146,6 +147,23 @@ export function ProfilePage() {
   const lastProblem = singleName ? null : nameProblem(lastName, 'Last name')
   const nameWaits = firstProblem ?? lastProblem
 
+  /*
+   * The phone and the dates wait as well: these are asked of everybody, so
+   * one saved blank would bring the joining form back over the whole app.
+   */
+  const phoneWaits = !phone.trim() && !!profile?.phone
+  const datesWait = !dob
+    ? 'Enter your date of birth.'
+    : !maritalStatus
+      ? 'Choose your marital status.'
+      : maritalStatus === 'married' && !anniversary
+        ? 'Enter the date you married.'
+        : null
+  const visaWaits =
+    sensitive && !isSettledStatus(sensitive.visa_type) && sensitive.visa_has_expiry && !sensitive.visa_expiry
+      ? 'Enter the date it expires.'
+      : null
+
   const profileId = profile?.id
   useEffect(() => {
     if (!profileId) return
@@ -176,13 +194,18 @@ export function ProfilePage() {
     const emergency = emergencyWaits
       ? savedEmergency.current
       : { name: emergencyName, relation: emergencyRelation, phone: emergencyPhone }
-    const core = coreOf(firstName, lastName, singleName, phone, dob, maritalStatus, anniversary, emergency)
+    const was = JSON.parse(savedCore.current) as ReturnType<typeof coreOf>
+    const core = {
+      ...coreOf(firstName, lastName, singleName, phone, dob, maritalStatus, anniversary, emergency),
+      ...(phoneWaits ? { phone: was.phone } : {}),
+      ...(datesWait ? { dob: was.dob, marital_status: was.marital_status, anniversary: was.anniversary } : {}),
+    }
     const json = JSON.stringify(core)
     // A cleared last name waits, unless they have said they have one name (0323).
     if (json === savedCore.current || !firstName.trim() || (!lastName.trim() && !singleName) || nameWaits) return
     // A date of birth that cannot be theirs waits to be put right (0321): the
     // note under it says what is wrong, and nothing is saved over what was there.
-    if (ownDobProblem(dob) && (core.dob ?? null) !== ((JSON.parse(savedCore.current) as { dob?: string | null }).dob ?? null)) return
+    if (ownDobProblem(dob) && core.dob !== was.dob) return
     const timer = window.setTimeout(async () => {
       // Anniversary arrived in a later migration. If the database hasn't had
       // it applied yet, save everything else rather than losing the edit.
@@ -199,10 +222,10 @@ export function ProfilePage() {
       refreshProfile()
     }, 900)
     return () => window.clearTimeout(timer)
-  }, [profileId, firstName, lastName, singleName, phone, dob, maritalStatus, anniversary, emergencyName, emergencyRelation, emergencyPhone, emergencyWaits, nameWaits, refreshProfile, errorText])
+  }, [profileId, firstName, lastName, singleName, phone, dob, maritalStatus, anniversary, emergencyName, emergencyRelation, emergencyPhone, emergencyWaits, nameWaits, phoneWaits, datesWait, refreshProfile, errorText])
 
   useEffect(() => {
-    if (!profileId || !sensitive || savedSensitive.current === null) return
+    if (!profileId || !sensitive || savedSensitive.current === null || visaWaits) return
     const row = sensitiveRowOf(sensitive)
     const json = JSON.stringify(row)
     if (json === savedSensitive.current) return
@@ -213,7 +236,7 @@ export function ProfilePage() {
       showToast('Compliance details saved')
     }, 900)
     return () => window.clearTimeout(timer)
-  }, [profileId, sensitive, errorText])
+  }, [profileId, sensitive, visaWaits, errorText])
 
   if (!profile) {
     return <p className="text-body-sm text-on-surface-variant">Loading profile…</p>
@@ -273,14 +296,19 @@ export function ProfilePage() {
         )}
       </SectionTile>
 
-      <SectionTile title="How to reach you" hint="Only you and the Owner can see these.">
+      <SectionTile title="How to reach you" hint="Only you, the Owner and the Admins can see these.">
         <div className="flex flex-col gap-4">
           <label className={labelClasses}>
             Email
             <input disabled value={profile.email} className={`${inputClasses} text-on-surface-variant opacity-70`} />
             <span className="text-label-sm text-on-surface-faint">The address you sign in with.</span>
           </label>
-          <PhoneField value={profile.phone ?? ''} onChange={setPhone} />
+          <PhoneField value={profile.phone ?? ''} onChange={setPhone} required />
+          {phoneWaits && (
+            <p role="status" className="text-label-sm text-error">
+              Enter your phone number. Not saved yet.
+            </p>
+          )}
         </div>
       </SectionTile>
 
@@ -290,7 +318,7 @@ export function ProfilePage() {
       <SectionTile
         tone="danger"
         title="In an emergency"
-        hint="Somebody we can ring if something happens to you at church. Only you and the Owner can see these."
+        hint="Somebody we can ring if something happens to you at church. Only you, the Owner and the Admins can see these."
       >
         <div className="flex flex-col gap-4">
           <label className={labelClasses}>
@@ -332,15 +360,15 @@ export function ProfilePage() {
         </div>
       </SectionTile>
 
-      <SectionTile title="Dates we celebrate" hint="Your birthday and anniversary are shown to everyone on the Celebrations page; your marital status is not. Leave out what doesn’t apply.">
+      <SectionTile title="Dates we celebrate" hint="Your birthday and anniversary are shown to everyone on the Dashboard and the Calendar; your marital status is not.">
         <div className="flex flex-col gap-4">
           <label className={labelClasses}>
-            Date of birth
+            <span className="required-mark">Date of birth</span>
             <DateField value={dob} onChange={setDob} label="Date of birth" max={latestOwnDob()} clearable />
             <AgeNote dob={dob} />
           </label>
           <label className={labelClasses}>
-            Marital status
+            <span className="required-mark">Marital status</span>
             <Select
               value={maritalStatus}
               onChange={setMaritalStatus}
@@ -350,7 +378,7 @@ export function ProfilePage() {
             />
           </label>
           <label className={labelClasses}>
-            Wedding anniversary
+            <span className={maritalStatus === 'married' ? 'required-mark' : undefined}>Wedding anniversary</span>
             <DateField
               value={anniversary}
               onChange={setAnniversary}
@@ -358,8 +386,13 @@ export function ProfilePage() {
               max={todayIso()}
               clearable
             />
-            <span className="text-label-sm text-on-surface-faint">Optional.</span>
+            {maritalStatus !== 'married' && <span className="text-label-sm text-on-surface-faint">Only if you have one to celebrate.</span>}
           </label>
+          {datesWait && (
+            <p role="status" className="text-label-sm text-error">
+              {datesWait} Not saved yet.
+            </p>
+          )}
         </div>
       </SectionTile>
 
@@ -371,7 +404,7 @@ export function ProfilePage() {
         ordinary text and cannot collide with anything.
       */}
       {sensitive && (
-        <SectionTile title="Compliance details" hint="Only you, the Owner and a Pastor can see these.">
+        <SectionTile title="Compliance details" hint="Only you, the Owner, the Admins and a Pastor can see these.">
           <div className="flex flex-col gap-4">
             {/* The same list the joining form offers, so the two cannot
                 drift into describing the same person differently. */}
@@ -406,7 +439,7 @@ export function ProfilePage() {
                 </label>
                 {sensitive.visa_has_expiry && (
                   <label className={labelClasses}>
-                    Visa expiry
+                    <span className="required-mark">Visa expiry</span>
                     <DateField
                       value={sensitive.visa_expiry ?? ''}
                       onChange={(d) => setSensitive({ ...sensitive, visa_expiry: d || null })}
@@ -414,6 +447,11 @@ export function ProfilePage() {
                       clearable
                     />
                   </label>
+                )}
+                {visaWaits && (
+                  <p role="status" className="text-label-sm text-error">
+                    {visaWaits} Not saved yet.
+                  </p>
                 )}
               </>
             )}

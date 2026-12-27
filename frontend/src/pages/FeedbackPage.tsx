@@ -28,6 +28,7 @@ import {
 } from '../lib/feedback'
 import { Lifespan } from '../components/Lifespan'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { ListSearch } from '../components/ListSearch'
 import { useListSearch } from '../lib/useListSearch'
 import { useConfirmAction } from '../components/ConfirmAction'
@@ -97,7 +98,7 @@ export function FeedbackPage() {
         />
       )}
 
-      <QueryState isLoading={query.isLoading} error={query.error}>
+      <QueryState isLoading={notRead(query)} error={query.error}>
         {isOwner && view === 'everyone' ? (
           <EveryonesFeedback items={all} openedId={openedId} />
         ) : (

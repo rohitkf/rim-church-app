@@ -5,6 +5,7 @@ import { ListSearch } from '../components/ListSearch'
 import { TeamRows } from '../components/OnMyWayCard'
 import { PageHeader, Tile } from '../components/Surface'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { useAppSettings } from '../lib/appSettings'
 import { churchClock } from '../lib/clockIn'
 import { TEAM_ARRIVALS_KEY, fetchTeamArrivals, teamsFor, type ArrivalPerson, type ArrivalTeam } from '../lib/onMyWay'
@@ -71,7 +72,7 @@ export function OnMyWayPage() {
         title="Arrivals"
         description="Every team today: who is here, who is on the way and when, who can’t make it, and who has said nothing. Only the times people gave, never where they are."
       />
-      <QueryState isLoading={query.isLoading} error={query.error}>
+      <QueryState isLoading={notRead(query)} error={query.error}>
         {!data?.on ? (
           <Tile>
             <p className="text-body-md text-on-surface">On my way is switched off.</p>

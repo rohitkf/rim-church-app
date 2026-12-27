@@ -57,6 +57,7 @@ const base = (over: Partial<ExportInput> = {}): ExportInput => ({
   includeUnassigned: true,
   // The Owner's export, which is the only one with contact details.
   includeContacts: true,
+  serviceDays: 14,
   today: TODAY,
   ...over,
 })
@@ -191,6 +192,11 @@ describe('the volunteer workbook', () => {
 
   it('counts each team and names who leads it', () => {
     expect(sheet(base(), 'Teams').rows[0]).toEqual(['Audio', 1, 1, 'Grace Mensah', ''])
+  })
+
+  it('says who is a Pastor and who has Overwatch', () => {
+    const of = sheet(base({ grants: [grant('u1', 'pastor'), grant('u2', 'overwatch')] }), 'Volunteers')
+    expect(column(of, 'Roles')).toEqual(['Overwatch', 'Pastor'])
   })
 
   it('spells out the app-wide roles alongside the team ones', () => {
@@ -438,16 +444,21 @@ describe('everything else that is known about a person', () => {
     { user_id: 'u1', department_id: 'd1', role_label: 'Front of house', date: '2026-10-04', service_type: 'English Service' },
     { user_id: 'u1', department_id: 'd1', role_label: 'Front of house', date: '2026-09-06', service_type: 'English Service' },
     { user_id: 'u1', department_id: 'd1', role_label: 'Monitors', is_shadow: true, date: '2026-10-18', service_type: 'English Service' },
-    // More than a year ago: on the Serving sheet, not in the count.
+    // Longer ago than services are kept: on the Serving sheet, not in the count.
     { user_id: 'u1', department_id: 'd1', role_label: 'Front of house', date: '2025-06-01', service_type: 'English Service' },
     { user_id: 'u2', department_id: 'd2', role_label: 'Camera', date: '2026-10-11', service_type: 'Malayalam Service' },
   ]
 
   it('counts how often somebody has served, when they last did and when they next will', () => {
     const of = sheet(base({ serving }), 'Volunteers')
-    expect(rowOf(of, 1)).toMatchObject({ 'Times on the rota, last 12 months': 2, 'Last served': '2026-10-04', 'Next on the rota': '2026-10-18' })
+    expect(rowOf(of, 1)).toMatchObject({ 'Times on the rota, last 14 days': 1, 'Last served': '2026-10-04', 'Next on the rota': '2026-10-18' })
     // Serving today counts as served, and nothing is coming.
-    expect(rowOf(of, 0)).toMatchObject({ 'Times on the rota, last 12 months': 1, 'Last served': '2026-10-11', 'Next on the rota': '' })
+    expect(rowOf(of, 0)).toMatchObject({ 'Times on the rota, last 14 days': 1, 'Last served': '2026-10-11', 'Next on the rota': '' })
+  })
+
+  it('names the rota count by the days services are kept', () => {
+    const of = sheet(base({ serving, serviceDays: 60 }), 'Volunteers')
+    expect(rowOf(of, 1)).toMatchObject({ 'Times on the rota, last 60 days': 2 })
   })
 
   it('lists every time on the rota on a Serving sheet, newest first', () => {

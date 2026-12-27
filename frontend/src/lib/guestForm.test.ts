@@ -6,9 +6,9 @@ import { CONFIRMATION, tidyPhones, answerHeadline, answerSections, dayAndTime, e
  * and how a filled one reads back on the visit's card.
  */
 const filled: GuestAnswers = {
-  full_name: 'Pastor Godlee Cherian',
+  full_name: 'Pastor Gideon Clayton',
   phone: '+91 98470 12345',
-  email: 'godlee@example.org',
+  email: 'gideon@example.org',
   home_church: 'Grace Church',
   place: 'Kochi, India',
   meeting_times: 'Saturday afternoon',
@@ -22,7 +22,7 @@ const filled: GuestAnswers = {
   allergies: 'Peanuts',
   other_needs: 'A lectern',
   confirmed: true,
-  signed_name: 'Godlee Cherian',
+  signed_name: 'Gideon Clayton',
 }
 
 describe('what stops the form being sent', () => {
@@ -64,7 +64,7 @@ describe('what stops the form being sent', () => {
   })
 
   it('catches an email that is not one and a departure before the arrival', () => {
-    expect(formProblems({ ...filled, email: 'godlee at example' }).map((p) => p.spot)).toEqual(['email'])
+    expect(formProblems({ ...filled, email: 'gideon at example' }).map((p) => p.spot)).toEqual(['email'])
     expect(formProblems({ ...filled, departure: '2027-06-03T09:00' }).map((p) => p.spot)).toEqual(['departure'])
   })
 })
@@ -92,7 +92,7 @@ describe('what is sent', () => {
   it('leaves the confirmation and the signature out of a form the church fills in for them', () => {
     const entered = tidyAnswers({ ...filled, signature: 'M1 2 L3 4' }, 'church')
     for (const k of ['confirmed', 'signed_name', 'signature', 'signed_on']) expect(entered, k).not.toHaveProperty(k)
-    expect(entered).toMatchObject({ full_name: 'Pastor Godlee Cherian', accommodation: 'hotel' })
+    expect(entered).toMatchObject({ full_name: 'Pastor Gideon Clayton', accommodation: 'hotel' })
   })
 })
 
@@ -201,7 +201,7 @@ describe('a filled form, read back', () => {
     ])
     expect(sections.find((s) => s.title === 'Confirmation')!.rows).toEqual([
       { label: 'Date', value: 'Thursday 20 May 2027' },
-      { label: 'Signature', value: 'Godlee Cherian' },
+      { label: 'Signature', value: 'Gideon Clayton' },
     ])
   })
 

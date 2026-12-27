@@ -518,10 +518,10 @@ export async function searchWritten(query: string): Promise<Hit[]> {
     written({ id: `alert-${a.id}`, kind: 'Alert', label: snippetAround(query, a.body), detail: 'An alert that went out', to: '/messages', page: '/messages' }, a.created_at)
   }
   for (const u of rowsOf(z.object({ id: z.string(), title: z.string(), body: text, created_at: text }), updates.data)) {
-    written({ id: `update-${u.id}`, kind: 'Update', label: u.title, detail: u.body ? snippetAround(query, u.body) : 'Church update', to: '/updates', page: '/updates' }, u.created_at)
+    written({ id: `update-${u.id}`, kind: 'Update', label: u.title, detail: u.body ? snippetAround(query, u.body) : 'Church update', to: `/updates?update=${u.id}`, page: '/updates' }, u.created_at)
   }
   for (const p of rowsOf(z.object({ id: z.string(), question: z.string(), created_at: text }), polls.data)) {
-    written({ id: `poll-${p.id}`, kind: 'Poll', label: p.question, detail: 'Poll', to: '/polls', page: '/polls' }, p.created_at)
+    written({ id: `poll-${p.id}`, kind: 'Poll', label: p.question, detail: 'Poll', to: `/polls?poll=${p.id}`, page: '/polls' }, p.created_at)
   }
   for (const i of rowsOf(z.object({ id: z.string(), title: z.string(), details: text, service_id: z.string(), created_at: text }), issues.data)) {
     written(

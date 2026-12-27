@@ -11,7 +11,7 @@ import { ACCESS_LEVELS } from '../lib/pageAccess'
 import { isPageCapability, levelsFrom } from '../lib/pageCells'
 import { PERMISSIONS, isLiveArea, withPageAccess, type Allowed } from '../lib/permissionMatrix'
 import { PERMISSIONS_KEY, usePermissions } from '../lib/usePermissions'
-import { blockableCapabilities, decide, grantableCapabilities, type CapabilityKey, type GrantReach, type PermissionGrant, type Where } from '../lib/permissions'
+import { blockableCapabilities, decide, grantableCapabilities, reachOf, type CapabilityKey, type GrantReach, type PermissionGrant, type Where } from '../lib/permissions'
 import { useErrorText } from '../lib/useErrorText'
 import {
   explainCapability,
@@ -26,8 +26,10 @@ import {
 } from '../lib/personAccess'
 import type { PageOpening } from '../lib/pageOpening'
 import { FINAL_APPROVERS_KEY, fetchFinalApprovers } from '../lib/finalApprovers'
+import { fetchNamedOnPurchase, namedOnPurchaseKey } from '../lib/useNamedOnPurchase'
 import { factsOf, type RoleRow, type RosterRow, type RotaRow } from '../lib/peopleFacts'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { Select } from './Select'
 import { PermissionPicker, ReachToggle } from './PermissionPicker'
 import { oneWayOnly, reachFor } from '../lib/permissionGroups'
@@ -220,7 +222,7 @@ export function PersonAccessCard({ onOpenRoles }: { onOpenRoles: () => void }) {
         title="Who are you asking about?"
         hint="Everything one person can open and do, and why — from the same rules the app follows. Nothing here changes anything."
       >
-        <QueryState isLoading={people.isLoading} error={people.error}>
+        <QueryState isLoading={notRead(people)} error={people.error}>
           <Select
             search
             aria-label="Person"
@@ -257,7 +259,7 @@ export function PersonAccessCard({ onOpenRoles }: { onOpenRoles: () => void }) {
       </SectionTile>
 
       {personId && (
-        <QueryState isLoading={person.isLoading || teams.isLoading} error={person.error ?? teams.error}>
+        <QueryState isLoading={notRead(person, teams)} error={person.error ?? teams.error}>
           {facts && (
             <>
               <PagesFor facts={facts} name={name} />
@@ -358,6 +360,7 @@ function PagesFor({ facts, name }: { facts: PersonFacts; name: string }) {
   // Clock In and Prayer open by the grid's answer too (0209, 0210), grants included.
   const holder = holderOf(facts, grants)
   const approvers = useQuery({ queryKey: [...FINAL_APPROVERS_KEY, 'all'], queryFn: fetchFinalApprovers })
+  const named = useQuery({ queryKey: namedOnPurchaseKey(facts.id), queryFn: () => fetchNamedOnPurchase(facts.id) })
   const granted = {
     clockInViewer: decide(overrides, holder, 'clockin.view', {}, teams),
     prayerCarer: decide(overrides, holder, 'prayer.pastoral', {}, teams),
@@ -368,6 +371,7 @@ function PagesFor({ facts, name }: { facts: PersonFacts; name: string }) {
     opens: (cap: CapabilityKey, where?: Where) => decide(overrides, holder, cap, where, teams),
     // Somebody named to give the final approval opens Checklists on no team (0411).
     finalApprover: (approvers.data ?? []).some((a) => a.user_id === facts.id),
+    namedOnPurchase: !!named.data,
   }
   const pages = pagesWithRules().map(({ item }) => ({ item, opening: openingFor(facts, item.to, settings, granted) }))
   const open = pages.filter((p) => p.opening.open).length
@@ -430,7 +434,7 @@ function GivenMore({
   grants: readonly PermissionGrant[]
   teamName: (id: string) => string
 }) {
-  const { can } = usePermissions()
+  const { can, overrides } = usePermissions()
   const editable = can('app.permissions')
   const queryClient = useQueryClient()
   const errorText = useErrorText()
@@ -445,8 +449,14 @@ function GivenMore({
 
   const held = grantsFor(facts, grants)
   const choices = useMemo(
-    () => grantableCapabilities().filter((key) => !held.some((h) => !h.teamId && h.grant.capability === key)),
-    [held],
+    () =>
+      grantableCapabilities().filter(
+        (key) =>
+          !held.some((h) => !h.teamId && h.grant.capability === key) &&
+          // An Admin wants only what the church has set to No for Admins: a grant by name still gives it.
+          (!facts.admin || reachOf(overrides, key, 'admin') === 'none'),
+      ),
+    [held, facts.admin, overrides],
   )
   // Several are given at once, and not every right can be given both ways:
   // one that cannot go as far as was chosen is given the way it can.
@@ -477,8 +487,8 @@ function GivenMore({
     onError: (err: unknown) => setError(errorText(err, 'Could not save that.')),
   })
 
-  // The Owner holds everything, and an Admin everything a grant could give.
-  if (facts.owner || facts.admin) {
+  // The Owner holds everything, and so does an Admin while nothing is set to No for Admins.
+  if (facts.owner || (facts.admin && held.length === 0 && choices.length === 0)) {
     return (
       <SectionTile title="Given one thing more" hint="Beyond what their profiles give.">
         <p className="text-body-sm text-on-surface-variant">
@@ -544,6 +554,7 @@ function GivenMore({
           <ActionButton
             tone="quiet"
             className="self-start"
+            disabled={choices.length === 0}
             onClick={() => {
               setError(null)
               setChoosing(true)

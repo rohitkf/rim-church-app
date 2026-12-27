@@ -14,6 +14,9 @@ const db = vi.hoisted(() => ({
   // What the template says its sessions follow (0376), and what saving that changed in the services to come.
   follows: [] as { template_id: string; session_key: string; role_id: string | null; group_id: string | null }[],
   followed: { linked: 0, unlinked: 0 },
+  // Whether opening or deleting a template is refused.
+  down: false,
+  deleted: [] as string[],
 }))
 /** The template's own save, apart from the one that says what its sessions follow. */
 const saves = () => db.rpc.filter((r) => r.fn === 'save_service_template_described')
@@ -25,7 +28,7 @@ vi.mock('../lib/queries', () => ({
   fetchServiceTemplates: () =>
     Promise.resolve([{ id: 't1', name: 'Malayalam Service', start_time: '11:30:00', created_at: 'x' }]),
   fetchTemplateSessions: () =>
-    Promise.resolve([
+    db.down ? Promise.reject(new Error('down')) : Promise.resolve([
       { id: 's1', template_id: 't1', order_index: 1, session_name: 'Worship', duration_minutes: 25 },
       { id: 's2', template_id: 't1', order_index: 2, session_name: 'Conclusion | Live Ens', duration_minutes: 2 },
     ]),
@@ -55,10 +58,17 @@ vi.mock('../lib/supabaseClient', () => ({
               error: null,
             }),
           in: () => chain,
+          is: () => chain,
           gte: () => Promise.resolve({ count: db.upcoming, error: null }),
         }
         return chain
       },
+      delete: () => ({
+        eq: (_col: string, id: string) => {
+          db.deleted.push(id)
+          return Promise.resolve({ error: db.down ? { message: 'no' } : null })
+        },
+      }),
     }),
     rpc: (fn: string, args: Record<string, unknown>) => {
       db.rpc.push({ fn, args })
@@ -85,6 +95,8 @@ beforeEach(() => {
   db.descriptions = []
   db.follows = []
   db.followed = { linked: 0, unlinked: 0 }
+  db.down = false
+  db.deleted = []
 })
 
 describe('editing a template reaches the services it made (0222)', () => {
@@ -129,6 +141,35 @@ describe('editing a template reaches the services it made (0222)', () => {
     expect(screen.queryByLabelText('What saving does to the upcoming services')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(saves()[0]?.args.p_upcoming).toBe('none'))
+  })
+})
+
+describe('a template that would be lost', () => {
+  it('asks before opening another over changes, and before cancelling them', async () => {
+    const user = show()
+    await user.type(await screen.findByPlaceholderText('English Sunday service'), 'Half written')
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(await screen.findByRole('heading', { name: 'Discard your changes?' })).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Half written')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Discard changes' }))
+    expect(await screen.findByDisplayValue('Worship')).toBeInTheDocument()
+    // Nothing changed since it was opened, so nothing to ask.
+    await user.click(screen.getByRole('button', { name: 'Cancel editing' }))
+    expect(screen.queryByDisplayValue('Worship')).toBeNull()
+  })
+
+  it('says what deleting it does to the repeat that uses it', async () => {
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText(/A repeat uses it: the services it makes from now on will have no running order/)).toBeInTheDocument()
+    expect(db.deleted).toEqual([])
+  })
+
+  it('says so when one will not open', async () => {
+    db.down = true
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not open that template.')
   })
 })
 

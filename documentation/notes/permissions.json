@@ -22,7 +22,7 @@
   "permission_blocks": {
    "what": "One person refused one right, whatever their role, their team or a grant says.",
    "made": "**Block them from…** and **Unblock** on [Access & Privileges](/settings/access-and-privileges), under **By person** (through `set_permission_blocks`). **Put it back** under **History** also does it.",
-   "read": "Anybody signed in. The app needs it to know what to show each person.",
+   "read": "The person it is about, and whoever has `app.permissions`. Whoever holds one Settings room sees the rights that belong to it.",
    "write": "Whoever has `app.permissions`: out of the box the Owner and Admins. The Owner and Admins cannot be blocked from anything. If somebody who is blocked is later made an Admin, the block does not count while they are one.",
    "kept": "Until somebody unblocks it, or the person's account is deleted.",
    "grows": "One row for each person and thing refused. It stays very small.",
@@ -74,7 +74,7 @@
   "permission_grants": {
    "what": "One right given to one person by name, or to one team, on top of what their role gives. There is at most one row for each right and person, and one for each right and team.",
    "made": "**Give them more…** and **Give the team more…** on [Access & Privileges](/settings/access-and-privileges), the lists of people in the [Clock In](/settings/clock-in), [Prayer](/settings/prayer), [Stage Layout](/settings/stage-layout), [Call Requests](/settings/call-requests), [Reception](/settings/reception) and [Page by Page](/settings/page-by-page) rooms, and the lists of who approves and who pays on [Expense Claims](/screens/expense-claims) and [Purchase Requests](/screens/purchase-requests). All of them go through `set_permission_grants`.",
-   "read": "Anybody signed in. The app needs it to know what to show each person.",
+   "read": "The person it was given to, and for a team everybody on it. Whoever has `app.permissions` sees all of them. Whoever holds one Settings room sees the rights that belong to it, and an Admin sees what each team has been given.",
    "write": "Whoever has `app.permissions` may give anything that can be given: out of the box the Owner and Admins. Whoever holds one Settings room may give only the rights that belong to it: `settings.prayer` for prayer, `settings.clockin` for clocking in, `settings.stage` for the stage, `settings.pages` for the Service Planner's buttons, and `calls.oversee` (out of the box also a Pastor) for helping with calls.",
    "kept": "Until taken back, until its end date, or until the person or the team is deleted. After its end date it stops counting at once. The nightly job (02:45 UTC) then deletes the row. When somebody's last grant for working at the door goes, the list of events they were limited to goes with it.",
    "grows": "One small row for each thing given. It stays small.",
@@ -123,6 +123,8 @@
  "functions": {
   "can_open_page": "Answers whether somebody may open a page. Yes for Overwatch while that page is left open to them, and for whoever is named to give the final approval on the Checklists page. Otherwise it asks `may` for the page's own right, such as `page.rota`. A page with no right of its own is open to Admins, and to others by `page_level`.",
   "delete_expired_permission_grants": "The nightly job at 02:45 UTC: deletes everything given whose end date has passed. The log gets a line for each.",
+  "given_rights_seen": "Used by the table rules on what has been given and refused: the rights whose lines the person signed in may read, because they run the Settings room each is given in, or run registrations.",
+  "given_teams_seen": "Used by the table rule on what has been given: the teams whose lines the person signed in may read. Their own, or every team for an Admin and the Owner.",
   "guest_file_may": "Answers whether the person signed in may touch one file kept about a guest pastor. They need `guests.pastors`, the file's name must have the right shape, and the pastor must be in the directory.",
   "log_permission_block": "Runs by itself: writes a line in `permission_changes` when somebody is blocked from something or unblocked.",
   "log_permission_change": "Runs by itself: writes a line in `permission_changes` when the church's cells, a team's own rules or a grant change, with what it was and what it became. Writes nothing when nothing really changed.",

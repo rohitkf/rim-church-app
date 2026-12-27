@@ -4,6 +4,7 @@ import { Lifespan } from '../components/Lifespan'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
+import { notRead } from '../lib/notRead'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { useMyTeams } from '../lib/useMyTeams'
@@ -70,6 +71,8 @@ import {
   withdrawAvailabilityRequest,
 } from '../lib/availabilityRequests'
 import { Named } from '../components/Named'
+import { changedRow } from '../lib/changedRow'
+import { showToast } from '../lib/toast'
 
 /**
  * Three answers, one tap.
@@ -449,8 +452,8 @@ export function AvailabilityPage() {
     [availabilityQuery.data, guestAnswersQuery.data],
   )
 
-  // The per-person breakdown, with who turned up, is for whoever may
-  // change somebody else's answer on that team.
+  // The per-person breakdown is for whoever may change somebody else's
+  // answer on that team, or mark who turned up (`marksAttendance`, below).
   const ledDepartmentIds = useMemo(
     () => myDepartments.filter((d) => can('avail.edit_others', { departmentId: d.id })).map((d) => d.id),
     [myDepartments, can],
@@ -493,15 +496,24 @@ export function AvailabilityPage() {
   // An Admin used to be asked about none at all. The Owner heads Media and
   // serves on it, and found no Yes, Maybe or No anywhere on the page: "why
   // don't i see the yes, no or maybe options in the availability section.
-  // Even though I'm owner, I'm also team head" (4 December 2026). The
-  // database always took their answer (availability_insert: your own, for
-  // a team you are on); only the page never offered the buttons.
+  // Even though I'm owner, I'm also team head" (4 December 2026).
+  //
+  // And only where the database takes the answer (availability_insert): a
+  // team whose list they are on, or one they lead and may add answers for.
+  // A Head who is not on their own team's list was offered three buttons
+  // that were all refused.
   // The teams they are on — as a preview has them, when it is one.
   const { teamIds: ownTeamIds } = useMyTeams()
   const ownDeptIds = useMemo(() => new Set(ownTeamIds), [ownTeamIds])
   const canAnswerFor = (departmentId: string) =>
-    (!isAdmin && !isOverwatch) || ownDeptIds.has(departmentId) || isDepartmentHead(departmentId)
+    ownDeptIds.has(departmentId) || (isDepartmentHead(departmentId) && can('avail.add_others', { departmentId }))
   const [overrideError, setOverrideError] = useState<string | null>(null)
+  // The line is at the top of a long page, so it is said where they are as well.
+  const complain = (fallback: string) => (err: unknown) => {
+    const text = errorText(err, fallback)
+    setOverrideError(text)
+    showToast(text, 'error', 6000)
+  }
 
   /*
    * The asks that are waiting on somebody, and the ones already answered.
@@ -585,6 +597,7 @@ export function AvailabilityPage() {
       if (error) throw error
     },
     onSuccess: (_data, { serviceId, departmentId }) => {
+      setOverrideError(null)
       // The dashboard's "Give availability" reminder, gone now rather than
       // whenever its next fetch lands (lib/reminders withoutAnswered).
       const team = (departmentsQuery.data ?? []).find((d) => d.id === departmentId)?.name
@@ -596,6 +609,7 @@ export function AvailabilityPage() {
       void queryClient.invalidateQueries({ queryKey: REMINDERS_KEY })
       return queryClient.invalidateQueries({ queryKey: ['availability'] })
     },
+    onError: complain('Your answer was not saved. Try again.'),
   })
 
   /*
@@ -675,10 +689,15 @@ export function AvailabilityPage() {
   // counts, so it's recorded against the same answer row.
   const setAttended = useMutation({
     mutationFn: async ({ id, attended }: { id: string; attended: boolean | null }) => {
-      const { error } = await supabase.from('availability').update({ attended }).eq('id', id)
+      const { data, error } = await supabase.from('availability').update({ attended }).eq('id', id).select('id')
       if (error) throw error
+      changedRow(data, 'That was not recorded. Marking who turned up may not be open to you for this team.')
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['availability'] }),
+    onSuccess: () => {
+      setOverrideError(null)
+      return queryClient.invalidateQueries({ queryKey: ['availability'] })
+    },
+    onError: complain('Who turned up was not recorded. Try again.'),
   })
 
   const myRow = (serviceId: string, departmentId: string) =>
@@ -689,7 +708,7 @@ export function AvailabilityPage() {
   const myAnswer = (serviceId: string, departmentId: string) =>
     myRow(serviceId, departmentId)?.status ?? null
 
-  const isLoading = servicesQuery.isLoading || departmentsQuery.isLoading || ownDeptsQuery.isLoading
+  const isLoading = notRead(servicesQuery, departmentsQuery, ownDeptsQuery)
 
   /*
    * Scroll to the team asked for, once, when the page has stopped moving:
@@ -836,6 +855,8 @@ export function AvailabilityPage() {
         {myDepartments.map((dept) => {
           const mine = myAnswer(service.id, dept.id)
           const leads = ledDepartmentIds.includes(dept.id)
+          // Who turned up is Headcount's to mark, by itself (0442).
+          const marksAttendance = can('day.attendance', { departmentId: dept.id })
           // Core members are the people expected to serve, and
           // they are the denominator: a guest is not somebody the
           // team is short of.
@@ -865,6 +886,10 @@ export function AvailabilityPage() {
             ...rollPeople.filter((p) => p.member_type === 'core').map((p) => p.user_id),
           ]
           const summary = availabilitySummary(coreIds, answers)
+          // Who the reminder can reach: not the people with no account, nor whoever presses it.
+          const toRemind = coreMembers.filter(
+            (m) => m.user_id !== myId && !answers.some((a) => a.user_id === m.user_id),
+          ).length
           const coreAnswered = answers.filter((a) => coreIds.includes(a.user_id)).length
           /*
            * Whether anybody can be marked present yet.
@@ -981,14 +1006,14 @@ export function AvailabilityPage() {
               {/* Chasing an answer belongs beside the count of
                   answers still missing, not in a settings page:
                   this is the moment a head notices. */}
-              {!finished && summary.noAnswer > 0 && can('avail.nudge', { departmentId: dept.id }) && (
+              {!finished && toRemind > 0 && can('avail.nudge', { departmentId: dept.id }) && (
                 <div className="mt-3">
                   <NudgeButton
                     rpc="nudge_availability"
                     args={{ dept_id: dept.id, svc_id: service.id }}
-                    nobodyLabel="Only you left to answer"
+                    nobodyLabel="Nobody new to remind: the rest were reminded already"
                   >
-                    Remind the {summary.noAnswer} still to answer
+                    Remind the {toRemind} still to answer
                   </NudgeButton>
                 </div>
               )}
@@ -1067,19 +1092,18 @@ export function AvailabilityPage() {
               {/* And what happens once it has run out: the answer is no
                   longer yours to change, but it is still yours to ask
                   about. A head's yes is what moves it. */}
-              {canAnswerFor(dept.id) && answersClosed && !finished && (
+              {/* Only from the team's own list: the ask is refused from anybody else. */}
+              {ownDeptIds.has(dept.id) && answersClosed && !finished && (
                 <AskToChangeAnswer
                   answered={mine}
                   pending={pendingFor(requests, myId!, service.id, dept.id)}
                   settled={settledFor(requests, myId!, service.id, dept.id)}
                   busy={askForChange.isPending || withdrawRequest.isPending}
-                  onAsk={(status, reason) =>
-                    askForChange.mutate({
-                      serviceId: service.id,
-                      departmentId: dept.id,
-                      status,
-                      reason,
-                    })
+                  onAsk={(status, reason, sent) =>
+                    askForChange.mutate(
+                      { serviceId: service.id, departmentId: dept.id, status, reason },
+                      { onSuccess: sent },
+                    )
                   }
                   onWithdraw={(id) => withdrawRequest.mutate(id)}
                 />
@@ -1103,7 +1127,7 @@ export function AvailabilityPage() {
                 />
               )}
 
-              {(leads || isOverwatch || can('avail.history', { departmentId: dept.id })) && teamMembers.length > 0 && (
+              {(leads || marksAttendance || isOverwatch || can('avail.history', { departmentId: dept.id })) && teamMembers.length > 0 && (
                 // Opened for the team the dashboard was touched on; after
                 // that it is the reader's, since the prop never changes.
                 <details className="mt-3" open={focused || undefined}>
@@ -1115,7 +1139,7 @@ export function AvailabilityPage() {
                       ten names each carrying the same sentence is a wall,
                       and the fact belongs to the morning, not to anybody
                       on the list. */}
-                  {!attendance.open && answers.some((a) => a.status === 'available') && (
+                  {marksAttendance && !attendance.open && answers.some((a) => a.status === 'available') && (
                     <p className="mt-2 text-label-sm text-on-surface-faint">
                       Present and no-show can be marked from {attendance.clock} on{' '}
                       {formatServiceDay(service.date)}, when {dept.name} is called in.
@@ -1205,7 +1229,9 @@ export function AvailabilityPage() {
                             />
                           )}
 
-                          {leads && !m.noAccount && answer?.status === 'available' && attendance.open && (
+                          {/* Your own row is your answer, closed to you with the rest: it is marked by
+                              somebody who may change answers. */}
+                          {marksAttendance && (m.user_id !== myId || leads) && !m.noAccount && answer?.status === 'available' && attendance.open && (
                             <div className="mt-1 flex flex-wrap items-center gap-2">
                               <span className="font-mono text-label-sm text-on-surface-variant">
                                 Turned up?

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MyGiving } from './MyGiving'
 import { GivingRecordsPage } from '../pages/GivingRecordsPage'
+import { isoDay, recentTaxYears } from '../lib/givingRecords'
 
 /*
  * Giving records and Gift Aid (0364): a member's own, on the Giving page,
@@ -23,15 +24,27 @@ let rpcData: Record<string, unknown> = {}
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     from: (table: string) => {
-      const filters: [string, unknown][] = []
-      const result = () => (rows[table] ?? []).filter((r) => filters.every(([k, v]) => r[k] === v))
+      const filters: ((r: Record<string, unknown>) => boolean)[] = []
+      let page: [number, number] = [0, 999]
+      const result = () => (rows[table] ?? []).filter((r) => filters.every((f) => f(r))).slice(page[0], Math.min(page[1] + 1, page[0] + 1000))
       const list = {
         select: () => list,
         order: () => list,
-        gte: () => list,
-        lte: () => list,
+        gte: (k: string, v: string) => {
+          filters.push((r) => String(r[k]) >= v)
+          return list
+        },
+        lte: (k: string, v: string) => {
+          filters.push((r) => String(r[k]) <= v)
+          return list
+        },
         eq: (k: string, v: unknown) => {
-          filters.push([k, v])
+          filters.push((r) => r[k] === v)
+          return list
+        },
+        // The API never hands back more than a thousand rows in one answer.
+        range: (a: number, b: number) => {
+          page = [a, b]
           return list
         },
         then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: result(), error: null }).then(ok),
@@ -42,7 +55,18 @@ vi.mock('../lib/supabaseClient', () => ({
     },
     rpc: (fn: string, args: Record<string, unknown>) => {
       calls.push({ fn, args })
-      return Promise.resolve({ data: rpcData[fn] ?? null, error: null })
+      const data = rpcData[fn] ?? null
+      if (!Array.isArray(data)) return Promise.resolve({ data, error: null })
+      let page: [number, number] = [0, 999]
+      const list = {
+        order: () => list,
+        range: (a: number, b: number) => {
+          page = [a, b]
+          return list
+        },
+        then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: data.slice(page[0], Math.min(page[1] + 1, page[0] + 1000)), error: null }).then(ok),
+      }
+      return list
     },
   },
 }))
@@ -219,6 +243,13 @@ describe('your own giving', () => {
     show(<MyGiving />)
     expect(await screen.findByText(/You made it out loud\. HMRC counts it once the church has sent you a written record/)).toBeInTheDocument()
   })
+
+  it('says cancelling one made out loud, within 30 days of its record, is as if it was never made', async () => {
+    rows = { givers: [giver], gifts: [], gift_aid_declarations: [declared({ how: 'spoken', written_sent_on: isoDay(new Date()) })] }
+    const user = show(<MyGiving />)
+    await user.click(await screen.findByRole('button', { name: 'Cancel my declaration' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('It is as if you had never made it')
+  })
 })
 
 describe('the giving records', () => {
@@ -261,8 +292,45 @@ describe('the giving records', () => {
     const user = show(<GivingRecordsPage />)
     await screen.findByText('3 gifts')
     await user.click(screen.getByRole('tab', { name: 'Gift Aid' }))
-    expect(screen.getByText('1 gift, £50.00: Gift Aid of £12.50.')).toBeInTheDocument()
+    expect(await screen.findByText('1 gift, £50.00: Gift Aid of £12.50.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Make the claim' }))
     await waitFor(() => expect(calls.map((c) => c.fn)).toContain('gift_aid_claim_make'))
+  })
+
+  it('counts what a claim would take in from the records, not from the tax year on screen', async () => {
+    const user = show(<GivingRecordsPage />)
+    await screen.findByText('3 gifts')
+    // Given between the two days, and on the records since the page was opened.
+    rows.gifts.push(gift('g4', 3000, thisYear()))
+    rpcData.gift_aid_standings = [...(rpcData.gift_aid_standings as object[]), { gift_id: 'g4', standing: 'claimable' }]
+    await user.click(screen.getByRole('tab', { name: 'Gift Aid' }))
+    expect(await screen.findByText('2 gifts, £80.00: Gift Aid of £20.00.')).toBeInTheDocument()
+  })
+
+  it('starts the days again when another tax year is chosen', async () => {
+    const user = show(<GivingRecordsPage />)
+    await screen.findByText('3 gifts')
+    await user.click(screen.getByRole('tab', { name: 'Gift Aid' }))
+    await screen.findByText('1 gift, £50.00: Gift Aid of £12.50.')
+    const [now, before] = recentTaxYears(isoDay(new Date()))
+    const choose = async (label: string) => {
+      await user.click(screen.getByRole('combobox', { name: 'Tax year' }))
+      await user.click(screen.getByRole('option', { name: label }))
+    }
+    const asked = () => calls.filter((c) => c.fn === 'gift_aid_standings').at(-1)?.args
+    await choose(before.label)
+    await waitFor(() => expect(asked()).toEqual({ p_from: before.from, p_to: before.to }))
+    // Back to a year already read: nothing is loading, and the days still follow it.
+    await choose(now.label)
+    expect(await screen.findByText('1 gift, £50.00: Gift Aid of £12.50.')).toBeInTheDocument()
+  })
+
+  it('adds up every gift of a year with more than one answer holds', async () => {
+    rows.gifts = Array.from({ length: 1203 }, (_, i) => gift(`m${i}`, 100, thisYear()))
+    rpcData.gift_aid_standings = rows.gifts.map((g) => ({ gift_id: g.id, standing: 'claimable' }))
+    const user = show(<GivingRecordsPage />)
+    expect(await screen.findByText('1203 gifts')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Gift Aid' }))
+    expect(await screen.findByText('1203 gifts, £1,203.00: Gift Aid of £300.75.')).toBeInTheDocument()
   })
 })

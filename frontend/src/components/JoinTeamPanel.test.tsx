@@ -81,6 +81,18 @@ describe('JoinTeamPanel', () => {
     expect(rpc).toHaveBeenCalledWith('withdraw_team_join', { request_id: 'req-1' })
   })
 
+  it('says when they can ask again after a refusal, and offers no button until then', () => {
+    renderPanel({
+      departments: [dept('d1', 'Media'), dept('d2', 'Worship')],
+      myRequests: [
+        { ...pendingFor('d1'), status: 'declined', responded_at: new Date(Date.now() - 3_600_000).toISOString() },
+        { ...pendingFor('d2'), id: 'req-2', status: 'declined', responded_at: new Date(Date.now() - 2 * 86_400_000).toISOString() },
+      ],
+    })
+    expect(screen.getByText(/Not this time\. You can ask again on \w+day after /)).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Ask again' })).toHaveLength(1)
+  })
+
   it('says nothing at all when there is nothing left to join', () => {
     const { container } = render(
       <QueryClientProvider client={new QueryClient()}>
@@ -116,7 +128,7 @@ describe('JoinTeamPanel', () => {
       // The button comes back, so it can be pressed again, and the reason
       // it stopped is on screen rather than left to be guessed at.
       expect(screen.getByRole('button', { name: 'Request to join' })).toBeInTheDocument()
-      expect(screen.getByText(/could not send that request/i)).toBeInTheDocument()
+      expect(screen.getByText(/server didn’t answer/i)).toBeInTheDocument()
     } finally {
       // Restored even on failure, or every test after this one inherits
       // a clock that does not move.

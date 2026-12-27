@@ -366,7 +366,8 @@ export function dbsStanding(hasDbs: boolean, row: { verified_at: string | null }
   return row.verified_at ? 'verified' : 'check'
 }
 
-export const DBS_STANDING_TEXT: Record<DbsStanding, string> = {
+export const DBS_STANDING_TEXT: Record<DbsStanding | 'unanswered', string> = {
+  unanswered: 'DBS: not answered',
   none: 'No DBS',
   details: 'DBS: no details',
   check: 'DBS to check',
@@ -378,14 +379,21 @@ export const DBS_STANDINGS_KEY = ['dbs-standings'] as const
 /**
  * Where everybody stands, by person, for a reader the database shows the
  * rows to: the yes or no from `profile_sensitive`, and whether there are
- * details behind a yes and a check behind those.
+ * details behind a yes and a check behind those. Somebody still on the
+ * joining form is left out: a no is what the database starts everybody at,
+ * and theirs is not an answer yet.
  */
 export async function fetchDbsStandings(): Promise<Record<string, DbsStanding>> {
-  const [answers, rows] = await Promise.all([
+  const [answers, rows, joining] = await Promise.all([
     supabase.from('profile_sensitive').select('user_id, has_dbs'),
     fetchDbsRows(),
+    supabase.from('profiles').select('id').is('onboarded_at', null),
   ])
   if (answers.error) throw answers.error
+  if (joining.error) throw joining.error
+  const unasked = new Set((joining.data ?? []).map((p) => p.id as string))
   const said = z.array(z.object({ user_id: z.string(), has_dbs: z.boolean() })).parse(answers.data ?? [])
-  return Object.fromEntries(said.map((row) => [row.user_id, dbsStanding(row.has_dbs, rows[row.user_id])]))
+  return Object.fromEntries(
+    said.filter((row) => row.has_dbs || !unasked.has(row.user_id)).map((row) => [row.user_id, dbsStanding(row.has_dbs, rows[row.user_id])]),
+  )
 }

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
 import { UPLOAD_LIMIT_BYTES, limitText } from '../lib/uploadLimits'
 import { useErrorText } from '../lib/useErrorText'
+import { PlainRefusal } from '../lib/humanError'
 import { Field, inputClasses } from './Surface'
 import { Select } from './Select'
 import { FileButton } from './FileButton'
@@ -90,9 +91,9 @@ export function ItemDocuments({
 
       if (file) {
         if (!ALLOWED.includes(file.type)) {
-          throw new Error('That file type is not accepted — PDF, image or spreadsheet only.')
+          throw new PlainRefusal('That file type is not accepted — PDF, image or spreadsheet only.')
         }
-        if (file.size > MAX_BYTES) throw new Error(`That file is over ${limitText(MAX_BYTES)}.`)
+        if (file.size > MAX_BYTES) throw new PlainRefusal(`That file is over ${limitText(MAX_BYTES)}.`)
         // Filed under the team, so the path itself says who owns it — which
         // is what the storage rules read to decide who may write here.
         const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(-80)
@@ -114,7 +115,7 @@ export function ItemDocuments({
       }
 
       const href = link.trim()
-      if (!/^https?:\/\//i.test(href)) throw new Error('A link needs to start with http:// or https://')
+      if (!/^https?:\/\//i.test(href)) throw new PlainRefusal('A link needs to start with http:// or https://')
       const { error: rowError } = await supabase.from('inventory_documents').insert({
         item_id: itemId,
         department_id: departmentId,

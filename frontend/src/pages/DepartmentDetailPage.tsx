@@ -23,7 +23,9 @@ import { Under18Mark } from '../components/Under18Mark'
 import { HEAD_ON_PAGE, ON_CARD } from '../lib/stickyHead'
 import { useAuth } from '../auth/AuthContext'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { SearchField } from '../components/SearchField'
+import { Overlay } from '../components/Surface'
 import { searchList, tokensOf } from '../lib/searchMatch'
 import { HANDBOOK_BUCKET, useHandbookUrl } from '../lib/useHandbookUrl'
 import { HandbookUploadModal } from '../components/HandbookUploadModal'
@@ -31,6 +33,7 @@ import { useDebouncedValue } from '../lib/useDebouncedValue'
 import { searchProfiles, type ProfileSearchResult } from '../lib/queries'
 import { DepartmentRolesCard } from '../components/DepartmentRolesCard'
 import { useErrorText } from '../lib/useErrorText'
+import { PlainRefusal } from '../lib/humanError'
 import { useConfirmAction } from '../components/ConfirmAction'
 import {
   GUESTS_KEY,
@@ -102,12 +105,15 @@ const sensitiveRowSchema = sensitiveByUserSchema.extend({ user_id: z.string() })
 
 async function fetchSensitive(userIds: string[]): Promise<Record<string, SensitiveByUser>> {
   if (userIds.length === 0) return {}
-  const { data, error } = await supabase
-    .from('profile_sensitive')
-    .select('user_id, visa_type, has_dbs, visa_expiry')
-    .in('user_id', userIds)
+  const [{ data, error }, joining] = await Promise.all([
+    supabase.from('profile_sensitive').select('user_id, visa_type, has_dbs, visa_expiry').in('user_id', userIds),
+    supabase.from('profiles').select('id').in('id', userIds).is('onboarded_at', null),
+  ])
   if (error) throw error
-  const rows = z.array(sensitiveRowSchema).parse(data)
+  if (joining.error) throw joining.error
+  // A no is what the database starts everybody at: before the joining form is done it is not an answer.
+  const unasked = new Set((joining.data ?? []).map((p) => p.id as string))
+  const rows = z.array(sensitiveRowSchema).parse(data).filter((row) => row.has_dbs || !unasked.has(row.user_id))
   return Object.fromEntries(rows.map((row) => [row.user_id, row]))
 }
 
@@ -331,7 +337,7 @@ export function DepartmentDetailPage() {
             setAddError(null)
             return 'offered'
           }
-          throw new Error('No registered user matches that — pick someone from the suggestions.')
+          throw new PlainRefusal('No registered user matches that — pick someone from the suggestions.')
         }
         userId = found
       }
@@ -423,7 +429,7 @@ export function DepartmentDetailPage() {
               onClick={() =>
                 ask({
                   title: `Remove ${who} from the team?`,
-                  body: 'They stay on the guest roll and can be added back at any time.',
+                  body: 'They come off this team’s coming rotas. They stay on the guest roll and can be added back at any time.',
                   confirmLabel: 'Remove',
                   onConfirm: () => removeRollGuest.mutate(g.id),
                 })
@@ -443,7 +449,11 @@ export function DepartmentDetailPage() {
       const { error } = await supabase.from('department_members').delete().eq('id', memberId)
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['department-members', id] }),
+    onSuccess: () => {
+      setAddError(null)
+      queryClient.invalidateQueries({ queryKey: ['department-members', id] })
+    },
+    onError: (err: unknown) => setAddError(errorText(err, 'Could not remove them.')),
   })
 
   /*
@@ -641,7 +651,7 @@ export function DepartmentDetailPage() {
             </div>
 
 
-            <QueryState isLoading={membersQuery.isLoading} error={membersQuery.error}>
+            <QueryState isLoading={notRead(membersQuery)} error={membersQuery.error}>
               {/*
                 The table needs room for every column it has, and for an
                 Admin that is six: a name, an age, a standing, an email, a
@@ -714,7 +724,7 @@ export function DepartmentDetailPage() {
                                     ? `${m.profiles.first_name} ${m.profiles.last_name}`
                                     : 'this person'
                                 } from the team?`,
-                                body: 'They keep their account and can be added back at any time.',
+                                body: 'They come off this team’s coming rotas. They keep their account and can be added back at any time.',
                                 confirmLabel: 'Remove',
                                 onConfirm: () => removeMember.mutate(m.id),
                               })
@@ -797,7 +807,7 @@ export function DepartmentDetailPage() {
                                     ? `${m.profiles.first_name} ${m.profiles.last_name}`
                                     : 'this person'
                                 } from the team?`,
-                                body: 'They keep their account and can be added back at any time.',
+                                body: 'They come off this team’s coming rotas. They keep their account and can be added back at any time.',
                                 confirmLabel: 'Remove',
                                 onConfirm: () => removeMember.mutate(m.id),
                               })
@@ -958,7 +968,7 @@ export function DepartmentDetailPage() {
             <p className="mt-1 text-body-sm text-on-surface-variant">
               People from other teams who can see this team's pages.
             </p>
-            <QueryState isLoading={membersQuery.isLoading} error={membersQuery.error}>
+            <QueryState isLoading={notRead(membersQuery)} error={membersQuery.error}>
               <ul className="mt-4 flex flex-col gap-3">
                 {shownGuests.map((m) => (
                     <li
@@ -999,7 +1009,7 @@ export function DepartmentDetailPage() {
                                     ? `${m.profiles.first_name} ${m.profiles.last_name}`
                                     : 'this person'
                                 } from the team?`,
-                                body: 'They keep their account and can be added back at any time.',
+                                body: 'They come off this team’s coming rotas. They keep their account and can be added back at any time.',
                                 confirmLabel: 'Remove',
                                 onConfirm: () => removeMember.mutate(m.id),
                               })
@@ -1072,14 +1082,9 @@ export function DepartmentDetailPage() {
         )}
 
         {confirmRemoveHandbook && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="remove-handbook-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-          >
+          <Overlay label="Remove this handbook?" closable={false} onDismiss={() => setConfirmRemoveHandbook(false)}>
             <div className="w-full max-w-md rounded-[var(--radius-card)] bg-surface-lowest hairline p-6 shadow-lg">
-              <h2 id="remove-handbook-title" className="text-headline-md">
+              <h2 className="text-headline-md">
                 Remove this handbook?
               </h2>
               <p className="mt-2 text-body-sm text-on-surface-variant">
@@ -1108,7 +1113,7 @@ export function DepartmentDetailPage() {
                 </button>
               </div>
             </div>
-          </div>
+          </Overlay>
         )}
       </div>
 

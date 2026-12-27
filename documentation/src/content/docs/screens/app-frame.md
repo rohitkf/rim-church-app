@@ -282,7 +282,8 @@ Every dialog behaves the same way:
 
 - The page behind it is dimmed and does not scroll, and goes back to where it was.
 - Tapping outside it closes it, unless it has to be answered, as an alert has.
-- Escape closes the one on top, and only that one.
+- Escape closes the one on top, and only that one. With a menu open inside it, Escape closes the menu first.
+- With a keyboard, Tab stays inside it. When it closes you are back where you were on the page.
 - Most have a cross at the top right of the screen, which stays there however long the form is.
 
 ## Colour and season

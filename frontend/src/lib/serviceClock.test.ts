@@ -71,6 +71,13 @@ describe('the service clock', () => {
       expect(clock?.next?.id).toBe('sermon')
     })
 
+    it('waits on a first session marked not started, and does not count to the second', () => {
+      const held = apply(plan(), holdPlan(plan(), 0, at('10:01')))
+      const clock = serviceClock(held, at('10:04'), null, { gaps: true })
+      expect(clock).toMatchObject({ current: null, to: 'session', target: at('10:00'), holding: true })
+      expect(clock?.next?.id).toBe('worship')
+    })
+
     it('keeps counting past the planned end until somebody calls it', () => {
       expect(serviceClock(plan(), at('11:26'), null)).toBeNull()
       const clock = serviceClock(plan(), at('11:26'), null, { gaps: true })

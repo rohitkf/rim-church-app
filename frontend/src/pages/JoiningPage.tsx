@@ -116,7 +116,7 @@ function YesNo({
   )
 }
 
-/** What is already on record of the half only they and the Owner can read. */
+/** What is already on record of the half only they, the Owner, the Admins and a Pastor can read. */
 interface StoredStatus {
   visa_type: string | null
   visa_has_expiry: boolean | null
@@ -540,7 +540,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
                   problem('anniversary')
                 ) : (
                   <span className="text-label-sm text-on-surface-faint">
-                    Shown on the Celebrations page, like your birthday.
+                    Shown on the Dashboard and the Calendar, like your birthday.
                   </span>
                 )}
               </label>
@@ -553,7 +553,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
             Right to be here, and DBS
           </h2>
           <p className="mt-1 text-label-md text-on-surface-faint">
-            Only you, the Owner and a Pastor can see these.
+            Only you, the Owner, the Admins and a Pastor can see these.
           </p>
           <div className="mt-4 flex flex-col gap-4">
             <label id={joiningFieldId('visaType')} className={labelClasses}>
@@ -644,7 +644,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
             Where you live
           </h2>
           <p className="mt-1 text-label-md text-on-surface-faint">
-            Only you, your family on the app and the Owner can see this. A linked spouse shares it.
+            Only you, your family on the app, the Owner and the Admins can see this. A linked spouse shares it.
           </p>
           {home === undefined ? (
             <p className="mt-4 text-body-sm text-on-surface-variant">Loading your address…</p>
@@ -709,7 +709,7 @@ export function JoiningPage({ completing = false }: { completing?: boolean }) {
             In an emergency
           </h2>
           <p className="mt-1 text-label-md text-on-surface-faint">
-            Somebody we can ring if something happens to you at church. Only you and the Owner can see this.
+            Somebody we can ring if something happens to you at church. Only you, the Owner and the Admins can see this.
           </p>
           <div className="mt-4 flex flex-col gap-4">
             <label id={joiningFieldId('emergencyName')} className={labelClasses}>

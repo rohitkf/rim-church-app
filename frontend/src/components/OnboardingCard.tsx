@@ -168,7 +168,7 @@ export function OnboardingCard() {
     })
   }, [rows, filter, show])
 
-  if (!can('people.onboard')) return null
+  if (!can('people.onboard', { anyTeam: true })) return null
 
   const toggle = (id: string) =>
     setPicked((prev) => {
@@ -191,7 +191,7 @@ export function OnboardingCard() {
             onClick={() =>
               ask({
                 title: 'Send the tour to everyone?',
-                body: 'Every account gets the tour for their standing the next time they open the app, and a notification saying so.',
+                body: `Everybody on the list below${loaded ? ` (${rows.length})` : ''} gets the tour for their standing the next time they open the app, and a notification saying so.`,
                 confirmLabel: 'Send to everyone',
                 onConfirm: () => send.mutate(null),
               })

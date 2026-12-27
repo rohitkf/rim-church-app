@@ -8,7 +8,7 @@ import { SETTINGS_PAGES, capabilitiesFor, pageSlug, teamRows } from '../lib/page
 import { settingsForPage } from '../lib/settingsCatalog'
 import { PERMISSIONS, ROLES, isLiveArea, withGrants, type Capability, type PermissionArea, type RoleKey } from '../lib/permissionMatrix'
 import { REACH_LABEL, isFixed, reachOf, ruleFor, teamChoice, type CapabilityKey, type GridRole, type Reach } from '../lib/permissions'
-import { usePermissionDraft } from '../lib/usePermissionDraft'
+import { usePermissionDraft, type PermissionDraft } from '../lib/usePermissionDraft'
 import { useAppSettings } from '../lib/appSettings'
 import { useNavNames } from '../lib/navNames'
 import { fetchDepartments } from '../lib/queries'
@@ -59,11 +59,13 @@ function rowsOf(areas: PermissionArea[]): { c: Capability; live: boolean }[] {
   return out
 }
 
-export function AccessByPage({ areas = PERMISSIONS }: { areas?: PermissionArea[] }) {
+/** `draft`: the room's own, when By page and By role share one, so a change outlives a switch of tab. */
+export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: PermissionArea[]; draft?: PermissionDraft }) {
   const [params, setParams] = useSearchParams()
   const askedPage = params.get('page')
   const askedCap = params.get('cap')
-  const perms = usePermissionDraft()
+  const own = usePermissionDraft()
+  const perms = draft ?? own
   const { editable, stored, working, pending } = perms
   const settings = useAppSettings()
   const names = useNavNames()
@@ -147,7 +149,7 @@ export function AccessByPage({ areas = PERMISSIONS }: { areas?: PermissionArea[]
             options={[{ value: '', label: 'Every role' }, ...SHOWN_ROLES.map((r) => ({ value: r.key, label: r.label }))]}
           />
         </div>
-        <dl aria-label="What the answers mean" className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-body-sm lg:grid-cols-4">
+        <dl aria-label="What the answers mean" className="grid gap-x-4 gap-y-1.5 text-body-sm min-[360px]:grid-cols-2 lg:grid-cols-4">
           {(
             [
               ['All', 'Anywhere in the church'],

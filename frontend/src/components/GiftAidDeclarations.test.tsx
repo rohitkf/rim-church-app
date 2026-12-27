@@ -69,6 +69,12 @@ beforeEach(() => {
 })
 
 describe('the list of Gift Aid declarations', () => {
+  it('says one cancelled as if it had never been made covers no gift', async () => {
+    const user = show(book({ declarations: [declaration('d1', 'v1', { how: 'spoken', cancelled_on: iso(1), voided: true })] }))
+    await user.click(screen.getByRole('tab', { name: 'Cancelled' }))
+    expect(screen.getByRole('list', { name: 'Declarations' })).toHaveTextContent(/Covers no gift: cancelled .*, as if it had never been made/)
+  })
+
   it('says in sum how many have one, how many count today and how many need something', () => {
     show()
     const sum = screen.getByRole('region', { name: 'Declarations in sum' })

@@ -244,6 +244,13 @@ describe('one of a repeat, taken out', () => {
     expect(onDone).not.toHaveBeenCalled()
   })
 
+  it('a meeting somebody booked says they are told, and told again if it is put back', async () => {
+    const start = new Date(ONCE.starts_at)
+    render(<DiaryEntrySheet draft={newDraft(start, new Date(ONCE.ends_at))} editing={ONCE} day={null} keeper="pastor" bookedBy="Mia Member" onDone={() => Promise.resolve()} onClose={() => {}} onDeleted={() => Promise.resolve()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(within(screen.getByRole('alertdialog')).getByText(/Mia Member booked: they are told it is cancelled\. It can be put back .* for 30 days, and they are then told it is on after all\.$/)).toBeInTheDocument()
+  })
+
   it('from the first one, every one after it is the whole entry: deleted, into Recently deleted', async () => {
     const { user, onDeleted } = show(PRAYER, '2027-02-01')
     await choose(user, 'This one and every one after it')

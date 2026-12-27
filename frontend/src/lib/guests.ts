@@ -30,7 +30,7 @@ export const GUESTS_KEY = ['guests']
  * How a guest is written wherever they are named.
  *
  * The designation is part of how a church says somebody's name — "Pastor
- * Godlee" is not "Godlee" with a label attached — so it is printed in
+ * Gideon" is not "Gideon" with a label attached — so it is printed in
  * front of it rather than shown as a badge beside it.
  */
 export function guestLabel(guest: { name: string; title?: string | null }): string {
@@ -96,7 +96,7 @@ export function alreadyOnTheRoll(guests: Guest[], name: string): Guest | null {
 
 /**
  * The guests a search finds, best match first: by name with its
- * designation ("Ps Godlee" finds Pastor Godlee Cherian as "godlee" does),
+ * designation ("Ps Gideon" finds Pastor Gideon Clayton as "gideon" does),
  * then by the note beside it. Both halves of the roll: somebody who has
  * since joined is still somebody being looked for.
  */

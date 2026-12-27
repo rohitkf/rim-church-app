@@ -429,7 +429,7 @@ export async function claimPdf(lib: PdfLib, f: PdfFacts, o: PdfOptions): Promise
   // -- the account -----------------------------------------------------------------------------
   heading(f.church_card ? 'Paid with' : confirmation ? 'Paid into' : 'Pay into')
   if (f.church_card) para(`${f.self_sponsored ? `Self sponsored by ${f.raised_by}` : 'The church card'}. There is nothing to pay back.`)
-  else if (f.bank_wiped) para('The bank details were removed once it was paid: the church keeps them no longer than it needs to.', 10.5, muted)
+  else if (f.bank_wiped) para('The bank details have been removed: the church keeps them no longer than it needs to.', 10.5, muted)
   else if (!f.bank) para('Not shown here. The bank details are on the claim in the app.', 10.5, muted)
   else {
     row('Name on account', f.bank.name ?? '-')

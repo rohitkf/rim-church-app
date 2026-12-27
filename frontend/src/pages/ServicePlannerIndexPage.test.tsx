@@ -13,25 +13,22 @@ const auth = { isAdmin: true, session: { user: { id: 'u1' } } }
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => auth }))
 const db = vi.hoisted(() => ({
   rpc: [] as { fn: string; args: unknown }[],
-  inserted: [] as unknown[],
+  // What starting a repeat answers: its first service, or null when that is too far ahead to be made yet.
+  first: 'first-of-series' as string | null,
 }))
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     from: () => ({
       select: () => ({ order: () => Promise.resolve({ data: [], error: null }) }),
-      insert: (row: unknown) => {
-        db.inserted.push(row)
-        return {
-          select: () => ({ single: () => Promise.resolve({ data: { id: 'one-off' }, error: null }) }),
-        }
-      },
     }),
     rpc: (fn: string, args: unknown) => {
       db.rpc.push({ fn, args })
-      return Promise.resolve({ data: 'first-of-series', error: null })
+      return Promise.resolve({ data: fn === 'create_service' ? 'one-off' : db.first, error: null })
     },
   },
 }))
+const showToast = vi.hoisted(() => vi.fn())
+vi.mock('../lib/toast', () => ({ showToast }))
 const planner = vi.hoisted(() => ({ services: [] as Record<string, unknown>[] }))
 const access = vi.hoisted(() => ({ calendar: true, settled: true }))
 vi.mock('../lib/usePageAccess', () => ({
@@ -44,7 +41,6 @@ vi.mock('../lib/monthGrid', async () => {
 vi.mock('../lib/queries', () => ({
   fetchServices: () => Promise.resolve(planner.services),
   fetchServiceTemplates: () => Promise.resolve([]),
-  fetchTemplateSessions: () => Promise.resolve([]),
 }))
 
 function renderPage() {
@@ -136,7 +132,7 @@ describe('a service that repeats', () => {
   async function openForm() {
     auth.isAdmin = true
     db.rpc = []
-    db.inserted = []
+    db.first = 'first-of-series'
     const user = renderPage()
     await user.click(await screen.findByRole('button', { name: /new service/i }))
     const dialog = await screen.findByRole('dialog')
@@ -148,7 +144,7 @@ describe('a service that repeats', () => {
     await user.click(within(dialog).getByRole('button', { name: /^\W*Create service$/ }))
     expect(toPutRight()).toEqual(['Choose the date.', 'Say which service it is, like English or Malayalam.'])
     expect(unmarked(dialog)).toEqual([])
-    expect(db.inserted).toHaveLength(0)
+    expect(db.rpc).toHaveLength(0)
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await user.click(await screen.findByRole('button', { name: 'New service' }))
@@ -163,8 +159,7 @@ describe('a service that repeats', () => {
 
     await screen.findByText('Opened service')
     // With no template picked it says so (0341): what a template says to do in a session is found through this.
-    expect(db.inserted).toEqual([{ date: '2026-10-04', service_type: 'English Service', template_id: null }])
-    expect(db.rpc).toEqual([])
+    expect(db.rpc).toEqual([{ fn: 'create_service', args: { p_date: '2026-10-04', p_name: 'English Service', p_template: null } }])
   })
 
   it('words the choices for the day that was picked', async () => {
@@ -205,8 +200,27 @@ describe('a service that repeats', () => {
         },
       },
     ])
-    // Not also made one at a time from here: the repeat is the database's.
-    expect(db.inserted).toEqual([])
+  })
+
+  it('says a repeat that starts far ahead is saved, and when it appears, with no page to open', async () => {
+    const { user, dialog } = await openForm()
+    db.first = null
+    await pickDate(user, within(dialog).getByRole('button', { name: 'Date of the service' }), '2026-12-06')
+    await user.type(within(dialog).getByLabelText(/service type/i), 'Carols')
+    await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Repeats' }), 'Every week on Sunday')
+    await user.click(within(dialog).getByRole('button', { name: /Create repeating service/ }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/The repeat is saved.*October 11, 2026/))
+    expect(screen.queryByText('Opened service')).toBeNull()
+  })
+
+  it('has forgotten the repeat when the form was cancelled', async () => {
+    const { user, dialog } = await openForm()
+    await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Repeats' }), 'Every week')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await user.click(await screen.findByRole('button', { name: 'New service' }))
+    expect(within(await screen.findByRole('dialog')).getByRole('combobox', { name: 'Repeats' })).toHaveTextContent('Doesn’t repeat')
   })
 })
 

@@ -3,6 +3,7 @@ import { formatPhoneInternational } from '../lib/phone'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { ActionButton, ActionLink, Overlay, PageHeader, SegmentedControl, Tile } from '../components/Surface'
 import { SearchField } from '../components/SearchField'
 import { GuestAvatar } from '../components/GuestAvatar'
@@ -142,7 +143,7 @@ export function GuestPastorsPage() {
         className="mb-5 sm:w-fit"
       />
       {tab !== 'directory' && (
-        <QueryState isLoading={directory.isLoading || ledger.isLoading} error={directory.error ?? ledger.error}>
+        <QueryState isLoading={notRead(directory, ledger)} error={directory.error ?? ledger.error}>
           {directory.data &&
             ledger.data &&
             (tab === 'timeline' ? (
@@ -153,7 +154,7 @@ export function GuestPastorsPage() {
         </QueryState>
       )}
       {tab === 'directory' && (
-      <QueryState isLoading={directory.isLoading} error={directory.error}>
+      <QueryState isLoading={notRead(directory)} error={directory.error}>
         {directory.data && (
           <div className="flex flex-col gap-4">
             {waiting.length > 0 && <WaitingList waiting={waiting} onChanged={putBack} />}

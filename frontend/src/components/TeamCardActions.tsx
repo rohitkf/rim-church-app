@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabaseClient'
 import { useErrorText } from '../lib/useErrorText'
+import { PlainRefusal } from '../lib/humanError'
 import { teamKind } from '../lib/teamKind'
 import { useConfirmAction } from './ConfirmAction'
 import { DEFAULT_DEPT_COLOR } from '../lib/deptBadge'
@@ -87,7 +88,7 @@ export function TeamCardActions({
       .eq('id', dept.id)
       .select()
     if (error) throw error
-    if (!data || data.length === 0) throw new Error('That change did not save — you may not have permission to edit this team.')
+    if (!data || data.length === 0) throw new PlainRefusal('That change did not save — you may not have permission to edit this team.')
     return data[0] as Department
   }
 
@@ -260,8 +261,9 @@ export function TeamCardActions({
               Delete {dept.name}?
             </h3>
             <p className="mt-2 text-body-sm text-on-surface-variant">
-              Its membership, roles, role checklists, rota assignments and availability go with it.
-              Nobody loses their account. There's no undo.
+              Everything of the team&rsquo;s goes with it: its members, roles, checklists, rota and availability, its
+              chat, polls, debriefs, issues and attendance, its whole inventory register and its purchase requests, and
+              the events that are only its own. Nobody loses their account. There&rsquo;s no undo.
             </p>
             {error && (
               <p className="mt-3 rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">

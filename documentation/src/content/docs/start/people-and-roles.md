@@ -309,7 +309,7 @@ The Owner and an Admin can look at the app as any other kind of person, to check
 | **Remove the account** | `people.remove`. Admins | The account goes |
 | **Take a role or a team away** | The rights named above | They keep the account and whatever else they hold |
 
-Nobody can block or remove themselves this way, or the Owner. Only the Owner can block or remove an Admin. The page a blocked person sees is described in [Closed, blocked and updating](/screens/closed-blocked-updating).
+Nobody can block or remove themselves this way, or the Owner. While somebody is an Admin, only the Owner can block or remove them. The page a blocked person sees is described in [Closed, blocked and updating](/screens/closed-blocked-updating).
 
 ## Where it lives in the code
 

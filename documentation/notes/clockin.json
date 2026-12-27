@@ -201,7 +201,7 @@
   "clock_in_place_stamp": "Writes who set the church's place and when, whatever was sent.",
   "clock_in_remove": "Removes a clock-in, with a reason that goes into the history. Only the Owner and Admins. It leaves the attended mark as it is.",
   "clock_in_restamp_calls": "When a team's call time for today or a later day changes, puts the new first call time on the clock-ins of that day. Past days are left as they were.",
-  "clock_in_set_time": "Changes the time of a clock-in, with a reason. Only the Owner and Admins. The new time has to be on the same day.",
+  "clock_in_set_time": "Changes the time of a clock-in, with a reason. Only the Owner and Admins. The new time has to be on the same day, and has to have come.",
   "clock_in_short_address": "Turns a map answer into a short address: street, area, town and postcode, each once. Says \"No street address here\" when there is nothing to use.",
   "clock_in_stamp_call": "Writes the person's first call time on a new clock-in, so early and late can be told later.",
   "clock_in_still_out": "Lists who is down for a day and has not clocked in, by team, with their call time and whether they have a request waiting. Empty for anybody who may not see the clock-ins.",

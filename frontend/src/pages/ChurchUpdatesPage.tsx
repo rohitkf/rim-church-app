@@ -101,7 +101,8 @@ export function ChurchUpdatesPage() {
     mutationFn: async ({ id, patch }: { id: string; patch: Partial<ChurchUpdate> }) => {
       const { error: e } = await supabase
         .from('church_updates')
-        .update({ ...patch, updated_at: new Date().toISOString() })
+        // Pinning is not an edit, so it does not mark the update edited.
+        .update('title' in patch ? { ...patch, updated_at: new Date().toISOString() } : patch)
         .eq('id', id)
       if (e) throw e
     },

@@ -23,6 +23,8 @@ export function useOwnMemberships(): {
   memberships: OwnMembership[]
   teamIds: string[]
   isLoading: boolean
+  isPending: boolean
+  isPaused: boolean
   isSuccess: boolean
   isError: boolean
   error: Error | null
@@ -47,11 +49,13 @@ export function useOwnMemberships(): {
   )
   const teamIds = useMemo(() => memberships.map((m) => m.department_id), [memberships])
 
-  if (viewAs) return { memberships, teamIds, isLoading: false, isSuccess: true, isError: false, error: null }
+  if (viewAs) return { memberships, teamIds, isLoading: false, isPending: false, isPaused: false, isSuccess: true, isError: false, error: null }
   return {
     memberships,
     teamIds,
     isLoading: query.isLoading,
+    isPending: query.isPending,
+    isPaused: query.isPaused,
     isSuccess: query.isSuccess,
     isError: query.isError,
     error: query.error,

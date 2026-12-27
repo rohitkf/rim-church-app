@@ -62,6 +62,7 @@ There is one card for each service that is on. If two services are on at once, t
 | **Running order** | A link to that service's running order | Always |
 | **Now:** and a session's name | The session that is on | While a session is on, or is being kept on past its time |
 | **Between sessions** | The planned gap between two sessions | When one has ended and the next is not due yet |
+| **Waiting to start** | The first session has been marked **Not started** | While that mark is on and no session is running |
 | The big number, such as `4:05` or `1:02:09` | Minutes and seconds left, with hours in front when there is an hour or more | Always |
 | The big number with a minus, such as `−2:17` | How far past the time it is | Once the time has passed |
 | **73 minutes remaining**, **2 minutes over**, **Under a minute remaining**, **Under a minute over** | The same time as one number of minutes, for holding up on a card | Always |
@@ -145,7 +146,7 @@ flowchart TD
   D -->|"Yes"| E{"Is a session on?"}
   E -->|"Yes, and another follows"| F["Count to the next session's start"]
   E -->|"Yes, and it is the last"| G["Count to the planned end"]
-  E -->|"No, it is a gap"| H["Between sessions: count to the next start"]
+  E -->|"No, it is a gap"| H["Between sessions, or Waiting to start: count to the next start"]
   E -->|"No, the plan has run out"| I["Count past the planned end, with a minus"]
 ```
 

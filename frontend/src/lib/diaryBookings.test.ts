@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clearOf, lengthsFor, mayCancel, meetingFrom, onTheMark, otherTimes, queueLine, startsIn, toStep, type TakenBlock } from './diaryBookings'
+import { clearOf, lengthsFor, mayCancel, meetingFrom, onTheMark, otherTimes, queueLine, readBookings, startsIn, toStep, type TakenBlock } from './diaryBookings'
 
 /*
  * Asking for time in the Pastor's diary (0362): what a press or a drag on
@@ -48,6 +48,17 @@ describe('a meeting asked for in free time', () => {
 
   it('snaps to the quarter hour', () => {
     expect(toStep(t('10:29'))).toEqual(t('10:15'))
+  })
+})
+
+describe('a request nobody answered', () => {
+  it('stops waiting once its time has passed, and one still to come goes on waiting', () => {
+    const row = (id: string, at: string, status = 'waiting') => ({
+      id, keeper_id: 'p', keeper_name: 'Paul Pastor', asked_by: 'm', asked_by_name: 'Mia Member', starts_at: t(at).toISOString(), ends_at: t('18:00').toISOString(),
+      about: 'The choir', how: 'phone', status, reply: null, entry_id: null, created_at: t('07:00').toISOString(),
+    })
+    const read = readBookings([row('gone', '08:00'), row('ahead', '10:00'), row('met', '08:00', 'approved')], t('09:00'))
+    expect(read.map((b) => [b.id, b.status])).toEqual([['gone', 'lapsed'], ['ahead', 'waiting'], ['met', 'approved']])
   })
 })
 

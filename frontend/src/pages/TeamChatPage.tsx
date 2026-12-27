@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { fetchDepartments } from '../lib/queries'
+import { supabase } from '../lib/supabaseClient'
 import { useOwnMemberships } from '../lib/useOwnMemberships'
 import { PageHeader } from '../components/Surface'
 import { TeamBoard } from '../components/TeamBoard'
@@ -30,11 +31,24 @@ export function TeamChatPage() {
   // Which rooms somebody may read and post in is the church's to say
   // (Settings › Access & Privileges, msg.chat).
   const { can } = usePermissions()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   // A notification about a poll names the team it was asked of, so the
   // link can open that room rather than whichever one comes first.
   const [params] = useSearchParams()
-  const requestedId = params.get('team')
+  // An alert or a mention names the message, so its room is looked up.
+  const messageId = params.get('message')
+  const roomOfMessage = useQuery({
+    queryKey: ['team-message-room', messageId],
+    queryFn: async () => {
+      const { data } = await supabase.from('team_messages').select('department_id').eq('id', messageId!).maybeSingle()
+      return (data?.department_id as string | undefined) ?? null
+    },
+    enabled: !!messageId,
+  })
+  const requestedId = params.get('team') ?? roomOfMessage.data ?? null
+  // A room picked here stands until another link is opened.
+  const link = params.toString()
+  const [selected, setSelected] = useState<{ link: string; id: string } | null>(null)
+  const selectedId = selected?.link === link ? selected.id : null
 
   const departmentsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments })
   const membershipsQuery = useOwnMemberships()
@@ -64,12 +78,12 @@ export function TeamChatPage() {
     <div className="mx-auto w-full max-w-[1360px]">
       <PageHeader
         title="Team Chat"
-        description="The room for your team — what is said here stays with the people on it."
+        description="The room for your team. The Admins and Overwatch can read it too."
       />
       <Lifespan page="team-chat" className="mb-4" />
 
       <QueryState
-        isLoading={departmentsQuery.isLoading || membershipsQuery.isLoading}
+        isLoading={departmentsQuery.isLoading || membershipsQuery.isLoading || roomOfMessage.isLoading}
         error={departmentsQuery.error ?? membershipsQuery.error}
         isEmpty={myTeams.length === 0}
         emptyMessage="You are not on a team yet, so there is no room to show. A team head adds you to their team."
@@ -84,8 +98,8 @@ export function TeamChatPage() {
               <button
                 key={d.id}
                 type="button"
-                onClick={() => setSelectedId(d.id)}
-                className={`tap shrink-0 rounded-full px-4 py-2 text-body-sm font-medium transition-colors duration-200 ${
+                onClick={() => setSelected({ link, id: d.id })}
+                className={`tap max-w-full rounded-full px-4 py-2 text-body-sm font-medium transition-colors duration-200 ${
                   d.id === departmentId
                     ? 'bg-primary text-on-primary'
                     : 'bg-raised text-on-surface-variant hover:bg-raised-strong'
@@ -106,7 +120,7 @@ export function TeamChatPage() {
 
           <div className="flex flex-col gap-5">
             {/* Renders nothing for anyone who cannot send one. */}
-            <TeamAlertPanel />
+            <TeamAlertPanel departmentId={departmentId} />
             <p className="rounded-[var(--radius-tile)] bg-surface-lowest hairline p-5 text-body-sm text-on-surface-variant">
               Team polls have moved to the{' '}
               <Link to="/polls" className="font-medium text-accent-blue-soft hover:underline">

@@ -353,7 +353,7 @@ describe('a setting’s row on its page', () => {
     expect(within(kept).getByText('Inventory')).toBeInTheDocument()
     const limits = screen.getByRole('region', { name: 'Uploads and the app’s own logs' })
     expect(within(limits).getByText('Team handbook').closest('li')).toHaveTextContent('10 MB')
-    expect(within(limits).getByText(/keep one week, cleared every Tuesday/)).toBeInTheDocument()
+    expect(within(limits).getByText(/keep one week, cleared every night/)).toBeInTheDocument()
   })
 
   it('says plainly that a clock deletes, and that what a page shows is not who may see it', async () => {

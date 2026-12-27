@@ -25,7 +25,7 @@ const MAX = 500
  * they can or might serve. Someone who already answered no is not chased
  * about a service they have answered for.
  */
-export function TeamAlertPanel() {
+export function TeamAlertPanel({ departmentId = null }: { departmentId?: string | null }) {
   // Which teams somebody may alert is the church's to say (msg.alert_team).
   const { can } = usePermissions()
   const errorText = useErrorText()
@@ -43,17 +43,21 @@ export function TeamAlertPanel() {
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 6)
 
-  const [deptId, setDeptId] = useState('')
+  // A team picked here stands for the room it was picked in: open another room and it starts from that one.
+  const [pick, setPick] = useState<{ room: string | null; id: string } | null>(null)
   const [scope, setScope] = useState<'team' | 'service'>('team')
   const [serviceId, setServiceId] = useState('')
   const [body, setBody] = useState('')
   const [note, setNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const chosenDept = deptId || departments[0]?.id || ''
+  const room = departments.find((d) => d.id === departmentId)
+  const chosenDept = (pick?.room === departmentId && pick.id) || (room ?? departments[0])?.id || ''
   const chosenService = serviceId || upcoming[0]?.id || ''
 
   const send = useMutation({
+    // An alert kept until the signal returns arrives too late to be one: it is refused at once instead.
+    networkMode: 'always',
     mutationFn: async () => {
       const { data, error: rpcError } = await supabase.rpc('alert_team', {
         dept_id: chosenDept,
@@ -124,15 +128,17 @@ export function TeamAlertPanel() {
       </p>
 
       <div className="mt-4 flex flex-col gap-4">
-        {departments.length > 1 && (
+        {departments.length > 1 ? (
           <label className="flex flex-col gap-1.5">
             <span className="text-label-sm text-on-surface-variant">Team</span>
             <Select
               value={chosenDept}
-              onChange={setDeptId}
+              onChange={(id) => setPick({ room: departmentId, id })}
               options={departments.map((d) => ({ value: d.id, label: d.name }))}
             />
           </label>
+        ) : (
+          <p className="text-body-sm text-on-surface">To {departments[0].name}</p>
         )}
 
         <div className="flex flex-col gap-1.5">

@@ -8,6 +8,7 @@ import { CHANGE_KINDS, SHOWN, changeMatches, describeChange, fetchChanges, putBa
 import { PERMISSIONS_KEY, usePermissions } from '../lib/usePermissions'
 import { useErrorText } from '../lib/useErrorText'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { Select } from './Select'
 import { Tile, inputClasses } from './Surface'
 import { Named } from './Named'
@@ -70,7 +71,7 @@ export function PermissionLogCard() {
   })
 
   return (
-    <QueryState isLoading={changes.isLoading} error={changes.error}>
+    <QueryState isLoading={notRead(changes)} error={changes.error}>
       <Tile>
         <h2 className="text-body-lg font-semibold text-on-surface">Who changed which rule</h2>
         <p className="mt-1 text-body-sm text-on-surface-variant">

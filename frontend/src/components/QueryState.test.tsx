@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager, useQuery } from '@tanstack/react-query'
 import { isNoSuchRow } from '../lib/pageErrors'
+import { notRead } from '../lib/notRead'
 import { QueryState } from './QueryState'
 
 /*
@@ -217,5 +218,73 @@ describe('a page about one thing that is not there', () => {
     )
     expect(screen.queryByRole('heading', { name: 'Team not found' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+})
+
+describe('a page opened with no signal', () => {
+  let client: QueryClient
+  const page = (read: () => Promise<string[]>) => {
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    function Page({ own }: { own?: boolean }) {
+      const events = useQuery({ queryKey: ['events'], queryFn: read })
+      const rows = events.data ?? []
+      return own ? (
+        <QueryState isLoading={notRead(events)} error={events.error}>
+          {rows.length === 0 ? <p>No events yet.</p> : <p>{rows[0]}</p>}
+        </QueryState>
+      ) : (
+        <QueryState isLoading={events.isLoading} error={events.error} isEmpty={rows.length === 0} emptyMessage="No events yet.">
+          <p>{rows[0]}</p>
+        </QueryState>
+      )
+    }
+    return (own?: boolean) => (
+      <QueryClientProvider client={client}>
+        <Page own={own} />
+      </QueryClientProvider>
+    )
+  }
+  afterEach(() => onlineManager.setOnline(true))
+
+  it.each([false, true])('says it needs signal and not that there is nothing, then loads (own empty words: %s)', async (own) => {
+    onlineManager.setOnline(false)
+    render(page(() => Promise.resolve(['Harvest supper']))(own))
+    expect(await screen.findByText(/there is no signal/)).toBeInTheDocument()
+    expect(screen.queryByText('No events yet.')).toBeNull()
+    act(() => onlineManager.setOnline(true))
+    expect(await screen.findByText('Harvest supper')).toBeInTheDocument()
+  })
+
+  it('still says there is nothing when that was read before the signal went', async () => {
+    const show = page(() => Promise.resolve([]))
+    const { rerender } = render(show())
+    expect(await screen.findByText('No events yet.')).toBeInTheDocument()
+    act(() => onlineManager.setOnline(false))
+    // Asked again with no signal: that waits too, and what was read still stands.
+    act(() => void client.invalidateQueries())
+    rerender(show())
+    expect(screen.getByText('No events yet.')).toBeInTheDocument()
+  })
+
+  it('does not say a list was never read when it was, and only something beside it was not', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(['songs'], [])
+    onlineManager.setOnline(false)
+    function Page() {
+      const songs = useQuery<string[]>({ queryKey: ['songs'], queryFn: () => Promise.resolve([]), staleTime: Infinity })
+      useQuery({ queryKey: ['beside'], queryFn: () => Promise.resolve(1) })
+      return (
+        <QueryState isLoading={songs.isLoading} error={songs.error} isEmpty={songs.data?.length === 0} emptyMessage="No songs yet.">
+          <p>list</p>
+        </QueryState>
+      )
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <Page />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText(/not everything on this page has been read/)).toBeInTheDocument()
+    expect(screen.queryByText(/This has not been read yet/)).toBeNull()
   })
 })

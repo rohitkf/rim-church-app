@@ -35,6 +35,7 @@ const STATUS_CHIP: Record<DiaryBooking['status'], string> = {
   approved: 'bg-accent-green/15 text-accent-green-soft',
   declined: 'bg-accent-red/15 text-accent-red-soft',
   cancelled: 'bg-raised text-on-surface-variant',
+  lapsed: 'bg-raised text-on-surface-variant',
 }
 
 /**

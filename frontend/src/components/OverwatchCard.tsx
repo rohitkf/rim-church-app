@@ -10,6 +10,7 @@ import { OVERWATCH_ACTS, overwatchHasSwitch, overwatchOpens, overwatchPageKey, t
 import { reachOf } from '../lib/permissions'
 import { usePermissionDraft } from '../lib/usePermissionDraft'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { SectionTile } from './Surface'
 import { usePermissions } from '../lib/usePermissions'
 import { InlineRow, SaveBar, SettingList, Switch } from './SettingRows'
@@ -105,7 +106,7 @@ export function OverwatchCard() {
   }
 
   return (
-    <QueryState isLoading={room.query.isLoading} error={room.query.error}>
+    <QueryState isLoading={notRead(room.query)} error={room.query.error}>
       {draft && (
         <div className="flex flex-col gap-4">
           <p className="px-1 text-body-sm text-on-surface-variant">

@@ -24,6 +24,7 @@ export const NOTIFICATION_TYPES = [
   'church_update',
   'service_issue',
   'mention',
+  'team_mention',
   'rota_dropout',
   'availability_change_request',
   'availability_change_decision',
@@ -61,6 +62,9 @@ export const NOTIFICATION_TYPES = [
   'registration_sold_out',
   'registration_message',
   'health_note',
+  'ownership_offered',
+  'ownership_accepted',
+  'ownership_declined',
 ] as const
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
@@ -81,7 +85,8 @@ const NOTIFICATIONS: Record<NotificationType, { label: string; href: string }> =
   // The reminder itself names the service and the teams waiting (0220); this is only the fallback.
   availability_reminder: { label: 'Can you serve? Your team is waiting on you', href: '/availability' },
   checklist_reminder: { label: 'Your service checklist still has something on it', href: '/checklists' },
-  team_alert: { label: 'A message from your team', href: '/messages' },
+  // Its reference is the message in the team's chat, so a tap opens that team's room.
+  team_alert: { label: 'A message from your team', href: '/team-chat' },
   // An announcement has no page of its own: the words are the whole of
   // it, and they are already in the bell and in the banner. The dashboard
   // is where somebody who taps it should land.
@@ -103,6 +108,8 @@ const NOTIFICATIONS: Record<NotificationType, { label: string; href: string }> =
   stage_move_request: { label: 'Somebody wants to move a locked block on a stage layout', href: '/stage' },
   stage_move_decided: { label: 'Your request to move a block was answered', href: '/stage' },
   mention: { label: 'Someone mentioned you', href: '/messages' },
+  // Named in a team's chat (0443), where mention is the board's.
+  team_mention: { label: 'Someone mentioned you in your team chat', href: '/team-chat' },
   // Carries its own sentence — who dropped out, of what — so the label is
   // only the fallback if the body ever goes missing.
   rota_dropout: { label: 'Somebody has dropped off your rota', href: '/rota' },
@@ -155,6 +162,10 @@ const NOTIFICATIONS: Record<NotificationType, { label: string; href: string }> =
   registration_message: { label: 'Somebody asked for help with an event', href: '/registrations' },
   // Once a day at most, and only when something new has failed (0284); the line says what.
   health_note: { label: 'Something in the app has failed', href: '/settings/health' },
+  // None carries words of its own (0033). The offer is answered on Volunteers.
+  ownership_offered: { label: 'You have been offered ownership of the app', href: '/volunteers' },
+  ownership_accepted: { label: 'Your offer of ownership was accepted', href: '/volunteers' },
+  ownership_declined: { label: 'Your offer of ownership was declined', href: '/volunteers' },
 }
 
 function known(type: string): NotificationType | null {
@@ -183,6 +194,7 @@ export function notificationHref(type: string, referenceId?: string | null): str
   if (!t) return '/'
   if (t === 'team_join_approved' && referenceId) return `/departments/${referenceId}`
   if (t === 'team_chat' && referenceId) return `/team-chat?team=${referenceId}`
+  if ((t === 'team_alert' || t === 'team_mention') && referenceId) return `/team-chat?message=${referenceId}`
   // A poll's and an update's reference is the thing itself, so the link
   // opens the page at it.
   if (t === 'team_poll' && referenceId) return `/polls?poll=${referenceId}`

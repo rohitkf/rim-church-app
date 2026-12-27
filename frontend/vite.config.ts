@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -35,5 +36,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     // Styles are left out of the tests, but for a stylesheet read as text (lib/looks.test.ts).
     css: { include: [/\.css\?raw$/] },
+    // The edge functions name their client as Deno does; lib/inviteFunction.test.ts runs one with a pretend client.
+    alias: [{ find: /^jsr:@supabase\/supabase-js@.*$/, replacement: fileURLToPath(new URL('./node_modules/@supabase/supabase-js/dist/index.mjs', import.meta.url)) }],
   },
 })

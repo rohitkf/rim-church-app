@@ -282,12 +282,12 @@ See [How long things are kept](/data/how-long-things-are-kept) and [Jobs that ru
 | There is no signal when you save | A message at the foot of the screen says **No signal. This is waiting, and saves when the signal is back. Keep the app open.** When it has gone through: **The signal is back, and what was waiting is saved.** If it was then refused: **The signal is back, but a change that was waiting did not save. Check it and try again.** |
 | The server did not answer | **Could not reach the server. Check your connection and try again.**, or **The server took too long to respond. Check your connection and try again.** |
 | You add a point, but you no longer have the right or the window closed as you pressed | **You don't have permission to do that.** Nothing is saved |
-| You change, tick or remove a point in the same case | Nothing is changed, and the list goes on showing the point as it was |
+| You change, tick or remove a point in the same case | **That was not saved.** or **That was not removed.**, and why. What you were typing stays |
 | The team or the service was deleted while you typed | **Something this depends on is missing — it may have been deleted while you were working.**, or the permission message above |
 | Two people add a team's very first point at the same moment | The second is told **That already exists.** Adding it again works |
 | Any other refusal | One of **Could not add that item.**, **Could not change that item.**, **Could not tick that item off.**, **Could not remove that item.** or **Could not remove those minutes.** |
 
-Apart from the two about the signal, these messages show in the red strip at the top of the page. An Admin also sees the database's own words. The box to add a point empties when **Add** is pressed, so a point that was refused has to be typed again.
+Apart from the two about the signal, these messages show in the red strip at the top of the page. An Admin also sees the database's own words. They also show at the foot of the screen for a few seconds. The box to add a point empties only once the point is saved, so a point that was refused is still there to send again.
 
 ## Where it lives in the code
 

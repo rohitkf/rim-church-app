@@ -122,6 +122,20 @@ describe('the family card', () => {
     expect(state.rpc[0].args).toMatchObject({ p_id: null, p_where: 'home', p_kind: 'child', p_first: 'Sam', p_last: 'Mensah' })
   })
 
+  it('takes a son or daughter out of their parents’ home, not the parent', async () => {
+    state.rows.household_members = [
+      member({ id: 'mum', kind: 'adult', user_id: 'u2', person: { id: 'u2', first_name: 'Grace', last_name: 'Mensah', dob: null } }),
+      member({ id: 'me', kind: 'child', user_id: 'u1', person: { id: 'u1', first_name: 'Rohit', last_name: 'K', dob: null } }),
+    ]
+    const user = userEvent.setup()
+    show(<FamilyCard />)
+    const parents = await screen.findByRole('region', { name: 'Parents' })
+    await user.click(await within(parents).findByRole('button', { name: 'Unlink' }))
+    expect(within(parents).getByText(/Leave your parents’ home here\?/)).toBeInTheDocument()
+    await user.click(within(parents).getByRole('button', { name: 'Yes, unlink' }))
+    await waitFor(() => expect(state.rpc).toEqual([{ fn: 'remove_household_person', args: { p_id: 'me' } }]))
+  })
+
   it('asks whether there are children before offering to add one', async () => {
     const user = userEvent.setup()
     state.rows.household_members = []

@@ -8,6 +8,7 @@ import { ServiceLinks } from '../components/ServiceLinks'
 import { ActionButton, Overlay, PageHeader, Pill, SegmentedControl, Tile, inputClasses, BackLink } from '../components/Surface'
 import { Select, triggerClasses } from '../components/Select'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { isNoSuchRow } from '../lib/pageErrors'
 import { Lifespan } from '../components/Lifespan'
 import { StageCanvas, type BlockBox } from '../components/StageCanvas'
@@ -159,9 +160,9 @@ export function StageLayoutPage() {
    *
    * Every change is written as it is made, so a step back is the opposite
    * change, written and logged like any other — the history keeps both
-   * lines. A block an undo puts back is a new row, so `aliases` follows
-   * each old id to the block that now stands for it, and earlier steps
-   * about that block still find it. The stack is this page's alone: it
+   * lines. A block an undo puts back has the id it had, so the notes
+   * pinned to it are on it again; `aliases` follows an id to whatever row
+   * came back for it, for the earlier steps. The stack is this page's alone: it
    * goes when the page does, and never undoes anybody else's work.
    */
   const [undoStack, setUndoStack] = useState<UndoStep[]>([])
@@ -184,7 +185,7 @@ export function StageLayoutPage() {
     return b
   }
   const putBack = async (layout: string, before: StageBlock[]) => {
-    const made = await restoreStageBlocks(layout, before.map(snapshotOf))
+    const made = await restoreStageBlocks(layout, before.map((b) => ({ id: b.id, ...snapshotOf(b) })))
     before.forEach((b, i) => {
       if (made[i]) aliases.current.set(b.id, made[i].id)
     })
@@ -361,7 +362,7 @@ export function StageLayoutPage() {
   const confirmDelete = (block: StageBlock) =>
     ask({
       title: `Remove ${block.label}?`,
-      body: 'It comes off the stage. The log keeps a line saying who removed it.',
+      body: `It comes off the stage. The log keeps a line saying who removed it.${notesOn(block.id).length > 0 ? ' The notes pinned to it move to Comments.' : ''}`,
       confirmLabel: 'Remove',
       onConfirm: () => remove.mutate(block),
     })
@@ -429,7 +430,10 @@ export function StageLayoutPage() {
 
   const title = service ? service.service_type : 'Stage Layout'
   const when = service ? formatServiceDay(service.date) : ''
-  const thread = (commentsQuery.data ?? []).filter((c) => c.block_id === null)
+  // A note whose block has come off the stage is kept, and stands here until the block is put back.
+  const thread = (commentsQuery.data ?? []).filter(
+    (c) => c.block_id === null || (blocksQuery.isSuccess && !blocks.some((b) => b.id === c.block_id)),
+  )
 
   // The drawing as a sheet: what is on the stage, the way the page shows it.
   const sheet = (): StageSheet => {
@@ -501,7 +505,7 @@ export function StageLayoutPage() {
       {service && <ServiceLinks serviceId={serviceId} date={service.date} here="/stage" className="mb-4" />}
       <Lifespan page="stage" className="mb-4" />
 
-      <QueryState isLoading={serviceQuery.isLoading || layoutQuery.isLoading || areasQuery.isLoading} error={serviceQuery.error ?? layoutQuery.error ?? areasQuery.error}>
+      <QueryState isLoading={notRead(serviceQuery, layoutQuery, areasQuery)} error={serviceQuery.error ?? layoutQuery.error ?? areasQuery.error}>
         {areasQuery.isSuccess && areas.length === 0 && (
           <p className="mb-3 text-body-sm text-on-surface-variant">No areas to lay out yet. An Admin names them in Settings › Stage Layout.</p>
         )}
@@ -551,7 +555,7 @@ export function StageLayoutPage() {
               onClick={() =>
                 ask({
                   title: 'Clear the whole stage?',
-                  body: `Every block comes off — ${blocks.length} of them. Templates are not touched.`,
+                  body: `Every block comes off — ${blocks.length} of them. Templates are not touched.${blocks.some((b) => notesOn(b.id).length > 0) ? ' The notes pinned to them move to Comments.' : ''}`,
                   confirmLabel: 'Clear',
                   onConfirm: () => clear.mutate(blocks),
                 })
@@ -622,6 +626,7 @@ export function StageLayoutPage() {
             isAdmin={isAdmin && !finished}
             mayAsk={canEdit && !!selected.locked_at && !isAdmin}
             asks={(asksQuery.data ?? []).filter((r) => r.block_id === selected.id)}
+            areaName={(id) => (id && id !== selected.area_id ? `${areas.find((a) => a.id === id)?.name ?? 'another area'}, ` : '')}
             onLock={(on) => lock.mutate({ id: selected.id, on })}
             onAsk={() => setProposing(selected.id)}
             onDecide={(id, approve) => decideMove.mutate({ id, approve })}
@@ -707,6 +712,7 @@ export function StageLayoutPage() {
               canDelete={canDelete}
               onDelete={(id) => uncomment.mutate(id)}
               empty="Nothing said yet."
+              thread
             />
             {canComment && layout && <CommentForm onSend={(body) => comment.mutate({ body, blockId: null })} busy={comment.isPending} />}
             {canComment && !layout && <p className="mt-3 text-label-md text-on-surface-faint">Add a block first; the thread belongs to the drawing.</p>}
@@ -750,6 +756,7 @@ function BlockInspector({
   isAdmin,
   mayAsk,
   asks,
+  areaName,
   onLock,
   onAsk,
   onDecide,
@@ -775,12 +782,14 @@ function BlockInspector({
   /** May edit the layout but not this locked block: may ask instead. */
   mayAsk: boolean
   asks: StageMoveRequest[]
+  /** The area an ask is for, said only when it is not the one the block is in. */
+  areaName: (id: string | null) => string
   onLock: (on: boolean) => void
   onAsk: () => void
   onDecide: (id: string, approve: boolean) => void
   onWithdraw: (id: string) => void
   people: { id: string; first_name: string; last_name: string }[]
-  notes: { id: string; body: string; author: string | null; created_at: string; writer?: { first_name: string; last_name: string } | null }[]
+  notes: { id: string; block_id: string | null; body: string; author: string | null; created_at: string; writer?: { first_name: string; last_name: string } | null }[]
   myId: string
   onChange: (changes: BlockPatch) => void
   onDelete: () => void
@@ -858,7 +867,7 @@ function BlockInspector({
           {asks.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-[var(--radius-chip)] bg-raised px-3 py-2.5">
               <span className="min-w-0 flex-1 text-body-sm text-on-surface">
-                <span className="font-medium"><Named text={personName(r.requester)} /></span> asked to move it to {Math.round(r.x)}, {Math.round(r.y)}
+                <span className="font-medium"><Named text={personName(r.requester)} /></span> asked to move it to {areaName(r.area_id)}{Math.round(r.x)}, {Math.round(r.y)}
                 {r.note && <span className="text-on-surface-variant"> — “{r.note}”</span>}
                 <span className="block font-mono text-label-sm text-on-surface-faint">{formatRelativeTime(r.requested_at)}</span>
               </span>
@@ -1069,12 +1078,15 @@ function CommentList({
   canDelete,
   onDelete,
   empty,
+  thread = false,
 }: {
-  comments: { id: string; body: string; author: string | null; created_at: string; writer?: { first_name: string; last_name: string } | null }[]
+  comments: { id: string; block_id: string | null; body: string; author: string | null; created_at: string; writer?: { first_name: string; last_name: string } | null }[]
   myId: string
   canDelete: boolean
   onDelete: (id: string) => void
   empty: string
+  /** The list under the stage, where a pinned note is one whose block has gone. */
+  thread?: boolean
 }) {
   if (comments.length === 0) return <p className="mt-2 text-label-md text-on-surface-faint">{empty}</p>
   return (
@@ -1084,6 +1096,7 @@ function CommentList({
           <p className="whitespace-pre-wrap break-words text-body-sm text-on-surface">{c.body}</p>
           <p className="mt-1 flex items-center gap-2 font-mono text-label-sm text-on-surface-faint">
             <Named text={personName(c.writer)} /> · {formatRelativeTime(c.created_at)}
+            {thread && c.block_id !== null && ' · pinned to a block that has been removed'}
             {(c.author === myId || canDelete) && (
               <button type="button" onClick={() => onDelete(c.id)} className="tap ml-auto text-label-sm text-on-surface-faint hover:text-error">
                 Delete

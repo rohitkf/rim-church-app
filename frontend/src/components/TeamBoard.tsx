@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { fetchMembersForDepartments } from '../lib/queries'
-import { parseMentions, type MentionablePerson } from '../lib/mentions'
+import { TEAM_MESSAGE_MAX, parseMentions, tooLong, type MentionablePerson } from '../lib/mentions'
 import { MentionInput } from './MentionInput'
 import { MessageBody } from './MessageBody'
 import { formatTime } from '../lib/time'
@@ -13,6 +13,7 @@ import { useErrorText } from '../lib/useErrorText'
 import type { Department } from '../lib/types'
 import { TeamAvatar } from './TeamMark'
 import { Named } from './Named'
+import { notRead } from '../lib/notRead'
 
 const teamMessageSchema = z.object({
   id: z.string(),
@@ -189,6 +190,13 @@ export function TeamBoard({
     onError: (err: unknown) => setError(errorText(err, 'That message could not be deleted.')),
   })
 
+  /** Send it, or say it is too long: the database's own refusal never mentions length. */
+  const within = (text: string, send: () => void) => {
+    const long = tooLong('message', text, TEAM_MESSAGE_MAX)
+    if (long) setError(long)
+    else send()
+  }
+
   if (departments.length === 0) return null
 
   const messages = messagesQuery.data ?? []
@@ -210,7 +218,7 @@ export function TeamBoard({
             {department?.name}
           </div>
           <div className="font-mono text-label-sm text-on-surface-faint">
-            Only this team can read it
+            This team, the Admins and Overwatch can read it
           </div>
         </div>
       </header>
@@ -238,12 +246,12 @@ export function TeamBoard({
         ref={scrollerRef}
         className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4"
       >
-        {messagesQuery.isLoading && (
+        {notRead(messagesQuery) && (
           <p className="text-body-sm text-on-surface-variant">Loading…</p>
         )}
-        {!messagesQuery.isLoading && messages.length === 0 && (
+        {!notRead(messagesQuery) && messages.length === 0 && (
           <p className="my-auto text-center text-body-sm text-on-surface-variant">
-            Nothing here yet. This room is just your team — say what you&rsquo;d say in the corridor.
+            Nothing here yet. Say what you&rsquo;d say in the corridor.
           </p>
         )}
 
@@ -309,7 +317,7 @@ export function TeamBoard({
                       onChange={setDraft}
                       people={people}
                       rows={2}
-                      onSubmit={() => draft.trim() && editMessage.mutate({ id: message.id, text: draft.trim() })}
+                      onSubmit={() => draft.trim() && within(draft, () => editMessage.mutate({ id: message.id, text: draft.trim() }))}
                       className="w-full resize-none rounded-[var(--radius-chip)] bg-raised px-3 py-2 text-body-sm text-on-surface hairline focus:outline-none focus:ring-1 focus:ring-secondary"
                     />
                     <div className="flex flex-wrap justify-end gap-2">
@@ -323,7 +331,7 @@ export function TeamBoard({
                       <button
                         type="button"
                         disabled={editMessage.isPending || draft.trim().length === 0}
-                        onClick={() => editMessage.mutate({ id: message.id, text: draft.trim() })}
+                        onClick={() => within(draft, () => editMessage.mutate({ id: message.id, text: draft.trim() }))}
                         className="tap rounded-full bg-primary px-3 py-1.5 text-label-md font-semibold text-on-primary disabled:opacity-40"
                       >
                         Save
@@ -438,7 +446,7 @@ export function TeamBoard({
           people={people}
           rows={1}
           disabled={post.isPending}
-          onSubmit={() => post.mutate()}
+          onSubmit={() => within(body, () => post.mutate())}
           // Short enough for one line on a phone: the room's name is in the
           // header above, and a hint that wrapped was cut off by the box.
           aria-label="Message the team"
@@ -451,7 +459,7 @@ export function TeamBoard({
           </span>
           <button
             type="button"
-            onClick={() => post.mutate()}
+            onClick={() => within(body, () => post.mutate())}
             disabled={post.isPending || body.trim().length === 0}
             className="tap rounded-full bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary disabled:opacity-40"
           >

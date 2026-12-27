@@ -52,15 +52,15 @@ Each Yes and No in that table, except the Owner's, is changed in [Access & Privi
 
 On a phone, **All settings** at the top goes back to the hall. On a wide screen the list of rooms stays at the side.
 
-At the top are the praying hands, the name **Prayer** and its line from the hall. Then: **Anybody can ask the whole church to pray, with or without their name, or ask only the Pastors. Make somebody a Pastor on the Volunteers page.** That is **Make Pastor**, in the menu beside a name on [Volunteers](/screens/volunteers), for whoever holds `people.roles`.
+At the top are the praying hands, the name **Prayer** and its line from the hall. Then: **Anybody can ask the whole church to pray, with or without their name, or send it to the Pastors. Make somebody a Pastor on the Volunteers page.** That is **Make Pastor**, in the menu beside a name on [Volunteers](/screens/volunteers), for whoever holds `people.roles`.
 
 ### The three lists
 
 | Heading | The line under it | When nobody has been added | What adding somebody gives |
 |---|---|---|---|
-| **Who reads private requests** | **The Pastors do out of the box, and the Owner always. Admins do not, unless they are named here. Each role’s own answer is in Access & Privileges.** | **Nobody else: the Pastors, out of the box, and the Owner.** | `prayer.pastoral` |
-| **Who asks people to pray** | **The Pastors can, out of the box. On any request they can see, they ask members to pray on their behalf.** | **Only the Pastors.** | `prayer.assign` |
-| **Who runs prayer lists** | **The Pastors can, out of the box. A list is a set of requests seen by the people and teams on it, for chain prayer.** | **Only the Pastors.** | `prayer.lists` |
+| **Who reads private requests** | **The Pastors and the Admins do out of the box, and the Owner always. Each role’s own answer is in Access & Privileges.** | **Nobody else: the Pastors and the Admins, out of the box, and the Owner.** | `prayer.pastoral` |
+| **Who asks people to pray** | **The Pastors and the Admins can, out of the box. On any request they can see, they ask members to pray on their behalf.** | **Only the Pastors and the Admins.** | `prayer.assign` |
+| **Who runs prayer lists** | **The Pastors and the Admins can, out of the box. A list is a set of requests seen by the people and teams on it, for chain prayer.** | **Only the Pastors and the Admins.** | `prayer.lists` |
 
 :::note
 An Admin's own answer for all three is in Access & Privileges, and it starts at Yes. To keep private requests from Admins, the Owner sets **Read private prayer requests, and who wrote an anonymous one** to No in the Admin column. The lists here show only the teams and people added by name.
@@ -160,7 +160,7 @@ There is no undo here. Add or remove the name again.
 | **Testimonies are kept for** | 30 days, from 1 to 365, or for ever | The same |
 | Who opens the Prayer Requests page | Everybody signed in | [Access & Privileges](/settings/access-and-privileges) |
 | Each kind of person's answer for the three rights | Yes for Admins and Pastors | Access & Privileges, under Prayer |
-| Who may open this room | Admins | Access & Privileges, `settings.prayer`, which reads **Change how long prayer requests are kept — Prayer** there |
+| Who may open this room | Admins | Access & Privileges, `settings.prayer`, which reads **Choose who reads private prayer requests, asks people to pray and runs prayer lists — Prayer** there |
 | Who is a Pastor | Nobody | [Volunteers](/screens/volunteers) |
 
 Those two lengths of time are part of the Page by Page room, which has its own right, `settings.pages`.

@@ -5,6 +5,7 @@ import { FormSheet as Sheet } from './FormSheet'
 import { DateField } from './DateTimeFields'
 import { SwitchLine } from './SettingRows'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { useConfirmAction } from './ConfirmAction'
 import { ClaimSentSheet } from './GivingSheets'
 import { useSaving } from '../lib/useSaving'
@@ -84,7 +85,7 @@ export function SmallDonations({ year }: { year: TaxYear }) {
         The Gift Aid Small Donations Scheme. The church can claim 25% on cash, and on contactless card gifts, of £30 or less, with no declaration from anybody: the plate on a
         Sunday. Record each collection here, with what HMRC asks to be kept.
       </p>
-      <QueryState isLoading={book.isLoading} error={book.error}>
+      <QueryState isLoading={notRead(book)} error={book.error}>
         {book.data && (
           <div className="mt-4 flex flex-col gap-5">
             <Sums y={book.data.year} today={today()} />

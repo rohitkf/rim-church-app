@@ -51,6 +51,26 @@ export async function requestPermission(): Promise<PushPermission> {
   }
 }
 
+const OFF_KEY = 'rim-push-off'
+
+/** Turned off here by somebody's own press. The browser goes on saying "granted", so it is kept beside it. */
+export function pushTurnedOff(): boolean {
+  try {
+    return localStorage.getItem(OFF_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function rememberPushOff(off: boolean) {
+  try {
+    if (off) localStorage.setItem(OFF_KEY, '1')
+    else localStorage.removeItem(OFF_KEY)
+  } catch {
+    // Storage shut: the choice lasts as long as this page does.
+  }
+}
+
 /** VAPID keys travel as base64url; PushManager wants the bytes. */
 export function urlBase64ToUint8Array(base64: string): Uint8Array {
   const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=')
@@ -66,6 +86,7 @@ export function urlBase64ToUint8Array(base64: string): Uint8Array {
  * browser without PushManager — which callers treat as "in-app only".
  */
 export async function subscribeToPush(): Promise<PushSubscriptionJSON | null> {
+  rememberPushOff(false)
   if (!webPushSupported() || permissionState() !== 'granted') return null
   const registration = await navigator.serviceWorker.ready
   const existing = await registration.pushManager.getSubscription()
@@ -100,7 +121,7 @@ export async function showLocalNotification(
   referenceId?: string | null,
   body?: string | null,
 ) {
-  if (permissionState() !== 'granted') return
+  if (permissionState() !== 'granted' || pushTurnedOff()) return
   try {
     const registration = await navigator.serviceWorker.ready
     await registration.showNotification('Rehoboth International Ministries', {

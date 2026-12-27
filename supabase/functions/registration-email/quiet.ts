@@ -32,3 +32,8 @@ export function heldByQuiet(orders: readonly { email_sent_at: string | null }[],
   const quietFrom = nowMs - minutes * 60_000
   return orders.length > 0 && orders.every((o) => o.email_sent_at !== null && new Date(o.email_sent_at).getTime() > quietFrom)
 }
+
+/** Whether everybody under one address has been emailed since the event was cancelled: every email about a cancelled event says so. */
+export function toldSince(orders: readonly { email_sent_at: string | null }[], cancelledAt: string): boolean {
+  return orders.every((o) => o.email_sent_at !== null && new Date(o.email_sent_at).getTime() >= new Date(cancelledAt).getTime())
+}
