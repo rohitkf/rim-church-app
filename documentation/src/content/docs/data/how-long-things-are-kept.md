@@ -50,8 +50,8 @@ These files stay too: receipts on claims, files on purchase requests, event pict
 
 | What stays | What is taken off it | When |
 |---|---|---|
-| An expense claim | The sort code and the account number. The last four digits stay | 30 days after it was paid |
-| A registration, with its tickets | The names, email address, phone number, notes, payment reference and proof of payment. The code, the amounts and the dates stay | 90 days after the event's last day |
+| An expense claim | The sort code and the account number. The last four digits stay | 30 days after it was paid or turned down |
+| A registration, with its tickets | The names, email address, phone number, notes, payment reference and proof of payment. The code, the amounts and the dates stay | 90 days after the event's last day. Later for somebody still owed a refund: once it is marked as sent |
 | A personal invitation link to an event | The name and address on it. The link is switched off | The same |
 
 ## Clears itself
@@ -78,7 +78,7 @@ The numbers are what the app starts with. The ones with a setting are listed [un
 | An answered prayer request, with its testimony | 30 days after it was answered | The same |
 | A finished or withdrawn call request, with its history | 90 days after that | `call_requests`, `call_request_events` |
 | Messages to the organisers of an event | 90 days after the event's last day | `registration_messages` |
-| Where to send a refund | Until the refund is marked as done | `registration_refund_details` |
+| Where to send a refund | Until the refund is marked as done, or the registration is put back | `registration_refund_details` |
 | Feedback that was dealt with | 14 days after it was settled | `app_feedback` |
 | Anything in Recently deleted | 30 days after it was deleted | `recycle_bin` |
 | An account somebody made for themselves and never confirmed | 7 days after the last link was sent | The account and its `profiles` row |
@@ -104,7 +104,7 @@ flowchart TD
   D --> E["02:50 Clock-ins"]
   E --> F["02:55 Prayer requests"]
   F --> G["03:00 Services, team chat, events, feedback, old notifications"]
-  G --> H["03:15 Bank details on paid claims"]
+  G --> H["03:15 Bank details on finished claims"]
   H --> I["03:25 Accounts never confirmed"]
   I --> J["03:35 Personal details on registrations"]
   J --> K["03:40 Error records"]
@@ -124,13 +124,14 @@ flowchart TD
 | 02:50 | `delete-old-clock-ins` | Old clock-ins, their history and requests, and the note of who was reminded once it is 2 days old |
 | 02:55 | `delete-old-prayer-requests` | Closed and answered prayer requests past their time |
 | 03:00 | `apply-retention` | Old services, team chat, church events, settled feedback and notifications. It also does the work of `expire-timed-posts` |
-| 03:15 | `wipe-paid-claim-bank-details` | The sort code and account number on claims paid 30 days ago. The claim stays |
+| 03:15 | `wipe-paid-claim-bank-details` | The sort code and account number on claims paid or turned down 30 days ago, and on a deleted one still in Recently deleted. The claim stays |
 | 03:25 | `delete-unconfirmed-accounts` | Accounts people made for themselves and never confirmed, 7 days after the last link was sent. An invited person's account stays, and so does one that has signed in or been given anything |
 | 03:30 | `prune-platform-logs` | The platform's own log of timed jobs after a day, and of calls made by the database after 7 days |
-| 03:35 | `registration-anonymise` | Personal details on registrations for events that are long over |
+| 03:35 | `registration-anonymise` | Personal details on registrations for events that are long over, unless a refund is still owed |
 | 03:40 | `delete-old-health-records` | Errors that last happened more than 30 days ago, and failed jobs and calls older than 30 days |
 | 03:45 | `clear-finished-call-requests` | Call requests finished more than 90 days ago |
 | 03:50 | `empty-recycle-bin` | What has been in Recently deleted too long |
+| 03:55 | `registration-files` | Proofs of payment and event pictures that nothing uses any more |
 | 5 past every hour | `expire-timed-posts` | Church updates and polls whose time has come |
 | 10 past every hour | `clear-stage-layouts` | On the chosen day and hour: stage layouts of services whose date has passed |
 | 47 minutes past every hour | `delete-old-request-keys` | Request keys older than an hour |
@@ -179,7 +180,7 @@ A smaller number works on what is already there. Everything older than the new n
 These have no setting. The number is in the code:
 
 - finished call requests, 90 days
-- bank details on a paid claim, 30 days
+- bank details on a claim paid or turned down, 30 days
 - accounts never confirmed, 7 days
 - error records, 30 days
 - the record of emails about money, 30 days
@@ -240,7 +241,7 @@ Nobody loses their account. Expense claims stay, with the team's name written on
 
 ### An account
 
-An account is removed by somebody with the right `people.remove`, on [the person's page](/screens/person), or by the person in [Your account](/settings/your-account). Nobody can remove the Owner. Only the Owner can remove an Admin. A removed account does not go to Recently deleted.
+An account is removed by somebody with the right `people.remove`, on [the person's page](/screens/person), or by the person in [Your account](/settings/your-account). Nobody can remove the Owner. While somebody is an Admin, only the Owner can remove them. Anybody else takes Admin away from them first. A removed account does not go to Recently deleted.
 
 | Goes with the account | Stays, without the link to the account |
 |---|---|
@@ -317,7 +318,7 @@ See [the tables](/database/stage).
 |---|---|---|---|
 | `stage_layouts` | The layout for one service | Until the weekly clear after the service, or as long as the service | Service |
 | `stage_blocks` | What stands on the stage | As long as the layout | Layout, stage area |
-| `stage_comments` | Comments on a layout or a block | As long as the layout | Layout, block |
+| `stage_comments` | Comments on a layout or a block | As long as the layout | Layout |
 | `stage_layout_log` | What was changed | As long as the layout | Layout |
 | `stage_move_requests` | Asking to move a block | As long as the block | Layout, block, person who asked |
 | `stage_areas` | The areas of the stage | Until deleted by hand. The blocks standing in it go too | Nothing |
@@ -465,10 +466,10 @@ See [the tables](/database/registrations).
 | `registration_ticket_types` | Tickets on sale | As long as the event | Event |
 | `registration_promo_codes` | Promo codes | As long as the event | Event |
 | `registration_invites` | Invitation links | As long as the event. The name and address on it go after 90 days, and it is switched off | Event |
-| `registration_orders` | Registrations | As long as the event. The personal details go 90 days after the last day | Event |
+| `registration_orders` | Registrations | As long as the event. The personal details go 90 days after the last day, or once a refund still owed is marked as sent | Event |
 | `registration_order_tickets` | The tickets in a registration | As long as the registration. The attendee's name goes after 90 days | Registration |
 | `registration_check_ins` | Which days somebody came | As long as the registration | Registration |
-| `registration_refund_details` | Where to send a refund | Until the refund is marked as done | Registration |
+| `registration_refund_details` | Where to send a refund | Until the refund is marked as done, or the registration is put back | Registration |
 | `registration_messages` | Messages to the organisers | 90 days after the last day | Event |
 | `registration_order_undos` | How a registration was before the last change | 10 minutes | Registration, person who changed it |
 | `reception_event_limits` | Who may do Reception for some events only | Until changed by hand, or the right to do Reception ends | Person, team |
@@ -482,7 +483,7 @@ See [the tables](/database/claims).
 
 | Table | What it holds | Kept | Goes with |
 |---|---|---|---|
-| `expense_claims` | Claims | Until deleted by hand, then 30 days in Recently deleted. Whoever raised it can withdraw it until it is approved or turned down. Somebody with `claims.decide` can delete somebody else's until it is paid or closed, or until it is approved if the church's card paid or it is self sponsored, unless they are the one owed. After that only the Owner can. The sort code and account number go 30 days after it is paid; the last four digits stay | Nothing |
+| `expense_claims` | Claims | Until deleted by hand, then 30 days in Recently deleted. Whoever raised it can withdraw it until it is approved or turned down. Somebody with `claims.decide` can delete somebody else's until it is paid or closed, or until it is approved if the church's card paid or it is self sponsored, unless they are the one owed. After that only the Owner can. The sort code and account number go 30 days after it is paid or turned down; the last four digits stay | Nothing |
 | `expense_claim_items` | What was bought, and journeys | As long as the claim, or until taken off it | Claim |
 | `expense_claim_files` | The list of receipts | As long as the claim | Claim |
 | `expense_claim_events` | The history | As long as the claim | Claim |
@@ -512,7 +513,7 @@ See [the tables](/database/giving).
 | `givers` | People the church records gifts from | Until removed by hand, which works only while they have no gifts. They stay when the account goes | Nothing |
 | `gifts` | Gifts | Until removed by hand. Not possible once it is in a Gift Aid claim | Nothing. A giver with gifts cannot be removed |
 | `gift_reports` | Gifts a giver told the church about | No clearing date | Giver |
-| `gift_aid_declarations` | Gift Aid declarations | Always. One that has ended is marked as cancelled | Giver |
+| `gift_aid_declarations` | Gift Aid declarations | Always. One that has ended is marked as cancelled, and one cancelled within 30 days of its written record is marked as never made | Giver |
 | `gift_aid_claims` | Claims to HMRC | Always, once marked as sent. Before that it can be undone | Nothing |
 | `giving_collections` | Collections of small gifts | Until removed by hand. Not possible once it is in a claim | Nothing |
 | `giving_small_claims` | Claims on small gifts | Always, once marked as sent. Before that it can be undone | Nothing |
@@ -534,7 +535,7 @@ See [the tables](/database/staff-guests).
 | `guest_pastor_talks` | What they spoke on | As long as the visit | Visit |
 | `guest_pastor_money` | Gifts and costs of a visit | As long as the visit | Visit |
 | `guest_pastor_files` | The list of files | As long as the pastor or the visit | Guest pastor, visit |
-| `guest_pastor_mail` | Emails sent to them | No clearing date | Nothing |
+| `guest_pastor_mail` | Emails sent to them | Until the visit is over and 30 days have passed, then until the next such email. Those of a removed visit go when it is gone for good | Nothing |
 | `guest_open_link` | The open registration link | While the link is on | Nothing |
 
 ### Pastoral care
@@ -601,7 +602,7 @@ See [the tables](/database/platform).
 | `app_notices` | The line at the top of every page | Until deleted by hand | Nothing |
 | `app_feedback` | Feedback | Settled: 14 days. Not settled: no clearing date | Person who sent it |
 | `client_errors` | Errors on somebody's device | 30 days after it last happened, or until **Put away** is pressed in [App Health](/settings/app-health) | Nothing |
-| `health_events` | Timed jobs and calls that failed | 30 days, or until **Put away** is pressed | Nothing |
+| `health_events` | Timed jobs and calls that failed | 30 days. **Put away** hides it before then | Nothing |
 | `recycle_bin` | Recently deleted | 30 days | Nothing |
 | `request_keys` | Keys that stop a request being done twice | 1 hour | Nothing |
 | `schema_migrations` | Which changes the database has had | For ever. Nothing clears it | Nothing |
@@ -610,17 +611,17 @@ See [the tables](/database/platform).
 
 Files are not in the tables. They are kept in **buckets**, which are folders in the storage part of the platform. The table only has the file's name and where it is.
 
-The database cannot delete a file. So a file goes in one of two ways. Either the app removes it in the same press that removes the record, or the app sweeps up later. A **sweep** looks for files that no record points to, and removes them. It runs quietly when somebody with the right opens the page. One sweep takes up to 200 files, or 500 for registrations. The rest go the next time.
+The database cannot delete a file. So a file goes in one of two ways. Either the app removes it in the same press that removes the record, or the app sweeps up later. A **sweep** looks for files that no record points to, and removes them. It runs quietly when somebody with the right opens the page. One sweep takes up to 200 files, or 500 for registrations. The rest go the next time. Registrations are also swept every night, with nobody there.
 
 | Bucket | What is in it | Largest file | When a file goes |
 |---|---|---|---|
 | `expense-receipts` | Receipts on claims | 5 MB | Stays with the claim, and while the claim is in Recently deleted. After that it goes when somebody with `claims.decide` next opens [Expense Claims](/screens/expense-claims). It has to be an hour old |
-| `registration-proofs` | Proofs of payment | 5 MB | With the event. Or after the personal details are taken off, when somebody who may run or delete registration events next opens [Registrations](/screens/registrations). It has to be a day old |
+| `registration-proofs` | Proofs of payment | 5 MB | With the event. Or in the night, after the personal details are taken off. It has to be a day old |
 | `registration-images` | The picture of an event | 2 MB | With the event, or in the same sweep once it is replaced |
 | `guest-pastors` | Photos and files of guest pastors | 10 MB | A file removed on its own goes at once. The rest goes when somebody with `guests.pastors` next opens [Guest Pastors](/screens/guest-pastors), once nothing points to it, it is not in Recently deleted, and it is a day old. A file sent with a form waits until the visit is over |
-| `purchase-files` | Pictures, price checks and receipts on purchase requests | 5 MB | When the request itself is deleted by hand |
-| `inventory-docs` | Invoices, warranties and other papers on equipment | 5 MB | When the document itself is removed by hand |
-| `handbooks` | One handbook for each team | 10 MB | When it is replaced or removed on the team's page |
+| `purchase-files` | Pictures, price checks and receipts on purchase requests | 5 MB | When the request itself is deleted by hand. After its team is deleted, when [Inventory](/screens/inventory) is next opened by somebody who may create teams. It has to be a day old |
+| `inventory-docs` | Invoices, warranties and other papers on equipment | 5 MB | When the document itself is removed by hand. After its item or team is deleted, when Inventory is next opened by somebody who may remove it. It has to be a day old |
+| `handbooks` | One handbook for each team | 10 MB | When it is replaced or removed on the team's page. After its team is deleted, as for inventory papers |
 | `branding` | The church's logo and app icons | 2 MB | When it is replaced or removed |
 | `giving` | The QR picture on the Giving page | 2 MB | When it is replaced or removed |
 | `avatars` | Nothing. It is set up, and no page puts files in it | 2 MB | Not used |

@@ -7,6 +7,7 @@ import { DateField, TimeField } from '../components/DateTimeFields'
 import { formatDateValue } from '../lib/dateTimeFormat'
 import { PlaceMap } from '../components/PlaceMap'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { FocalPointPicker } from '../components/FocalPointPicker'
 import { useErrorText } from '../lib/useErrorText'
 import { showToast } from '../lib/toast'
@@ -73,7 +74,7 @@ export function RegistrationEditorPage() {
       </div>
     )
   }
-  if (id && existing.isLoading) return <QueryState isLoading error={null}>{null}</QueryState>
+  if (id && notRead(existing)) return <QueryState isLoading error={null}>{null}</QueryState>
   if (id && (existing.error || !existing.data)) {
     return (
       <QueryState isLoading={false} error={existing.error ?? new Error('No such event.')}>
@@ -88,16 +89,20 @@ function Editor({ existing }: { existing: RegistrationEventFull | null }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const errorText = useErrorText()
+  // What the draft was made from. The page's copy moves when somebody else saves, and what they added is not ours to take out.
+  const [opened] = useState(existing)
   const [draft, setDraft] = useState<EventDraft>(() => (existing ? draftFromEvent(existing) : emptyDraft()))
   // Published once: the link is in emails and on posters, and stays (0254).
   const linkOut = !!existing && existing.event.status !== 'draft'
   const [showProblems, setShowProblems] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // A new event's id, the same for every press of Save: one whose answer was lost is saved again, not made twice.
+  const [newId] = useState(() => crypto.randomUUID())
   const set = (patch: Partial<EventDraft>) => setDraft((d) => ({ ...d, ...patch }))
 
   const save = useMutation({
     mutationFn: async () => {
-      const eventId = await saveRegistrationEvent(draft, existing)
+      const eventId = await saveRegistrationEvent(draft, opened, newId)
       // The diary follows the saved words straight away (while published).
       if (existing?.event.status === 'published') await syncRegistrationDiary({ id: eventId, slug: draft.slug })
       return eventId
@@ -109,9 +114,9 @@ function Editor({ existing }: { existing: RegistrationEventFull | null }) {
       navigate(`/registrations/${eventId}`, { replace: true })
     },
     onError: (err: unknown) => {
-      const code = (err as { code?: string } | null)?.code
+      const { code, message = '' } = (err ?? {}) as { code?: string; message?: string }
       setError(
-        code === '23505'
+        code === '23505' && message.includes('slug')
           ? 'Another event already uses that link. Change it.'
           : code === '23503'
             ? 'A date or ticket type that has registrations on it — cancelled ones too — cannot be removed. Set its quantity to what has been sold instead, so no more are taken.'

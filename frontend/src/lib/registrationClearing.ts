@@ -7,7 +7,8 @@
  * name, email, phone number and attendee names on its registrations are
  * blanked, with the messages sent to its organisers and the receipts
  * people sent. The orders, their codes and the sums stay until somebody
- * deletes the event.
+ * deletes the event, and a registration still owed a refund keeps its
+ * details until that is marked as sent (0438).
  *
  * The Owner asked (November 2026) for a countdown on a finished event, to
  * know how long is left. This is the sum the job does, done here, so the

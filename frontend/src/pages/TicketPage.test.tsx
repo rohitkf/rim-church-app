@@ -540,6 +540,13 @@ describe('the ticket page', () => {
     expect(screen.queryByRole('region', { name: 'Paying' })).toBeNull()
   })
 
+  it.each([null, 'anonymised@removed.invalid'])('does not offer to email it where there is no address (%s)', async (email) => {
+    state.order = order({ payment_status: 'received', email })
+    show()
+    await screen.findByRole('img', { name: 'Ticket ABCDEFGHJKMN' })
+    expect(screen.queryByRole('button', { name: /Email me this/ })).toBeNull()
+  })
+
   it('emails the ticket to its own address, and says when one just went', async () => {
     const user = show()
     await user.click(await screen.findByRole('button', { name: 'Email me this registration' }))
@@ -637,10 +644,12 @@ describe('the ticket page', () => {
 
   it('says a cancelled event is off, with no QR code, nothing to pay and no way to cancel', async () => {
     const o = order()
-    state.order = { ...o, event: { ...o.event, cancelled_at: '2026-11-04T10:00:00Z', cancel_note: 'The hall flooded.' } }
+    state.order = { ...o, event: { ...o.event, attendance: 'online', cancelled_at: '2026-11-04T10:00:00Z', cancel_note: 'The hall flooded.' } }
     show()
     const notice = await screen.findByRole('region', { name: 'Event cancelled' })
     expect(notice).toHaveTextContent('The hall flooded.')
+    // Nor a promise of the way in once they pay.
+    expect(screen.queryByRole('region', { name: 'Joining online' })).toBeNull()
     expect(screen.queryByRole('img', { name: /ABCDEFGHJKMN/ })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Paying' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Cancel my registration' })).toBeNull()

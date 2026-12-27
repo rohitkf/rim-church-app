@@ -18,6 +18,10 @@ const state = vi.hoisted(() => ({
   full: null as unknown,
   orders: [] as unknown[],
   marked: [] as unknown[],
+  listFollows: false,
+  markRefused: false,
+  /** Stands in for the registrations' read: slow, or failed. */
+  readOrders: null as null | (() => Promise<unknown>),
   walkIns: [] as unknown[],
   notified: [] as unknown[],
   mailed: [] as string[],
@@ -79,9 +83,12 @@ vi.mock('../lib/registrations', async (original) => ({
   ...(await original<typeof import('../lib/registrations')>()),
   fetchRegistrationEvents: () => Promise.resolve(state.events),
   fetchRegistrationEvent: () => Promise.resolve(state.full),
-  fetchRegistrationOrders: () => Promise.resolve(state.orders),
+  fetchRegistrationOrders: () => state.readOrders?.() ?? Promise.resolve(state.orders),
   markOrder: (id: string, action: string) => {
     state.marked.push([id, action])
+    if (state.markRefused) return Promise.reject(new Error('no signal'))
+    // The list read again after a check-in says so, for a test that reads it off the page.
+    if (state.listFollows && action === 'check_in') state.orders = (state.orders as OrderRow[]).map((o) => (o.id === id ? { ...o, checked_in_at: new Date().toISOString() } : o))
     return Promise.resolve()
   },
   payAndCheckIn: (id: string) => {
@@ -234,6 +241,9 @@ beforeEach(() => {
   state.full = full()
   state.orders = orders()
   state.marked = []
+  state.listFollows = false
+  state.markRefused = false
+  state.readOrders = null
   state.walkIns = []
   state.notified = []
   state.mailed = []
@@ -275,12 +285,48 @@ describe('Reception', () => {
     expect(document.querySelector('video')).toBeNull()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /Start scanning/ }))
+    state.listFollows = true
     expect(cam.onText).not.toBeNull()
     scan('https://rim-church-app.vercel.app/ticket/EFGHJKMNPQRS')
     await waitFor(() => expect(state.marked).toEqual([['o-sam', 'check_in']]))
-    expect(within(screen.getByRole('region', { name: 'Ticket found' })).getByText('Checked in')).toBeInTheDocument()
+    expect(await within(screen.getByRole('region', { name: 'Ticket found' })).findByText('Checked in')).toBeInTheDocument()
     // Nothing was owed, so nobody is emailed about a payment.
     expect(state.notified).toEqual([])
+  })
+
+  it('says on the ticket itself when the check-in was not saved', async () => {
+    state.markRefused = true
+    const user = show()
+    await screen.findByRole('heading', { name: 'Pastors & Leaders 2026' })
+    await user.click(screen.getByRole('button', { name: /Start scanning/ }))
+    scan('https://rim-church-app.vercel.app/ticket/EFGHJKMNPQRS')
+    const card = screen.getByRole('region', { name: 'Ticket found' })
+    expect(await within(card).findByText('Not checked in')).toBeInTheDocument()
+    expect(within(card).queryByText('Checked in')).toBeNull()
+    expect(within(card).getByRole('button', { name: 'Check in' })).toBeEnabled()
+  })
+
+  it('does not scan, count or say nobody has registered until the registrations are here', async () => {
+    let arrive: null | ((rows: unknown) => void) = null
+    state.readOrders = () => new Promise((resolve) => (arrive = resolve))
+    show()
+    await waitFor(() => expect(arrive).not.toBeNull())
+    // The event itself has arrived by now: only the registrations are waited for.
+    await act(async () => {})
+    expect(screen.getByText('Loading…')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Start scanning/ })).toBeNull()
+    expect(screen.queryByText('still to pay')).toBeNull()
+    await act(async () => arrive!(orders()))
+    expect(await screen.findByRole('button', { name: /Start scanning/ })).toBeInTheDocument()
+    expect(stat('tickets')).toBe('7')
+  })
+
+  it('says so when the registrations could not be read', async () => {
+    state.readOrders = () => Promise.reject(new Error('no signal'))
+    show()
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Start scanning/ })).toBeNull()
+    expect(screen.queryByText('Nobody has registered yet.')).toBeNull()
   })
 
   it('holds up a ticket that still owes, takes the money at the door, and confirms the ticket by email', async () => {
@@ -807,7 +853,7 @@ describe('sorting out problems at Reception', () => {
     expect(state.marked).toEqual([])
     const ask = screen.getByRole('dialog')
     expect(ask).toHaveTextContent('Cancel Ama Owusu’s registration?')
-    expect(ask).toHaveTextContent('the office is told a refund is owed')
+    expect(ask).toHaveTextContent('If they have paid, the event’s page shows a refund is owed.')
     await user.click(within(ask).getByRole('button', { name: 'Cancel it' }))
     await waitFor(() => expect(state.marked).toEqual([['o1', 'cancel']]))
 

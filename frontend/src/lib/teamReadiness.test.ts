@@ -7,7 +7,7 @@ const row = (over: Partial<ReadinessRow>): ReadinessRow => ({
   department_id: 'media',
   ready: true,
   marked_at: '2026-09-27T08:42:00Z',
-  marker: { first_name: 'Santhi', last_name: 'Chennamsetti' },
+  marker: { first_name: 'Selina', last_name: 'Christopher' },
   ...over,
 })
 
@@ -23,7 +23,7 @@ describe('the ready lights', () => {
 
   it('says who turned it green', () => {
     const [media] = teamLights('s1', ['media'], [row({})]).lights
-    expect(media.by).toBe('Santhi Chennamsetti')
+    expect(media.by).toBe('Selina Christopher')
   })
 
   it('is ready for service only once every serving team is green', () => {
@@ -52,7 +52,7 @@ describe('the ready lights', () => {
 
 describe('who may turn a light', () => {
   const rota = [
-    { service_id: 's1', department_id: 'media', user_id: 'santhi', role_label: 'Team Coordinator' },
+    { service_id: 's1', department_id: 'media', user_id: 'selina', role_label: 'Team Coordinator' },
     { service_id: 's1', department_id: 'media', user_id: 'joel', role_label: 'Camera Operator 1' },
   ]
   // The grid at its defaults, for somebody who is an Admin, a Head of
@@ -72,11 +72,11 @@ describe('who may turn a light', () => {
   }
 
   it('lets the team’s Coordinator at that service', () => {
-    expect(ask({ myId: 'santhi' })).toBe(true)
+    expect(ask({ myId: 'selina' })).toBe(true)
   })
   it('does not let the Coordinator of another service or team', () => {
-    expect(ask({ myId: 'santhi', serviceId: 's2' })).toBe(false)
-    expect(ask({ myId: 'santhi', departmentId: 'audio' })).toBe(false)
+    expect(ask({ myId: 'selina', serviceId: 's2' })).toBe(false)
+    expect(ask({ myId: 'selina', departmentId: 'audio' })).toBe(false)
   })
   it('lets a Head or an Admin', () => {
     expect(ask({ isHead: true })).toBe(true)

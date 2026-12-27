@@ -12,6 +12,7 @@ import { formatRelativeTime } from '../lib/relativeTime'
 import { ActionButton, Eyebrow, Field, Pill, Row, SegmentedControl, inputClasses } from './Surface'
 import { TeamMark } from './TeamMark'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { CloseIcon } from './icons'
 import { PutRight, Reason } from './PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
@@ -206,7 +207,7 @@ export function SendAlertCard() {
       </div>
 
       {audience === 'teams' && (
-        <QueryState isLoading={departmentsQuery.isLoading} error={departmentsQuery.error}>
+        <QueryState isLoading={notRead(departmentsQuery)} error={departmentsQuery.error}>
           <Reason id={form.reasonId('teams')} text={form.of('teams')} className="mt-3" />
           <ul ref={form.at('teams')} className="mt-4 flex flex-col gap-2">
             {departments.map((dept) => (
@@ -257,7 +258,7 @@ export function SendAlertCard() {
               ))}
             </div>
           )}
-          <QueryState isLoading={peopleQuery.isLoading} error={peopleQuery.error}>
+          <QueryState isLoading={notRead(peopleQuery)} error={peopleQuery.error}>
             <ul className="mt-3 flex max-h-64 flex-col gap-1.5 overflow-y-auto">
               {matches.map((person) => (
                 <li key={person.id}>

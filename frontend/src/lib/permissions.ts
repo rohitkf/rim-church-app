@@ -914,9 +914,9 @@ export const CATALOG = {
   'buy.approve': { ...given('all'), pastor: offer('none all', 'all') },
   'buy.purchase': given('all'),
   'buy.office': given('all'),
-  // The church staff's rota and time sheets (0418): a Pastor's. An Admin's was
-  // taken away in the same migration, as the Owner asked, and can be given back.
-  'staff.manage': { ...given('all'), pastor: offer('none all', 'all') },
+  // The church staff's rota and time sheets (0418): a Pastor's. An Admin's starts
+  // at No, as the Owner asked (0445), and can be given.
+  'staff.manage': { ...given('none'), pastor: offer('none all', 'all') },
   // Call Requests (0353). Asking the Pastor to call: anybody's out of the
   // box. Taking the requests — every one, pushed the moment it comes, and
   // the steps that deal with it — a Pastor's out of the box.
@@ -1037,11 +1037,12 @@ export function overwatchLocked(cap: string): boolean {
  * needed." So every Admin cell that can be Yes starts at Yes, whatever the
  * row says for the others; the Owner (who always passes) turns off what an
  * Admin should not have. Only a cell fixed at No — a thing only Overwatch
- * does, as Overwatch — stays No.
+ * does, as Overwatch — stays No, and the one the Owner kept back by name.
  */
+const ADMIN_STARTS_AT_NO: readonly string[] = ['staff.manage']
 const ADMIN_RULES = new Map<string, Rule>()
 function adminRule(cap: CapabilityKey, rule: Rule): Rule {
-  if (rule.byDefault === 'all' || !rule.reaches.includes('all')) return rule
+  if (rule.byDefault === 'all' || !rule.reaches.includes('all') || ADMIN_STARTS_AT_NO.includes(cap)) return rule
   let out = ADMIN_RULES.get(cap)
   if (!out) ADMIN_RULES.set(cap, (out = { reaches: rule.reaches, byDefault: 'all' }))
   return out
@@ -1324,6 +1325,8 @@ export interface Where {
   coordinating?: boolean
   /** Whose the row is. */
   ownerId?: string | null
+  /** On any team of theirs: whether to show a room or a card that then lists only the people in reach. */
+  anyTeam?: boolean
 }
 
 /** Who gave a yes: the Owner, the profile whose reach covered it, or a grant (0208). */
@@ -1426,6 +1429,11 @@ export function decide(
   where: Where = {},
   teams: TeamOverrides = {},
 ): boolean {
+  if (where.anyTeam) {
+    return [null, ...holder.ledTeams, ...holder.memberTeams].some(
+      (departmentId) => grantedBy(overrides, holder, cap, { ...where, departmentId }, teams) !== null,
+    )
+  }
   return grantedBy(overrides, holder, cap, where, teams) !== null
 }
 

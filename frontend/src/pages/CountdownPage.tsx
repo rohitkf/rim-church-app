@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
 import { PageHeader, Tile, Eyebrow } from '../components/Surface'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { todayIso } from '../lib/monthGrid'
 import { useNow } from '../lib/useNow'
 import { formatTime } from '../lib/time'
@@ -155,7 +156,7 @@ export function CountdownPage() {
     }
   }, [servicesQuery.data, sessionsQuery.data, now])
 
-  const loading = servicesQuery.isLoading || (serviceIds.length > 0 && sessionsQuery.isLoading)
+  const loading = notRead(servicesQuery) || (serviceIds.length > 0 && notRead(sessionsQuery))
 
   return (
     <div>
@@ -288,7 +289,7 @@ function ClockTile({ service, counting, now }: { service: ServiceRow; counting: 
             Now: <span className="font-medium text-on-surface">{clock.current.session_name}</span>
           </>
         ) : (
-          'Between sessions'
+          clock.holding ? 'Waiting to start' : 'Between sessions'
         )}
       </p>
 

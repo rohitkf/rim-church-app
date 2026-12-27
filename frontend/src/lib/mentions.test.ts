@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BOARD_POST_MAX,
   activeMentionQuery,
   applyMention,
   matchPeople,
   mentionToken,
   parseMentions,
   splitBody,
+  tooLong,
 } from './mentions'
 
 const people = [
@@ -84,6 +86,13 @@ describe('reading a finished message', () => {
   it('writes a person into text the same way it reads them back', () => {
     const body = `hello ${mentionToken(people[1])}`
     expect(parseMentions(body, people)).toEqual(['u2'])
+  })
+})
+
+describe('a message too long to send', () => {
+  it('says how long it is and how long it may be, counting an emoji as one as the database does', () => {
+    expect(tooLong('post', '\u{1F600}'.repeat(4000), BOARD_POST_MAX)).toBeNull()
+    expect(tooLong('post', 'a'.repeat(4512), BOARD_POST_MAX)).toBe('Keep a post to 4,000 characters; this is 4,512.')
   })
 })
 

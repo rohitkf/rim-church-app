@@ -256,7 +256,7 @@ It is saved when the giver is saved. The database asks for the address first: "A
 | "Last said to be still right on …." or "Nobody has said it is still right since it was made." | When it was last checked. After two years it adds that HMRC suggests checking every two years. For a member of the app it adds "They are asked once a year on their own Giving page." | Once the declaration counts |
 | **I checked with them today** | Puts today's date on it | Once the declaration counts |
 | **The words they agreed to** | Unfolds the exact words | Always |
-| **Cancel the declaration** | Asks "Cancel this declaration from today?" with "Gifts from today on are not claimed on. Gifts before today still are." Buttons **Cancel it** and **Keep it** | Always |
+| **Cancel the declaration** | Asks "Cancel this declaration from today?" with "Gifts from today on are not claimed on. Gifts before today still are." For one made out loud, before its written record has gone or within 30 days of it, asks "Cancel this declaration, as if it had never been made?" and says that no gift is claimed on under it. Buttons **Cancel it** and **Keep it** | Always |
 
 These buttons act at once and close the sheet. They do not wait for **Save the changes**.
 
@@ -267,7 +267,7 @@ These buttons act at once and close the sheet. They do not wait for **Save the c
 | What you see | What it does |
 |---|---|
 | **From** and **To** | The period. It starts as the chosen tax year, up to today. Not later than today |
-| "(number) gifts, £…: Gift Aid of £…." or "No gift in this period can be claimed on yet." | The gifts of the chosen tax year, between those dates, that can be claimed on |
+| "(number) gifts, £…: Gift Aid of £…." or "No gift in this period can be claimed on yet." | Every gift between those dates that can be claimed on, whichever tax year it fell in. While it counts: "Counting the gifts in this period…" |
 | **Make the claim** | Makes it, with no question first. Off when that line finds no gift. After: "The claim is made. Download its schedule below." |
 
 **Claims** lists every claim from every year, newest first, or "None yet."
@@ -391,7 +391,7 @@ flowchart TD
   F -->|"Yes"| G["Gift Aid can be claimed"]
 ```
 
-- A declaration covers a gift given on or after the day it starts and before the day it was cancelled.
+- A declaration covers a gift given on or after the day it starts and before the day it was cancelled. One made out loud and cancelled within 30 days of its written record covers none. Cancelling takes the gifts it no longer covers out of a claim that has not been sent.
 - A complete address is the house and postcode in the UK, the house and the rest of the address for the islands, and the country as well for a home abroad.
 - A spoken declaration counts for its gifts once its written record is marked as sent.
 - Gift Aid is 25p on each £1. It is worked out on the total and rounded down to the penny.

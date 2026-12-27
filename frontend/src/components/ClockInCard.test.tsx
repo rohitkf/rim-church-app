@@ -81,6 +81,16 @@ describe('Settings › Clock in', () => {
     expect(screen.getByRole('switch', { name: /People who said Yes/ })).not.toBeChecked()
   })
 
+  it('unfolds a setting to what it does, and folds it again', async () => {
+    const user = show()
+    const lead = await screen.findByRole('button', { name: /5 min/ })
+    expect(lead).toHaveAttribute('aria-expanded', 'false')
+    await user.click(lead)
+    expect(lead).toHaveAttribute('aria-expanded', 'true')
+    await user.click(lead)
+    expect(lead).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('adds a team and a person who may see it, and a team that approves, and saves only those', async () => {
     const user = show()
     await user.click(await screen.findByRole('combobox', { name: 'Who else sees Clock In: add a team' }))

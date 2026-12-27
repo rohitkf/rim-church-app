@@ -53,6 +53,7 @@ The line under the heading says it in a sentence. When all is well it is "Nothin
 | **Notifications to phones** | How many were sent out of how many were asked for in the last 6 hours, and how many failed. **None asked for** when there were none |
 | **Database** | How big the database is. "The free plan holds 500 MB" |
 | **Files** | How big the file store is, as a share of the free plan's 1 GB. From 80% it adds "uploads stop when it is full" |
+| **What the files are** | Under the figures. Opens a list of the places files are kept, each with its number of files and their size, the biggest first |
 | **Connections** | How many connections to the database are in use this minute, out of how many it allows |
 
 Under the figures there is a line about the database's version. A **migration** is one numbered change to the database, and each version of the app needs the database to be at a certain number.
@@ -66,7 +67,7 @@ Under the figures there is a line about the database's version. A **migration** 
 
 The name of the newest migration is under it in small letters.
 
-At the bottom of the tile, small words say who is told: "Whoever can open this room is told once a day, in the bell, when something new has failed — and not otherwise." They go on to say that the site is also watched from outside. See [From outside the app](#from-outside-the-app).
+At the bottom of the tile, small words say who is told: "Whoever can open this room is told once a day, in the bell, when something new has failed — and not otherwise."
 
 ### Errors on people’s devices
 
@@ -217,9 +218,9 @@ Both open this room. No email is sent. An error of a kind already on the list do
 | What | Where | How long |
 |---|---|---|
 | Errors from devices | `client_errors` | 30 days after it last happened, or until put away |
-| What failed in the app's own work | `health_events` | 30 days after it failed, or until put away |
+| What failed in the app's own work | `health_events` | 30 days after it failed. Putting it away takes it off the list and keeps the row, so it is not copied in again as new |
 
-What is put away is deleted and cannot be brought back. When somebody's account is removed, their reports stay without a name and read **A visitor, not signed in**. See [Platform tables](/database/platform) and [How long things are kept](/data/how-long-things-are-kept).
+An error from a device that is put away is deleted. Neither kind can be brought back to the list. When somebody's account is removed, their reports stay without a name and read **A visitor, not signed in**. See [Platform tables](/database/platform) and [How long things are kept](/data/how-long-things-are-kept).
 
 The page does not change by itself while you look at it. Press **Read again**.
 

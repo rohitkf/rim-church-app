@@ -5,11 +5,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { usePageAccess } from '../lib/usePageAccess'
-import { fetchServices, fetchServiceTemplates, fetchTemplateSessions } from '../lib/queries'
-import { addMinutesIso, combineDateAndTime } from '../lib/time'
+import { fetchServices, fetchServiceTemplates } from '../lib/queries'
 import { agendaDate, monthGrid, monthTitle, todayIso } from '../lib/monthGrid'
 import { serviceBounds, type SessionTiming } from '../lib/serviceProgress'
 import { serviceStanding } from '../lib/serviceState'
@@ -27,11 +27,13 @@ import { useErrorText } from '../lib/useErrorText'
 import { Select } from '../components/Select'
 import {
   createServiceSeries,
+  firstMadeOn,
   repeatOptions,
   upcomingRepeats,
   type RepeatChoice,
 } from '../lib/serviceRepeat'
 import { addDays, formatRange } from '../lib/dateRange'
+import { showToast } from '../lib/toast'
 import { PutRight, Reason } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
 
@@ -140,6 +142,7 @@ export function ServicesView({
     setNewDate('')
     setNewType('')
     setTemplateId('')
+    setRepeat('none')
     setCreateError(null)
     lastAutoFilledName.current = ''
     params.delete('new')
@@ -183,41 +186,22 @@ export function ServicesView({
           templateId: templateId || null,
         })
       }
-      const { data, error } = await supabase
-        .from('services')
-        // Which template it was made from (0341): what the template says to do in a session is found through it.
-        .insert({ date: newDate, service_type: newType.trim(), template_id: templateId || null })
-        .select()
-        .single()
+      // The service and its template's running order, both or neither (0441).
+      const { data, error } = await supabase.rpc('create_service', {
+        p_date: newDate,
+        p_name: newType.trim(),
+        p_template: templateId || null,
+      })
       if (error) throw error
-      const created = z.object({ id: z.string() }).parse(data)
-
-      // Materialize the template's timeline onto the new service: the
-      // first session starts at the template's usual start time, each
-      // later one at the previous start + duration.
-      if (templateId) {
-        const template = templatesQuery.data?.find((t) => t.id === templateId)
-        const templateSessions = await fetchTemplateSessions(templateId)
-        if (template && templateSessions.length > 0) {
-          let start = combineDateAndTime(newDate, template.start_time.slice(0, 5))
-          const rows = templateSessions.map((ts) => {
-            const row = {
-              service_id: created.id,
-              order_index: ts.order_index,
-              start_time: start,
-              duration_minutes: ts.duration_minutes,
-              session_name: ts.session_name,
-            }
-            start = addMinutesIso(start, ts.duration_minutes)
-            return row
-          })
-          const { error: sessionsError } = await supabase.from('service_sessions').insert(rows)
-          if (sessionsError) throw sessionsError
-        }
-      }
-      return created.id
+      return z.string().parse(data)
     },
     onSuccess: (id) => {
+      queryClient.invalidateQueries({ queryKey: ['services'] })
+      if (!id) {
+        showToast(`The repeat is saved. Its first service appears here from ${formatServiceDay(firstMadeOn(newDate))}.`)
+        closeCreate()
+        return
+      }
       // The form's contents just became a real service, so jumping into
       // its planner isn't "leaving unsaved work" — don't warn about it.
       allowNavigation()
@@ -225,7 +209,6 @@ export function ServicesView({
       setNewType('')
       setRepeat('none')
       setCreateError(null)
-      queryClient.invalidateQueries({ queryKey: ['services'] })
       navigate(`/service-planner/${id}`)
     },
     onError: (err: unknown) => setCreateError(errorText(err, 'Could not create service.')),
@@ -443,7 +426,7 @@ export function ServicesView({
       )}
       <Lifespan page="planner" className="mb-4" />
 
-      <QueryState isLoading={servicesQuery.isLoading} error={servicesQuery.error}>
+      <QueryState isLoading={notRead(servicesQuery)} error={servicesQuery.error}>
         <section className="mt-6 rounded-[var(--radius-card)] bg-surface-lowest hairline p-4 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             {/* A size down on the narrowest phones, so "September 2026" stays on

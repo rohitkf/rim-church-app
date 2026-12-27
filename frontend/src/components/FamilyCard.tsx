@@ -65,7 +65,7 @@ export function FamilyCard() {
     queryFn: fetchLinkRequests,
     enabled: !!myId,
   })
-  const { home, spouse, children, parents } = myFamily(familyQuery.data, myId)
+  const { home, spouse, children, parents, myChildRow } = myFamily(familyQuery.data, myId)
   const outgoing = (requestsQuery.data ?? []).filter((r) => r.from_user === myId)
 
   const change = useMutation({
@@ -97,7 +97,7 @@ export function FamilyCard() {
   return (
     <SectionTile
       title="Family & home"
-      hint="Only you, your family on the app and the Owner can see these."
+      hint="Only you, your family on the app, the Owner, the Admins and the Pastors can see these. The Pastors do not see the address."
     >
       <div className="flex flex-col gap-6">
         {error && (
@@ -184,7 +184,9 @@ export function FamilyCard() {
               member={parent}
               busy={busy}
               unlinkWord={parent.user_id ? 'Unlink' : 'Remove'}
-              onRemove={() => run(() => removePerson(parent.id), 'Removed')}
+              // A parent stays in their own home: it is this person who leaves it (0444).
+              onRemove={() => run(() => removePerson(parent.user_id && myChildRow ? myChildRow : parent.id), 'Removed')}
+              removeAsks={parent.user_id ? 'Leave your parents’ home here? Everybody in it comes off your profile, and you off theirs.' : undefined}
               onEdit={(draft) => run(() => savePerson({ id: parent.id, where: 'parents', kind: 'adult', draft }))}
               onLink={(p) => run(() => requestLink(p.id, 'parent', parent.id), 'Request sent')}
               myId={myId}
@@ -302,6 +304,7 @@ function MemberRow({
   member,
   busy,
   unlinkWord,
+  removeAsks,
   onRemove,
   onEdit,
   onLink,
@@ -310,6 +313,8 @@ function MemberRow({
   member: HouseholdMember
   busy: boolean
   unlinkWord: string
+  /** What is asked before it is done, where that is more than taking this person out. */
+  removeAsks?: string
   onRemove: () => void
   onEdit: (draft: PersonDraft) => void
   onLink: (person: Suggestion) => void
@@ -378,7 +383,7 @@ function MemberRow({
         {mode === 'confirm-remove' ? (
           <>
             <span className="text-label-md text-on-surface-variant">
-              {linked ? `Unlink ${nameOf(member)}?` : `Remove ${nameOf(member)}?`}
+              {removeAsks ?? (linked ? `Unlink ${nameOf(member)}? Your family is told.` : `Remove ${nameOf(member)}?`)}
             </span>
             <button type="button" disabled={busy} onClick={onRemove} className="tap text-label-md font-medium text-error hover:underline">
               Yes, {unlinkWord.toLowerCase()}

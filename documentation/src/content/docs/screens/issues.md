@@ -306,10 +306,10 @@ In any case:
 |---|---|
 | There is no signal | **No signal. This is waiting, and saves when the signal is back. Keep the app open.** When it has gone through: **The signal is back, and what was waiting is saved.** If it was then refused: **The signal is back, but a change that was waiting did not save. Check it and try again.** |
 | The server did not answer | **Could not reach the server. Check your connection and try again.**, or **The server took too long to respond. Check your connection and try again.** |
-| You delete your own issue just after a Head marked it | It is not deleted, and the list shows it with its mark |
+| You delete your own issue just after a Head marked it | **That issue was not deleted.**, and why. The list shows it with its mark |
 | Any other refusal | **That issue did not go through.**, **Could not mark that issue.** or **Could not delete that issue.** |
 
-An Admin also sees the database's own words with a refusal.
+A message is also shown at the foot of the screen for a few seconds, and remarks that were not saved stay in their box. An Admin also sees the database's own words with a refusal.
 
 If two people mark the same issue, the later mark is the one that stays.
 

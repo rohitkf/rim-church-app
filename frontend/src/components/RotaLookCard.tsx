@@ -16,6 +16,7 @@ import { skyStyle } from '../lib/coordinatorSky'
 import { TEAM_COLORS, normaliseHex } from '../lib/teamColors'
 import { useConfirmAction } from './ConfirmAction'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { ActionButton, SectionTile, inputClasses } from './Surface'
 
 /**
@@ -120,7 +121,7 @@ function TagsSection() {
       {/* A role can carry several. A tag is a label, not a rule: a
           shadow is still that person’s one role at the service. */}
 
-      <QueryState isLoading={tagsQuery.isLoading} error={tagsQuery.error}>
+      <QueryState isLoading={notRead(tagsQuery)} error={tagsQuery.error}>
         <ul className="flex flex-col gap-2" aria-label="Rota tags">
           {tags.length === 0 && (
             <li className="rounded-[var(--radius-chip)] bg-surface-container px-4 py-3 text-body-sm text-on-surface-variant">
@@ -390,7 +391,7 @@ function CoordinatorSection() {
 }
 
 /** The Coordinator's rota row exactly as the rota draws it. */
-export function CoordinatorPreview({ color, name = 'Santhi Chennamsetti' }: { color: string | null; name?: string }) {
+export function CoordinatorPreview({ color, name = 'Selina Christopher' }: { color: string | null; name?: string }) {
   return (
     <div
       className="galaxy flex flex-col gap-0.5 rounded-[var(--radius-chip)] px-3.5 py-2.5 text-body-sm sm:flex-row sm:items-center sm:gap-3"

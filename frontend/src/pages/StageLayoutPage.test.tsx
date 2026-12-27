@@ -32,6 +32,7 @@ const db = vi.hoisted(() => ({
   asks: [] as Record<string, unknown>[],
   decided: [] as { id: string; approve: boolean }[],
   pendingAsks: [] as Record<string, unknown>[],
+  notes: [] as Record<string, unknown>[],
   toasts: [] as string[],
   restored: [] as Record<string, unknown>[],
   renamed: [] as { id: string; name: string }[],
@@ -75,7 +76,7 @@ fetchStageAreas: () => Promise.resolve([
     ]),
     fetchStageLayout: () => Promise.resolve(db.layout),
     fetchStageBlocks: () => Promise.resolve(db.blocks),
-    fetchStageComments: () => Promise.resolve([]),
+    fetchStageComments: () => Promise.resolve(db.notes),
     fetchStageMoveRequests: () => Promise.resolve(db.pendingAsks),
     lockStageBlock: (id: string, on: boolean) => {
       db.locks.push({ id, on })
@@ -189,6 +190,7 @@ beforeEach(() => {
   db.asks = []
   db.decided = []
   db.pendingAsks = []
+  db.notes = []
 })
 
 describe('a session’s stage', () => {
@@ -249,6 +251,22 @@ describe('a session’s stage', () => {
     expect(screen.getByText('Remove Keyboard?')).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: 'Remove' }).at(-1)!)
     await waitFor(() => expect(db.deleted).toEqual(['b1']))
+  })
+
+  it('says that pinned notes are kept when a block goes, and lists one whose block has gone', async () => {
+    const user = userEvent.setup()
+    const note = { layout_id: 'l1', author: 'u9', created_at: '2026-10-17T10:00:00Z', writer: { id: 'u9', first_name: 'Joel', last_name: 'S' } }
+    db.notes = [
+      { ...note, id: 'n1', block_id: 'b1', body: 'Needs a DI box' },
+      { ...note, id: 'n2', block_id: 'gone', body: 'Two mics here' },
+    ]
+    show()
+    await user.click(await screen.findByRole('button', { name: 'Keyboard' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('The notes pinned to it move to Comments.')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(screen.getByRole('button', { name: 'Comments (1)' }))
+    expect(screen.getByText('Two mics here').closest('li')).toHaveTextContent('pinned to a block that has been removed')
   })
 
   it('pins a note to a block, and posts in the thread', async () => {
@@ -394,6 +412,16 @@ describe('a session’s stage', () => {
     await waitFor(() => expect(db.decided).toEqual([{ id: 'q1', approve: true }]))
   })
 
+  it('says which area an ask is for when it is another one', async () => {
+    const user = userEvent.setup()
+    db.isAdmin = true
+    db.blocks = [block({ locked_by: 'me', locked_at: '2026-10-17T09:00:00Z' })]
+    db.pendingAsks = [{ id: 'q1', block_id: 'b1', layout_id: 'l1', area_id: 'B', x: 300, y: 100, w: 160, h: 100, note: null, requested_by: 'u9', requested_at: '2026-10-17T10:00:00Z', status: 'pending', decided_by: null, decided_at: null }]
+    show()
+    await user.click(await screen.findByRole('button', { name: 'Keyboard (locked)' }))
+    expect(screen.getByText(/asked to move it to Audience, 300, 100/)).toBeInTheDocument()
+  })
+
   it('adds an item from the picture grid, named for it and square', async () => {
     const user = userEvent.setup()
     show()
@@ -481,7 +509,8 @@ describe('a session’s stage', () => {
       await waitFor(() => expect(db.deleted).toEqual(['b1']))
       await user.click(await screen.findByRole('button', { name: 'Undo remove Keyboard' }))
       await waitFor(() => expect(db.restored).toHaveLength(1))
-      expect(db.restored[0]).toMatchObject({ label: 'Keyboard', person_id: 'p1', color: '#30D158', x: 100, y: 100, corners: 'rounded', area_id: 'A' })
+      // Under its own id: the notes pinned to it find it again.
+      expect(db.restored[0]).toMatchObject({ id: 'b1', label: 'Keyboard', person_id: 'p1', color: '#30D158', x: 100, y: 100, corners: 'rounded', area_id: 'A' })
     })
 
     it('puts the whole stage back after a clear', async () => {

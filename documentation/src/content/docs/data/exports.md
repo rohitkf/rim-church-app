@@ -121,7 +121,7 @@ The button says **Export**, **Building…** while it works, or **Pick a team** w
 
 A column the person may not read is left out of the file. **Date of birth** is the exception: the column stays, and is empty for somebody without `people.ages`.
 
-The count of times on the rota looks back 12 months at most. The rota in the app goes with its service, so **Serving** and the counts cover only the services the app still holds. See [How long things are kept](/data/how-long-things-are-kept).
+The count of times on the rota looks back as many days as the church keeps a service, and the column's name says how many. The rota in the app goes with its service, so **Serving** and the counts cover only the services the app still holds. See [How long things are kept](/data/how-long-things-are-kept).
 
 If one part could not be read, the file is still saved and the page says "The file is saved, without …: that could not be read just now. Export again to try for it." **Cancel** then turns into **Done**.
 
@@ -219,7 +219,7 @@ It has the claim, each line, what happened and when, the tax declaration, and th
 
 | Who downloads it | What it shows of the bank account |
 |---|---|
-| The person who raised it, whoever holds `claims.handle` or `claims.decide`, the Owner | The whole account, until it is wiped 30 days after payment. After that, the name and the last four numbers |
+| The person who raised it, whoever holds `claims.handle` or `claims.decide`, the Owner | The whole account, until it is wiped 30 days after the claim is paid or turned down. After that, the name and the last four numbers |
 | Whoever gives the first approval, such as the Team Head | Nothing |
 
 **Email it to me** sends the PDF, with every receipt attached, to an address of the person's own. It is offered to whoever raised the claim, and to those who deal with claims, if they have an address listed for claims. The page then says "On its way to your address", or how many addresses if there are several. It can be sent once every two minutes. Sooner than that it says "It went a moment ago; give it a minute to arrive."

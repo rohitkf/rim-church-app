@@ -50,7 +50,7 @@ There is one right for the whole page. The table shows how a new church starts; 
 | Have a change reach upcoming services | `svc.templates` and `svc.sessions` | Yes | Yes | No | No | No | No | No | No | No |
 | Delete a template | `svc.templates` | Yes | Yes | No | No | No | No | No | No | No |
 | Change the list of sessions to pick from | `svc.templates` | Yes | Yes | No | No | No | No | No | No | No |
-| Use a template for a single new service | `svc.manage` and `svc.sessions` | Yes | Yes | No | No | No | No | No | No | No |
+| Use a template for a single new service | `svc.manage` | Yes | Yes | No | No | No | No | No | No | No |
 | Save a service as a template, from its running order | `svc.templates` | Yes | Yes | No | No | No | No | No | No | No |
 | Read what to do in a session you are on | None, being on the session is enough | Own only | Own only | Own only | Own only | Own only | Own only | Own only | Own only | Own only |
 
@@ -90,7 +90,7 @@ Above the rows it says **Say what to do in a session and whoever is put on it re
 | **Create template** | Saves the new template | When making one |
 | **Save changes** | Saves the changes | When changing one |
 | **Saving…** | The same button, while it works | During a save |
-| **Cancel editing** | Empties the form and goes back to **Create template**. It does not ask first | When changing one |
+| **Cancel editing** | Empties the form and goes back to **Create template**. If something has been changed it asks **Discard your changes?** first | When changing one |
 
 Nothing in this form is kept until it is saved. After a save the form empties, ready for another.
 
@@ -171,13 +171,13 @@ When a template is saved without any of that, no line is shown. The form empties
 | **Find a template** | Narrows the list as you type, and says how many were found. If none match it says so and suggests fewer letters | With two templates or more |
 | The template's name | Names it | For each template |
 | **First session at 10:00** | When it starts | For each template |
-| **Edit** | Loads it into the form and goes to the top of the page. It replaces what is in the form without asking | For each template |
+| **Edit** | Loads it into the form and goes to the top of the page. If the form has changes that are not saved it asks **Discard your changes?** first | For each template |
 | **Delete** | Asks first, then deletes it | For each template |
 | Grey bars | The list is loading | While it loads |
 | A line that begins **No templates yet** | Invites you to make the first one in the form above | With no templates |
 | A red strip with the reason and **Try again** | The list could not be loaded | When it fails |
 
-**Delete** asks **Delete the template English Sunday service?** (with the template's own name) and says that only the template goes. **Delete** goes ahead and **Cancel** does not. See [Deleting a template](#deleting-a-template) for all that goes with it.
+**Delete** asks **Delete the template English Sunday service?** (with the template's own name) and says that services already made from it keep their running order but lose what it says to do in each session. If a repeat still uses it, it says that the services made from now on will have no running order. **Delete** goes ahead and **Cancel** does not. See [Deleting a template](#deleting-a-template) for all that goes with it.
 
 ### Sessions to pick from
 
@@ -259,13 +259,13 @@ In a service that was altered by hand, "parts that still match" means:
 
 | Part | Updated when |
 |---|---|
-| A session's name | The session in the same place still has the template's old name |
-| A session's length | The session in the same place still has the template's old length |
+| A session's name | It still has the template's old name |
+| A session's length | It still has the template's old length |
 | The starting time | The first session still starts at the template's old time |
 
-The comparison goes by place: the first session with the first, the second with the second. No session is added to a service that was altered by hand, taken out of it or moved in it. But when sessions are added, taken out or moved in the template, each place there holds a different session, so names and lengths that still matched are changed to what the template now has in that place. After a change like that, look through the services that kept their own changes, or choose to match exactly.
+Sessions are matched by name first, and by place only for what is left. No session is added to a service that was altered by hand, taken out of it or moved in it. A session that was only moved in the template stays where it is there.
 
-When a service is made the same as the template, it is done row by row: the first row becomes the first session, the second row the second, and so on. People stay on the row they were on. If the template now has fewer sessions, the rows left over are removed, along with whoever was on them. If you have changed the order, look through who is on what.
+When a service is made the same as the template, its sessions are matched in the same way: by name first, and by place only for what is left. People stay on their session when it is moved or renamed. A session the template no longer has is removed, along with whoever was on it. Two sessions of the same name are told apart only by their order, so look through who is on what if you have moved those.
 
 Saving is all or nothing. The template, its sessions, the words and the upcoming services are saved together, or none of them are.
 

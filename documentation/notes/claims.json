@@ -8,7 +8,7 @@
       "made": "Made by `expense_claim_raise_items` when somebody presses **Send the claim** on [Expense Claims](/screens/expense-claims). Changed by the buttons on the claim, each through its own function; by a guest from [their status page](/screens/claim-status); and by the nightly job that wipes bank details. A deleted claim is added again when it is put back from Recently deleted.",
       "read": "Whoever raised it, and whoever holds `claims.handle` or `claims.decide` (out of the box the Owner, Admins and Pastors), who see every claim. A first approver does not read this table: `expense_claims_to_approve` gives them the claim with the account, the guest's email, the guest's link and the guest's confirmation left out. A guest sees a short view of their own through `expense_claim_status_view`. [Purchase Requests](/screens/purchase-requests) also says, to whoever may read a request, the number of the claim made for it, who raised it and where it stands.",
       "write": "Nobody directly: the row rules allow no adding, changing or deleting. Every change goes through a function that checks who is asking and where the claim stands.",
-      "kept": "Until somebody deletes it; no job removes a claim by age. The raiser can withdraw it while it is `raised`, `checked` or `question`. A final approver can delete somebody else's until it is paid, refused ones included, but not one they are owed, nor a church card or self sponsored one once approved. The Owner can delete any, and only the Owner a paid or closed one. It then waits in Recently deleted, 30 days out of the box. The sort code and account number are wiped 30 days after it is paid.",
+      "kept": "Until somebody deletes it; no job removes a claim by age. The raiser can withdraw it while it is `raised`, `checked` or `question`. A final approver can delete somebody else's until it is paid, refused ones included, but not one they are owed, nor a church card or self sponsored one once approved. The Owner can delete any, and only the Owner a paid or closed one. It then waits in Recently deleted, 30 days out of the box. The sort code and account number are wiped 30 days after it is paid or turned down, in Recently deleted too.",
       "grows": "One row for each claim, for good. A row is about 1 to 2 kB; the confirmation and the tax declaration, kept word for word, are the largest part and can take it to about 10 kB.",
       "columns": {
         "id": "The claim's own id. It is also the name of its folder in the file store.",
@@ -35,7 +35,7 @@
         "decided_at": "When it was approved or refused. Emptied, with `decided_by`, when the raiser changes the claim after an approval.",
         "reject_reason": "Why it was refused, in the words of whoever refused it, up to 1,000 characters and always given. Only on a refused claim.",
         "paid_by": "Who marked it paid.",
-        "paid_at": "When it was marked paid. The 30 days before the bank details are wiped count from here.",
+        "paid_at": "When it was marked paid. The 30 days before the bank details are wiped count from here, or from `decided_at` for one turned down.",
         "closed_by": "Who closed it.",
         "closed_at": "When it was closed.",
         "created_at": "When it was raised.",
@@ -295,6 +295,6 @@
     "small_claim_make": "About giving. Makes a small donations claim (a top-up on small cash and contactless gifts) for one tax year, from the collections that are ready, and marks them as claimed. The top-up is a quarter of the amount claimed on. Needs `giving.records`. It refuses when it is over two years since the tax year ended, when nothing is ready, when no Gift Aid has been claimed for that year, and when the limit is reached (£8,000 a tax year, or ten times the gifts Gift Aid was claimed on).",
     "small_claim_sent": "About giving. Records the day a small donations claim was sent to HMRC (today if none is given) and HMRC's reference. Needs `giving.records`. It refuses a day in the future.",
     "small_claim_undo": "About giving. Removes a small donations claim that has not been sent, so its collections can be claimed again. Needs `giving.records`. It refuses a claim already sent to HMRC.",
-    "wipe_paid_claim_bank_details": "Removes the sort code and account number from every claim paid more than 30 days ago, and writes that in its history. The name on the account and the last four digits stay. Run each night at 03:15 (UTC)."
+    "wipe_paid_claim_bank_details": "Removes the sort code and account number from every claim paid or turned down more than 30 days ago, its copy in Recently deleted included, and writes that in the history of those still on the page. The sort code in a guest's confirmation goes too. The name on the account and the last four digits stay. Run each night at 03:15 (UTC)."
   }
 }

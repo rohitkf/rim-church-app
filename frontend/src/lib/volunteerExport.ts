@@ -145,6 +145,8 @@ export interface ExportInput {
   blocks?: Map<string, { blocked_at: string; reason: string | null }>
   /** Who the database says is under 18 (0321). Without it, it is worked out from a date the reader was sent. */
   minors?: ReadonlySet<string>
+  /** How many days a service is kept after its day (Settings), and the rota with it. */
+  serviceDays: number
   /** Every time on the rota the reader may see: a Serving sheet, and three columns a person. */
   serving?: ExportServing[]
   /** The guest roll: a Guests sheet. */
@@ -243,13 +245,15 @@ export function buildVolunteerWorkbook(input: ExportInput): ExportSheet[] {
       if (grant.role_type === 'department_head') words.push(`${ROLE_NAME.head}${where}`)
       if (grant.role_type === 'assisting_head') words.push(`${ROLE_NAME.assistant}${where}`)
       if (grant.role_type === 'service_flow_coordinator') words.push(ROLE_NAME.serviceFlow)
+      if (grant.role_type === 'pastor') words.push(ROLE_NAME.pastor)
+      if (grant.role_type === 'overwatch') words.push(ROLE_NAME.overwatch)
     }
     return [...new Set(words)].join(', ')
   }
 
   const today = input.today ?? new Date()
   const todayIso = isoDay(today)
-  const yearAgo = isoDay(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()))
+  const keptFrom = isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() - input.serviceDays))
   const anyDob = people.some((p) => !!p.dob)
   // An age only from a date that can be theirs: born today is not "0" (0321).
   const ageOf = (p: ExportPerson): number | null => (p.dob && !ownDobProblem(p.dob, today) ? ageFrom(p.dob, today) : null)
@@ -353,10 +357,11 @@ export function buildVolunteerWorkbook(input: ExportInput): ExportSheet[] {
     { label: 'Blocked', width: 17, when: !!input.blocks, value: (p) => sheetMoment(input.blocks?.get(p.id)?.blocked_at) },
     { label: 'Block reason', width: 30, when: !!input.blocks, value: (p) => blank(input.blocks?.get(p.id)?.reason) },
     {
-      label: 'Times on the rota, last 12 months',
+      // A rota place goes with its service, so there is nothing older to count.
+      label: `Times on the rota, last ${input.serviceDays} days`,
       width: 14,
       when: !!input.serving,
-      value: (p) => served(p.id).filter((r) => r.date >= yearAgo && r.date <= todayIso).length,
+      value: (p) => served(p.id).filter((r) => r.date >= keptFrom && r.date <= todayIso).length,
     },
     {
       label: 'Last served',
@@ -500,7 +505,8 @@ export function buildVolunteerWorkbook(input: ExportInput): ExportSheet[] {
           record ? (record.visa_has_expiry === true ? 'Yes' : record.visa_has_expiry === false ? 'No' : '') : '',
           blank(record?.visa_expiry),
           blank(record?.visa_note),
-          record ? (record.has_dbs ? 'Yes' : 'No') : '',
+          // A no is what the database starts everybody at: before the joining form it is not an answer.
+          record ? (record.has_dbs ? 'Yes' : input.setup?.get(p.id)?.joined === false ? 'Not answered' : 'No') : '',
           blank(dbsKindLabel(dbs?.kind)),
           // As text: a number this long loses its leading zeros as a number.
           blank(dbs?.certificate_number),

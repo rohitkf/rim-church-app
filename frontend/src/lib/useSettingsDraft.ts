@@ -1,8 +1,18 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useErrorText } from './useErrorText'
 import { DEFAULT_SETTINGS, SETTINGS_KEY, fetchAppSettings, updateSettings, type AppSettings } from './appSettings'
 import { sameValue } from './sameValue'
+
+const isSet = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** What was changed since `was`, laid over what is stored `now`. A set of switches (Overwatch's pages) goes switch by switch. */
+function laidOver<V>(mine: V, was: V, now: V): V {
+  if (sameValue(mine, was)) return now
+  if (!isSet(mine) || !isSet(was) || !isSet(now)) return mine
+  const all = [...new Set([...Object.keys(now), ...Object.keys(mine)])].map((k) => [k, laidOver(mine[k], was[k], now[k])] as const)
+  return Object.fromEntries(all.filter(([, v]) => v !== undefined)) as V
+}
 
 /**
  * A draft of some of the church's settings, and a Save that writes only
@@ -30,28 +40,44 @@ export function useSettingsDraft<K extends keyof AppSettings>(keys: readonly K[]
     [keyId],
   )
 
+  // What the draft started from: only what was changed since is kept when the settings are read again.
+  const from = useRef<Pick<AppSettings, K> | null>(null)
   useEffect(() => {
-    if (query.data) setDraft(pick(query.data))
+    if (!query.data) return
+    const next = pick(query.data)
+    const was = from.current
+    from.current = next
+    setDraft((d) => {
+      if (!d || !was) return next
+      return Object.fromEntries(
+        Object.entries(next).map(([k, v]) => [k, k in d && k in was ? laidOver(d[k as K], was[k as K], v) : v]),
+      ) as Pick<AppSettings, K>
+    })
   }, [query.data, pick])
 
   const current = query.data ? pick(query.data) : null
   const same = sameValue
 
   const mutation = useMutation({
-    mutationFn: async (next: Pick<AppSettings, K>) => {
+    mutationFn: async ({ next, was }: { next: Pick<AppSettings, K>; was: Pick<AppSettings, K> }) => {
       // Only the columns that moved: a room that holds many (Page by Page
       // holds them all) must not restate the ones it left alone, which an
-      // Admin in another room may have changed since this one loaded.
-      const was = query.data
+      // Admin in another room may have changed since this one loaded. Moved
+      // from what was stored at the press: a save can wait, and more is read meanwhile.
+      const now = queryClient.getQueryData<AppSettings>(SETTINGS_KEY) ?? was
       const patch = Object.fromEntries(
-        Object.entries(next).filter(([key, value]) => !was || !same(value, was[key as K])),
-      )
-      if (Object.keys(patch).length === 0) return
-      await updateSettings(patch as Partial<AppSettings>)
+        Object.entries(next)
+          .filter(([key, value]) => !same(value, was[key as K]))
+          .map(([key, value]) => [key, laidOver(value, was[key as K], now[key as K])]),
+      ) as Partial<Pick<AppSettings, K>>
+      if (Object.keys(patch).length > 0) await updateSettings(patch as Partial<AppSettings>)
+      return patch
     },
-    onSuccess: () => {
+    onSuccess: (sent) => {
       setError(null)
       setSaved(true)
+      // What was sent is stored now, so the next read is taken over it, as the database wrote it.
+      if (from.current) from.current = { ...from.current, ...sent }
       // Every page reads these, and most of them are already on screen
       // behind this one, so the whole cache is the honest thing to drop.
       queryClient.invalidateQueries()
@@ -78,6 +104,6 @@ export function useSettingsDraft<K extends keyof AppSettings>(keys: readonly K[]
       setSaved(false)
       setDraft(pick(DEFAULT_SETTINGS))
     },
-    save: () => draft && mutation.mutate(draft),
+    save: () => draft && current && mutation.mutate({ next: draft, was: current }),
   }
 }

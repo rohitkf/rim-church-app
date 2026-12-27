@@ -42,6 +42,9 @@ describe('who sees what', () => {
     const prayer = within(screen.getByRole('list', { name: 'Pages a Pastor can open' }))
     expect(prayer.getByRole('listitem', { name: 'Prayer Requests: can open' })).toBeInTheDocument()
     expect(prayer.getByRole('listitem', { name: 'Team Rota: cannot open' })).toBeInTheDocument()
+    // They read Registrations and Reception out of the box.
+    expect(prayer.getByRole('listitem', { name: 'Registrations: can open' })).toBeInTheDocument()
+    expect(prayer.getByRole('listitem', { name: 'Reception: can open' })).toBeInTheDocument()
     // A Pastor is a Church Member too: what opens to everyone opens to them.
     expect(prayer.getByRole('listitem', { name: 'Giving: can open' })).toBeInTheDocument()
   })
@@ -53,7 +56,7 @@ describe('who sees what', () => {
     expect(tile('Volunteers')).toHaveAccessibleName('Volunteers: cannot open')
   })
 
-  it('previews each profile, and an Admin can open everything', async () => {
+  it('previews each profile, and an Admin can open everything but the Staff Rota', async () => {
     const user = await show()
     await user.click(screen.getByRole('radio', { name: 'Team Member' }))
     expect(tile('Team Rota')).toHaveAccessibleName('Team Rota: can open')
@@ -62,16 +65,17 @@ describe('who sees what', () => {
     const labels = within(screen.getByRole('list', { name: /Pages an Admin can open/ }))
       .getAllByRole('listitem')
       .map((item) => item.getAttribute('aria-label'))
-    // Registrations (0244) is the Owner's, and whoever the grid gives "Run registrations" — no level opens it;
-    // Reception (0247) the same, plus whoever it gives "Work the door".
-    expect(labels).toContain('Registrations: cannot open')
-    expect(labels).toContain('Reception: cannot open')
+    // Registrations (0244) and Reception (0247) open by their own rights, an Admin's out of the box since 0312.
+    expect(labels).toContain('Registrations: can open')
+    expect(labels).toContain('Reception: can open')
+    // The one right the Owner kept from Admins at the start (0445).
+    expect(labels).toContain('Staff Rota: cannot open')
     // DBS Checks (0324) and Families (0326) open by their own rights, which an Admin holds out of the box since 0361.
     expect(labels).toContain('DBS Checks: can open')
     expect(labels).toContain('Families: can open')
     // The Pastor's Diary (0354) opens by "Keep a diary" or, since 0357, "Open others' diaries" — an Admin's out of the box.
     expect(labels).toContain('Pastor’s Diary: can open')
-    for (const label of labels.filter((l) => !/^(Registrations|Reception)/.test(l ?? ''))) expect(label).toMatch(/can open$/)
+    for (const label of labels.filter((l) => !/^Staff Rota/.test(l ?? ''))) expect(label).toMatch(/can open$/)
   })
 
   it('arrives with the church’s saved choices, and marks what moved from the app’s own', async () => {

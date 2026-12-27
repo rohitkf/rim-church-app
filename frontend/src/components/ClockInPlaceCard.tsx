@@ -16,6 +16,7 @@ import { NumberDial } from './NumberDial'
 import { reportLocation } from '../lib/locationPermission'
 import { ActionButton, SectionTile, inputClasses } from './Surface'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { formatRelativeTime } from '../lib/relativeTime'
 import { settingEntry } from '../lib/settingsCatalog'
 
@@ -144,7 +145,7 @@ export function ClockInPlaceCard() {
             : 'Not set yet — nobody can clock in until it is. Only the Owner and Admins see this.'
       }
     >
-      <QueryState isLoading={placeQuery.isLoading} error={placeQuery.error}>
+      <QueryState isLoading={notRead(placeQuery)} error={placeQuery.error}>
         <form
           className="flex flex-wrap gap-2"
           onSubmit={(e) => {

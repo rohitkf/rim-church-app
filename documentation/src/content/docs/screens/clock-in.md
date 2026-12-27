@@ -172,7 +172,7 @@ Removing asks: **Take away …’s clock-in? Present on their teams stays as it 
 
 Under the form, **Their clock-in history** lists everything that has happened to that person's clock-in that day.
 
-Messages: **Could not save that.**, **Only the Owner or an Admin can change a clock-in.**, **Only the Owner or an Admin can remove a clock-in.**, **That clock-in has gone.** (somebody removed it first), **Give the time it should say.**, **The time has to be on the day of the clock-in.**
+Messages: **Could not save that.**, **Only the Owner or an Admin can change a clock-in.**, **Only the Owner or an Admin can remove a clock-in.**, **That clock-in has gone.** (somebody removed it first), **Give the time it should say.**, **The time has to be on the day of the clock-in.**, **That time has not happened yet.** (more than five minutes ahead)
 
 #### Add a clock-in
 

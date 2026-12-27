@@ -147,6 +147,39 @@ describe('what stops a draft being saved', () => {
     ])
   })
 
+  it('holds a ticket to what the database will take', () => {
+    const draft = {
+      ...good(),
+      ticketTypes: [
+        { ...newTicketTypeDraft(), name: 'Gold', kind: 'paid' as const, price: '10000.01' },
+        { ...newTicketTypeDraft(), name: 'Give', kind: 'donation' as const, minDonation: '20000' },
+        { ...newTicketTypeDraft(), name: 'Standard', quantity: '100001' },
+      ],
+    }
+    expect(draftProblems(draft)).toEqual([
+      'Ticket 1: the price is £10,000 at most.',
+      'Ticket 2: the least to give is £10,000 at most.',
+      'Ticket 3: the quantity is 100,000 at most.',
+    ])
+  })
+
+  it('asks for the day of an opening or closing time, and refuses closing before opening', () => {
+    expect(draftProblems({ ...good(), opensAt: { date: '', time: '09:00' }, closesAt: { date: '', time: '17:00' } })).toEqual([
+      'Registration opens at a time with no day. Add the day, or clear the time.',
+      'Registration closes at a time with no day. Add the day, or clear the time.',
+    ])
+    expect(draftProblems({ ...good(), opensAt: { date: '2026-11-10', time: '' }, closesAt: { date: '2026-11-09', time: '' } })).toEqual(['Registration closes before it opens.'])
+    // Open for one day: from its start to its end.
+    expect(draftProblems({ ...good(), opensAt: { date: '2026-11-10', time: '' }, closesAt: { date: '2026-11-10', time: '' } })).toEqual([])
+  })
+
+  it('asks which tickets a limited code is for only while there is a paid one to tick', () => {
+    const code = { ...newPromoDraft(), code: 'EARLY', value: '10', limited: true, ticketTypeIds: ['gone'] }
+    expect(draftProblems({ ...good(), promoCodes: [code] })).toEqual([])
+    const paid = { ...newTicketTypeDraft(), name: 'Lunch', kind: 'paid' as const, price: '5' }
+    expect(draftProblems({ ...good(), ticketTypes: [paid], promoCodes: [code] })).toEqual(['Promo code 1: tick the tickets it is for, or choose every paid ticket.'])
+  })
+
   it('checks each promo code', () => {
     const draft = {
       ...good(),

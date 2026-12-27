@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import scheduled from '../../../supabase/migrations/0245_registrations_run_from_the_dashboard.sql?raw'
-import job from '../../../supabase/migrations/0287_a_message_to_the_organisers_and_files_that_leave_with_the_event.sql?raw'
+import job from '../../../supabase/migrations/0438_registrations_keep_to_what_the_pages_say.sql?raw'
 import { CLEARING_RUNS_AT, clearingLeft, clearingLine, clearingOf, detailsClearAt } from './registrationClearing'
 
 /*
@@ -21,6 +21,8 @@ describe('the count goes by what the job goes by', () => {
     // It blanks what the page says it blanks, and deletes no event.
     expect(body).toContain("set name = 'Anonymised'")
     expect(body).not.toMatch(/delete from public\.registration_events/)
+    // Somebody the church still owes keeps their name and address until it is sent.
+    expect(body).toContain("refund_status is distinct from 'owed'")
   })
 })
 

@@ -131,7 +131,7 @@ Nothing on this page is remembered between visits: not the search, not the choic
 | Part | Words |
 |---|---|
 | Title | **Clear the whole board?** |
-| Text | **Every post disappears for everyone, along with the notifications pointing at them. There is no undo — the board would have cleared itself on Tuesday anyway.** |
+| Text | **Every post disappears for everyone, along with the notifications pointing at them. There is no undo. The board clears itself on Tuesday anyway.** The day is the one the church has set |
 | Buttons | **Cancel**, and in red **Yes, clear the board** (**Deleting…** while it works) |
 
 The red button is grey while it works. If either is refused, the reason shows in a red strip inside the box, and the box stays open.
@@ -197,7 +197,7 @@ See also [every notification](/messages/notifications) and [phone push](/message
 |---|---|---|
 | A post | Until the board's next weekly clear, or until it is deleted | `messages` |
 | The bell notice about a post | Until the next post replaces it, the post is deleted or the board clears, or until newer notices push it out of the bell | `notifications` |
-| The bell notice for a mention | As long as any other notice in the bell. It is not taken away with the post | `notifications` |
+| The bell notice for a mention | As long as any other notice in the bell. It goes when the post does | `notifications` |
 | The line in the activity feed | Until the weekly clear, or until an Admin clears the feed on the Dashboard | `activity` |
 
 - **There is no undo.** A deleted post does not go to [Recently deleted](/data/recently-deleted).
@@ -225,6 +225,7 @@ The tables are described in [Talk](/database/talk) and [Notifications](/database
 | No signal when posting or deleting | **No signal. This is waiting, and saves when the signal is back. Keep the app open.** When it is back: **The signal is back, and what was waiting is saved.** |
 | Something that waited for the signal is then refused | **The signal is back, but a change that was waiting did not save. Check it and try again.** With more than one it gives the number. Do it again |
 | The connection drops part way | **Could not reach the server. Check your connection and try again.** Sending the same post again does not make a second one if the first did arrive |
+| The post is too long | **Keep a post to 4,000 characters; this is** and how long it is |
 | The post is refused | A red line by the button, such as **You don't have permission to do that.** or **Could not post message.** An Admin also sees the database's own words. What was written stays in the box |
 | The post is too long | It is refused with **That isn't allowed by the rules for this record.** Shorten it and press **Post** again |
 | Somebody else deleted it first | **That message no longer exists** |

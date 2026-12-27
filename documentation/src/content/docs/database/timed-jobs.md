@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-A timed job is a piece of work the database does by itself at a set time. Nobody has to have the app open. The timer is a part of the database called `pg_cron`, and it holds 33 jobs. Each one runs a single database function (one runs two).
+A timed job is a piece of work the database does by itself at a set time. Nobody has to have the app open. The timer is a part of the database called `pg_cron`, and it holds 34 jobs. Each one runs a single database function (one runs two).
 
 A timer line has five parts: minute, hour, day of the month, month, day of the week. `30 2 * * *` means half past two, every day.
 
@@ -56,13 +56,14 @@ flowchart TD
 | `delete-old-clock-ins` | 02:50 | 02:50 | 03:50 | Deletes old clock-ins |
 | `delete-old-prayer-requests` | 02:55 | 02:55 | 03:55 | Deletes closed and answered prayer requests |
 | `apply-retention` | 03:00 | 03:00 | 04:00 | The main tidy-up: services, bells, chat, events, feedback |
-| `wipe-paid-claim-bank-details` | 03:15 | 03:15 | 04:15 | Empties bank details on claims paid over 30 days ago |
+| `wipe-paid-claim-bank-details` | 03:15 | 03:15 | 04:15 | Empties bank details on claims paid or turned down over 30 days ago |
 | `delete-unconfirmed-accounts` | 03:25 | 03:25 | 04:25 | Deletes sign-ups whose email was never confirmed |
 | `prune-platform-logs` | 03:30 | 03:30 | 04:30 | Shortens the database's own logs |
 | `registration-anonymise` | 03:35 | 03:35 | 04:35 | Removes people's details from old registrations |
 | `delete-old-health-records` | 03:40 | 03:40 | 04:40 | Deletes error reports older than 30 days |
 | `clear-finished-call-requests` | 03:45 | 03:45 | 04:45 | Deletes call requests finished over 90 days ago |
 | `empty-recycle-bin` | 03:50 | 03:50 | 04:50 | Deletes for good what has been in Recently deleted long enough |
+| `registration-files` | 03:55 | 03:55 | 04:55 | Removes receipts and event pictures nothing uses any more |
 | `health-daily-note` | 07:05 | 07:05 | 08:05 | One line to whoever looks after App Health |
 | `storage-watch` | 07:35 | 07:35 | 08:35 | Warns when file storage is nearly full |
 
@@ -142,7 +143,7 @@ After certain changes to a registration, in the office or at [Reception](/screen
 
 Function: `staff_mail_again()`
 
-Emails about claims and purchase requests are written to a table and sent at once. This job looks for the ones that have neither gone nor failed for good, between five minutes and one day old, and asks for up to 20 of them to be sent again. See [Emails](/messages/emails).
+Emails about claims, purchase requests and guest pastors' visits are written to a table and sent at once. This job looks for the ones that have neither gone nor failed for good, between five minutes and one day old, and asks for up to 20 of them to be sent again. See [Emails](/messages/emails).
 
 - **Deletes:** nothing.
 - **If a run is missed:** the next one tries. After a day an email is no longer tried.
@@ -304,7 +305,7 @@ The settings are in [Page by Page](/settings/page-by-page) and [General](/settin
 
 Function: `wipe_paid_claim_bank_details()`
 
-- **Deletes:** not a claim, only the sort code and account number on claims paid more than 30 days ago. The last four digits stay. The claim's history gains a line, **Bank details wiped**, made by the app.
+- **Deletes:** not a claim, only the sort code and account number on claims paid or turned down more than 30 days ago, and on a deleted one in Recently deleted. The last four digits stay. The claim's history gains a line, **Bank details wiped**, made by the app.
 
 ### delete-unconfirmed-accounts
 
@@ -324,7 +325,14 @@ Function: `registration_anonymise()`
 
 It takes [events](/screens/registrations) whose last date is more than the set number of days ago (**Registration details are kept for**, 90 to start with, or never).
 
-- **Deletes:** the messages of each order, the names of the people on it, and the name, email, phone, notes and payment receipt of whoever registered, with what was known about their emails arriving. Every invite to the event loses its name and address, and stops working. The registration itself stays, with its tickets and what was paid, under the name **Anonymised**. The receipt's file is removed from storage the next time the Registrations page is opened by somebody who may run registrations (`reg.manage`) or cancel and delete them (`reg.cancel`).
+- **Deletes:** the messages of each order, the names of the people on it, and the name, email, phone, notes and payment receipt of whoever registered, with what was known about their emails arriving. Every invite to the event loses its name and address, and stops working. The registration itself stays, with its tickets and what was paid, under the name **Anonymised**. The receipt's file is removed by [`registration-files`](#registration-files). It also deletes any bank details left on a registration that is not owed a refund.
+- **Leaves:** somebody who is still owed a refund, until it is marked as sent.
+
+### registration-files
+
+Function: `registration_files_sweep()`
+
+- **Deletes:** proofs of payment and event pictures that no registration or event uses, once they are a day old. The database cannot remove a file itself, so it asks [`registration-email`](/build/server-functions#registration-email) to.
 
 ### delete-old-health-records
 

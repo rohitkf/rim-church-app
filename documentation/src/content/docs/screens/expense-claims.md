@@ -220,7 +220,7 @@ From top to bottom:
 | The account's name and last four digits, with **Show the bank details** and **Hide** | The sort code and account number stay covered until pressed | For the raiser and whoever sees every claim |
 | **The bank details are only for whoever pays it.** | In place of the account | For a first approver |
 | **Paid with the church card: nothing to pay back.** or **Self sponsored: nothing to pay back.** | In place of the account | Nobody is owed |
-| **Sort code and account number wiped once paid.** | They are gone from the app | 30 days after payment |
+| **Sort code and account number wiped.** | They are gone from the app | 30 days after it is paid or turned down |
 | A red box that begins "Not approved:" | The reason | It was refused |
 | An orange box with a name, "asks:" and a question | The question | A question is waiting |
 | **History** | Everything that happened, with who and when | Always |
@@ -362,7 +362,7 @@ Before the miles are given, a line says the rate, such as **Paid at 45p a mile, 
 | **Sort code** | Yes | Six digits. The dashes are put in for you |
 | **Account number** | Yes | Eight digits |
 
-Under them: **Seen only by you and whoever deals with claims. The sort code and account number are wiped 30 days after it is paid.**
+Under them: **Seen only by you and whoever deals with claims. The sort code and account number are wiped 30 days after it is paid or turned down.**
 
 **Tax declaration** shows when a guest is owed, or when the category pays somebody for their time. It says that:
 
@@ -753,7 +753,7 @@ The tables are described in [the claims part of the database](/database/claims).
 | Its items | `expense_claim_items` | With the claim |
 | Which files it has | `expense_claim_files` | With the claim |
 | Its history | `expense_claim_events` | With the claim |
-| Sort code and account number | `expense_claims` | Wiped 30 days after payment, by a job each night at 03:15 ([UTC](/start/words#keeping-and-clearing)). The account's name and last four digits stay |
+| Sort code and account number | `expense_claims` | Wiped 30 days after it is paid or turned down, by a job each night at 03:15 ([UTC](/start/words#keeping-and-clearing)). The account's name and last four digits stay |
 | Categories | `expense_claim_categories` | For good. They can be hidden |
 | Addresses people listed | `expense_claim_email_to` | Until they take them off |
 | Which receipts went to whom by email | `expense_claim_file_emails` | With the claim |
@@ -775,7 +775,7 @@ These are in [Settings › Page by Page](/settings/page-by-page), under Expense 
 |---|---|---|
 | **Bank details in claim emails** | **Name and last four digits** | How much of the account an email shows to whoever deals with claims. The others are **Full details** and **Nothing**. Full details then stay in every inbox they reach, and are not wiped from there |
 | **Mileage by car or van** | 45p | 1p to 100p |
-| **Car miles a year at that rate** | 10,000 | 100 to 20,000 |
+| **Car miles a year at that rate** | 10,000 | 500 to 20,000 |
 | **Mileage after that** | 25p | 1p to 100p |
 | **Each passenger** | 5p | 0p to 20p |
 | **Mileage by motorcycle** | 24p | 1p to 100p |

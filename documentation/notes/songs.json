@@ -7,7 +7,7 @@
    "what": "One song on one service's set list: its place in the order, its key, who leads it, and its link and words.",
    "made": "Added, changed, dragged into order and removed on [Set Lists](/screens/set-lists).",
    "read": "Everybody signed in.",
-   "write": "Whoever may edit set lists (`set.edit`). Out of the box that is the Owner, Admins, and everybody on the list of the worship team. On the page, the songs already listed are closed once the service has finished.",
+   "write": "Whoever may edit set lists (`set.edit`). Out of the box that is the Owner, Admins, and everybody on the list of the worship team. On the page a list is closed once its service has finished. The database closes it when the running order closes.",
    "kept": "As long as the service. A service is deleted with everything on it 14 days after its date (`service_retention_days`), or when somebody deletes it.",
    "grows": "A few rows for each service, and as many go as services are deleted, so it stays level. A row is about 0.2 kB, or a few kB with the words in it.",
    "columns": {
@@ -49,6 +49,6 @@
   "can_edit_set_list": "Answers whether somebody may change set lists: they hold `set.edit` for the whole church, or for a team marked as the worship team. Used by the table's rules and by the Set Lists page.",
   "may_edit_songs": "Answers whether somebody may change the song library: they hold `songs.edit` for the whole church, or for any team they are on, lead or assist. Used by the table's rules.",
   "reorder_set_list": "Puts one service's songs in the order given. It refuses anybody who may not edit set lists, and a list that does not name every song of the service once. The app now writes the order itself and does not call this.",
-  "song_into_library": "Copies a song into the library when it is added to a set list, or when its title, key, link or words are saved there. The latest spelling wins, a blank never wipes what the library had, and only adding raises the count. A title changed on a set list becomes a new song in the library with a count of 0, unless the library already has that title, and the old one stays."
+  "song_into_library": "Copies a song into the library when it is added to a set list, or when its title, key, link or words are changed there, and then only what was changed. The latest spelling wins, a blank never wipes what the library had, and only adding raises the count. A title changed on a set list becomes a new song in the library with a count of 0, unless the library already has that title, and the old one stays."
  }
 }

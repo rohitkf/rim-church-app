@@ -11,7 +11,8 @@ import { DEFAULT_SETTINGS } from '../lib/appSettings'
  */
 
 const db = vi.hoisted(() => ({
-  saved: null as null | { rows: unknown[]; remove: string[] },
+  saved: null as null | unknown[],
+  access: [] as unknown[],
   decided: [] as { id: string; approve: boolean }[],
   areas: [] as unknown[],
 }))
@@ -26,7 +27,7 @@ vi.mock('../lib/stage', async () => {
   const actual = await vi.importActual<typeof import('../lib/stage')>('../lib/stage')
   return {
     ...actual,
-    fetchStageTeamAccess: () => Promise.resolve([]),
+    fetchStageTeamAccess: () => Promise.resolve(db.access),
     fetchStageTemplates: () => Promise.resolve([]),
     fetchStageAreas: () => Promise.resolve([{ id: 'A', name: 'Stage', width: 1200, height: 700, top_label: 'Back of stage', bottom_label: 'Front · congregation', position: 0 }]),
     addStageArea: (area: unknown) => {
@@ -37,8 +38,8 @@ vi.mock('../lib/stage', async () => {
       Promise.resolve([
         { id: 'r1', name: 'Full band', blocks: [{}, {}, {}], requested_by: 'u', requested_at: '2026-10-17T10:00:00Z', status: 'pending', decided_by: null, decided_at: null, requester: { id: 'u', first_name: 'Rohit', last_name: 'K' } },
       ]),
-    setStageTeamAccess: (rows: unknown[], remove: string[]) => {
-      db.saved = { rows, remove }
+    setStageTeamAccess: (changes: unknown[]) => {
+      db.saved = changes
       return Promise.resolve()
     },
     decideStageTemplateRequest: (id: string, approve: boolean) => {
@@ -49,15 +50,18 @@ vi.mock('../lib/stage', async () => {
 })
 
 function show() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <StageSettingsCard />
     </QueryClientProvider>,
   )
+  return client
 }
 
 beforeEach(() => {
   db.saved = null
+  db.access = []
   db.decided = []
   db.areas = []
   settingsRow.reset({ ...DEFAULT_SETTINGS })
@@ -71,11 +75,33 @@ describe('Settings › Stage Layout', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Worship: Edit' }))
     await user.click(screen.getByRole('button', { name: 'Save who may draw' }))
     await waitFor(() =>
-      expect(db.saved).toEqual({
-        rows: [{ department_id: 'd1', can_add: true, can_edit: true, can_delete: false, can_comment: false, can_templates: false }],
-        remove: [],
-      }),
+      expect(db.saved).toEqual([
+        { capability: 'stage.add', team: 'd1', reach: 'all' },
+        { capability: 'stage.edit', team: 'd1', reach: 'all' },
+      ]),
     )
+  })
+
+  it('says which tick is for the Heads only, and leaves it so when another is saved', async () => {
+    db.access = [{ department_id: 'd1', can_add: false, can_edit: true, can_delete: false, can_comment: false, can_templates: false, heads_only: ['edit'] }]
+    const user = userEvent.setup()
+    show()
+    expect(await screen.findByRole('checkbox', { name: 'Worship: Edit, Heads only' })).toBeChecked()
+    await user.click(screen.getByRole('checkbox', { name: 'Worship: Comment' }))
+    await user.click(screen.getByRole('button', { name: 'Save who may draw' }))
+    await waitFor(() => expect(db.saved).toEqual([{ capability: 'stage.comment', team: 'd1', reach: 'all' }]))
+  })
+
+  it('keeps a tick not saved yet when somebody else saves another', async () => {
+    const user = userEvent.setup()
+    const client = show()
+    await user.click(await screen.findByRole('checkbox', { name: 'Worship: Add' }))
+    db.access = [{ department_id: 'd1', can_add: false, can_edit: true, can_delete: false, can_comment: false, can_templates: false }]
+    await client.invalidateQueries()
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Worship: Edit' })).toBeChecked())
+    expect(screen.getByRole('checkbox', { name: 'Worship: Add' })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Save who may draw' }))
+    await waitFor(() => expect(db.saved).toEqual([{ capability: 'stage.add', team: 'd1', reach: 'all' }]))
   })
 
   it('shows a template ask with who and how big, and answers it', async () => {

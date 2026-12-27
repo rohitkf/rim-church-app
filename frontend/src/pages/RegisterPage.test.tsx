@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -223,6 +223,24 @@ describe('the public register page', () => {
     show()
     expect(await screen.findByRole('heading', { level: 1, name: 'Pastors & Leaders 2026' })).toBeInTheDocument()
     expect(screen.queryByText(/tickets left/)).toBeNull()
+  })
+
+  it('blames the start of the event only once it has started', async () => {
+    const day = (n: number) => new Date(Date.now() + n * 86400_000).toISOString()
+    const dated = (...starts: string[]) => event({ open: false, closed_reason: 'over', closes_at: day(-1), dates: starts.map((starts_at, i) => ({ id: `d${i}`, starts_at, ends_at: null, label: null, open: false })) })
+    // The church closed it itself, days before.
+    state.event = dated(day(4))
+    show()
+    expect(await screen.findByText('Registration has closed.')).toBeInTheDocument()
+    cleanup()
+    // One of two dates to choose from has been: the other has not started.
+    state.event = { ...dated(day(-2), day(4)), date_mode: 'choose' }
+    show()
+    expect(await screen.findByText('Registration has closed.')).toBeInTheDocument()
+    cleanup()
+    state.event = dated(day(-2), day(4))
+    show()
+    expect(await screen.findByText('Registration closed when the event started.')).toBeInTheDocument()
   })
 
   it('is sold out when nothing is left of any type', async () => {

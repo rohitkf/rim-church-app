@@ -150,9 +150,11 @@ export function GiftAidDeclarations({ book, onChanged }: { book: GivingBook; onC
                   <span className="font-mono">{g.reference}</span> · made {dayWords(d.made_on)} · {HOW_LABEL[d.how].toLowerCase()}
                 </span>
                 <span className="col-span-2 min-w-0 text-body-sm text-on-surface-variant">
-                  Covers gifts from {dayWords(d.covers_from)}
+                  {d.voided ? 'Covers no gift' : `Covers gifts from ${dayWords(d.covers_from)}`}
                   {d.cancelled_on
-                    ? ` to ${dayWords(d.cancelled_on)}, when it was cancelled`
+                    ? d.voided
+                      ? `: cancelled ${dayWords(d.cancelled_on)}, as if it had never been made`
+                      : ` to ${dayWords(d.cancelled_on)}, when it was cancelled`
                     : d.how === 'spoken' && !d.written_sent_on
                       ? ' · written record not sent yet'
                       : lastChecked(d) !== d.made_on

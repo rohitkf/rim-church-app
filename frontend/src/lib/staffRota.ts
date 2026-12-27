@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import { addDays } from './dateRange'
 import { formatDuration } from './duration'
+import { everyRow } from './everyRow'
 import { nameToSave } from './personName'
 import type { Fault } from './usePutRight'
 import type { ExportSheet } from './volunteerExport'
@@ -201,23 +202,11 @@ export function parseWeeklyHours(typed: string): number | null | undefined {
 
 // -- reading and saving -----------------------------------------------------------------------
 
-const PAGE = 1000
-
 /** Everybody on the staff, off the list too, and every shift and sign-off from one day to another. */
 export async function fetchStaffRota(from: string, to: string): Promise<StaffRota> {
-  const every = async (page: (first: number, last: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>) => {
-    const rows: unknown[] = []
-    // A thousand at a time: the API hands back no more than that in one answer, and a year's export is more.
-    for (let at = 0; ; at += PAGE) {
-      const { data, error } = await page(at, at + PAGE - 1)
-      if (error) throw error
-      rows.push(...(data ?? []))
-      if ((data ?? []).length < PAGE) return rows
-    }
-  }
   const [staff, shifts, signed] = await Promise.all([
     supabase.from('church_staff').select('id, user_id, name, job_title, weekly_hours, active').order('name'),
-    every((first, last) =>
+    everyRow((first, last) =>
       supabase
         .from('staff_shifts')
         .select('id, staff_id, day, kind, starts, ends, break_minutes, note, worked_starts, worked_ends, worked_break')
@@ -228,7 +217,7 @@ export async function fetchStaffRota(from: string, to: string): Promise<StaffRot
         .order('id')
         .range(first, last),
     ),
-    every((first, last) =>
+    everyRow((first, last) =>
       supabase.from('staff_weeks').select('staff_id, week, approved_name, approved_at').gte('week', mondayOf(from)).lte('week', to).order('week').order('staff_id').range(first, last),
     ),
   ])

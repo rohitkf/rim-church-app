@@ -10,7 +10,7 @@ const standing = (holder: Partial<Holder>, overrides: Overrides = {}) => {
   return {
     isAdmin: who.admin,
     isSuperAdmin: who.owner,
-    can: (cap: Parameters<typeof decide>[2]) => decide(overrides, who, cap),
+    can: (cap: Parameters<typeof decide>[2], where?: Parameters<typeof decide>[3]) => decide(overrides, who, cap, where),
   }
 }
 
@@ -25,6 +25,13 @@ describe('Settings rooms that are one permission in the grid', () => {
     const member = { memberTeams: ['media'] }
     expect(maySee(room('/settings/alerts'), standing(member))).toBe(false)
     expect(maySee(room('/settings/alerts'), standing(member, { 'msg.alert': { member: 'all' } }))).toBe(true)
+  })
+
+  it('opens Onboarding to somebody given it for one team, and not Clock In, which needs it for everybody', () => {
+    const forTheirTeam: Overrides = { 'people.onboard': { head: 'team' } }
+    expect(maySee(room('/settings/onboarding'), standing({ ledTeams: ['media'] }, forTheirTeam))).toBe(true)
+    expect(maySee(room('/settings/clock-in'), standing({ ledTeams: ['media'] }, forTheirTeam))).toBe(false)
+    expect(maySee(room('/settings/onboarding'), standing({ memberTeams: ['media'] }, forTheirTeam))).toBe(false)
   })
 
   it('closes them to an Admin the church has taken them from', () => {

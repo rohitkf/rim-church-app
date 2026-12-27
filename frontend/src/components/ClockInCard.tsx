@@ -1,11 +1,12 @@
 import { LocationAccessCard } from './LocationAccessCard'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { usePermissions } from '../lib/usePermissions'
 import { fetchDepartments } from '../lib/queries'
 import { useSettingsDraft } from '../lib/useSettingsDraft'
 import { settingEntry, type Patch } from '../lib/settingsCatalog'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { SectionTile, SegmentedControl } from './Surface'
 import { SaveBar, SettingList } from './SettingRows'
 import { SettingEntries } from './SettingEntry'
@@ -46,6 +47,7 @@ export function ClockInCard() {
   const mine = can('settings.clockin')
   const givesRights = mine || can('app.permissions')
   const room = useSettingsDraft(KEYS)
+  const [open, setOpen] = useState<string | null>(null)
   const viewers = useGrantList('clockin.view')
   const approvers = useGrantList('clockin.approve', { withLeads: true })
   const grantChanges = useMemo(() => [...viewers.changes, ...approvers.changes], [viewers.changes, approvers.changes])
@@ -59,12 +61,19 @@ export function ClockInCard() {
   }
   const rows = (ids: string[]) =>
     draft && (
-      <SettingEntries entries={ids.map(settingEntry)} draft={draft} stored={stored} set={set} open={null} onToggle={() => {}} />
+      <SettingEntries
+        entries={ids.map(settingEntry)}
+        draft={draft}
+        stored={stored}
+        set={set}
+        open={open}
+        onToggle={(id) => setOpen((cur) => (cur === id ? null : id))}
+      />
     )
   const allTeams = (teamsQuery.data ?? []).map((d) => ({ id: d.id, name: d.name }))
 
   return (
-    <QueryState isLoading={room.query.isLoading} error={room.query.error}>
+    <QueryState isLoading={notRead(room.query)} error={room.query.error}>
       {draft && (
         <div className="flex flex-col gap-4">
           <p className="px-1 text-body-sm text-on-surface-variant">

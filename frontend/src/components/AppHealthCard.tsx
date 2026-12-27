@@ -34,6 +34,7 @@ import {
 import { SCHEMA_NEEDS } from '../lib/schemaNeeds'
 import { useConfirmAction } from './ConfirmAction'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { ActionButton, Pill, Row, SectionTile, type PillTone } from './Surface'
 import { Named } from './Named'
 
@@ -98,7 +99,7 @@ export function AppHealthCard() {
   const failures = events.data ?? []
   const jobs = jobsInOrder(overview.data?.jobs ?? [])
   const jobsFailing = jobs.filter((j) => j.failed > 0).length
-  const known = !errors.isLoading && !events.isLoading && !errors.error && !events.error
+  const known = errors.isSuccess && events.isSuccess
   const verdict = healthVerdict({ groups: groups.length, events: failures.length, jobsFailing })
   const o = overview.data
   const ledger = ledgerWords(o?.schema ?? null, SCHEMA_NEEDS)
@@ -127,7 +128,7 @@ export function AppHealthCard() {
             Read again
           </ActionButton>
         </div>
-        <QueryState isLoading={overview.isLoading} error={overview.error}>
+        <QueryState isLoading={notRead(overview)} error={overview.error}>
           {o && (
             <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3">
               <Figure label="Errors today" value={o.errors.day.toLocaleString()} note={`${o.errors.kept.toLocaleString()} kept in all`} />
@@ -142,6 +143,21 @@ export function AppHealthCard() {
             </div>
           )}
         </QueryState>
+        {storage.data && storage.data.buckets.length > 0 && (
+          <details className="mt-3 rounded-[var(--radius-chip)] bg-inset px-3.5 py-2.5">
+            <summary className="cursor-pointer text-label-md font-medium text-on-surface-variant">What the files are</summary>
+            <ul className="mt-2 flex flex-col gap-1">
+              {storage.data.buckets.map((b) => (
+                <li key={b.bucket} className="flex flex-wrap justify-between gap-x-3 text-body-sm text-on-surface">
+                  <span className="font-mono [overflow-wrap:anywhere]">{b.bucket}</span>
+                  <span className="tabular text-on-surface-variant">
+                    {b.files.toLocaleString()} {b.files === 1 ? 'file' : 'files'} · {bytesWords(b.bytes)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {ledger && (
           <p className={`mt-3 text-body-sm ${ledger.tone === 'orange' ? 'font-medium text-accent-orange-soft' : 'text-on-surface-variant'}`}>
             {ledger.words}
@@ -149,8 +165,7 @@ export function AppHealthCard() {
           </p>
         )}
         <p className="mt-3 text-label-md text-on-surface-faint">
-          Whoever can open this room is told once a day, in the bell, when something new has failed — and not otherwise. A check that
-          runs outside the app watches whether the site and the database answer at all, and opens an issue on GitHub when either stops.
+          Whoever can open this room is told once a day, in the bell, when something new has failed — and not otherwise.
         </p>
         {failed ? (
           <p role="alert" className="mt-3 rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">

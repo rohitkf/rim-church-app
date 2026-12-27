@@ -51,11 +51,11 @@ In the menu, the Calendar stands for both. "Service Planner" appears in the menu
 | See services from before today | None, it comes with the Admin role, which the Owner always holds too | Yes | Yes | No | No | No | No | No | No | No |
 | Open a service's running order | `page.service_planner` | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Make a new service | `svc.manage` | Yes | Yes | No | No | No | No | No | No | No |
-| Fill a single new service from a template | `svc.manage` and `svc.sessions` | Yes | Yes | No | No | No | No | No | No | No |
+| Fill a single new service from a template | `svc.manage` | Yes | Yes | No | No | No | No | No | No | No |
 | Make a service that repeats, from a template or blank | `svc.manage` and `svc.repeat` | Yes | Yes | No | No | No | No | No | No | No |
 | Go to **Manage templates** | `svc.templates` | Yes | Yes | No | No | No | No | No | No | No |
 
-The database checks these rights as well as the page. For a single service it asks for `svc.manage` before the service is saved and for `svc.sessions` before its sessions are, so somebody given `svc.manage` who is meant to use templates needs `svc.sessions` too. A repeat is made by the database itself, sessions included, and it asks for `svc.repeat`.
+The database checks these rights as well as the page. A single service and a repeat are each made by the database itself, sessions included. For a single service it asks for `svc.manage`, and for a repeat `svc.repeat`.
 
 The list of services is shared: the Dashboard, the rota, availability and other pages all use it, so everybody signed in can read it.
 
@@ -182,7 +182,7 @@ Once a repeat is chosen, a box shows its first four dates, or **Pick the first d
 |---|---|
 | **Cancel**, the round cross, the Escape key, or a tap outside the form | Closes the form and drops what was typed, without asking |
 | **Create service** | Makes the service and opens its running order. It reads **Creating** while it works |
-| **Create repeating service** | The same button when a repeat is chosen. It opens the first of the services |
+| **Create repeating service** | The same button when a repeat is chosen. It opens the first of the services, if one has been made yet |
 
 If something is missing, a red box headed **Not created yet:** lists it. Each line can be tapped to go to that field. The field itself gets a red ring with the reason under it, and the page goes to the first one.
 
@@ -199,7 +199,7 @@ If a date or a name has been entered and you go to another page (by **Manage tem
 ### Making one service
 
 1. The service is saved with its date, its name and the template it was made from.
-2. If a template was chosen, its sessions are copied in. The first starts at the template's starting time on that date, by the clock of the device you are using. Each later one starts when the one before it ends.
+2. If a template was chosen, its sessions are copied in. The first starts at the template's starting time on that date, by the church's own clock. The service and its sessions are saved together, or neither is. Each later one starts when the one before it ends.
 3. People who hold a role on the rota permanently are put on this service's rota by themselves, if the service is today or later. Somebody who has said they are unavailable for it, or who already has a role in it, is left out.
 4. The Dashboard's activity feed gets a line saying the service was added, one for each session, and one for each permanent person put on the rota.
 5. The new running order opens.
@@ -226,7 +226,7 @@ flowchart TD
 - The repeat and its first services are made together in the database, so half a repeat is never left behind.
 - Every night at 00:15 [UTC](/start/words#keeping-and-clearing) a timed job adds the dates that have newly come within the next 56 days.
 - A first date in the past is made. After it, only dates from today on are.
-- A service is made only once its date is within the eight weeks. So start a repeat with a first date inside them: one further ahead has no service to open yet.
+- A service is made only once its date is within the eight weeks. A repeat with a first date further ahead is saved all the same. The form closes and a message says from which day its first service will appear.
 - A date that already has a service of the same name is passed over.
 - A service that was deleted from a repeat is not made again.
 - In a repeat, times are worked out on the church's own clock, so a 10:00 service stays at 10:00 when the clocks change.
@@ -310,7 +310,6 @@ The first three rows with "Services" in them are shared with every page that lis
 | **Could not reach the server. Check your connection and try again.** | The connection dropped on the way | Try again when you are back online |
 | **The server took too long to respond. Check your connection and try again.** | A slow connection | The same |
 | **Could not create service.** | Anything else | Try again, and look at the list first to see whether it was made |
-| A service with no running order, though a template was chosen | A single service and its sessions are saved one after the other. The second save was refused or did not arrive | Open the service and add its sessions there, or delete it and make it again |
 
 An Admin also sees the database's own words, to help with finding the cause: under the plain sentence when there is one, and in place of **Could not create service.** when there is not.
 

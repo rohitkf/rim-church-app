@@ -28,8 +28,9 @@ export interface ScannerProps {
   orders: OrderRow[]
   dates: EventDate[]
   busy: boolean
-  onCheckIn: (order: OrderRow) => void
-  onPaidAndCheckIn: (order: OrderRow) => void
+  /** Settles when it is saved and the list read again; refused, the card says so. */
+  onCheckIn: (order: OrderRow) => Promise<unknown>
+  onPaidAndCheckIn: (order: OrderRow) => Promise<unknown>
   /** Takes a check-in back from the card it was made on: a scan lets somebody in without a tap, so the way out is here too. */
   onUndoCheckIn?: (order: OrderRow) => void
   /** May take the money there and then (0251); off, an owing ticket is only held up. */
@@ -43,9 +44,19 @@ export interface ScannerProps {
 export function ScannerPanel({ orders, dates, busy, onCheckIn, onPaidAndCheckIn, onUndoCheckIn, canTakePayment = true, active = true, askFirst = false }: ScannerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [cameraOn, setCameraOn] = useState(!askFirst)
-  const [found, setFound] = useState<{ code: string; id: string | null; auto: boolean } | null>(null)
+  const [found, setFound] = useState<{ code: string; saving: 'going' | 'done' | 'refused' | null } | null>(null)
   const [typed, setTyped] = useState('')
   const lastRef = useRef<string | null>(null)
+
+  const letIn = useCallback((order: OrderRow, press: (order: OrderRow) => Promise<unknown>) => {
+    // The camera may be on the next ticket by the time this one is answered.
+    const now = (saving: 'going' | 'done' | 'refused') => setFound((was) => (was?.code === order.code ? { ...was, saving } : was))
+    now('going')
+    press(order).then(
+      () => now('done'),
+      () => now('refused'),
+    )
+  }, [])
 
   const take = useCallback(
     (code: string) => {
@@ -57,15 +68,15 @@ export function ScannerPanel({ orders, dates, busy, onCheckIn, onPaidAndCheckIn,
       const day = order?.date_id ? dates.find((d) => d.id === order.date_id) : undefined
       const forAnotherDay = !!day && new Date(day.starts_at).toDateString() !== new Date().toDateString()
       const walkIn = !!order && order.status === 'confirmed' && !checkedInToday(order) && isPaid(order) && !forAnotherDay
-      setFound({ code, id: order?.id ?? null, auto: walkIn })
-      if (walkIn) onCheckIn(order)
+      setFound({ code, saving: null })
+      if (walkIn) letIn(order, onCheckIn)
       try {
         navigator.vibrate?.(order ? 40 : [30, 40, 30])
       } catch {
         // No haptics here; the card is enough.
       }
     },
-    [orders, dates, onCheckIn],
+    [orders, dates, onCheckIn, letIn],
   )
   const onText = useCallback(
     (text: string) => {
@@ -89,13 +100,16 @@ export function ScannerPanel({ orders, dates, busy, onCheckIn, onPaidAndCheckIn,
     setFound(null)
   }
 
-  // Always the order as it now stands — a check-in refreshes the list.
-  const order = found?.id ? (orders.find((o) => o.id === found.id) ?? null) : null
+  // Always the order as it now stands: a check-in refreshes the list, and a list that arrives late corrects the card.
+  const order = found ? (orders.find((o) => o.code === found.code) ?? null) : null
   const today = new Date().toDateString()
   const orderDate = order?.date_id ? dates.find((d) => d.id === order.date_id) : undefined
   const otherDay = !!orderDate && new Date(orderDate.starts_at).toDateString() !== today
   const owes = !!order && order.status === 'confirmed' && order.total_pence > 0 && !isPaid(order)
   const inToday = !!order && checkedInToday(order)
+  const going = found?.saving === 'going' && !inToday
+  const refused = found?.saving === 'refused' && !inToday
+  const letInNow = inToday && (found?.saving === 'going' || found?.saving === 'done')
   // Seen in the account (0267) and not yet marked as paid: nothing to collect.
   const verified = owes && !!order?.payment_verified_at
 
@@ -148,7 +162,11 @@ export function ScannerPanel({ orders, dates, busy, onCheckIn, onPaidAndCheckIn,
               <div className="flex flex-wrap items-center gap-2">
                 {order.status === 'cancelled' ? (
                   <Pill tone="red">Cancelled — not valid</Pill>
-                ) : found.auto ? (
+                ) : refused ? (
+                  <Pill tone="red">Not checked in</Pill>
+                ) : going ? (
+                  <Pill tone="neutral">Checking in…</Pill>
+                ) : letInNow ? (
                   <Pill tone="green">Checked in</Pill>
                 ) : inToday ? (
                   <Pill tone="blue">Already {checkedInWords(order.checked_in_at!).replace(/^C/, 'c')}</Pill>
@@ -170,6 +188,11 @@ export function ScannerPanel({ orders, dates, busy, onCheckIn, onPaidAndCheckIn,
                   <Pill tone={order.payment_status === 'received' || order.payment_status === 'waived' ? 'green' : 'orange'}>{paymentWordsOf(order)}</Pill>
                 )}
               </div>
+              {refused && (
+                <p role="alert" className="mt-2 text-body-sm text-error">
+                  That was not saved, so they are not checked in yet. Try again.
+                </p>
+              )}
               <h3 className="mt-2 text-headline-sm text-on-surface">
                 {order.name}
                 <span className="text-on-surface-variant">
@@ -212,22 +235,22 @@ export function ScannerPanel({ orders, dates, busy, onCheckIn, onPaidAndCheckIn,
           )}
           <div className="mt-4 flex flex-wrap gap-2">
             {/* Not while it owes (0266): the money first, then the door. */}
-            {order && order.status === 'confirmed' && !inToday && !found.auto && !owes && (
-              <ActionButton tone="success" onClick={() => onCheckIn(order)} disabled={busy}>
+            {order && order.status === 'confirmed' && !inToday && !going && !owes && (
+              <ActionButton tone="success" onClick={() => letIn(order, onCheckIn)} disabled={busy}>
                 Check in{order.quantity > 1 ? ` all ${order.quantity}` : ''}
               </ActionButton>
             )}
-            {order && order.status === 'confirmed' && !inToday && owes && canTakePayment && (
-              <ActionButton tone="success" onClick={() => onPaidAndCheckIn(order)} disabled={busy}>
+            {order && order.status === 'confirmed' && !inToday && !going && owes && canTakePayment && (
+              <ActionButton tone="success" onClick={() => letIn(order, onPaidAndCheckIn)} disabled={busy}>
                 Paid &amp; check in{order.quantity > 1 ? ` all ${order.quantity}` : ''}
               </ActionButton>
             )}
-            {order && order.status === 'confirmed' && (inToday || found.auto) && onUndoCheckIn && (
+            {order && order.status === 'confirmed' && inToday && onUndoCheckIn && (
               <ActionButton
                 tone="quiet"
                 onClick={() => {
-                  // No longer "checked in as it was read": the card goes back to offering it.
-                  setFound((was) => (was ? { ...was, auto: false } : was))
+                  // No longer "checked in": the card goes back to offering it.
+                  setFound((was) => (was ? { ...was, saving: null } : was))
                   onUndoCheckIn(order)
                 }}
                 disabled={busy}

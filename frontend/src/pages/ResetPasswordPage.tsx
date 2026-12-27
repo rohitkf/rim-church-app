@@ -213,14 +213,17 @@ export function ResetPasswordPage() {
         ) : !linkValid ? (
           <>
             <p className="text-body-sm text-on-surface-variant">
-              This reset link is no longer valid — they expire after an hour and can only be used
-              once. Request a new one and try again.
+              This link no longer works. A link lasts a short time and can only be used once.
+            </p>
+            <p className="mt-3 text-body-sm text-on-surface-variant">
+              If it was your invitation to the app, ask whoever invited you to send another. If you were resetting
+              your password, request a new link here.
             </p>
             <Link
               to="/forgot-password"
               className={`mt-6 ${authSubmitClasses}`}
             >
-              Request a new link
+              Reset my password
             </Link>
           </>
         ) : (

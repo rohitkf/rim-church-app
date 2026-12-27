@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { ActionButton, PageHeader, Tile } from '../components/Surface'
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
@@ -232,7 +233,7 @@ function KeeperDiary({ keeps, seesOthers }: { keeps: boolean; seesOthers: boolea
         </div>
       )}
       {keeper && (
-        <QueryState isLoading={diary.isLoading} error={diary.error}>
+        <QueryState isLoading={notRead(diary)} error={diary.error}>
           <div className="flex flex-col gap-5">
             <Tile className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-body-md text-on-surface">
@@ -403,7 +404,7 @@ function BookTime() {
         title="Pastor’s Diary"
         description={`See when ${keeperName} is free, and ask for a time to meet. They say yes or no; a yes puts it in their diary, and you are told.`}
       />
-      <QueryState isLoading={bookable.isLoading} error={bookable.error}>
+      <QueryState isLoading={notRead(bookable)} error={bookable.error}>
         {(bookable.data?.length ?? 0) === 0 ? (
           <div className="flex flex-col gap-5">
             <Tile className="flex flex-col gap-2">
@@ -442,7 +443,7 @@ function BookTime() {
                 else showToast('Choose a time in the green: that is when they are free.', 'error', 4000)
               }}
             />
-            {!slots.isLoading && (slots.data?.length ?? 0) === 0 && <p className="text-body-sm text-on-surface-variant">No free time this week. Try the week after.</p>}
+            {!notRead(slots) && (slots.data?.length ?? 0) === 0 && <p className="text-body-sm text-on-surface-variant">No free time this week. Try the week after.</p>}
           </div>
         )}
       </QueryState>

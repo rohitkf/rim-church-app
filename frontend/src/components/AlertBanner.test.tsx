@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
     },
   ] as { id: string; type: string; body: string; created_at: string }[],
   updated: [] as string[],
+  refused: false,
 }))
 
 vi.mock('../auth/AuthContext', () => ({
@@ -42,7 +43,7 @@ vi.mock('../lib/supabaseClient', () => ({
         expect(patch.read_boolean).toBe(true)
         return builder
       }
-      builder.then = (resolve: (v: unknown) => void) => resolve({ error: null })
+      builder.then = (resolve: (v: unknown) => void) => resolve({ error: state.refused ? { message: 'TypeError: Failed to fetch' } : null })
       return builder
     },
   },
@@ -72,6 +73,16 @@ describe('the alert that has to be acknowledged', () => {
     await userEvent.click(screen.getByRole('button', { name: /okay/i }))
 
     await waitFor(() => expect(state.updated).toContain('n1'))
+  })
+
+  it('offers no cross that does nothing, and says so when Okay did not save', async () => {
+    state.refused = true
+    renderBanner()
+    await screen.findByText('Sound check moved to 8:30')
+    expect(screen.queryByRole('button', { name: /close/i })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Okay' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server')
+    state.refused = false
   })
 
   it('is not there at all when nothing is waiting', async () => {

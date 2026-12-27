@@ -15,6 +15,9 @@ const missing = []
 const need = (v, what) => { if (!v || !String(v).trim()) missing.push(what); return v ?? '' }
 const command = { SELECT: 'See', INSERT: 'Add', UPDATE: 'Change', DELETE: 'Delete', ALL: 'Everything', '*': 'Everything' }
 const fold = (title, body) => (body ? `<details>\n<summary>${title}</summary>\n\n${body}\n\n</details>\n\n` : '')
+// Since 0202 a table tells open pages through one of these triggers, not through the publication (`live` in the facts).
+const tellers = ['live_table_changed', 'prayer_changed', 'notification_to_its_owner']
+const told = (t) => t.live || (t.trg ?? []).some((g) => tellers.includes(g.f.split('.').pop()))
 const list = (rows) => rows.map((r) => `- ${r}`).join('\n')
 
 areas.forEach((area, i) => {
@@ -29,7 +32,7 @@ areas.forEach((area, i) => {
     const n = note.tables?.[t.name] ?? {}
     md += `## ${t.name}\n\n${need(n.what, t.name)}\n\n| | |\n| --- | --- |\n`
     for (const [k, h] of [['made', 'Made and changed by'], ['read', 'Who can see it'], ['write', 'Who can change it'], ['kept', 'How long it is kept'], ['grows', 'How it grows']]) md += `| **${h}** | ${cell(need(n[k], `${t.name}.${k}`))} |\n`
-    md += `| **Arrives live** | ${t.live ? 'Yes: open pages are told when it changes' : 'Not by itself'} |\n\n`
+    md += `| **Arrives live** | ${told(t) ? 'Yes: open pages are told when it changes' : 'Not by itself'} |\n\n`
     const key = Object.fromEntries((t.cons ?? []).filter((c) => c.k === 'p').flatMap((c) => c.d.match(/\((.*)\)/)[1].split(', ').map((x) => [x, 1])))
     md += `| Column | Kind | Needed | Starts as | What it means |\n| --- | --- | --- | --- | --- |\n`
     for (const c of t.cols) md += `| \`${c.n}\`${key[c.n] ? ' (key)' : ''} | ${cell(c.t)} | ${c.nn ? 'Yes' : 'No'} | ${code(c.d ?? (c.g ? `worked out: ${c.g}` : ''))} | ${cell(need(n.columns?.[c.n], `${t.name}.${c.n}`))} |\n`

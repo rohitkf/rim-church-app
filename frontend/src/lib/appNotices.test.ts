@@ -157,6 +157,23 @@ describe('writing a notice', () => {
     expect(draftProblem({ ...closes, closedFrom: '2026-11-15T09:00', closedUntil: '2026-11-16T09:00' })).toBeNull()
   })
 
+  it('has a closing notice show until the app opens again', () => {
+    const closes = draft({ kind: 'maintenance', closesApp: true, closedFrom: '2026-11-15T09:00', closedUntil: '2026-11-16T09:00' })
+    expect(draftProblem({ ...closes, endsAt: '2026-11-15T12:00' })).toMatch(/show until the app opens again/)
+    expect(draftProblem({ ...closes, endsAt: '2026-11-16T09:00' })).toBeNull()
+    // An information notice's end is its own business.
+    expect(draftProblem({ ...closes, kind: 'info', endsAt: '2026-11-15T12:00' })).toBeNull()
+  })
+
+  it('follows a later opening time when the notice was to end as the app opened', () => {
+    const made = draftOf(closing(-1, 5, { ends_at: at(5) }))
+    expect(made.endsAt).toBe('')
+    const later = { ...made, closedUntil: toLocalField(at(8)) }
+    expect(draftProblem(later)).toBeNull()
+    expect(rowOf(later, NOW).ends_at).toBe(rowOf(later, NOW).closed_until)
+    expect(draftOf(closing(-1, 5, { ends_at: at(9) })).endsAt).toBe(toLocalField(at(9)))
+  })
+
   it('starts now when no start is given', () => {
     expect(rowOf(draft(), NOW).starts_at).toBe(new Date(NOW).toISOString())
   })

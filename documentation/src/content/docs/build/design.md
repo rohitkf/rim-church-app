@@ -324,7 +324,7 @@ A table's headings stay in sight as you scroll. A table that fits its place stic
 
 ### Things that cover the page
 
-Everything that covers the page is meant to go through `Overlay`. It darkens the page and holds it still, so that a finger dragging on the sheet does not move the page behind it. It closes with the Escape key, with a press outside it, or with the round button at the top right, which says **Close** to a screen reader. If two are open, Escape closes only the one on top. A few questions that must be answered have no round button.
+Everything that covers the page is meant to go through `Overlay`. It darkens the page and holds it still, so that a finger dragging on the sheet does not move the page behind it. It closes with the Escape key, with a press outside it, or with the round button at the top right, which says **Close** to a screen reader. If two are open, Escape closes only the one on top. It takes the keyboard's focus when it opens, keeps Tab inside, and gives the focus back when it closes. A few questions that must be answered have no round button.
 
 ### Order on the screen
 

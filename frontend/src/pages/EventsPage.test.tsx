@@ -32,6 +32,10 @@ const state = vi.hoisted(() => ({
   written: [] as { table: string; op: string; row: unknown; id?: string }[],
   /** The database turns the next write down. */
   refuse: false,
+  /** The next insert lands, and its answer never comes. */
+  lost: false,
+  /** Changes and removals reach no row: gone, or not theirs (row security says nothing). */
+  untouched: false,
   openSeries: [] as { id: string }[],
   rpcs: [] as unknown[],
   /** The rows a split run became (0263), as event_run_split leaves them. */
@@ -80,6 +84,13 @@ vi.mock('../lib/queries', () => ({
     ]),
 }))
 
+/** A change or a removal, noted, and the rows it reached when they are asked for. */
+const wrote = (entry: { table: string; op: string; row: unknown; id?: string }) => {
+  state.written.push(entry)
+  const answer = { data: state.untouched ? [] : [{ id: entry.id ?? 'x' }], error: null }
+  return Object.assign(Promise.resolve(answer), { select: () => Promise.resolve(answer) })
+}
+
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     rpc: (fn: string, args: unknown) => {
@@ -122,33 +133,28 @@ vi.mock('../lib/supabaseClient', () => ({
       insert: (row: unknown) => {
         if (state.refuse) return Promise.resolve({ error: { message: 'Failed to fetch' } })
         state.written.push({ table, op: 'insert', row })
+        if (state.lost) {
+          state.lost = false
+          return Promise.resolve({ error: { message: 'Failed to fetch' } })
+        }
         return Promise.resolve({ error: null })
       },
       update: (row: unknown) => ({
-        eq: (_column: string, id: string) => {
-          state.written.push({ table, op: 'update', row, id })
-          return Promise.resolve({ error: null })
-        },
+        eq: (_column: string, id: string) => wrote({ table, op: 'update', row, id }),
       }),
       delete: () => ({
         eq: (column: string, id: string) => {
-          const done = Promise.resolve({ error: null })
           // A series goes from a date onward (0234): .eq('series_id').gte('event_date').
           if (column === 'series_id') {
             return {
-              gte: (_c: string, from: string) => {
-                state.written.push({ table, op: 'delete-series', row: { series: id, from }, id })
-                return done
-              },
+              gte: (_c: string, from: string) => wrote({ table, op: 'delete-series', row: { series: id, from }, id }),
+              // The whole of it, when nothing more is asked.
+              then: (done: (v: unknown) => unknown) => wrote({ table, op: 'delete-all', row: null, id }).then(done),
             }
           }
-          state.written.push({ table, op: 'delete', row: null, id })
-          return done
+          return wrote({ table, op: 'delete', row: null, id })
         },
-        in: (_column: string, ids: string[]) => {
-          state.written.push({ table, op: 'delete-days', row: ids })
-          return Promise.resolve({ error: null })
-        },
+        in: (_column: string, ids: string[]) => wrote({ table, op: 'delete-days', row: ids }),
       }),
     }),
   },
@@ -179,6 +185,8 @@ beforeEach(() => {
   state.couples = []
   state.rpcs = []
   state.splitDays = []
+  state.lost = false
+  state.untouched = false
 })
 
 function show(at = '/events') {
@@ -300,6 +308,23 @@ describe('editing an event', () => {
       start_time: '19:30',
       location: 'Main hall',
     })
+  })
+
+  it('is not called saved when the change reached nothing', async () => {
+    state.untouched = true
+    show()
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await userEvent.click(screen.getByRole('button', { name: /Save changes/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was changed. The event may have been removed already')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('stops a name, a place and a note at what the diary holds', async () => {
+    show()
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(screen.getByLabelText('What is it')).toHaveAttribute('maxlength', '120')
+    expect(screen.getByLabelText('Where (optional)')).toHaveAttribute('maxlength', '160')
+    expect(screen.getByLabelText('Anything else (optional)')).toHaveAttribute('maxlength', '1000')
   })
 
   /*
@@ -446,6 +471,12 @@ describe('events that are over', () => {
 
     await userEvent.click(toggle)
     expect(screen.getByRole('button', { name: /Church workday — see the details/ })).toBeInTheDocument()
+  })
+
+  it('says how far back they go: no longer than an event is kept', async () => {
+    state.events = [meeting({ event_date: '2026-08-22' })]
+    show()
+    expect(await screen.findByText('The last 60 days, most recent first')).toBeInTheDocument()
   })
 
   it('keeps the last year, and lets anything older go', async () => {
@@ -643,6 +674,44 @@ describe('events that repeat', () => {
     await waitFor(() => expect(state.written).toEqual([{ table: 'church_events', op: 'delete-series', row: { series: 'S', from: '2026-09-20' }, id: 'S' }]))
   })
 
+  it('says in the question itself why a repeat could not be removed', async () => {
+    state.untouched = true
+    state.events = [meeting({ id: 's1', title: 'Prayer meeting', event_date: '2026-09-20', series_id: 'S', repeat_rule: 'weekly' })]
+    show()
+    await userEvent.click((await screen.findAllByRole('button', { name: /Remove/ }))[0])
+    const dialog = screen.getByRole('dialog', { name: /Remove Prayer meeting/ })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Only this one' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Nothing was changed.')
+  })
+
+  // On a poor connection the first save can land and its answer be lost.
+  it.each([
+    ['with no end date', 'church_event_series', false],
+    ['with a last day', 'church_events', true],
+  ])('is in the diary once when Add is pressed again after a lost answer, %s', async (_what, table, ends) => {
+    state.lost = true
+    show()
+    await userEvent.click(await screen.findByRole('button', { name: /Add to calendar/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Regular meeting\s?Happens/ }))
+    await userEvent.type(screen.getByLabelText('What is it'), 'Prayer meeting')
+    const form = screen.getByRole('dialog')
+    if (ends) await userEvent.click(within(form).getByRole('checkbox', { name: 'No end date' }))
+    await userEvent.click(within(form).getByRole('button', { name: /Add to calendar/ }))
+    await within(form).findByRole('alert')
+    await userEvent.click(within(form).getByRole('button', { name: /Add to calendar/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    const idOf = (row: unknown) => (Array.isArray(row) ? row[0].series_id : (row as { id: string }).id) as string
+    const first = idOf(state.written[0].row)
+    expect(state.written.map((w) => [w.table, w.op])).toEqual([
+      [table, 'insert'],
+      ['church_events', 'delete-all'],
+      ['church_event_series', 'delete'],
+      [table, 'insert'],
+    ])
+    expect([state.written[1].id, state.written[2].id, idOf(state.written[3].row)]).toEqual([first, first, first])
+  })
+
   it('says how it repeats when it is opened', async () => {
     state.events = [meeting({ id: 's1', title: 'Prayer meeting', event_date: '2026-09-20', series_id: 'S', repeat_rule: 'weekly' })]
     show()
@@ -698,8 +767,8 @@ describe('events that repeat', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
     await userEvent.click((await screen.findAllByRole('button', { name: /Remove/ }))[0])
     await userEvent.click(screen.getByRole('button', { name: 'This one and every one after it' }))
-    await waitFor(() => expect(state.written.map((w) => w.op)).toEqual(['delete-series', 'update']))
-    expect(state.written[1]).toMatchObject({ table: 'church_event_series', id: 'S' })
+    await waitFor(() => expect(state.written.map((w) => w.op)).toEqual(['update', 'delete-series']))
+    expect(state.written[0]).toMatchObject({ table: 'church_event_series', id: 'S' })
     state.openSeries = []
   })
 

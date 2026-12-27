@@ -25,6 +25,8 @@ vi.mock('../lib/appHealth', async (original) => ({
   fetchClientErrors: () => Promise.resolve(errors()),
   fetchHealthEvents: () => Promise.resolve(events()),
   fetchHealthOverview: () => overview(),
+  fetchStorageOverview: () =>
+    Promise.resolve({ bytes: 3 * 1024 ** 2, limit: 1024 ** 3, buckets: [{ bucket: 'chat-files', files: 1200, bytes: 2 * 1024 ** 2 }, { bucket: 'handbooks', files: 1, bytes: 1024 ** 2 }] }),
   clearClientErrors: (ids: string[]) => clearedErrors(ids),
   clearHealthEvents: (ids: number[]) => clearedEvents(ids),
 }))
@@ -109,6 +111,17 @@ describe('when nothing has gone wrong', () => {
     expect(screen.getByText('37 MB')).toBeInTheDocument()
     expect(screen.getByText('28 of 60')).toBeInTheDocument()
     expect(screen.getByText('In the last 6 hours')).toBeInTheDocument()
+  })
+
+  it('says what the files are, bucket by bucket', async () => {
+    show()
+    expect((await screen.findByText('chat-files')).closest('li')).toHaveTextContent(/1,200 files · 2/)
+    expect(screen.getByText('handbooks').closest('li')).toHaveTextContent(/1 file · 1/)
+  })
+
+  it('does not say that anything outside the app is watching', async () => {
+    show()
+    expect(await screen.findByText(/told once a day, in the bell/)).not.toHaveTextContent(/outside/)
   })
 
   it('keeps the timed jobs folded, with their count in the heading', async () => {

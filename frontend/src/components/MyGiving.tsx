@@ -7,6 +7,7 @@ import { Select } from './Select'
 import { SwitchLine } from './SettingRows'
 import { useConfirmAction } from './ConfirmAction'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { CopyButton } from './CopyButton'
 import { pounds } from '../lib/money'
 import { showToast } from '../lib/toast'
@@ -21,6 +22,7 @@ import {
   addressProblem,
   becomeGiver,
   cancelMine,
+  cancelVoids,
   checkDue,
   confirmMine,
   dayWords,
@@ -52,7 +54,7 @@ export function MyGiving() {
   const refresh = () => void qc.invalidateQueries({ queryKey: GIVING_RECORDS_KEY })
   if (!me) return null
   return (
-    <QueryState isLoading={mine.isLoading} error={mine.error}>
+    <QueryState isLoading={notRead(mine)} error={mine.error}>
       {mine.data && (
         <div className="mt-6 flex flex-col gap-6">
           <Reference mine={mine.data} onChanged={refresh} />
@@ -317,7 +319,9 @@ function GiftAid({ mine, onChanged }: { mine: Mine; onChanged: () => void }) {
                 onClick={() =>
                   ask({
                     title: 'Cancel your Gift Aid declaration?',
-                    body: 'Gift Aid is not claimed on what you give from today. What you gave before today still counts.',
+                    body: cancelVoids(d, today)
+                      ? 'It is as if you had never made it: Gift Aid is not claimed on any gift it covers.'
+                      : 'Gift Aid is not claimed on what you give from today. What you gave before today still counts.',
                     confirmLabel: 'Cancel it',
                     cancelLabel: 'Keep it',
                     onConfirm: () => {

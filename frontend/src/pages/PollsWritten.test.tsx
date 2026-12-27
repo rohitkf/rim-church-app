@@ -42,6 +42,12 @@ vi.mock('../lib/supabaseClient', () => ({
     // has a vote, with the number of people who answered the poll.
     rpc: (fn: string, args: Record<string, unknown>) => {
       state.calls.push({ fn, args })
+      // A new poll goes with its options, in one call (0443).
+      if (fn === 'post_poll') {
+        state.inserts.push({ table: 'team_polls', row: args.p_poll })
+        if ((args.p_options as unknown[]).length > 0) state.inserts.push({ table: 'team_poll_options', row: args.p_options })
+        return Promise.resolve({ data: 'new-poll', error: null })
+      }
       if (fn === 'poll_written') return Promise.resolve({ data: state.written, error: null })
       if (fn === 'poll_option_notes') return Promise.resolve({ data: state.optionNotes, error: null })
       return Promise.resolve({ data: fn === 'poll_tallies' ? [] : null, error: null })
@@ -146,13 +152,22 @@ describe('a poll answered in your own words (0407)', () => {
     const box = await screen.findByRole('textbox', { name: 'Your answer to: What would make Sunday mornings easier?' })
     expect(screen.getByText('Written answers')).toBeInTheDocument()
     expect(screen.getByText('3 answers')).toBeInTheDocument()
-    expect(screen.getByText('Only whoever asked reads the answers, without names.')).toBeInTheDocument()
+    expect(screen.getByText('Whoever asked reads the answers, without names. The Owner can read them too, and see whose they are.')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Answers' })).toBeNull()
     await user.type(box, '  Earlier coffee  ')
     await user.click(screen.getByRole('button', { name: 'Send answer' }))
     await waitFor(() =>
       expect(state.calls).toContainEqual({ fn: 'poll_answer_set', args: { p_poll: 'w1', p_answer: 'Earlier coffee' } }),
     )
+  })
+
+  it('gives Overwatch the poll to read, with no box to answer one put to other people', async () => {
+    state.polls = [writtenPoll({ asked_of_me: false }), poll({ id: 'q2', question: 'Which day?', asked_of_me: false })]
+    state.written = { w1: { count: 3, mine: null, answers: null } }
+    show()
+    expect(await screen.findAllByText('This was asked of other people: you can read it, not answer it.')).toHaveLength(2)
+    expect(screen.queryByRole('textbox', { name: /Your answer to/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /4 October/ })).toBeDisabled()
   })
 
   it('lets you change or take back your answer while it is open', async () => {
@@ -311,8 +326,8 @@ describe('a note under an option (0409)', () => {
     await waitFor(() => expect(state.inserts.some((i) => i.table === 'team_poll_options')).toBe(true))
     expect(state.inserts.find((i) => i.table === 'team_polls')!.row).toMatchObject({ answer_kind: 'choice', answers_seen_by: 'asker' })
     expect(state.inserts.find((i) => i.table === 'team_poll_options')!.row).toEqual([
-      { poll_id: 'new-poll', label: 'Saturday', sort_order: 0, asks_note: true, note_prompt: 'What time are you free?' },
-      { poll_id: 'new-poll', label: 'Sunday', sort_order: 1, asks_note: false, note_prompt: null },
+      { label: 'Saturday', asks_note: true, note_prompt: 'What time are you free?' },
+      { label: 'Sunday', asks_note: false, note_prompt: null },
     ])
   })
 })

@@ -34,6 +34,7 @@ import { BlockAccountDialog } from '../components/BlockAccountDialog'
 import { FamilyLinksDialog } from '../components/FamilyLinksDialog'
 import { DbsCheckDialog } from '../components/DbsCheckDialog'
 import { DBS_STANDING_TEXT, DBS_STANDINGS_KEY, fetchDbsStandings } from '../lib/dbs'
+import { useAppSettings } from '../lib/appSettings'
 import { useMinors } from '../lib/minors'
 import { ageToShow } from '../lib/ownAge'
 import { Under18Mark } from '../components/Under18Mark'
@@ -186,11 +187,12 @@ export function VolunteersPage() {
   const makesAdmins = can('people.admins')
   const removesAdmins = can('people.unadmin')
   const seesContacts = can('people.contacts')
+  const serviceDays = useAppSettings().service_retention_days
   // Blocking an account without removing it (0279).
   const blocksPeople = can('people.block')
   // Linking two accounts as family for them (0319): Admins and the Owner out of the box.
   const linksFamilies = can('people.family')
-  // Everybody's DBS, and marking one verified (0324): whoever holds people.compliance, the Owner alone out of the box.
+  // Everybody's DBS, and marking one verified (0324): whoever holds people.compliance, Admins and Pastors out of the box.
   const checksDbs = can('people.compliance')
   const dbsStandings = useQuery({ queryKey: DBS_STANDINGS_KEY, queryFn: fetchDbsStandings, enabled: checksDbs })
   // Who is under 18, for a reader the database tells (people.minors, 0321): nobody otherwise.
@@ -807,10 +809,10 @@ export function VolunteersPage() {
                   setError(null)
                   setDbsOf(v)
                 }}
-                aria-label={`DBS of ${v.first_name} ${v.last_name}: ${DBS_STANDING_TEXT[dbsStandings.data?.[v.id] ?? 'none']}`}
+                aria-label={`DBS of ${v.first_name} ${v.last_name}: ${dbsStandings.data ? DBS_STANDING_TEXT[dbsStandings.data[v.id] ?? 'unanswered'] : 'DBS'}`}
                 className={cardActionClasses}
               >
-                {dbsStandings.data ? DBS_STANDING_TEXT[dbsStandings.data[v.id] ?? 'none'] : 'DBS'}
+                {dbsStandings.data ? DBS_STANDING_TEXT[dbsStandings.data[v.id] ?? 'unanswered'] : 'DBS'}
               </button>
             )}
             {/* The decisions about the account itself — a standing given or taken away,
@@ -859,11 +861,11 @@ export function VolunteersPage() {
                   ? [
                       {
                         label: 'Make Pastor',
-                        hint: 'Reads private prayer requests',
+                        hint: 'Reads private prayer requests, giving, claims and more',
                         onSelect: () =>
                           ask({
                             title: `Make ${name} a Pastor?`,
-                            body: 'They will read the private prayer requests sent to the pastors, see who wrote anonymous ones, and can take down any request. Nothing else changes.',
+                            body: 'They will read the private prayer requests sent to the pastors, see who wrote anonymous ones, and can take down any request. They can also decide expense claims with their bank details, see and keep giving records, see visa and DBS details, families, guest pastors, everybody’s call requests and the staff rota with its holidays and sick days, and keep a diary. The Owner sets what a Pastor may do in Access & Privileges.',
                             confirmLabel: 'Make Pastor',
                             onConfirm: () => grantRole.mutate({ userId: v.id, roleType: 'pastor', departmentId: null }),
                           }),
@@ -878,14 +880,14 @@ export function VolunteersPage() {
                         onSelect: () =>
                           ask({
                             title: `Remove Pastor from ${name}?`,
-                            body: 'They stop reading private prayer requests. Their own requests and teams stay as they are.',
+                            body: 'They stop reading private prayer requests, and lose everything else being a Pastor gave them: expense claims, giving, DBS and visa details, families, guest pastors, calls and the staff rota. Their own requests and teams stay as they are.',
                             confirmLabel: 'Remove Pastor',
                             onConfirm: () => revokeRole.mutate(pastorGrant.id),
                           }),
                       },
                     ]
                   : []),
-                // Taking Admin away is the Owner's out of the box, and whoever the grid gives it (0277);
+                // Taking Admin away is the Owner's and every Admin's out of the box (0361), unless the grid says No;
                 // never your own, and never one Admin over another without that right.
                 ...(holdsAdmin && removesAdmins && !isOwner && adminGrant && v.id !== session?.user.id
                   ? [
@@ -1008,6 +1010,7 @@ export function VolunteersPage() {
           seesSetup={can('people.onboard')}
           seesBlocks={blocksPeople}
           seesMinors={can('people.minors')}
+          serviceDays={serviceDays}
           onClose={() => setExporting(false)}
         />
       )}
@@ -1211,6 +1214,7 @@ export function VolunteersPage() {
       {dbsOf && (
         <DbsCheckDialog
           person={dbsOf}
+          answered={!dbsStandings.data || dbsOf.id in dbsStandings.data}
           onClose={() => {
             setDbsOf(null)
             // What they stand as may have changed while it was open.
@@ -1220,11 +1224,10 @@ export function VolunteersPage() {
       )}
 
       {confirmingRemoval && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="remove-volunteer-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+        <Overlay
+          label={`Remove ${confirmingRemoval.first_name} ${confirmingRemoval.last_name}?`}
+          closable={false}
+          onDismiss={() => setConfirmingRemoval(null)}
         >
           <div className="w-full max-w-md rounded-[var(--radius-card)] bg-surface-lowest hairline p-6 shadow-lg">
             <h2 id="remove-volunteer-title" className="text-headline-md">
@@ -1258,7 +1261,7 @@ export function VolunteersPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
 
       {dialog}

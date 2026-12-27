@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Eyebrow, Pill } from './Surface'
 import { POLLS_KEY } from '../lib/pollAudience'
 import { REMINDERS_KEY } from '../lib/reminders'
-import { POLL_ANSWER_MAX, answerProblem, setPollAnswer, type PollWritten } from '../lib/pollWritten'
+import { POLL_ANSWER_MAX, answerProblem, setPollAnswer, whoReadsAnswers, type PollWritten } from '../lib/pollWritten'
 import { useErrorText } from '../lib/useErrorText'
 import { Named } from './Named'
 
@@ -22,6 +22,8 @@ export function PollWrittenAnswers({
   open,
   seenBy,
   anonymous,
+  also,
+  asked,
   asker,
 }: {
   pollId: string
@@ -30,6 +32,10 @@ export function PollWrittenAnswers({
   open: boolean
   seenBy: 'asker' | 'everyone'
   anonymous: boolean
+  /** Who else reads the answers (alsoRead). */
+  also: string
+  /** Whether it was put to this person: Overwatch reads every poll, and answers its own. */
+  asked: boolean
   /** Whether this person asked it. */
   asker: boolean
 }) {
@@ -60,19 +66,9 @@ export function PollWrittenAnswers({
     save.mutate(text)
   }
 
-  // Said once, under the box, so nobody writes something private thinking it is, or the other way round.
-  const whoReads =
-    seenBy === 'everyone'
-      ? anonymous
-        ? 'Everybody it is for reads the answers, without names.'
-        : 'Everybody it is for reads the answers, with names.'
-      : anonymous
-        ? 'Only whoever asked reads the answers, without names.'
-        : 'Only whoever asked reads the answers, with names.'
-
   return (
     <div className="mt-3 flex flex-col gap-3">
-      {open ? (
+      {open && asked ? (
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-1.5 text-body-sm text-on-surface-variant">
             {written.mine ? 'Your answer' : 'Write your answer'}
@@ -118,7 +114,7 @@ export function PollWrittenAnswers({
               {problem}
             </p>
           )}
-          <p className="text-label-sm text-on-surface-faint">{whoReads}</p>
+          <p className="text-label-sm text-on-surface-faint">{whoReadsAnswers({ seenBy, anonymous, also })}</p>
         </div>
       ) : (
         written.mine && (

@@ -72,16 +72,21 @@ describe('who may, as grants', () => {
       ]),
     ).toEqual([{ department_id: 'd1', can_add: true, can_edit: false, can_delete: false, can_comment: true, can_templates: false }])
   })
-  it('says every switch of a row, on or off, and clears a team taken off', () => {
-    const row = { department_id: 'd1', can_add: true, can_edit: false, can_delete: false, can_comment: false, can_templates: true }
-    expect(stageGrantChanges([row], ['d2'])).toEqual([
-      { capability: 'stage.add', team: 'd1', reach: 'all' },
-      { capability: 'stage.edit', team: 'd1', reach: null },
-      { capability: 'stage.delete', team: 'd1', reach: null },
-      { capability: 'stage.comment', team: 'd1', reach: null },
-      { capability: 'stage.templates', team: 'd1', reach: 'all' },
-      ...['add', 'edit', 'delete', 'comment', 'templates'].map((p) => ({ capability: `stage.${p}`, team: 'd2', reach: null })),
+  it('marks a switch that is for the Heads alone', () => {
+    expect(stageAccessFromGrants([{ capability: 'stage.edit', department_id: 'd1', leads_only: true }])).toEqual([
+      { department_id: 'd1', can_add: false, can_edit: true, can_delete: false, can_comment: false, can_templates: false, heads_only: ['edit'] },
     ])
+  })
+  it('says only the switches that moved, so a Heads-only one is never given to the whole team', () => {
+    const none = { can_add: false, can_edit: false, can_delete: false, can_comment: false, can_templates: false }
+    const d1 = { ...none, department_id: 'd1', can_edit: true, heads_only: ['edit' as const] }
+    const d2 = { ...none, department_id: 'd2', can_comment: true }
+    expect(stageGrantChanges({ d1, d2 }, { d1: { ...d1, can_add: true }, d2: { ...d2, can_comment: false }, d3: { ...none, department_id: 'd3', can_templates: true } })).toEqual([
+      { capability: 'stage.add', team: 'd1', reach: 'all' },
+      { capability: 'stage.comment', team: 'd2', reach: null },
+      { capability: 'stage.templates', team: 'd3', reach: 'all' },
+    ])
+    expect(stageGrantChanges({ d1 }, { d1 })).toEqual([])
   })
 })
 

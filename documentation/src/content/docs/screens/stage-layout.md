@@ -111,10 +111,10 @@ If there is no such service, the page says **Service not found** and **It may ha
 | **+ Add block** | Opens [Add a block](#add-a-block) | Whoever may add, before the service finishes |
 | **Undo** | Takes back the last thing you did here. Resting on it says what, such as "Undo move Keyboard (Ctrl+Z)" | You, once you have changed something on this visit, before the service finishes |
 | **Templates** | Opens [Templates](#templates) | Whoever may edit, before the service finishes; and whoever holds Templates, at any time |
-| **Comments**, with a count such as "Comments (3)" | Opens or shuts the [comments](#comments) under the drawing. The count leaves out notes pinned to a block | Everybody |
+| **Comments**, with a count such as "Comments (3)" | Opens or shuts the [comments](#comments) under the drawing. The count leaves out notes pinned to a block that is still there | Everybody |
 | **History** | Opens or shuts the [history](#history) under the drawing | Everybody, once a layout has been started |
 | **Export** | Opens [Export this layout](#export-this-layout) | Everybody, when at least one block is drawn |
-| **Clear** (red, at the far end) | Asks **Clear the whole stage?**, "Every block comes off — 12 of them. Templates are not touched.", with **Cancel** and **Clear**. Afterwards it says **Stage cleared** | Whoever may delete, when something is drawn, before the service finishes |
+| **Clear** (red, at the far end) | Asks **Clear the whole stage?**, "Every block comes off — 12 of them. Templates are not touched." When a block has notes it adds "The notes pinned to them move to Comments." There is **Cancel** and **Clear**. Afterwards it says **Stage cleared** | Whoever may delete, when something is drawn, before the service finishes |
 
 Only one of the add, templates, comments, history and export panels is open at a time. A red strip under the buttons shows anything that went wrong. It goes when a later add, copy or undo works.
 
@@ -181,10 +181,10 @@ A tile opens under the drawing.
 | The name | Up to 40 letters. For an editor it is a box: change it and press Enter or tap elsewhere to save. Left empty, it goes back to what it was | Everybody. The box is for whoever may edit, on an unlocked block |
 | "Placed by …, 3 Oct, 14:02 · last changed by …" | Who put it there and when, and who last changed it | Everybody. The second half shows once it has changed |
 | **Lock** or **Unlock** | Fixes the block where it is, or frees it. Says **Locked — nobody moves it until it is unlocked** or **Unlocked** | The Owner and Admins, before the service finishes |
-| **Remove** | Asks **Remove Keyboard?**, "It comes off the stage. The log keeps a line saying who removed it.", with **Cancel** and **Remove** | Whoever may delete, on an unlocked block |
+| **Remove** | Asks **Remove Keyboard?**, "It comes off the stage. The log keeps a line saying who removed it." When it has notes it adds "The notes pinned to it move to Comments." There is **Cancel** and **Remove** | Whoever may delete, on an unlocked block |
 | An orange strip starting **Locked** | Who locked it and when. An Admin reads "Nothing on it changes until it is unlocked — Unlock first." Others read "Nobody can move or change it until an Admin unlocks it." | Everybody, on a locked block |
 | **Propose a move** | Starts a request to move it. See [Locked blocks](#locked-blocks) | Whoever may edit and is not an Admin, on a locked block |
-| A list of requests to move it | Who asked, where to (two numbers: units from the area's left edge and from its top), their reason and when. **Approve** and **Decline** for an Admin; **Withdraw** for whoever asked | Everybody, when there are any waiting |
+| A list of requests to move it | Who asked, where to (the area, when it is another one, and two numbers: units from that area's left edge and from its top), their reason and when. **Approve** and **Decline** for an Admin; **Withdraw** for whoever asked | Everybody, when there are any waiting |
 | **Who is on it** | A list of everybody with an account, by first name, starting with **Nobody**. The box reads **Nobody yet** until somebody is chosen | Whoever may edit, unlocked |
 | The person's name | Who is on it | Whoever may not edit it, when somebody is |
 | **Colour** | Eleven round buttons: Blue, Indigo, Purple, Pink, Coral, Orange, Yellow, Green, Mint, Sky, Grey | Whoever may edit, unlocked |
@@ -251,11 +251,11 @@ Opens when you drop a locked block somewhere new after pressing **Propose a move
 
 While you are proposing, a line under the drawing says "Drag Keyboard to where it should go — the drop sends an ask, nothing moves yet.", with **Cancel** to stop. You can pull the corner as well, to ask for another size.
 
-A request is for a place inside the area the block is already in. To have it in another area, ask an Admin to unlock it and drag it there.
+A request can be for a place in another area. When it is approved the block goes there.
 
 ### Comments
 
-"About the layout as a whole. A note about one block is pinned to it instead — tap the block." Oldest first, each with who wrote it and how long ago. **Nothing said yet.** when there are none.
+"About the layout as a whole. A note about one block is pinned to it instead — tap the block." Oldest first, each with who wrote it and how long ago. **Nothing said yet.** when there are none. A note whose block has been removed stands here too, marked "pinned to a block that has been removed".
 
 - **Post** sends what is in the box ("Say something about the stage"), up to 500 letters. It cannot be pressed while the box is empty.
 - **Delete** shows beside your own comments, and beside everybody's for whoever may delete before the service finishes. It does not ask first. Once the database has locked the finished layout, no comment or note can be deleted, your own included.
@@ -368,7 +368,7 @@ flowchart TD
 
 - It covers what you did yourself on this service since opening the page: the last 25 changes. It goes when you leave the page.
 - Each undo is a new change. It is written to the history, and needs the right for whatever it does: putting a block back needs Add, taking one off needs Delete.
-- A removed block comes back with its person, but as a new block: its lock and its notes do not come back.
+- A removed block comes back with its person, and with the notes pinned to it. Its lock does not come back.
 - **Clear** and **Apply** can be undone. The blocks that were there go back.
 - Comments, notes, locks, requests and changes to the template library cannot be undone.
 - After it works, the page says **Undone:** and what it was.
@@ -385,7 +385,7 @@ Four things send a notification to the bell, and to the phones of people who hav
 | --- | --- | --- | --- |
 | Somebody asks to move a locked block | The Owner and every Admin, except whoever asked | **Somebody wants to move a locked block on a stage layout** | The list of services |
 | A request to move is answered | Whoever asked, unless they answered it themselves | **Your request to move a block was answered** | The list of services |
-| Somebody asks to keep a stage as a template | The Owner and every Admin, except whoever asked | **Somebody wants to keep a stage layout as a template** | [Settings › Stage Layout](/settings/stage-layout) |
+| Somebody asks to keep a stage as a template | The Owner, every Admin and whoever else holds `settings.stage`, except whoever asked | **Somebody wants to keep a stage layout as a template** | [Settings › Stage Layout](/settings/stage-layout) |
 | A request for a template is answered | Whoever asked, unless they answered it themselves | **Your stage template request was answered** | The list of services |
 
 The words do not say which block, which service or what the answer was. The history on the layout does. Nobody is notified when a layout changes, when they are put on a block, or when a comment is written.
@@ -398,7 +398,7 @@ The tables are described in [Database: stage](/database/stage).
 | --- | --- | --- |
 | `stage_layouts` | One row for each drawn service | On the clear day after the service, or with the service |
 | `stage_blocks` | The blocks | When removed or cleared, with the layout, or when their area is deleted |
-| `stage_comments` | Comments and notes | When deleted, with the layout. A note also goes with its block |
+| `stage_comments` | Comments and notes | When deleted, or with the layout. A note outlives its block |
 | `stage_layout_log` | The history | With the layout |
 | `stage_move_requests` | Requests to move, and the answers | With the block or the layout, or with the account of whoever asked |
 | `stage_areas` | The areas | When somebody deletes one in Settings |

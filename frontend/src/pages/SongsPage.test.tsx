@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   mayEdit: true,
   library: [] as Record<string, unknown>[],
   calls: [] as unknown[][],
+  refuse: false,
 }))
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ ledDepartmentIds: [] }) }))
@@ -34,7 +35,7 @@ vi.mock('../lib/songLibrary', async () => {
     },
     updateLibrarySong: (id: string, f: unknown) => {
       state.calls.push(['update', id, f])
-      return Promise.resolve()
+      return state.refuse ? Promise.reject({ code: '23505', message: 'songs_title_key_key' }) : Promise.resolve()
     },
     removeLibrarySong: (id: string) => {
       state.calls.push(['remove', id])
@@ -70,6 +71,7 @@ beforeEach(() => {
   state.mayEdit = true
   state.library = [song({}), song({ id: 's2', title: 'Raise a Hallelujah', song_key: null, link: null, lyrics: null, times_sung: 0, last_sung_on: null })]
   state.calls = []
+  state.refuse = false
 })
 
 describe('the Songs page', () => {
@@ -117,6 +119,19 @@ describe('the Songs page', () => {
     await user.click(screen.getByRole('button', { name: 'Add song' }))
     await waitFor(() => expect(state.calls[0]?.[0]).toBe('add'))
     expect(state.calls[0][1]).toMatchObject({ title: '  Way Maker ', link: 'youtube.com/watch?v=w', lyrics: 'You are here' })
+  })
+
+  it('keeps the form and what was typed when a change is refused', async () => {
+    state.refuse = true
+    const user = show()
+    const row = await screen.findByRole('listitem', { name: 'Goodness of God' })
+    await user.click(within(row).getByRole('button', { name: 'Edit' }))
+    const title = screen.getByDisplayValue('Goodness of God')
+    await user.clear(title)
+    await user.type(title, 'Raise a Hallelujah')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('already in the library')
+    expect(screen.getByDisplayValue('Raise a Hallelujah')).toBeInTheDocument()
   })
 
   it('changes and removes a song', async () => {

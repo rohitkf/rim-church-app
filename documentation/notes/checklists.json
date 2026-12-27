@@ -60,7 +60,7 @@
   },
   "rota_checklist_progress": {
    "what": "How far one line of a role's checklist has got, for one person's place on the rota at one service. A line nobody has touched has no row, and counts as `pending`.",
-   "made": "Ticking a box on the [Checklists](/screens/checklists) page makes the row, and later ticks change it. **Check all** writes many at once through `checklist_check_all`. Unticking puts the row back to `pending` and does not delete it. Each move up or down writes a line in the activity feed.",
+   "made": "Ticking a box on the [Checklists](/screens/checklists) page makes the row, and later ticks change it. **Check all** writes many at once through `checklist_check_all`. Unticking puts the row back to `pending` and does not delete it. A line that has been checked or signed off cannot be deleted by itself. Each move up or down writes a line in the activity feed.",
    "read": "The person on the role, anybody on the team, its Head and Assisting Heads, the Team Coordinator of that team at that service, the Owner, Admins, Overwatch, the sign-off team, and everybody named for the final approval.",
    "write": "The person on the role ticks and unticks their own lines. Whoever has `day.verify` for the team (out of the box the Owner, Admins, its Head, Assisting Heads and Team Coordinator) checks them, takes a check back, and may untick. The sign-off team, or somebody named for that part, gives the final approval and may take it back (somebody named only if they were also given that). All of it only while that part is open and, but for the Owner and an Admin with `day.verify`, only from the team's call time.",
    "kept": "Goes when the person is taken off that role on the rota, when the line is deleted from the role, or with the service (14 days after its date out of the box). **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
@@ -70,9 +70,9 @@
     "assignment_id": "The place on the rota: which person, which role, which service.",
     "item_id": "The line of the role's checklist. There is one row for each line and place on the rota.",
     "status": "How far it has got: `pending` (not done), `member_complete` (done), `head_verified` (checked by the team), `coordinator_verified` (signed off).",
-    "completed_by": "Whose press brought the line to **Done** or past it. A single tick writes the name of whoever pressed last. **Check all** keeps a name that is already there. Empty while `pending`. Emptied if that person's account is deleted.",
+    "completed_by": "Whose press brought the line to **Done**. It stays theirs when somebody else checks it. The database writes it, by who is signed in. Empty while `pending`. Emptied if that person's account is deleted.",
     "completed_at": "When that press was made.",
-    "verified_by_head": "Whose press brought it to checked, or past it. Empty before that. Emptied if that person's account is deleted.",
+    "verified_by_head": "Whose press brought it to checked. The database writes it, by who is signed in. Empty before that. Emptied if that person's account is deleted.",
     "verified_by_head_at": "When that was.",
     "verified_by_coordinator": "Who gave the final approval. Empty before that, and emptied when it is taken back. Emptied if that person's account is deleted.",
     "verified_by_coordinator_at": "When that was.",
@@ -178,7 +178,7 @@
   "activity_from_checklist_started": "Writes a line in the activity feed when a team's own task list for a service is made or deleted.",
   "activity_from_debrief": "Writes a line in the activity feed when a debrief is started, changed or removed, under the team's name or \"Overwatch\".",
   "activity_from_debrief_item": "Writes a line in the activity feed when a point is added, reworded, ticked off, put back or removed. It is silent about a change of order, and when the whole debrief is going.",
-  "admin_reset_data": "Empties the app for a fresh start, from [Erase Data](/settings/erase-data). **Clear activity** deletes every service and all that hangs on it (running order, rota, availability answers, checklists and ticks, ready lights, debriefs, issues, attendance), the call times, the message board and everybody's notifications. **Clear everything** also deletes teams, their members and roles, role checklists, service templates, inventory, and every account but the caller's and the Owner's. Then it makes sure every team left has a Coordinator role. Refuses anybody without `settings.erase`. There is no undo.",
+  "admin_reset_data": "Empties the app for a fresh start, from [Erase Data](/settings/erase-data). **Clear activity** deletes every service and all that hangs on it (running order, rota, availability answers, checklists and ticks, ready lights, debriefs, issues, attendance), the call times, the message board and everybody's notifications. **Clear everything** also deletes teams, their members and roles, role checklists, service templates, inventory, and every account but the caller's and the Owner's. Then it makes sure every service team left has a `Team Coordinator` role. Refuses anybody without `settings.erase`. There is no undo.",
   "assignment_checklist_is_open": "Answers whether the checklist of one place on the rota has reached its team's call time. Used by the row rules and by `checklist_check_all`.",
   "awaiting_checklist": "Lists the people on a service's rota, for one team or all, who still have a line not ticked. Optional lines, and parts the rota did not give them (before, during or after), do not count. Only other functions use it, to choose who gets a reminder.",
   "checklist_check_all": "The **Check all** button. Takes every open line of one part of one person's checklist to the furthest stage the caller may sign: signed off for the Owner, Admins, the sign-off team and people named for that part, checked for whoever has `day.verify`, otherwise done. Optional lines nobody has ticked are passed over, and lines that are not open yet are counted as skipped. Needs `day.check_all`. Answers how many were ticked and skipped, and which stage they were taken to.",
@@ -213,6 +213,7 @@
   "raises_issues_any_time": "Answers whether a person is free of the issue window: the Owner, an Admin, or a Head or Assisting Head of any team.",
   "reorder_role_checklist_items": "Saves a new order for the lines of one part of a role's checklist. Refuses a list that is not every line of that part, once each. It works with the caller's own rights, so only somebody with `team.checklists` for the team gets it through.",
   "role_checklist_item_takes_roles_team": "Fills the team of a checklist line from its role, so the two always agree. Refuses a role that does not exist.",
+  "rota_checklist_stamps": "Writes who did each step of a checklist line, and when, by who is signed in. A name already there is kept, and is emptied when that step is taken back.",
   "rota_checklist_guard": "Checks every change of stage on a role's checklist. Stages go one at a time. Done is for the person on the role, checked is for whoever has `day.verify`, the final approval is for the sign-off team or somebody named for that part, and taking a check or a final approval back is for the same people (somebody named also needs to have been given that). Unticking is for the person on the role or whoever has `day.verify`. The Owner and Admins pass, and so does **Check all**, which has made its own checks."
  }
 }

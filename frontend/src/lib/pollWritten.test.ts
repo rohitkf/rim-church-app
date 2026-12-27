@@ -9,12 +9,14 @@ import {
   POLL_ANSWER_MAX,
   POLL_NOTE_MAX,
   POLL_NOTE_PROMPT_MAX,
+  alsoRead,
   answerProblem,
   fetchPollOptionNotes,
   fetchPollWritten,
   noteProblem,
   setPollAnswer,
   setPollOptionNote,
+  whoReadsAnswers,
 } from './pollWritten'
 import notesMigration from '../../../supabase/migrations/0409_an_option_can_ask_for_a_detail.sql?raw'
 import migration from '../../../supabase/migrations/0407_a_poll_answered_in_your_own_words.sql?raw'
@@ -104,5 +106,19 @@ describe('a note under an option (0409)', () => {
     expect(noteProblem('a'.repeat(200))).toBeNull()
     expect(noteProblem('')).toBeNull()
     expect(noteProblem('a'.repeat(201))).toBe('Keep a note to 200 characters; this is 201.')
+  })
+})
+
+describe('who is told reads an answer', () => {
+  it('names the Owner, and whoever else Settings lets in, in the words under the box', () => {
+    expect(whoReadsAnswers({ seenBy: 'asker', anonymous: true, also: alsoRead('owner', true) })).toBe(
+      'Whoever asked reads the answers, without names. The Owner can read them too, and see whose they are.',
+    )
+    expect(whoReadsAnswers({ seenBy: 'everyone', anonymous: true, also: alsoRead('leads', true) })).toBe(
+      'Everybody it is for reads the answers, without names. The Owner, the Admins and the team’s Heads can see whose they are.',
+    )
+    expect(whoReadsAnswers({ seenBy: 'asker', anonymous: false, also: alsoRead('leads', false) })).toBe(
+      'Whoever asked reads the answers, with names. The Owner and the Admins can read them too.',
+    )
   })
 })

@@ -172,7 +172,7 @@ sequenceDiagram
 | It gets a reply while it is **New**, or is moved back to **New** | The sender | **Your feedback has a reply.** | Yes | Yes | The same |
 
 - Changing a reply later tells the sender again, in the words for where it then stands.
-- Somebody who already has an unread notice about the same piece of feedback from the last six hours is not sent a second one. Opening the first shows the newest answer.
+- Each answer sends a new notice. One about the same piece of feedback that is still unread is taken away first, so the bell shows only the latest.
 - Answering your own feedback tells nobody.
 - **No emails** come from this page.
 

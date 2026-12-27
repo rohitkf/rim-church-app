@@ -128,7 +128,7 @@ self.addEventListener('notificationclick', (event) => {
         // navigate() is not implemented everywhere; the page listens for
         // this message and routes itself, which also keeps the SPA's
         // history intact instead of reloading it.
-        client.postMessage({ type: 'NOTIFICATION_CLICK', href: target.pathname + target.search })
+        client.postMessage({ type: 'NOTIFICATION_CLICK', href: target.pathname + target.search + target.hash })
         return
       }
       await self.clients.openWindow(target.href)

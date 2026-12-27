@@ -201,7 +201,21 @@ export function ClaimStatusPage() {
       </PublicShell>
     )
   }
-  if (status.error || !status.data) {
+  // Nothing came back, or nothing could be asked: not the same as a link that leads nowhere.
+  if (status.data === undefined) {
+    return (
+      <PublicShell title="Your expense claim" logoPath={null}>
+        <div className="mt-10 rounded-[var(--radius-card)] bg-surface-lowest p-6 text-center hairline">
+          <h1 className="text-headline-md text-on-surface">Your claim could not be loaded</h1>
+          <p className="mt-2 text-body-md text-on-surface-variant">Nothing has happened to it. Check your connection and try again.</p>
+          <ActionButton className="mt-4" onClick={() => void status.refetch()}>
+            Try again
+          </ActionButton>
+        </div>
+      </PublicShell>
+    )
+  }
+  if (!status.data) {
     return (
       <PublicNothing
         title="No such claim"

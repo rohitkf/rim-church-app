@@ -8,7 +8,11 @@ import { chooseOption } from '../test/select'
 
 const update = vi.fn()
 const insert = vi.fn()
+// Whether this person may keep the worship team's set lists (set.edit), as View as narrows it.
 const canEdit = vi.fn()
+// What the database answers a song's insert with: null, or why not.
+let refusal: { code: string; message: string } | null = null
+let finished: string[] = []
 const setListItems = vi.fn()
 const rotaAssignments = vi.fn()
 let servicesList: { id: string; date: string; service_type: string }[] = [
@@ -20,7 +24,7 @@ vi.mock('../auth/AuthContext', () => ({
 }))
 
 vi.mock('../lib/useFinishedServices', () => ({
-  useFinishedServices: () => ({ isFinished: () => false }),
+  useFinishedServices: () => ({ isFinished: (id: string) => finished.includes(id) }),
 }))
 
 // The pages' display preferences, at the app's own defaults.
@@ -38,9 +42,12 @@ vi.mock('../lib/queries', () => ({
   fetchServices: () => Promise.resolve(servicesList),
   fetchDepartments: () =>
     Promise.resolve([{ id: 'worship', name: 'Worship', is_worship: true, is_service_flow: false }]),
-  fetchCanEditSetList: () => canEdit(),
   fetchSetListItems: () => setListItems(),
   fetchRotaAssignments: () => rotaAssignments(),
+}))
+
+vi.mock('../lib/usePermissions', () => ({
+  usePermissions: () => ({ can: (cap: string, at?: { departmentId?: string }) => cap === 'set.edit' && at?.departmentId === 'worship' && canEdit() }),
 }))
 
 vi.mock('../lib/songLibrary', async () => {
@@ -67,7 +74,7 @@ vi.mock('../lib/supabaseClient', () => ({
     from: () => ({
       insert: (row: unknown) => {
         insert(row)
-        return Promise.resolve({ error: null })
+        return Promise.resolve({ error: refusal })
       },
       update: (patch: unknown) => ({
         eq: (_col: string, id: string) => {
@@ -121,7 +128,9 @@ describe('SetListsPage', () => {
   beforeEach(() => {
     update.mockReset()
     insert.mockReset()
-    canEdit.mockReset().mockResolvedValue(true)
+    canEdit.mockReset().mockReturnValue(true)
+    refusal = null
+    finished = []
     setListItems.mockReset().mockResolvedValue([song])
     rotaAssignments.mockReset().mockResolvedValue([leaderOnRota])
   })
@@ -161,6 +170,33 @@ describe('SetListsPage', () => {
     expect(screen.queryByRole('button', { name: 'Add song' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Add a song/ }))
     expect(screen.getByRole('button', { name: 'Add song' })).toBeInTheDocument()
+  })
+
+  it('keeps what was typed when the song is refused, and says why beside it', async () => {
+    refusal = { code: 'P0001', message: 'Not today.' }
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: /Add a song/ }))
+    await user.type(screen.getByRole('combobox', { name: /^Song/ }), 'Typed with care')
+    await user.click(screen.getByRole('button', { name: 'Add song' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not today.')
+    expect(screen.getByRole('combobox', { name: /^Song/ })).toHaveValue('Typed with care')
+    refusal = null
+    await user.click(screen.getByRole('button', { name: 'Add song' }))
+    await waitFor(() => expect(screen.queryByRole('combobox', { name: /^Song/ })).toBeNull())
+  })
+
+  it('takes no more songs once the service is over', async () => {
+    finished = ['s1']
+    show('/set-lists?service=s1')
+    await songRow()
+    expect(screen.queryByRole('button', { name: /Add a song/ })).toBeNull()
+  })
+
+  it('says the songs could not be read, rather than that there are none', async () => {
+    setListItems.mockRejectedValue(new Error('down'))
+    show()
+    expect(await screen.findByText('Something went wrong loading this.')).toBeInTheDocument()
+    expect(screen.queryByText('Nothing listed yet.')).toBeNull()
   })
 
   it('edits the title, link and lyrics of a song already listed', async () => {
@@ -214,7 +250,7 @@ describe('SetListsPage', () => {
   })
 
   describe('somebody who is not on the worship team', () => {
-    beforeEach(() => canEdit.mockResolvedValue(false))
+    beforeEach(() => canEdit.mockReturnValue(false))
 
     it('can read the set list and change nothing', async () => {
       show()
@@ -237,7 +273,7 @@ describe('set lists, three weeks at a time', () => {
       { id: 'far', date: '2026-10-11', service_type: 'Too far ahead' },
       { id: 'past', date: '2026-08-30', service_type: 'Last Sunday' },
     ]
-    canEdit.mockResolvedValue(true)
+    canEdit.mockReturnValue(true)
     rotaAssignments.mockResolvedValue([])
     setListItems.mockResolvedValue([])
     insert.mockClear()

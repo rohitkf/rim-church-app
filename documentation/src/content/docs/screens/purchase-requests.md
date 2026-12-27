@@ -22,7 +22,7 @@ These words are used on this page:
 
 ## Who can open it
 
-The page has no cell of its own in Access & Privileges. It opens to anybody who holds one of the five rights a request needs, for the whole church or for a team they are on.
+The page has no cell of its own in Access & Privileges. It opens to anybody who holds one of the five rights a request needs, for the whole church or for a team they are on, and to anybody named on a request that was sent.
 
 | Kind of person | Out of the box | Why | Can the church change it? |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ The five rights, and what each gives:
 
 A right can also be given to one team or one named person. See [How rights work](/access/how-rights-work).
 
-Being named as responsible for a request does not open the page by itself. Somebody the page is closed to is taken to the Dashboard.
+Being named on a request that was sent, as responsible for it or as whoever asked, opens the page too, and shows the requests they are named on. Anybody else the page is closed to is taken to the Dashboard.
 
 ### Which requests a person sees
 

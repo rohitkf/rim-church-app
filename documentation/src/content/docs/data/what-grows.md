@@ -231,7 +231,7 @@ A timed job, `storage-watch`, runs every morning at 07:35 UTC (UTC is the same a
 
 ### The figures in App Health
 
-**How it stands** in App Health shows both sizes whenever somebody who holds `settings.health` looks. **Read again** fetches them afresh. **Files** is one figure for all the files together, not one for each bucket.
+**How it stands** in App Health shows both sizes whenever somebody who holds `settings.health` looks. **Read again** fetches them afresh. **Files** is one figure for all the files together, and **What the files are** under it gives the size of each bucket.
 
 | Figure | The note under it |
 |---|---|

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FitFigure, PageHeader, Pill, SegmentedControl, Statistic, Tile, inputClasses, type PillTone } from '../components/Surface'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { DbsCheckDialog } from '../components/DbsCheckDialog'
 import { todayIso } from '../lib/monthGrid'
 import { PEOPLE_NAMES_KEY, fetchPeopleNames, nameMatches, nameOf, type PersonName } from '../lib/families'
@@ -29,26 +30,29 @@ import { Named } from '../components/Named'
  * is, who verified it; filtered by where they stand and searched by name;
  * and the same dialog to check one and mark it verified.
  *
- * For whoever holds `people.compliance`: the Owner and a Pastor out of
- * the box (0327), and whoever else the Owner gives it.
+ * For whoever holds `people.compliance`: the Owner, the Admins and a
+ * Pastor out of the box (0327, 0361), and whoever else the Owner gives it.
  * The database decides what is sent: this page asks for everybody's and
  * shows what comes back.
  */
 
-type Filter = 'all' | DbsStanding
+type Standing = DbsStanding | 'unanswered'
+type Filter = 'all' | Standing
 
 /** What wants doing first, first. */
-const ORDER: DbsStanding[] = ['check', 'details', 'verified', 'none']
+const ORDER: Standing[] = ['check', 'details', 'verified', 'none', 'unanswered']
 
-const TONE: Record<DbsStanding, PillTone> = {
+const TONE: Record<Standing, PillTone> = {
   check: 'orange',
   details: 'blue',
   verified: 'green',
   none: 'neutral',
+  unanswered: 'neutral',
 }
 
 /** The line under a name: the certificate where there is one, the plain fact where there is not. */
-function detailOf(standing: DbsStanding, row: DbsRow | undefined, names: Map<string, PersonName>, today: string): string {
+function detailOf(standing: Standing, row: DbsRow | undefined, names: Map<string, PersonName>, today: string): string {
+  if (standing === 'unanswered') return 'Has not answered yet. The joining form asks.'
   if (standing === 'none') return 'Says they have no DBS check.'
   if (!row) return 'Says yes, and has not given the certificate’s details yet. The app asks for them.'
   const age = dbsAge(row.issued_on.slice(0, 10), today)
@@ -72,9 +76,9 @@ export function DbsPage() {
   const today = todayIso()
   const everybody = people.data ?? []
   const names = new Map(everybody.map((p) => [p.id, p]))
-  const standingOf = (id: string): DbsStanding => standings.data?.[id] ?? 'none'
-  const count = (s: DbsStanding) => everybody.filter((p) => standingOf(p.id) === s).length
-  const counts: Record<DbsStanding, number> = { check: count('check'), details: count('details'), verified: count('verified'), none: count('none') }
+  const standingOf = (id: string): Standing => standings.data?.[id] ?? 'unanswered'
+  const count = (s: Standing) => everybody.filter((p) => standingOf(p.id) === s).length
+  const counts: Record<Standing, number> = { check: count('check'), details: count('details'), verified: count('verified'), none: count('none'), unanswered: count('unanswered') }
 
   const shown = everybody
     .filter((p) => (filter === 'all' || standingOf(p.id) === filter) && nameMatches(nameOf(p), typed))
@@ -91,7 +95,7 @@ export function DbsPage() {
         description="Where everybody stands: who is still to check, who has not given their certificate’s details, and who is verified. Open one to see what a check needs and to mark it."
       />
 
-      <QueryState isLoading={people.isLoading || standings.isLoading || rows.isLoading} error={people.error ?? standings.error ?? rows.error}>
+      <QueryState isLoading={notRead(people, standings, rows)} error={people.error ?? standings.error ?? rows.error}>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Tile tone={counts.check > 0 ? 'warning' : 'plain'} className="@container min-w-0">
             <Statistic className="flex-col" value={<FitFigure>{counts.check}</FitFigure>} unit="to check" />
@@ -119,6 +123,8 @@ export function DbsPage() {
               { value: 'details', label: `No details ${counts.details}` },
               { value: 'verified', label: `Verified ${counts.verified}` },
               { value: 'none', label: `No DBS ${counts.none}` },
+              // Only while somebody is still joining: otherwise there is nobody to find under it.
+              ...(counts.unanswered > 0 ? [{ value: 'unanswered' as const, label: `No answer ${counts.unanswered}` }] : []),
             ]}
           />
           <label className="flex flex-col gap-2 text-body-sm text-on-surface-variant">
@@ -170,6 +176,7 @@ export function DbsPage() {
       {open && (
         <DbsCheckDialog
           person={open}
+          answered={standingOf(open.id) !== 'unanswered'}
           onClose={() => {
             setOpen(null)
             // What they stand as may have changed while it was open.

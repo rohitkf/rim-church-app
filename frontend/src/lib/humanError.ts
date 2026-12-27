@@ -63,8 +63,11 @@ function isOurOwnMessage(code: unknown, message: unknown): boolean {
   return (code === '22023' || code === '42501') && typeof message === 'string' && /^\p{Lu}.*[.?]$/su.test(message.trim())
 }
 
+/** A refusal the app words itself, for whoever it stops to read: shown as it is, Admin or not. */
+export class PlainRefusal extends Error {}
+
 function translate(err: unknown): string | null {
-  if (err instanceof EdgeFunctionRefusal || err instanceof NotAName) return err.message
+  if (err instanceof PlainRefusal || err instanceof EdgeFunctionRefusal || err instanceof NotAName) return err.message
   if (typeof err !== 'object' || err === null) return null
   const { code, message, details } = err as Record<string, unknown>
   if (isOurOwnMessage(code, message)) return typeof message === 'string' ? message : null

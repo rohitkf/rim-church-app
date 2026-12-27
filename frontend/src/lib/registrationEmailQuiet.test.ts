@@ -9,9 +9,10 @@ import senderSource from '../../../supabase/functions/registration-email/index.t
 interface Quiet {
   QUIET_MINUTES: number
   heldByQuiet: (orders: readonly { email_sent_at: string | null }[], nowMs: number, minutes?: number) => boolean
+  toldSince: (orders: readonly { email_sent_at: string | null }[], cancelledAt: string) => boolean
 }
 const [quiet] = Object.values(import.meta.glob('../../../supabase/functions/registration-email/quiet.ts', { eager: true })) as Quiet[]
-const { QUIET_MINUTES, heldByQuiet } = quiet
+const { QUIET_MINUTES, heldByQuiet, toldSince } = quiet
 
 const NOW = Date.UTC(2026, 10, 17, 10, 0, 0)
 const ago = (minutes: number) => ({ email_sent_at: new Date(NOW - minutes * 60_000).toISOString() })
@@ -51,13 +52,33 @@ describe('the quiet ten minutes', () => {
   })
 
   it('is what the function asks, for the attendee’s own two kinds and no others', () => {
-    expect(senderSource).toContain("import { heldByQuiet, QUIET_MINUTES } from './quiet.ts'")
+    expect(senderSource).toContain("import { heldByQuiet, QUIET_MINUTES, toldSince } from './quiet.ts'")
     expect(senderSource).toMatch(/if \(kind === 'confirm' \|\| kind === 'resend'\) \{[\s\S]{0,400}if \(heldByQuiet\(orders, Date\.now\(\)\)\) return said\(\{ ok: true, sent: false \}\)/)
     // The quiet period is taken in one statement before the send (0331), so two
     // asks that arrive together cannot both send.
     expect(senderSource).toMatch(/if \(heldByQuiet\(orders, Date\.now\(\)\)\)[\s\S]{0,900}\.or\(`email_sent_at\.is\.null,email_sent_at\.lte\./)
     // The old rule, which held everything back when any one ticket had been sent.
     expect(senderSource).not.toContain('orders.some((o) => o.email_sent_at')
+  })
+})
+
+describe('telling everybody an event is cancelled, and telling them again (0438)', () => {
+  it('passes over an address told since, and writes to one that was not', () => {
+    const cancelled = new Date(NOW - 60 * 60_000).toISOString()
+    expect(toldSince([ago(30), ago(10)], cancelled)).toBe(true)
+    expect(toldSince([ago(30), ago(90)], cancelled)).toBe(false)
+    expect(toldSince([never], cancelled)).toBe(false)
+  })
+
+  it('says how many could not be sent', () => {
+    expect(senderSource).toContain('if (toldSince(group, group[0].event.cancelled_at!)) continue')
+    expect(senderSource).toContain('count: sentCount, failed })')
+  })
+
+  it('removes unused files only for the database, and writes to nobody whose details are cleared', () => {
+    expect(senderSource).toMatch(/if \(payload\.kind === 'sweep'\) \{[\s\S]{0,300}jwtRole\(bearer\) !== 'service_role'[\s\S]{0,80}403\)\s+return await sweepFiles\(admin\)/)
+    expect(senderSource).toMatch(/o\.email && !o\.anonymised_at\)/)
+    expect(senderSource).toContain(".is('anonymised_at', null)")
   })
 })
 

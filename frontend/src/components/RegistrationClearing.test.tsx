@@ -57,6 +57,16 @@ describe('the notice on a finished event’s page', () => {
     expect(screen.queryByRole('timer')).toBeNull()
   })
 
+  it('says somebody still owed a refund keeps their details until it is sent, only when somebody is', () => {
+    const words = /Anybody still owed a refund keeps their details until it is marked as sent\./
+    const { rerender } = render(<ClearingNotice lastEndsAt={daysOn(-10)} anonymised={false} owed />)
+    expect(screen.getByRole('region')).toHaveTextContent(words)
+    rerender(<ClearingNotice lastEndsAt={daysOn(-200)} anonymised owed />)
+    expect(screen.getByRole('region')).toHaveTextContent(words)
+    rerender(<ClearingNotice lastEndsAt={daysOn(-200)} anonymised />)
+    expect(screen.getByRole('region')).not.toHaveTextContent(words)
+  })
+
   it('says nothing removes them where the church keeps them until the event is deleted', () => {
     state.keep = null
     render(<ClearingNotice lastEndsAt={daysOn(-400)} anonymised={false} />)

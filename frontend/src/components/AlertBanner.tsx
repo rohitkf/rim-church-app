@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 import { Overlay } from './Surface'
 import { formatRelativeTime } from '../lib/relativeTime'
+import { useErrorText } from '../lib/useErrorText'
 
 const alertSchema = z.object({
   id: z.string(),
@@ -29,6 +30,7 @@ type PendingAlert = z.infer<typeof alertSchema>
 export function AlertBanner() {
   const { session } = useAuth()
   const queryClient = useQueryClient()
+  const errorText = useErrorText()
 
   const pendingQuery = useQuery({
     queryKey: ['pending-alerts', session?.user.id],
@@ -54,6 +56,7 @@ export function AlertBanner() {
   })
 
   const acknowledge = useMutation({
+    networkMode: 'always',
     mutationFn: async (id: string) => {
       const { error } = await supabase
         .from('notifications')
@@ -76,6 +79,8 @@ export function AlertBanner() {
     <Overlay
       label={alert.type === 'announcement' ? 'Church announcement' : 'Team alert'}
       onDismiss={() => {}}
+      // Okay is the only way past it: a cross here closed nothing.
+      closable={false}
       align="center"
     >
       <div className="w-full max-w-sm rounded-[var(--radius-tile)] bg-surface-low p-6 text-center shadow-[var(--shadow-lifted)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-accent-orange)_30%,transparent)]">
@@ -111,6 +116,11 @@ export function AlertBanner() {
         >
           {acknowledge.isPending ? 'One moment…' : 'Okay'}
         </button>
+        {acknowledge.error && (
+          <p role="alert" className="mt-3 text-body-sm text-error">
+            {errorText(acknowledge.error, 'That could not be saved. Press Okay again.')}
+          </p>
+        )}
 
         {remaining > 0 && (
           <p className="mt-3 font-mono text-label-sm text-on-surface-faint">

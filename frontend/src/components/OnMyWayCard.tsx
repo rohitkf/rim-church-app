@@ -37,8 +37,8 @@ import { Named } from './Named'
  * team, name by name, as here, about when, can't make it, or no word. And
  * for somebody due in who has not clocked in, the way to say which they
  * are — a number of minutes, worked out from where their phone is if they
- * ask for that, or chosen. The number is what is sent; where they are is
- * not.
+ * ask for that, or chosen. The number is what is kept; where they are is
+ * read once to work it out, and is not.
  *
  * Clock in is inside it (29 November 2026): the other answer to the same
  * question, sized by what the person has said (lib/onMyWay `clockInSize`)
@@ -196,6 +196,11 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
             </ActionButton>
           </div>
         )}
+        {paired && error && (
+          <p role="alert" className="mt-2 text-center text-label-md text-error">
+            {error}
+          </p>
+        )}
         {mayPressOnMyWay && !paired && (
           <div className="mt-4 rounded-[var(--radius-row)] bg-surface-container px-4 py-3">
             {!choosing ? (
@@ -260,7 +265,7 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
                     {finding ? 'Finding you…' : 'Work it out from where I am'}
                   </ActionButton>
                   <p className="min-w-0 text-label-md text-on-surface-variant" role="status">
-                    {estimate ? estimateWords(estimate) : 'Your phone is read once. Only the time is sent, never where you are.'}
+                    {estimate ? estimateWords(estimate) : 'Where you are is used once to work it out, and is not kept.'}
                   </p>
                 </div>
                 {minutes !== null && (
@@ -373,7 +378,7 @@ export function OnMyWayCard({ className = '' }: { className?: string }) {
                     {finding ? 'Finding you…' : 'Work it out from where I am'}
                   </ActionButton>
                   <p className="min-w-0 text-label-md text-on-surface-variant" role="status">
-                    {estimate ? estimateWords(estimate) : 'Your phone is read once. Only the time is sent, never where you are.'}
+                    {estimate ? estimateWords(estimate) : 'Where you are is used once to work it out, and is not kept.'}
                   </p>
                 </div>
                 {minutes !== null && (

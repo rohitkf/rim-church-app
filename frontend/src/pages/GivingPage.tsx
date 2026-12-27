@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { usePermissions } from '../lib/usePermissions'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { QrCode } from '../components/QrCode'
 import { PageHeader, Panel, Tile } from '../components/Surface'
 import { Zoomable } from '../components/Zoomable'
@@ -54,7 +55,7 @@ export function GivingPage() {
         }
       />
 
-      <QueryState isLoading={giving.isLoading} error={giving.error}>
+      <QueryState isLoading={notRead(giving)} error={giving.error}>
         {giving.data && isEmptyGiving(giving.data) ? (
           <Tile>
             <p className="text-body-md text-on-surface">Nothing has been set up here yet.</p>
@@ -210,7 +211,7 @@ export function AccountCard({ account }: { account: BankAccount }) {
                 <dt className="font-mono text-label-sm text-on-surface-faint">{label}</dt>
                 <dd className="break-words font-mono text-body-md text-on-surface">{value}</dd>
               </div>
-              <CopyButton value={value} what={label} />
+              <CopyButton value={value} what={label} unspaced={label !== 'Account name' && label !== 'Reference'} />
             </div>
           ))}
       </dl>

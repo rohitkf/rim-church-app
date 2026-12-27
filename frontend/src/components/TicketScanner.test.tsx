@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useEffect, useState } from 'react'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TicketScanner } from './TicketScanner'
@@ -57,20 +58,41 @@ const dates: EventDate[] = [
   { id: 'd-tomorrow', event_id: 'e1', starts_at: new Date(new Date().setHours(18, 30, 0, 0) + 86400000).toISOString(), ends_at: null, label: 'Tomorrow', sort_order: 1, diary_event_id: null },
 ]
 
-const calls = vi.hoisted(() => ({ checkIn: [] as string[], paid: [] as string[], undone: [] as string[], closed: 0 }))
+const calls = vi.hoisted(() => ({ checkIn: [] as string[], paid: [] as string[], undone: [] as string[], closed: 0, answer: null as null | Promise<unknown>, arrive: null as null | ((rows: OrderRow[]) => void) }))
 
-function show(rows = orders()) {
-  render(
+/** The page around it: a check-in that is saved comes back in the list, as it does on the page. */
+function Page({ from }: { from: OrderRow[] }) {
+  const [rows, setRows] = useState(from)
+  useEffect(() => void Object.assign(calls, { arrive: setRows }), [])
+  const mark = (id: string, over: Partial<OrderRow>) => setRows((all) => all.map((o) => (o.id === id ? { ...o, ...over } : o)))
+  const letIn = async (o: OrderRow) => {
+    await calls.answer
+    mark(o.id, { checked_in_at: new Date().toISOString() })
+  }
+  return (
     <TicketScanner
       orders={rows}
       dates={dates}
       busy={false}
-      onCheckIn={(o) => calls.checkIn.push(o.id)}
-      onPaidAndCheckIn={(o) => calls.paid.push(o.id)}
-      onUndoCheckIn={(o) => calls.undone.push(o.id)}
+      onCheckIn={(o) => {
+        calls.checkIn.push(o.id)
+        return letIn(o)
+      }}
+      onPaidAndCheckIn={(o) => {
+        calls.paid.push(o.id)
+        return letIn(o)
+      }}
+      onUndoCheckIn={(o) => {
+        calls.undone.push(o.id)
+        mark(o.id, { checked_in_at: null })
+      }}
       onClose={() => (calls.closed += 1)}
-    />,
+    />
   )
+}
+
+function show(rows = orders()) {
+  render(<Page from={rows} />)
   return userEvent.setup()
 }
 
@@ -80,6 +102,7 @@ beforeEach(() => {
   calls.paid = []
   calls.undone = []
   calls.closed = 0
+  calls.answer = null
 })
 
 describe('the ticket scanner', () => {
@@ -122,13 +145,42 @@ describe('the ticket scanner', () => {
     expect(screen.getByRole('region', { name: 'Ticket found' })).toBeInTheDocument()
   })
 
-  it('checks a paid ticket in the moment it is read, with no tap', () => {
+  it('checks a paid ticket in the moment it is read, with no tap, and says so once it is saved', async () => {
+    let saved = () => {}
+    calls.answer = new Promise<void>((resolve) => (saved = resolve))
     show()
     scan('https://rim-church-app.vercel.app/ticket/EFGHJKMNPQRS')
     const card = screen.getByRole('region', { name: 'Ticket found' })
-    expect(within(card).getByText('Checked in')).toBeInTheDocument()
-    expect(within(card).queryByRole('button', { name: 'Check in' })).toBeNull()
     expect(calls.checkIn).toEqual(['o-sam'])
+    expect(within(card).getByText('Checking in…')).toBeInTheDocument()
+    expect(within(card).queryByText('Checked in')).toBeNull()
+    expect(within(card).queryByRole('button', { name: 'Check in' })).toBeNull()
+    saved()
+    expect(await within(card).findByText('Checked in')).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Check in' })).toBeNull()
+  })
+
+  it('turns red when the check-in is refused, and offers it again', async () => {
+    calls.answer = Promise.reject(new Error('no signal'))
+    const user = show()
+    scan('https://rim-church-app.vercel.app/ticket/EFGHJKMNPQRS')
+    const card = screen.getByRole('region', { name: 'Ticket found' })
+    expect(await within(card).findByText('Not checked in')).toBeInTheDocument()
+    expect(within(card).queryByText('Checked in')).toBeNull()
+    expect(within(card).getByRole('alert')).toHaveTextContent('That was not saved, so they are not checked in yet.')
+    calls.answer = null
+    await user.click(within(card).getByRole('button', { name: 'Check in' }))
+    expect(await within(card).findByText('Checked in')).toBeInTheDocument()
+    expect(within(card).queryByRole('alert')).toBeNull()
+  })
+
+  it('puts the card right when the registration arrives after it was read', () => {
+    show([])
+    scan('https://rim-church-app.vercel.app/ticket/ABCDEFGHJKMN')
+    expect(screen.getByText('Not a ticket for this event')).toBeInTheDocument()
+    act(() => calls.arrive!(orders()))
+    expect(screen.queryByText('Not a ticket for this event')).toBeNull()
+    expect(screen.getByText('Payment needed')).toBeInTheDocument()
   })
 
   it('takes a check-in back from the card it was made on, and offers it again', async () => {
@@ -136,7 +188,7 @@ describe('the ticket scanner', () => {
     scan('https://rim-church-app.vercel.app/ticket/EFGHJKMNPQRS')
     const card = screen.getByRole('region', { name: 'Ticket found' })
     // In without a tap, so the way out is on the same card.
-    await user.click(within(card).getByRole('button', { name: 'Undo check-in' }))
+    await user.click(await within(card).findByRole('button', { name: 'Undo check-in' }))
     expect(calls.undone).toEqual(['o-sam'])
     // No longer "Checked in": it is a valid ticket again, to check in by hand.
     expect(within(card).queryByText('Checked in')).toBeNull()
@@ -155,14 +207,14 @@ describe('the ticket scanner', () => {
     expect(within(card).getByText('Not a ticket yet: mark it as paid to check them in.')).toBeInTheDocument()
   })
 
-  it('checks a ticket in again on the second day of an event, and says so (0254)', () => {
+  it('checks a ticket in again on the second day of an event, and says so (0254)', async () => {
     const yesterday = new Date(Date.now() - 86400000)
     yesterday.setHours(18, 40, 0, 0)
     show([order({ id: 'o-ben', code: 'BCDEFGHJKMNP', name: 'Ben Joseph', quantity: 1, total_pence: 2000, promo_code: null, payment_status: 'received', checked_in_at: yesterday.toISOString(), tickets: [{ ticket_type_id: 't1', attendee_name: null, unit_price_pence: 2000 }] })])
     scan('https://rim-church-app.vercel.app/ticket/BCDEFGHJKMNP')
     // Paid, and not yet in today: in he goes, no tap.
     expect(calls.checkIn).toEqual(['o-ben'])
-    expect(within(screen.getByRole('region', { name: 'Ticket found' })).getByText('Checked in')).toBeInTheDocument()
+    expect(await within(screen.getByRole('region', { name: 'Ticket found' })).findByText('Checked in')).toBeInTheDocument()
   })
 
   it('refuses a cancelled ticket and a code that is not this event’s', () => {

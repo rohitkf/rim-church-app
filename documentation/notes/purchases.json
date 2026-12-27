@@ -114,6 +114,7 @@
   }
  },
  "functions": {
+  "purchase_file_is_orphan": "Answers whether a stored file belongs to a purchase request that is gone, and the person asking may create teams. The file store asks it before such a file may be removed.",
   "guard_purchase_request": "Runs before a request is added or changed. On a new one it empties everything only the steps may fill in. It keeps the team, the first date and whoever asked as they were, writes the responsible person's name, and stops a person's own change touching anything the steps decide. It refuses to approve a wish by hand, to change a request that has passed its price check, to blank out what a request needed to be sent while its price is being checked, and to link one to the inventory before it is bought.",
   "purchase_add_file": "Puts an uploaded file on a request as a picture or quote, proof of the price, or a receipt, and notes it in the history. Refuses a file that was not uploaded by the same person, or that `purchase_file_may_add` says cannot go on now.",
   "purchase_answer": "Sends an answer or a message about a request that is still moving. For whoever asked for it, sent it, is responsible for it, or was asked by name. If the open question is theirs, it is answered and closed and goes to whoever asked; otherwise it is a message, to the people chosen or to whoever has the request now. Tells and emails them. Refuses anybody else, an empty text, one over 1,000 characters, and a request that is bought, sent back or still a wish.",

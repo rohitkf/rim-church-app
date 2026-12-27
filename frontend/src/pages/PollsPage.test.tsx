@@ -42,7 +42,13 @@ vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     // The counts come from the database (0172): one row per option that
     // has a vote, with the number of people who answered the poll.
-    rpc: (_fn: string, args: { p_polls: string[] }) => {
+    rpc: (fn: string, args: { p_polls: string[]; p_poll?: unknown; p_options?: unknown[] }) => {
+      // A new poll goes with its options, in one call (0443).
+      if (fn === 'post_poll') {
+        if (state.noSignal) return Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' } })
+        state.inserts.push({ table: 'team_polls', row: args.p_poll }, { table: 'team_poll_options', row: args.p_options })
+        return Promise.resolve({ data: 'new-poll', error: null })
+      }
       const rows: { poll_id: string; option_id: string; votes: number; voters: number }[] = []
       for (const p of state.polls) {
         if (!args.p_polls.includes(p.id as string)) continue
@@ -290,6 +296,25 @@ describe('the Polls page', () => {
     await user.click(form.getByRole('button', { name: 'Save' }))
     expect(await form.findByRole('alert')).toHaveTextContent('Could not reach the server.')
     expect(form.getByLabelText('Question')).toHaveValue('Picnic? On Sunday?')
+  })
+
+  it('does not take off an option somebody picked because its words were cleared', async () => {
+    state.polls = [
+      poll({
+        id: 'mine',
+        question: 'Picnic?',
+        created_by: 'me',
+        options: ['4 October', '11 October', '18 October'].map((label, i) => ({ id: `o${i + 1}`, label, sort_order: i })),
+        votes: [{ option_id: 'o1', user_id: 'x' }],
+      }),
+    ]
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Edit poll: Picnic?' }))
+    const form = within(screen.getByRole('form', { name: 'Edit poll' }))
+    await user.clear(form.getByLabelText('Option 1'))
+    await user.click(form.getByRole('button', { name: 'Save' }))
+    expect(toPutRight()).toEqual(['Somebody picked that option, so it needs its words. It can be renamed, not removed.'])
+    expect(state.deletes).toHaveLength(0)
   })
 
   it('will not post a people poll with nobody picked', async () => {

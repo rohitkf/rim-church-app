@@ -44,6 +44,7 @@ export function ExportVolunteersDialog({
   seesSetup = isOwner,
   seesBlocks = isOwner,
   seesMinors = isOwner,
+  serviceDays,
   onClose,
 }: {
   departments: Department[]
@@ -69,6 +70,8 @@ export function ExportVolunteersDialog({
   seesSetup?: boolean
   seesBlocks?: boolean
   seesMinors?: boolean
+  /** How many days a service, and the rota on it, is kept. */
+  serviceDays: number
   onClose: () => void
 }) {
   const errorText = useErrorText()
@@ -146,6 +149,7 @@ export function ExportVolunteersDialog({
         ownerId,
         includeUnassigned,
         includeContacts: seesContacts,
+        serviceDays,
       })
 
       await writeWorkbook(sheets, exportFileName())

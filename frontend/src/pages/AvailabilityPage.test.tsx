@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -35,6 +35,9 @@ const state = vi.hoisted(() => ({
   settings: {} as Record<string, unknown>,
   /** Everything the page wrote, in order. */
   written: [] as { table: string; row: unknown; id?: string }[],
+  /** The database refusing a write, and one its row rules let nothing through of. */
+  writeFails: false,
+  filtered: false,
 }))
 
 vi.mock('../auth/AuthContext', () => ({
@@ -67,7 +70,7 @@ vi.mock('../lib/useFinishedServices', () => ({
 }))
 vi.mock('../components/NudgeButton', () => ({
   NudgeButton: ({ rpc, children }: { rpc: string; children: React.ReactNode }) =>
-    rpc === 'nudge_availability_all' ? <button data-rpc={rpc}>{children}</button> : null,
+    <button data-rpc={rpc}>{children}</button>,
 }))
 
 vi.mock('../lib/queries', () => ({
@@ -102,16 +105,17 @@ vi.mock('../lib/supabaseClient', () => ({
       },
       insert: (row: unknown) => {
         state.written.push({ table, row })
-        return Promise.resolve({ error: null })
+        return Promise.resolve({ error: state.writeFails ? { message: 'no' } : null })
       },
       upsert: (row: unknown) => {
         state.written.push({ table, row })
-        return Promise.resolve({ error: null })
+        return Promise.resolve({ error: state.writeFails ? { message: 'no' } : null })
       },
       update: (row: unknown) => ({
         eq: (_column: string, id: string) => {
           state.written.push({ table, row, id })
-          return Promise.resolve({ error: null })
+          const done = Promise.resolve({ error: null })
+          return Object.assign(done, { select: () => Promise.resolve({ data: state.filtered ? [] : [{ id }], error: null }) })
         },
       }),
       delete: () => ({
@@ -174,6 +178,8 @@ beforeEach(() => {
   state.starts = {}
   state.settings = {}
   state.written = []
+  state.writeFails = false
+  state.filtered = false
 })
 
 /*
@@ -270,6 +276,44 @@ describe('present and no-show', () => {
     expect(within(today).getByRole('button', { name: 'Present' })).toBeInTheDocument()
     expect(within(today).getByRole('button', { name: 'No-show' })).toBeInTheDocument()
     expect(within(today).queryByText(/marked from/)).toBeNull()
+  })
+
+  it('counts on the reminder only whoever it can reach, not the one pressing it', async () => {
+    asHead('09:00')
+    const joel = state.rows.department_members[0] as Record<string, unknown>
+    state.rows.department_members.push({ ...joel, id: 'm2', user_id: 'u1' })
+    state.rows.availability = []
+    standAt('06:30')
+    show()
+    expect(within(await todayCard()).getByRole('button', { name: 'Remind the 1 still to answer' })).toBeInTheDocument()
+  })
+
+  it('says so when the press recorded nothing', async () => {
+    asHead('09:00')
+    standAt('09:01')
+    state.filtered = true
+    show()
+    const today = await todayCard()
+    await userEvent.click(within(today).getByRole('button', { name: 'Present' }))
+    expect(await screen.findByText(/^That was not recorded\./)).toBeInTheDocument()
+  })
+
+  it('goes by Headcount alone, and not by the right to change answers', async () => {
+    const reach = (attendance: string, answers: string) => [
+      { role_key: 'head', capability: 'day.attendance', reach: attendance },
+      { role_key: 'head', capability: 'avail.edit_others', reach: answers },
+    ]
+    asHead('09:00')
+    standAt('09:01')
+    state.rows.role_permissions = reach('team', 'none')
+    show()
+    expect(within(await todayCard()).getByRole('button', { name: 'Present' })).toBeInTheDocument()
+
+    cleanup()
+    state.rows.role_permissions = reach('none', 'team')
+    show()
+    const today = await todayCard()
+    await waitFor(() => expect(within(today).queryByRole('button', { name: 'Present' })).toBeNull())
   })
 
   it('keeps them afterwards, because the register is filled in late', async () => {
@@ -432,6 +476,23 @@ describe('answering closes the night before', () => {
       requested_status: 'unavailable',
       reason: 'My daughter is ill',
     })
+  })
+
+  it('takes no more than the note beside an answer holds, and keeps the words when it was not sent', async () => {
+    standAt(`${SUNDAY}T09:59:00`)
+    state.writeFails = true
+    show()
+    await screen.findAllByRole('heading', { name: /Today/ })
+    const today = cardFor(/Today/) as HTMLElement
+
+    await userEvent.click(within(today).getByRole('button', { name: 'Ask to change it' }))
+    const why = within(today).getByLabelText('Why you need to change your answer')
+    expect(why).toHaveAttribute('maxlength', '200')
+    await userEvent.type(why, 'My daughter is ill')
+    await userEvent.click(within(today).getByRole('button', { name: 'Send the request' }))
+
+    expect(await screen.findByText('Could not send that request.')).toBeInTheDocument()
+    expect(why).toHaveValue('My daughter is ill')
   })
 
   it('shows the head the asks waiting on them, and approves one', async () => {
@@ -996,6 +1057,23 @@ describe('the history of somebody’s answer', () => {
     show()
     await screen.findAllByText('Joel Skaria')
     expect(within(cardFor(/Today/) as HTMLElement).getByRole('group', { name: /Can you serve/ })).toBeInTheDocument()
+  })
+
+  it('asks a Head nothing about a team whose list they are not on: the answer is refused', async () => {
+    state.ownTeams = []
+    state.leads = true
+    show()
+    await screen.findAllByText('Joel Skaria')
+    expect(within(cardFor(/Today/) as HTMLElement).queryByRole('group', { name: /Can you serve/ })).toBeNull()
+  })
+
+  it('says so when an answer was not saved', async () => {
+    state.writeFails = true
+    show()
+    await screen.findAllByRole('heading', { name: /Today/ })
+    const asked = await within(cardFor(/Today/) as HTMLElement).findByRole('group', { name: /Can you serve/ })
+    await userEvent.click(within(asked).getByRole('button', { name: /Yes/ }))
+    expect(await screen.findByText('Your answer was not saved. Try again.')).toBeInTheDocument()
   })
 
   it('asks an Admin nothing about a team they are only watching', async () => {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -15,6 +15,8 @@ import type { EventDraft, RegistrationEventFull } from '../lib/registrations'
 const state = vi.hoisted(() => ({
   existing: null as unknown,
   saved: [] as { draft: EventDraft; existing: unknown }[],
+  newIds: [] as string[],
+  refuse: null as null | { code?: string; message: string },
   synced: [] as unknown[],
   geocoded: [] as string[],
   suggested: [] as string[],
@@ -50,8 +52,10 @@ vi.mock('../lib/geocode', () => ({
 vi.mock('../lib/registrations', async (original) => ({
   ...(await original<typeof import('../lib/registrations')>()),
   fetchRegistrationEvent: () => Promise.resolve(state.existing),
-  saveRegistrationEvent: (draft: EventDraft, existing: unknown) => {
+  saveRegistrationEvent: (draft: EventDraft, existing: unknown, newId: string) => {
     state.saved.push({ draft, existing })
+    state.newIds.push(newId)
+    if (state.refuse) return Promise.reject(state.refuse)
     return Promise.resolve('e-saved')
   },
   syncRegistrationDiary: (event: unknown) => {
@@ -111,12 +115,14 @@ function show(path: string) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  return userEvent.setup()
+  return Object.assign(userEvent.setup(), { client })
 }
 
 beforeEach(() => {
   state.existing = null
   state.saved = []
+  state.newIds = []
+  state.refuse = null
   state.synced = []
   state.geocoded = []
   state.suggested = []
@@ -168,6 +174,28 @@ describe('making a registration event', () => {
     })
     // A draft is not in the diary yet.
     expect(state.synced).toEqual([])
+  })
+
+  it('saves the same event on a second press, and blames the link only when it is the link', async () => {
+    state.refuse = { message: 'Failed to fetch' }
+    const user = show('/registrations/new')
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Youth Night')
+    await pickDate(user, screen.getByRole('button', { name: 'Date 1' }), '2026-11-21')
+    await pickTime(user, screen.getByRole('button', { name: 'Date 1 starts' }), '18:30')
+    const press = () => user.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await press()
+    await waitFor(() => expect(state.newIds).toHaveLength(1))
+    state.refuse = { code: '23505', message: 'duplicate key value violates unique constraint "registration_promo_codes_event_id_code_key"' }
+    await press()
+    await waitFor(() => expect(state.newIds).toHaveLength(2))
+    expect(screen.queryByText(/Another event already uses that link/)).toBeNull()
+    state.refuse = { code: '23505', message: 'duplicate key value violates unique constraint "registration_events_slug_key"' }
+    await press()
+    expect(await screen.findByText('Another event already uses that link. Change it.')).toBeInTheDocument()
+    state.refuse = null
+    await press()
+    expect(await screen.findByText('event page e-saved')).toBeInTheDocument()
+    expect(new Set(state.newIds).size).toBe(1)
   })
 
   it('adds dates, tickets and promo codes, and takes them away again', async () => {
@@ -390,7 +418,7 @@ describe('an event’s agenda in the editor', () => {
 
     expect(await screen.findByText('event page e-saved')).toBeInTheDocument()
     expect(state.saved[0].draft.agendaMode).toBe('all')
-    expect(state.saved[0].draft.agenda).toEqual([{ id: null, title: 'Doors open', start: '', end: '', details: '', day: null }])
+    expect(state.saved[0].draft.agenda).toEqual([{ id: expect.any(String), title: 'Doors open', start: '', end: '', details: '', day: null }])
   })
 
   it('takes a time and a line of detail when they are known', async () => {
@@ -410,7 +438,7 @@ describe('an event’s agenda in the editor', () => {
     await pickTime(user, screen.getByRole('button', { name: 'Date 1 starts' }), '09:00')
     await user.click(screen.getByRole('button', { name: 'Save as draft' }))
     await screen.findByText('event page e-saved')
-    expect(state.saved[0].draft.agenda).toEqual([{ id: null, title: 'Teaching', start: '10:00', end: '11:15', details: 'Pastor Ama', day: null }])
+    expect(state.saved[0].draft.agenda).toEqual([{ id: expect.any(String), title: 'Teaching', start: '10:00', end: '11:15', details: 'Pastor Ama', day: null }])
   })
 
   it('will not save an item with no title, and says which', async () => {
@@ -556,5 +584,20 @@ describe('an event’s agenda in the editor', () => {
     show('/registrations/e1/edit')
     await screen.findByDisplayValue('Pastors & Leaders 2026')
     expect(within(choice()).getByRole('radio', { name: 'No agenda' })).toBeChecked()
+  })
+})
+
+describe('two people editing one event', () => {
+  it('takes away only what this draft took away, not a ticket somebody else added meanwhile', async () => {
+    state.existing = full()
+    const { client } = show('/registrations/e1/edit')
+    await screen.findByText('Save changes')
+    // Somebody else adds a ticket, and the page hears of it.
+    const now = full()
+    state.existing = { ...now, ticketTypes: [...now.ticketTypes, { ...now.ticketTypes[0], id: 't2', name: 'Child' }] }
+    await act(() => client.refetchQueries({ queryKey: ['registrations', 'event'] }))
+    fireEvent.click(screen.getByText('Save changes'))
+    await waitFor(() => expect(state.saved).toHaveLength(1))
+    expect((state.saved[0].existing as RegistrationEventFull).ticketTypes.map((t) => t.id)).toEqual(['t1'])
   })
 })

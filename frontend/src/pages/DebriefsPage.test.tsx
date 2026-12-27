@@ -26,6 +26,10 @@ const state = vi.hoisted(() => ({
   endsAt: {} as Record<string, number>,
   now: Date.parse('2026-09-14T09:00:00Z'),
   overwatch: false,
+  // The database refusing: an error for a write, no row for one the row rules filter out, and a read that fails.
+  writeFails: false,
+  filtered: false,
+  readFails: false,
 }))
 
 vi.mock('../lib/useMyTeams', () => ({
@@ -97,7 +101,7 @@ vi.mock('../lib/supabaseClient', () => ({
       select: (_cols?: string) => {
         const rows = Promise.resolve({ data: state.debriefs, error: null })
         return Object.assign(rows, {
-          in: () => Promise.resolve({ data: state.debriefs, error: null }),
+          in: () => Promise.resolve(state.readFails ? { data: null, error: { message: 'no' } } : { data: state.debriefs, error: null }),
           // The container row is created on the way past, and its new id
           // is what the item is then hung off.
           single: () => Promise.resolve({ data: { id: state.newDebriefId }, error: null }),
@@ -105,7 +109,7 @@ vi.mock('../lib/supabaseClient', () => ({
       },
       insert: (row: unknown) => {
         state.written.push({ table, op: 'insert', row })
-        const result = Promise.resolve({ error: null })
+        const result = Promise.resolve({ error: state.writeFails ? { message: 'no' } : null })
         return Object.assign(result, {
           select: () => ({
             single: () => Promise.resolve({ data: { id: state.newDebriefId }, error: null }),
@@ -115,13 +119,13 @@ vi.mock('../lib/supabaseClient', () => ({
       update: (row: unknown) => ({
         eq: (_c: string, id: string) => {
           state.written.push({ table, op: 'update', row, id })
-          return Promise.resolve({ error: null })
+          return { select: () => Promise.resolve({ data: state.filtered ? [] : [{ id }], error: null }) }
         },
       }),
       delete: () => ({
         eq: (_c: string, id: string) => {
           state.written.push({ table, op: 'delete', row: null, id })
-          return Promise.resolve({ error: null })
+          return { select: () => Promise.resolve({ data: state.filtered ? [] : [{ id }], error: null }) }
         },
       }),
     }),
@@ -130,6 +134,9 @@ vi.mock('../lib/supabaseClient', () => ({
 
 beforeEach(() => {
   state.overwatch = false
+  state.writeFails = false
+  state.filtered = false
+  state.readFails = false
   state.extraServices = []
   state.debriefs = []
   state.written = []
@@ -187,6 +194,13 @@ const debrief = (over: Record<string, unknown> = {}) => ({
 const mediaRow = () => screen.getByText('Media').closest('li') as HTMLElement
 
 describe('debriefs', () => {
+  it('says so when the write-ups could not be read, rather than that there are none', async () => {
+    state.readFails = true
+    show()
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.queryByText('Nothing written up yet.')).toBeNull()
+  })
+
   it('lists the services that have happened and still have minutes to keep', async () => {
     show()
     expect(await screen.findByText('English Service')).toBeInTheDocument()
@@ -367,6 +381,20 @@ describe('adding things to a debrief', () => {
     expect(within(mediaRow()).getByLabelText('Add a debrief item')).toBeInTheDocument()
   })
 
+  it('keeps what was typed when it was not saved', async () => {
+    state.debriefs = [debrief()]
+    state.writeFails = true
+    show()
+    await screen.findByText('Radio mic died again')
+
+    const box = within(mediaRow()).getByLabelText('Add a debrief item')
+    await userEvent.type(box, 'Order batteries')
+    await userEvent.click(within(mediaRow()).getByRole('button', { name: 'Add' }))
+
+    expect(await screen.findByText('Could not add that item.')).toBeInTheDocument()
+    expect(box).toHaveValue('Order batteries')
+  })
+
   it('adds on Enter, without reaching for the button', async () => {
     state.debriefs = [debrief()]
     show()
@@ -442,6 +470,21 @@ describe('working through the list', () => {
     await waitFor(() => expect(state.written).toHaveLength(1))
     expect(state.written[0]).toMatchObject({ op: 'update', id: 'it1' })
     expect(state.written[0].row).toMatchObject({ body: 'Radio mic died again — batteries ordered' })
+  })
+
+  // Shut while the page was open: the row rules change nothing, and say nothing.
+  it('says so when a change was turned away, and keeps the words', async () => {
+    state.debriefs = [debrief()]
+    state.filtered = true
+    show()
+    await screen.findByText('Radio mic died again')
+
+    await userEvent.click(within(mediaRow()).getByRole('button', { name: 'Edit' }))
+    await userEvent.type(screen.getByLabelText('Edit this item'), ' twice')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText(/^That was not saved\./)).toBeInTheDocument()
+    expect(screen.getByLabelText('Edit this item')).toHaveValue('Radio mic died again twice')
   })
 
   it('removes one item without touching the rest', async () => {

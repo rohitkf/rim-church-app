@@ -82,7 +82,8 @@ When registration is not open, one sentence stands where the form would be.
 |---|---|
 | **Registration opens** and the date and time | The office set an opening time that has not come |
 | **Registration has closed.** | The office closed the event |
-| **Registration closed when the event started.** | The closing time has passed |
+| **Registration has closed.** | The closing time has passed, and the event has not started |
+| **Registration closed when the event started.** | The event has started |
 | **This event has been cancelled.** and the office's note, if there is one | The event was cancelled |
 
 A draft does show the form, so the office can see it, but the button cannot be pressed. Under the order it says **A draft takes no registrations. Publish it first.**

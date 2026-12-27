@@ -10,6 +10,7 @@ import { ActionButton, ActionLink, Field, Overlay, SegmentedControl, inputClasse
 import { Select } from './Select'
 import { NumberDial } from './NumberDial'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { TeamMark } from './TeamMark'
 import { teamWash } from '../lib/teamGradient'
 import { useTeamStyle } from '../lib/useTeamStyle'
@@ -17,6 +18,7 @@ import { inventoryCategorySchema, type InventoryCategory } from '../lib/types'
 import { useConfirmAction } from './ConfirmAction'
 import { PurchaseRequestForm } from './PurchaseRequestForm'
 import { deletePurchase } from '../lib/purchases'
+import { PlainRefusal } from '../lib/humanError'
 import { showToast } from '../lib/toast'
 import { categoryOptions } from '../lib/inventoryCategories'
 import { valueHint } from '../lib/inventory'
@@ -117,7 +119,7 @@ export function PurchaseRequests({
 
   const ask = useMutation({
     mutationFn: async (draft: RequestDraft) => {
-      if (!departmentId) throw new Error('Pick a team to ask on behalf of.')
+      if (!departmentId) throw new PlainRefusal('Pick a team to ask on behalf of.')
       const { error: insertError } = await supabase.from('purchase_requests').insert({
         department_id: departmentId,
         requested_by: session!.user.id,
@@ -310,7 +312,7 @@ export function PurchaseRequests({
         </div>
       )}
 
-      <QueryState isLoading={requestsQuery.isLoading} error={requestsQuery.error}>
+      <QueryState isLoading={notRead(requestsQuery)} error={requestsQuery.error}>
         {wanted.length === 0 ? (
           <p className="mt-4 text-body-sm text-on-surface-variant">Nothing on the wishlist.</p>
         ) : (

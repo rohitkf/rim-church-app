@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
   // before anybody was asked, and the safer way round: a guest wrongly
   // recorded as core makes a team look short, a core member wrongly
   // recorded as guest makes it look fuller than it is.
-  const memberType = payload.member_type === 'guest' ? 'guest' : 'core'
+  let memberType = payload.member_type === 'guest' ? 'guest' : 'core'
   // An invitation carries no name of its own, so a profile created from one
   // arrives blank and the invited person is a nameless row on the rota until
   // they fill it in. Whoever is inviting knows the name — this carries it.
@@ -103,7 +103,31 @@ Deno.serve(async (req) => {
     .ilike('email', literal)
     .maybeSingle()
   if (existingError) return json({ error: 'Could not check that address.' }, 500)
-  if (existing) return json({ error: 'That address already has an account.' }, 409)
+
+  // The first invitation makes the account and its profile, so one sent again finds them there.
+  // It goes only while the invitation is unanswered and nobody has ever signed in with it, and
+  // only for somebody who may invite to the team it was for.
+  let again: { id: string; department_id: string | null; member_type: string } | null = null
+  if (existing) {
+    const { data: earlier, error: earlierError } = await admin
+      .from('invitations')
+      .select('id, department_id, member_type')
+      .eq('email', email)
+      .is('accepted_at', null)
+      .maybeSingle()
+    const { data: account, error: accountError } = await admin.auth.admin.getUserById(existing.id)
+    if (earlierError || accountError) return json({ error: 'Could not check that address.' }, 500)
+    let theirs = false
+    if (earlier && account.user?.email?.toLowerCase() === email && !account.user.last_sign_in_at) {
+      const { data, error } = await admin.rpc('may_invite', { uid: caller.id, dept: earlier.department_id })
+      if (error) return json({ error: 'Could not check your permissions.' }, 500)
+      theirs = data === true
+    }
+    if (!earlier || !theirs) return json({ error: 'That address already has an account.' }, 409)
+    again = earlier
+    // Not said this time: as it was, so a guest is not made core by asking again.
+    if (!payload.member_type) memberType = earlier.member_type === 'guest' ? 'guest' : 'core'
+  }
 
   const redirectTo = signupRedirect(req)
   // `data` becomes the new user's metadata, which is where handle_new_user
@@ -131,17 +155,17 @@ Deno.serve(async (req) => {
   }
 
   // The record of who asked, kept whether or not they ever turn up.
-  const { error: recordError } = await admin.from('invitations').upsert(
-    {
-      email,
-      department_id: departmentId,
-      member_type: memberType,
-      invited_by: caller.id,
-      created_at: new Date().toISOString(),
-      accepted_at: null,
-    },
-    { onConflict: 'email' },
-  )
+  const record = {
+    // Sent again with no team named: the team it was for, and not nobody's.
+    department_id: departmentId ?? again?.department_id ?? null,
+    member_type: memberType,
+    invited_by: caller.id,
+    created_at: new Date().toISOString(),
+  }
+  const { error: recordError } = again
+    // Answered in the meantime: left as it is.
+    ? await admin.from('invitations').update(record).eq('id', again.id).is('accepted_at', null)
+    : await admin.from('invitations').upsert({ email, ...record, accepted_at: null }, { onConflict: 'email' })
   if (recordError) {
     // The invitation is already in the post; failing the whole call now would
     // tell the sender it did not happen.

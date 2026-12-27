@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import type { BadgeTone } from '../components/Surface'
-import type { CapabilityKey } from './permissions'
+import type { CapabilityKey, Where } from './permissions'
 import { QuestionIcon,
   ActivityIcon,
   FeedbackIcon,
@@ -385,14 +385,15 @@ export const SETTINGS_SECTIONS: SettingsSection[] = SETTINGS_GROUPS.flatMap((g) 
 export interface SettingsStanding {
   isAdmin: boolean
   isSuperAdmin: boolean
-  can?: (cap: CapabilityKey) => boolean
+  can?: (cap: CapabilityKey, where?: Where) => boolean
 }
 
 /** Whether somebody of this standing may open a room. */
 export function maySee(section: SettingsSection, standing: SettingsStanding) {
   if (section.capability && standing.can) {
     const can = standing.can
-    return can(section.capability) || (section.also ?? []).some((cap) => can(cap))
+    // Onboarding is held for one team too, and its room lists only the people in reach.
+    return can(section.capability, { anyTeam: true }) || (section.also ?? []).some((cap) => can(cap))
   }
   if (section.needs === 'owner') return standing.isSuperAdmin
   if (section.needs === 'admin') return standing.isAdmin

@@ -55,7 +55,7 @@ What you put here is seen by some other people. This is who:
 
 The page is a set of cards, in the order below, inside the [Settings frame](/settings/hall#inside-a-room). **Changes save on their own.** stands under Compliance details. The two cards below it, DBS check and Family & home, save in their own ways. While your record is being read the page says **Loading profile…**.
 
-In the tables, Needed is what the church asks of everybody. On the page itself only the name and the emergency contact are marked as needed, and the wedding anniversary says **Optional.** [Why an answer cannot be left empty](#why-an-answer-cannot-be-left-empty) says what happens when another needed answer is emptied.
+In the tables, Needed is what the church asks of everybody. On the page itself what is needed is marked with a star. The wedding anniversary is marked only when **Married** is chosen. [Why an answer cannot be left empty](#why-an-answer-cannot-be-left-empty) says what happens when another needed answer is emptied.
 
 ### About you
 
@@ -119,6 +119,8 @@ Under the date of birth the page says your age, such as "You’re 30 years old."
 - **That date doesn’t look right.**
 
 A wrong date holds back your name, phone and emergency contact as well, until it is put right. The database refuses the same dates.
+
+A missing one holds back only the three answers in this card, and they stay as they were saved before. The page says **Enter your date of birth.**, **Choose your marital status.** or **Enter the date you married.**, followed by **Not saved yet.** A ticked visa box with no date does the same for the compliance details: **Enter the date it expires. Not saved yet.**
 
 Other people see your birthday as a day and a month, and your anniversary, among the celebrations on the [Dashboard](/screens/dashboard) and on the [Calendar](/screens/calendar). They do not see the year you were born, or your marital status.
 
@@ -185,7 +187,7 @@ Once saved, the card shows the check, the certificate number, the date with its 
 
 **Change details** opens the form again. On a verified check it warns you first: **These have been checked. Changing the certificate’s details means they are checked again.**
 
-Answering **No** before anything is saved closes the form and keeps the answer. Answering **No** when details are saved asks before it does anything. **Answering no removes your DBS details from the app**, and the record that they were checked. **If you say yes again later you give them again.** **Keep them** goes back. **Remove my DBS details** removes them and says **Removing…** while it does.
+Answering **No** before anything is saved closes the form and keeps the answer. Answering **No** when details are saved asks before it does anything. **Answering no removes your DBS details from the app, the certificate number with them.** It says what stays: a dated line that you gave permission and, if they were checked, one of who checked them and what they looked at. **If you say yes again later you give the details again.** **Keep them** goes back. **Remove my DBS details** removes them and says **Removing…** while it does.
 
 ### Family & home
 
@@ -231,7 +233,7 @@ While part of it is missing it says **Still needed:** and names the parts, then 
 |---|---|---|
 | **Edit** | Opens the same form | Somebody added by hand |
 | **On the app now? Link their account** | Opens the name box to find their account and send a request. It reads **Close** while the box is open | Somebody added by hand |
-| **Unlink** | Asks first, with **Yes, unlink** and **Cancel** | Somebody linked |
+| **Unlink** | Asks first, says that your family is told, and has **Yes, unlink** and **Cancel**. On a parent it asks whether you want to leave your parents' home: it takes you out, and never them | Somebody linked |
 | **Remove** | Asks first, with **Yes, remove** and **Cancel** | Somebody added by hand |
 
 ### Messages that slide in
@@ -251,7 +253,7 @@ While part of it is missing it says **Still needed:** and names the parts, then 
 
 The page waits 0.9 seconds after your last change and then saves. The address waits one second. Name, phone, emergency contact and dates are saved together. Compliance details are a second save and the address a third, so one does not wait for another.
 
-- A half-typed phone number or an unfinished emergency contact holds back only itself. The rest is saved.
+- An empty or half-typed phone number, an unfinished emergency contact, or a needed date or marital status left empty holds back only itself. The rest is saved.
 - An empty or wrong name, or a date of birth that cannot be right, holds back everything it is saved with.
 
 ```mermaid
@@ -268,7 +270,7 @@ flowchart TD
 
 ### Why an answer cannot be left empty
 
-The church asks everybody for the details on this page when they join, on the [joining form](/screens/joining-form). If a needed answer is emptied later, or the church starts asking for something new, the joining form comes back the next time the app is opened, with your earlier answers filled in and the gap marked. The needed answers are: names, phone, date of birth, marital status, the anniversary of somebody married, status in the UK, the visa's date where it has one, DBS details after a Yes, address, and the whole emergency contact.
+The church asks everybody for the details on this page when they join, on the [joining form](/screens/joining-form). So a needed answer emptied here is not saved: the page says what it is waiting for, and keeps the one on record. If one is missing all the same, or the church starts asking for something new, the joining form comes back the next time the app is opened, with your earlier answers filled in and the gap marked. The needed answers are: names, phone, date of birth, marital status, the anniversary of somebody married, status in the UK, the visa's date where it has one, DBS details after a Yes, address, and the whole emergency contact.
 
 ### A DBS check, from start to finish
 
@@ -310,7 +312,7 @@ sequenceDiagram
 - A household is one address, with two adults at most and any number of children.
 - When two people link as spouses, their two households become one: the household of whoever asked. The children of both are kept. A spouse written in by hand in the other household is dropped. The other household's address is taken only if this one has none.
 - Linking a child or a parent brings the child into the parent's household, and joins to it any household the child was already listed in as a child.
-- Unlinking takes the person out of the family. A household goes when nobody with an account is left in it.
+- Unlinking takes the person out of the family. Somebody linked as a son or daughter can take only themselves out, and the adults of the home can take out anybody. A household goes when nobody with an account is left in it.
 - Somebody linked keeps their own name and birthday. You cannot edit theirs. Their full date of birth is shown only to people who hold `people.ages`.
 
 [Families](/screens/families) shows the whole church's families to the people allowed to see them.
@@ -322,6 +324,7 @@ sequenceDiagram
 | You ask somebody to be linked as your family | That person | Bell and phone | **Somebody has added you as their spouse. Open the app to see who and say if that is right.** The word changes with who you said they are | The Dashboard |
 | They confirm | You | Bell and phone | **The person you added as your spouse confirmed it. You are linked.** | This page |
 | They press Not me | You | Bell and phone | **The person you added as your spouse did not confirm it.** | This page |
+| Somebody in your family unlinks somebody with an account | The adults of the household, and whoever was unlinked, but not whoever did it | Bell and phone | **Your family in the app has changed. Open your profile to see.** | This page |
 | Somebody allowed to link families changes yours for you | You | Bell and phone | **A church Admin has updated your family in the app. Open your profile to see.** | This page |
 
 Nobody is told when you change your name, phone, dates or address. No email is sent from this page.

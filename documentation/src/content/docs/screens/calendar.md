@@ -79,7 +79,6 @@ The database checks every add, change and removal against the same rule. See [Th
 | **+ Add to calendar** | Opens the first step of adding: a service, an event or a regular meeting | Whoever may add events for at least one team, or may start a service |
 | **+ New service** | Takes the place of the button above and opens the new service form | On the Services view, for whoever may start a service |
 | A faint line with an alarm clock | Says how long church events are kept: **A church event is deleted 60 days after its last day. Birthdays, anniversaries and services come and go with their own records.** The number is the church's setting. When events are kept for ever it begins **Church events stay until they are deleted.** | Everybody, except on the Services view, which has its own line |
-| A red strip | Says why something could not be removed | After a removal fails |
 
 ### The month
 
@@ -145,9 +144,9 @@ Changing the filter starts the list from its top again.
 
 ### Past events
 
-A folded section at the foot of the list, with a chevron, a count of what is inside and the words **The last 12 months, most recent first**. Pressing it opens it. It holds events and regular meetings only, newest first, and pages in the same way, ending in **That is every past event kept.**
+A folded section at the foot of the list, with a chevron, a count of what is inside and words such as **The last 60 days, most recent first**. Pressing it opens it. It holds events and regular meetings only, newest first, and pages in the same way, ending in **That is every past event kept.**
 
-It shows on **Everything**, **Events** and **Regular meetings**, and only when there is something in it. How far back it really goes depends on the two settings under [Settings that change this page](#settings-that-change-this-page): events that have been deleted are not in it. The words **The last 12 months** are fixed and do not follow the settings. An event that ran over several days is one row here, under its first day, and not one for each day. The exception is one [divided into days](#how-an-event-over-several-days-works), which has a row for each.
+It shows on **Everything**, **Events** and **Regular meetings**, and only when there is something in it. How far back it really goes depends on the two settings under [Settings that change this page](#settings-that-change-this-page): events that have been deleted are not in it. The words follow whichever of the two is shorter. An event that ran over several days is one row here, under its first day, and not one for each day. The exception is one [divided into days](#how-an-event-over-several-days-works), which has a row for each.
 
 Past events can still be opened, edited and removed by the same people as before.
 
@@ -217,7 +216,7 @@ The first step after **+ Add to calendar** or after tapping a day. It is headed 
 
 The title is **Add an event**, **Add a regular meeting** or **Edit this event**. While adding, a link at the top, **Not an event?** or **Not a regular meeting?**, goes back to the first step and keeps what has been typed.
 
-A line under the title says who will see it: **It appears in everyone’s diary, with your name on it.** for an event, **Every one of them appears in everyone’s diary, with your name on it.** for a regular meeting, and **Everyone sees the change, wherever it appears in the diary.** when editing. An event ticked for certain teams is still seen only by the people under [Which events a person sees](#which-events-a-person-sees).
+A line under the title says who will see it: **It appears in the diary of everybody it is for, with your name on it.** for an event, **Every one of them appears in the diary of everybody it is for, with your name on it.** for a regular meeting, and **Everybody it is for sees the change, wherever it appears in the diary.** when editing. An event ticked for certain teams is seen only by the people under [Which events a person sees](#which-events-a-person-sees).
 
 | Field | Kind | Needed | Rules and limits |
 | --- | --- | --- | --- |
@@ -232,10 +231,10 @@ A line under the title says who will see it: **It appears in everyone’s diary,
 | **End time (optional)** | Time | No | On one day it must be after the start time. On an event over several days it is called **End time on the last day (optional)** |
 | **Where (optional)** | Text | No | Up to 160 characters |
 | **Links (optional)** | Up to ten pairs of a name and an address | No | The name up to 80 characters, the address up to 2,000. An address typed as `www.…` is given `https://`. **+ Add a link** adds a pair and **Remove this link** takes one away. A pair with no address is left out |
-| **Who is it for** | Tick list | Depends | **Whole church**, **All teams**, then each team. **Whole church** and **All teams** are offered only to people whose right reaches everywhere. Others see their own teams, start with the first one ticked, and must keep at least one. A line under the list says who will see it: **Everybody sees it.**, or **Only people on the teams ticked see it, with their heads, Admins and you.** When somebody edits an event that is also for a team outside their own, that team stands in the list ticked and greyed, and cannot be taken off |
+| **Who is it for** | Tick list | Depends | **Whole church**, **All teams**, then each team. **Whole church** and **All teams** are offered only to people whose right reaches everywhere. Others see their own teams, start with the first one ticked, and must keep at least one. A line under the list says who will see it: **Everybody sees it.**, or **Only people on the teams ticked see it, with their heads, whoever added it, the Owner, Admins, Overwatch and anybody who manages events for the whole church.** When somebody edits an event that is also for a team outside their own, that team stands in the list ticked and greyed, and cannot be taken off |
 | **Anything else (optional)** | Longer text | No | Up to 1,000 characters |
 
-A name, place or note over its limit is refused when it is saved, with the reason in the form.
+The name, place and notes boxes take no more letters than their limit.
 
 When **No end date** is not ticked, the form suggests an end: three months ahead for every week or every 2 weeks, one year for every month, and five years for every year.
 
@@ -442,13 +441,12 @@ The words, order and name of the menu entry are set in [Menu](/settings/menu).
 | What happened | What the person sees | What to do |
 | --- | --- | --- |
 | No connection when saving or removing | **Could not reach the server. Check your connection and try again.** | Press the button again. The form is still open with everything in it |
-| The server took too long | **The server took too long to respond. Check your connection and try again.** | Press again. If the first try did land, a single new event sent again unchanged within ten minutes is recognised as the same one and is not added twice. For one that repeats, look in the diary before pressing again |
+| The server took too long | **The server took too long to respond. Check your connection and try again.** | Press again. If the first try did land, a single new event sent again unchanged within ten minutes is recognised as the same one and is not added twice. One that repeats is not added twice either, while the form stays open: what the first try added is taken out first. If the form was closed, look in the diary before adding it again |
 | Not allowed to add it, or to give it to that team | **You don't have permission to do that.** | The right was changed, or the event is for a team the person does not hold the right for |
-| Somebody else removed the event, or the right was taken away, while it was being edited or removed | Nothing. The form or question closes as usual, and the diary shows the event as the database has it | Look at the diary. Add the event again if it has gone |
-| Something is longer than its limit | **That isn't allowed by the rules for this record.** | Shorten the name, place or notes |
+| Somebody else removed the event, or the right was taken away, while it was being edited or removed | **Nothing was changed. The event may have been removed already, or is not yours to change.** | Close the form and look at the diary. Add the event again if it has gone |
 | Another fault while adding | **Could not add that event.** | Try again |
 | Another fault while changing | **Could not save that change.** | Try again |
-| Another fault while removing | **Could not remove that event.** in the red strip under the header | Try again |
+| Another fault while removing | **Could not remove that event.** in the question about a repeat or a run, or as a message on the screen for a single event | Try again |
 | Somebody else removed an event over several days, or divided it into days, while one of its days was being changed or removed | **That event has gone.** | Close the form. The diary shows how it is now |
 | A second service of one name on one date | **A service of that name already exists on that date.** For a repeating service, **That already exists.** | Use another name or date |
 | Another fault while creating a service | **Could not create service.** in the form | Try again |

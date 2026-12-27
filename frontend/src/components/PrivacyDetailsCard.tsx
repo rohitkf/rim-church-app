@@ -16,6 +16,7 @@ import { usePermissions } from '../lib/usePermissions'
 import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { ActionButton, Field, SectionTile, inputClasses } from './Surface'
 
 /**
@@ -64,7 +65,7 @@ export function PrivacyDetailsCard() {
         </>
       }
     >
-      <QueryState isLoading={stored.isLoading} error={stored.error}>
+      <QueryState isLoading={notRead(stored)} error={stored.error}>
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {

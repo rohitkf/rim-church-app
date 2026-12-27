@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { AccessByPage } from './AccessByPage'
+import { AccessSettingsPane } from '../pages/SettingsPage'
 import { DEFAULT_SETTINGS } from '../lib/appSettings'
 import { decide, type Holder, type Overrides, type PermissionGrant, type TeamOverrides } from '../lib/permissions'
 import { chooseOption, openOptions } from '../test/select'
@@ -133,6 +134,23 @@ describe('access, page by page', () => {
         { role: 'newcomer', capability: 'page.rota', reach: 'all' },
       ]),
     )
+  })
+
+  it('keeps what is not saved when the tab is changed and changed back', async () => {
+    const user = userEvent.setup()
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/settings/access?tab=page&page=/rota']}>
+          <AccessSettingsPane />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await user.click(within(await screen.findByRole('radiogroup', { name: 'Who can open Team Rota' })).getByRole('radio', { name: 'Everyone' }))
+    await user.click(screen.getByRole('tab', { name: 'By role' }))
+    await user.click(screen.getByRole('tab', { name: 'By page' }))
+    expect(await screen.findByRole('list', { name: 'Changes to save' })).toHaveTextContent(/Team Rota/)
+    await user.click(screen.getByRole('button', { name: 'Save permissions' }))
+    await waitFor(() => expect(db.rpc).toHaveLength(1))
   })
 
   it('gives one team a rule of its own, no wider than the team, and saves it with the team', async () => {

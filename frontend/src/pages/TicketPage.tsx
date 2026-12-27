@@ -163,8 +163,10 @@ function Ticket({ order, onEmailAsked }: { order: OrderView; onEmailAsked: () =>
     }
   }, [pending])
 
+  // Registered at the door with no address, or cleared since (a placeholder is left): nowhere to send it.
+  const emailable = !!order.email && order.email !== 'anonymised@removed.invalid'
   // The paid card is white in both themes, so it keeps fixed colours.
-  const emailButton = (onWhite: boolean) => (
+  const emailButton = (onWhite: boolean) => emailable && (
     <>
       <button
         type="button"
@@ -526,7 +528,7 @@ function Ticket({ order, onEmailAsked }: { order: OrderView; onEmailAsked: () =>
             ))}
           </ul>
         </div>
-        {event.attendance && event.attendance !== 'in_person' && !cancelled && (
+        {event.attendance && event.attendance !== 'in_person' && !cancelled && !eventOff && (
           <section aria-label="Joining online" className="rounded-[var(--radius-card)] bg-surface-lowest p-4 hairline">
             <p className="font-mono text-label-sm text-on-surface-faint">Joining online</p>
             {order.join ? (

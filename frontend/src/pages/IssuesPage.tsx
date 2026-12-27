@@ -49,6 +49,8 @@ import { PutRight, Reason, Refused } from '../components/PutRight'
 import { usePutRight, type Fault } from '../lib/usePutRight'
 import { READER_LOCALE } from '../lib/readerLocale'
 import { Named } from '../components/Named'
+import { changedRow } from '../lib/changedRow'
+import { showToast } from '../lib/toast'
 
 const OUTCOME_TONE: Record<IssueOutcome, PillTone> = {
   resolved: 'green',
@@ -208,6 +210,12 @@ export function IssuesPage() {
     setError(null)
     return invalidate()
   }
+  // The line is at the top of a long page, so it is said where they are as well.
+  const complain = (fallback: string) => (err: unknown) => {
+    const text = errorText(err, fallback)
+    setError(text)
+    showToast(text, 'error', 6000)
+  }
 
   const mark = useMutation({
     mutationFn: async (v: { id: string; outcome: IssueOutcome | null; remarks: string | null }) => {
@@ -215,16 +223,20 @@ export function IssuesPage() {
       if (e) throw e
     },
     onSuccess: done,
-    onError: (err: unknown) => setError(errorText(err, 'Could not mark that issue.')),
+    onError: complain('Could not mark that issue.'),
   })
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error: e } = await supabase.from('service_issues').delete().eq('id', id)
+      const { data, error: e } = await supabase.from('service_issues').delete().eq('id', id).select('id')
       if (e) throw e
+      changedRow(data, 'That issue was not deleted. It may have been marked since, or somebody else may have deleted it already.')
     },
     onSuccess: done,
-    onError: (err: unknown) => setError(errorText(err, 'Could not delete that issue.')),
+    onError: (err: unknown) => {
+      complain('Could not delete that issue.')(err)
+      void invalidate()
+    },
   })
 
   const renderService = (service: { id: string; date: string; service_type: string }) => {
@@ -293,7 +305,7 @@ export function IssuesPage() {
                   canMark={mayMarkIssue(issue, can)}
                   canDelete={mayDeleteIssue(issue, { can, myId })}
                   busy={mark.isPending}
-                  onMark={(outcome, remarks) => mark.mutate({ id: issue.id, outcome, remarks })}
+                  onMark={(outcome, remarks, saved) => mark.mutate({ id: issue.id, outcome, remarks }, { onSuccess: saved })}
                   onDelete={() =>
                     ask({
                       title: 'Delete this issue?',
@@ -446,7 +458,8 @@ function IssueRow({
   canMark: boolean
   canDelete: boolean
   busy: boolean
-  onMark: (outcome: IssueOutcome | null, remarks: string | null) => void
+  /** `saved` is called once it is in: the box keeps the remarks until then. */
+  onMark: (outcome: IssueOutcome | null, remarks: string | null, saved?: () => void) => void
   onDelete: () => void
 }) {
   const [marking, setMarking] = useState(false)
@@ -531,10 +544,7 @@ function IssueRow({
             <ActionButton
               size="sm"
               disabled={busy}
-              onClick={() => {
-                onMark(outcome, remarks.trim() || null)
-                setMarking(false)
-              }}
+              onClick={() => onMark(outcome, remarks.trim() || null, () => setMarking(false))}
             >
               Save
             </ActionButton>

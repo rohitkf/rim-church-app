@@ -11,13 +11,13 @@ import { ClaimStatusPage } from './ClaimStatusPage'
  * steps; a wrong link says so.
  */
 
-const answer = vi.hoisted(() => ({ data: null as unknown, calls: [] as { fn: string; args: Record<string, unknown> }[] }))
+const answer = vi.hoisted(() => ({ data: null as unknown, error: null as unknown, calls: [] as { fn: string; args: Record<string, unknown> }[] }))
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     rpc: (fn: string, args: Record<string, unknown>) => {
       answer.calls.push({ fn, args })
       if (fn === 'expense_claim_payee_confirm') answer.data = { ...(answer.data as object), confirmed_at: '2026-12-02T10:00:00Z', may_confirm: false }
-      return Promise.resolve(fn === 'expense_claim_status_view' ? { data: answer.data, error: null } : { data: fn === 'expense_claim_payee_confirm' ? true : null, error: null })
+      return Promise.resolve(fn === 'expense_claim_status_view' ? { data: answer.error ? null : answer.data, error: answer.error } : { data: fn === 'expense_claim_payee_confirm' ? true : null, error: null })
     },
     storage: { from: () => ({ createSignedUrl: () => Promise.resolve({ data: null, error: null }) }) },
   },
@@ -26,7 +26,7 @@ vi.mock('../lib/supabaseClient', () => ({
 const TOKEN = '0123456789abcdef0123456789abcdef'
 const view = (over: Record<string, unknown> = {}) => ({
   number: 17,
-  payee: 'Pastor Godlee Cherian',
+  payee: 'Pastor Gideon Clayton',
   raised_by: 'Hana Head',
   amount_pence: 15000,
   what_for: 'Preaching at the anniversary service',
@@ -62,6 +62,17 @@ describe('a guest’s claim status page', () => {
     expect(screen.getByText(/you need no account/)).toBeInTheDocument()
   })
 
+  it('says it could not be loaded when nothing came back, and reads it on trying again', async () => {
+    answer.data = view()
+    answer.error = new TypeError('Failed to fetch')
+    show()
+    expect(await screen.findByRole('heading', { name: 'Your claim could not be loaded' })).toBeInTheDocument()
+    expect(screen.queryByText('No such claim')).toBeNull()
+    answer.error = null
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { name: 'Sent, and waiting to be approved' })).toBeInTheDocument()
+  })
+
   it('says where the money went once paid, by the last four digits', async () => {
     answer.data = view({ stage: 'paid', paid_on: '2026-12-02', account_last4: '4321' })
     show()
@@ -77,7 +88,7 @@ describe('a guest’s claim status page', () => {
   })
 
   it('asks the guest to check their account and the declaration, and confirms them in their own words', async () => {
-    answer.data = view({ check: { account_name: 'G Cherian', sort_code: '123456', account_last4: '5678' }, confirmed_at: null, may_confirm: true })
+    answer.data = view({ check: { account_name: 'G Clayton', sort_code: '123456', account_last4: '5678' }, confirmed_at: null, may_confirm: true })
     answer.calls = []
     show()
     const user = userEvent.setup()
@@ -93,13 +104,13 @@ describe('a guest’s claim status page', () => {
     expect(await screen.findByText(/You confirmed these details on .*2026\. Thank you\./)).toBeInTheDocument()
     const sent = answer.calls.find((c) => c.fn === 'expense_claim_payee_confirm')!
     expect(sent.args.p_token).toBe(TOKEN)
-    expect(sent.args.p_words).toMatch(/^I, Pastor Godlee Cherian, confirm that claim 17 for £150\.00/)
+    expect(sent.args.p_words).toMatch(/^I, Pastor Gideon Clayton, confirm that claim 17 for £150\.00/)
     expect(sent.args.p_words).toContain('Sort code: 12-34-56')
     expect(sent.args.p_words).toContain('I confirm that:')
   })
 
   it('lets the guest say something is not right', async () => {
-    answer.data = view({ check: { account_name: 'G Cherian', sort_code: '123456', account_last4: '5678' }, confirmed_at: null, may_confirm: true })
+    answer.data = view({ check: { account_name: 'G Clayton', sort_code: '123456', account_last4: '5678' }, confirmed_at: null, may_confirm: true })
     answer.calls = []
     show()
     const user = userEvent.setup()

@@ -57,6 +57,24 @@ describe('a registration that was only said to be paid, and is not going ahead',
   })
 })
 
+describe('a check-in is a day’s (0254)', () => {
+  const day = (n: number) => new Date(Date.now() - n * 86400_000).toISOString()
+  const paid = (checked_in_at: string | null) => order({ payment_status: 'received', checked_in_at })
+
+  it('lets them in again on the second day, and does not offer to undo the first', () => {
+    expect(labels(paid(day(1)))).toContain('Check in')
+    expect(labels(paid(day(1)))).not.toContain('Undo check-in')
+    expect(labels(paid(day(0)))).toContain('Undo check-in')
+    expect(labels(paid(day(0)))).not.toContain('Check in')
+  })
+
+  it('can still put an old check-in right once the event is over', () => {
+    const offered = orderActions(paid(day(3)), () => {}, () => {}, () => {}, () => {}, false, () => {}, all, () => {}, () => {}, undefined, undefined, true).map((a) => a.label)
+    expect(offered).toContain('Undo check-in')
+    expect(offered).not.toContain('Check in')
+  })
+})
+
 describe('the database’s side of it', () => {
   it('owes a refund for a payment marked paid or verified, and for no other', () => {
     expect(refunds).toMatch(/registration_money_confirmed[\s\S]*?o\.payment_status = 'received'\s+or \(o\.payment_status = 'reported' and o\.payment_verified_at is not null\)/)

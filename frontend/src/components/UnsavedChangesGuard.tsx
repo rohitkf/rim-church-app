@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useBlocker } from 'react-router-dom'
+import { Overlay } from './Surface'
 
 /**
  * Intercepts navigation away from a form with unsaved edits.
@@ -47,14 +48,9 @@ export function UnsavedChangesDialog({
   if (blocker.state !== 'blocked') return null
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="unsaved-changes-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-    >
+    <Overlay label="Leave this page?" closable={false} onDismiss={() => blocker.reset?.()}>
       <div className="w-full max-w-sm rounded-[var(--radius-card)] bg-surface-lowest hairline p-6 shadow-lg">
-        <h2 id="unsaved-changes-title" className="text-headline-md">
+        <h2 className="text-headline-md">
           Leave this page?
         </h2>
         <p className="mt-2 text-body-sm text-on-surface-variant">{message}</p>
@@ -75,6 +71,6 @@ export function UnsavedChangesDialog({
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   )
 }

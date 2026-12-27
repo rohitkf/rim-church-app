@@ -188,6 +188,26 @@ describe('the list in the running order', () => {
     await waitFor(() => expect(saved()).toEqual(['Message', 'Worship']))
   })
 
+  it('leaves the times of the sessions before the one removed as they were recorded', async () => {
+    const at = (hhmm: string) => new Date(`${SUNDAY}T${hhmm}:00`).toISOString()
+    // The Message was started 15 minutes late, and the last session goes.
+    db.rows.service_sessions = [
+      { ...session('s1', 'Worship', 1, 20), start_time: at('10:00') },
+      { ...session('s2', 'Message', 2, 20), start_time: at('10:35') },
+      { ...session('s3', 'Baby dedication', 3, 20), start_time: at('10:55') },
+      { ...session('s4', 'Notices', 4, 20), start_time: at('11:15') },
+    ]
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Actions for Baby dedication' }))
+    await user.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: /Remove this session/ }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(db.rows.service_sessions.map((r) => [r.session_name, r.order_index, r.start_time])).toEqual([
+      ['Worship', 1, at('10:00')],
+      ['Message', 2, at('10:35')],
+      ['Notices', 3, at('10:55')],
+    ]))
+  })
+
   it('numbers again after a move, so the numbers read top to bottom', async () => {
     db.rows.service_sessions = [session('s1', 'Worship 1', 1), session('s2', 'Message', 2), session('s3', 'Worship 2', 3)]
     const user = show()

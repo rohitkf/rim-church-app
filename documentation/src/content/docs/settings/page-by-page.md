@@ -276,7 +276,7 @@ Both go with their updates and the record of who prayed. See [Prayer Requests](/
 | --- | --- | --- | --- |
 | **Bank details in claim emails** | How much of the bank account an email shows, and only to whoever deals with claims | **Name and last four digits** | **Name and last four digits**, **Full details**, **Nothing** |
 | **Mileage by car or van** | Paid for each mile | 45p | 1p to 100p |
-| **Car miles a year at that rate** | After this many in a tax year (6 April to 5 April), the lower rate below is used | 10,000 miles | 100 to 20,000, in steps of 500 |
+| **Car miles a year at that rate** | After this many in a tax year (6 April to 5 April), the lower rate below is used | 10,000 miles | 500 to 20,000, in steps of 500 |
 | **Mileage after that** | The lower rate for a car or van | 25p | 1p to 100p |
 | **Each passenger** | Added for each mile, for each passenger on church business | 5p | 0p to 20p |
 | **Mileage by motorcycle** | Paid for each mile | 24p | 1p to 100p |
@@ -285,7 +285,7 @@ Both go with their updates and the record of who prayed. See [Prayer Requests](/
 The starting rates are HMRC's approved ones. A claim already sent keeps the amount it was worked out at. See [Expense Claims](/screens/expense-claims).
 
 :::caution
-**Full details** puts the sort code and account number in every email about a claim. The app wipes them from itself 30 days after a claim is paid. It cannot wipe them from an inbox.
+**Full details** puts the sort code and account number in every email about a claim. The app wipes them from itself 30 days after a claim is paid or turned down. It cannot wipe them from an inbox.
 :::
 
 ### Clock In

@@ -202,7 +202,7 @@ A white card, for a registration that is paid or had nothing to pay.
 | **Ticket** and the QR code | The code holds the address of this page. [Reception](/screens/reception) scans it to check them in |
 | The 12 letters and digits | Reception can type them if the code will not scan |
 | **Show this at the door. Save this page’s link — it is your ticket.** | For an event that is online only: **Save this page’s link — it is your ticket, and the way in is below.** |
-| **Email me this ticket** | Sends it to the address on the registration |
+| **Email me this ticket** | Sends it to the address on the registration. Not shown when there is no address |
 
 After **Email me this ticket**, one of these is shown:
 

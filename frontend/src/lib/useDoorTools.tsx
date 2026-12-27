@@ -5,7 +5,7 @@ import { ApplyPromoDialog } from '../components/ApplyPromoDialog'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { OrderEmailDialog } from '../components/OrderEmailDialog'
 import { ActionButton, Field, Overlay, inputClasses } from '../components/Surface'
-import { ACTION_DONE, orderActions } from './orderActions'
+import { ACTION_DONE, orderActions, sayIfNotEmailed } from './orderActions'
 import { applyPromoToOrder, sendTicketAfterPromo, usablePromos } from './promoLater'
 import { ticketUrl } from './registrationLinks'
 import type { RegistrationRights } from './registrationRights'
@@ -80,7 +80,7 @@ export function useDoorTools({
 
   const done = (order: OrderRow, text: string, then?: () => void) => void offerUndo({ text, orderId: order.id, then, refresh, words: errorText })
   // "Your ticket is confirmed", to whoever gave an address, once the press can no longer be taken back.
-  const ticketConfirmed = (order: OrderRow) => (order.email ? () => void notifyPayment('paid', order.code) : undefined)
+  const ticketConfirmed = (order: OrderRow) => (order.email ? () => sayIfNotEmailed(order.name, notifyPayment('paid', order.code)) : undefined)
 
   const mark = useMutation({
     mutationFn: ({ order, action }: { order: OrderRow; action: OrderAction }) => markOrder(order.id, action),
@@ -153,7 +153,7 @@ export function useDoorTools({
   const cancelOrder = (order: OrderRow) =>
     ask({
       title: `Cancel ${order.name}’s registration?`,
-      body: `Their ${order.quantity === 1 ? 'ticket goes' : `${order.quantity} tickets go`} back on sale. If they have paid, the office is told a refund is owed.`,
+      body: `Their ${order.quantity === 1 ? 'ticket goes' : `${order.quantity} tickets go`} back on sale. If they have paid, the event’s page shows a refund is owed.`,
       confirmLabel: 'Cancel it',
       cancelLabel: 'Keep it',
       onConfirm: () => mark.mutate({ order, action: 'cancel' }),

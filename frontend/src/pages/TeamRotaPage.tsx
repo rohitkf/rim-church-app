@@ -3,6 +3,7 @@ import { Lifespan } from '../components/Lifespan'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { arrangeRoles, arrangeRotaRows } from '../lib/roleGroups'
+import { notRead } from '../lib/notRead'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 import { QueryState } from '../components/QueryState'
@@ -165,7 +166,9 @@ export function TeamRotaPage() {
 
   // Finished comes from the same hook the checklists and the availability
   // tracker use, so a service cannot be closed on one page and open here.
-  const { isFinished } = useFinishedServices(candidateIds)
+  const { isFinished, afterServiceOpenUntil } = useFinishedServices(candidateIds)
+  /** Past the grace time too: from here the database refuses changes (service_has_finished). */
+  const isLocked = (id: string) => isFinished(id) && afterServiceOpenUntil(id, settings.edit_grace_minutes) === null
 
   const upcoming = useMemo(
     () =>
@@ -627,8 +630,8 @@ export function TeamRotaPage() {
                     {orderedTeams.map((dept) => {
                       const key = `${service.id}:${dept.id}`
                       const deptAssignments = serviceAssignments.filter((a) => a.department_id === dept.id)
-                      // Who served is a matter of record once the service is over.
-                      const manage = canAssign(service.id, dept.id) && !finished
+                      // Who served can still be put right for the grace time after the service.
+                      const manage = canAssign(service.id, dept.id) && !isLocked(service.id)
                       const tagging = canTag(service.id, dept.id)
                       // Only people who marked themselves available for this
                       // service, on this team, can be put on the rota for it.
@@ -687,13 +690,19 @@ export function TeamRotaPage() {
                       const teamOpen = formOpen || (iAmOn || orderedTeams.length === 1) !== isTeamToggled(key)
 
                       const chosenPerson = draftPerson[key] ?? ''
-                      // A conflict is the same person already holding a role
-                      // anywhere else in this service.
+                      // A conflict is the same person holding a role on another
+                      // team here that this one cannot sit beside (rotaConflict).
                       // Somebody with no account cannot be asked for: they
                       // are taken off the other team first (0167).
-                      const clash = chosenPerson && !isGuestKey(chosenPerson)
-                        ? serviceAssignments.find((a) => a.user_id === chosenPerson && a.department_id !== dept.id)
-                        : undefined
+                      const inTheWay = chosenPerson && !isGuestKey(chosenPerson)
+                        ? rotaConflict(serviceAssignments, {
+                            serviceId: service.id,
+                            departmentId: dept.id,
+                            userId: chosenPerson,
+                            roleLabel: draftRole[key] ?? '',
+                          })
+                        : null
+                      const clash = inTheWay && inTheWay.department_id !== dept.id ? inTheWay : undefined
                       const clashRequest = clash ? pendingFor(clash.id) : undefined
                       // What each of this team's own people already holds
                       // here, for the role being picked. Greyed out in the
@@ -1273,7 +1282,7 @@ export function TeamRotaPage() {
   }
 
 
-  const isLoading = servicesQuery.isLoading || departmentsQuery.isLoading || ownDeptsQuery.isLoading
+  const isLoading = notRead(servicesQuery, departmentsQuery, ownDeptsQuery)
   const loadError = servicesQuery.error || departmentsQuery.error || ownDeptsQuery.error
 
   return (

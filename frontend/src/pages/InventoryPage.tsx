@@ -17,6 +17,7 @@ import { ItemQrDialog } from '../components/ItemQrDialog'
 import { LabelSheetDialog } from '../components/LabelSheetDialog'
 import { ExportInventoryDialog } from '../components/ExportInventoryDialog'
 import { QrScanner } from '../components/QrScanner'
+import { DateField } from '../components/DateTimeFields'
 import { Overlay } from '../components/Surface'
 import {
   categoryOptions,
@@ -250,7 +251,7 @@ export function InventoryPage() {
             <ActionButton tone="quiet" onClick={() => setScanning(true)}>
               Scan
             </ActionButton>
-            <ActionButton tone="quiet" onClick={() => setExporting(true)} disabled={!deptQuery.data}>
+            <ActionButton tone="quiet" onClick={() => setExporting(true)} disabled={!deptQuery.data || !itemsQuery.data}>
               Export
             </ActionButton>
             {canManage && (
@@ -292,7 +293,7 @@ export function InventoryPage() {
           <Card key={tile.label}>
             <div className="px-4 py-3.5">
               <Eyebrow>{tile.label}</Eyebrow>
-              <div className="mt-1.5 text-headline-md tabular-nums">{tile.value}</div>
+              <div className="mt-1.5 text-headline-md tabular-nums">{itemsQuery.data ? tile.value : '—'}</div>
             </div>
           </Card>
         ))}
@@ -707,7 +708,6 @@ export function InventoryPage() {
             setEditing(null)
             refresh()
           }}
-          onError={setError}
         />
       )}
 
@@ -781,6 +781,7 @@ export function InventoryPage() {
           canManage={canManage}
           canStock={canStock}
           busy={act.isPending}
+          error={error}
           onAct={(fn, args) => act.mutate({ fn, args: { item_id: scanned, ...args } })}
           onEdit={(item) => {
             setScanned(null)
@@ -811,7 +812,6 @@ export function InventoryPage() {
             setOpenItem(null)
             refresh()
           }}
-          onError={setError}
         />
       )}
 
@@ -881,6 +881,7 @@ function RowActions({
   onShowQr: () => void
   onDocs: () => void
 }) {
+  const [signingOut, setSigningOut] = useState(false)
   if (!canManage && !canStock) return null
 
   const status = statusOf(item)
@@ -900,7 +901,7 @@ function RowActions({
           className={button}
           disabled={busy}
           title="Record that this has left the building, and who has it"
-          onClick={() => onAct('inventory_check_out', {})}
+          onClick={() => setSigningOut(true)}
         >
           Sign out
         </button>
@@ -947,7 +948,17 @@ function RowActions({
           Repair
         </button>
       )}
-      {status === 'in_repair' && (
+      {kind === 'asset' && status !== 'missing' && status !== 'retired' && (
+        <button
+          className={button}
+          disabled={busy}
+          title="Record that this cannot be found. It stops counting toward the team's value."
+          onClick={() => onAct('inventory_set_status', { new_status: 'missing' })}
+        >
+          Mark missing
+        </button>
+      )}
+      {(status === 'in_repair' || status === 'missing' || status === 'retired') && (
         <button
           className={button}
           disabled={busy}
@@ -988,7 +999,47 @@ function RowActions({
       </button>
       </>
       )}
+      {signingOut && (
+        <SignOutDialog
+          item={item}
+          onClose={() => setSigningOut(false)}
+          onSignOut={(due) => {
+            setSigningOut(false)
+            onAct('inventory_check_out', { due })
+          }}
+        />
+      )}
     </div>
+  )
+}
+
+/** When it is coming back: without a day, nothing can ever read Overdue. */
+function SignOutDialog({ item, onClose, onSignOut }: { item: InventoryItem; onClose: () => void; onSignOut: (due: string | null) => void }) {
+  const [due, setDue] = useState('')
+  return (
+    <Overlay label={`Sign out ${item.name}`} onDismiss={onClose}>
+      <div className="w-full max-w-sm rounded-[var(--radius-shell)] bg-surface-lowest p-6 text-left shadow-[var(--shadow-lifted)] ring-1 ring-black/10 dark:ring-white/12">
+        <h2 className="text-headline-md">Sign out {item.name}</h2>
+        <p className="mt-2 text-body-sm text-on-surface-variant">
+          It is signed out to you. After its return day it reads Overdue until it is booked back in.
+        </p>
+        <div className="mt-4">
+          <Field label="Back by" hint="Leave it empty if there is no day yet.">
+            <DateField value={due} onChange={setDue} label="Back by" placeholder="No day" min={todayIso()} clearable />
+          </Field>
+        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="tap rounded-full px-4 py-2.5 text-body-sm font-medium text-on-surface ring-1 ring-black/8 hover:ring-black/20 dark:ring-white/10"
+          >
+            Cancel
+          </button>
+          <ActionButton onClick={() => onSignOut(due || null)}>Sign it out</ActionButton>
+        </div>
+      </div>
+    </Overlay>
   )
 }
 
@@ -1183,15 +1234,15 @@ function EditItemDialog({
   categories,
   onClose,
   onSaved,
-  onError,
 }: {
   item: InventoryItem
   categories: InventoryCategory[]
   onClose: () => void
   onSaved: () => void
-  onError: (message: string) => void
 }) {
   const errorText = useErrorText()
+  // Said in the window: the page's own line is behind it.
+  const [error, setError] = useState<string | null>(null)
   const [name, setName] = useState(item.name)
   const [brand, setBrand] = useState(item.brand ?? '')
   const [productUrl, setProductUrl] = useState(item.product_url ?? '')
@@ -1227,7 +1278,7 @@ function EditItemDialog({
       if (error) throw error
     },
     onSuccess: onSaved,
-    onError: (err: unknown) => onError(errorText(err, 'Could not save those changes.')),
+    onError: (err: unknown) => setError(errorText(err, 'Could not save those changes.')),
   })
 
   /*
@@ -1333,6 +1384,12 @@ function EditItemDialog({
           </Field>
         </div>
 
+        {error && (
+          <p role="alert" className="mt-4 rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
+            {error}
+          </p>
+        )}
+
         <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
           <button
             type="button"
@@ -1358,14 +1415,13 @@ function DeleteItemDialog({
   item,
   onClose,
   onDeleted,
-  onError,
 }: {
   item: InventoryItem
   onClose: () => void
   onDeleted: () => void
-  onError: (message: string) => void
 }) {
   const errorText = useErrorText()
+  const [error, setError] = useState<string | null>(null)
 
   const remove = useMutation({
     mutationFn: async () => {
@@ -1373,7 +1429,7 @@ function DeleteItemDialog({
       if (error) throw error
     },
     onSuccess: onDeleted,
-    onError: (err: unknown) => onError(errorText(err, 'Could not delete that item.')),
+    onError: (err: unknown) => setError(errorText(err, 'Could not delete that item.')),
   })
 
   const retire = useMutation({
@@ -1386,7 +1442,7 @@ function DeleteItemDialog({
       if (error) throw error
     },
     onSuccess: onDeleted,
-    onError: (err: unknown) => onError(errorText(err, 'Could not retire that item.')),
+    onError: (err: unknown) => setError(errorText(err, 'Could not retire that item.')),
   })
 
   const busy = remove.isPending || retire.isPending
@@ -1400,6 +1456,12 @@ function DeleteItemDialog({
           is simply gone or beyond use, retiring keeps the record and stops it counting toward the
           team's value.
         </p>
+
+        {error && (
+          <p role="alert" className="mt-4 rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
+            {error}
+          </p>
+        )}
 
         <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
           <button
@@ -1448,6 +1510,7 @@ function ScannedItemDialog({
   canManage,
   canStock,
   busy,
+  error,
   onAct,
   onEdit,
   onDelete,
@@ -1460,6 +1523,7 @@ function ScannedItemDialog({
   canManage: boolean
   canStock: boolean
   busy: boolean
+  error: string | null
   onAct: (fn: string, args: Record<string, unknown>) => void
   onEdit: (item: InventoryItem) => void
   onDelete: (item: InventoryItem) => void
@@ -1483,6 +1547,12 @@ function ScannedItemDialog({
               <p className="mt-1 font-mono text-label-sm text-on-surface-variant">
                 {item.quantity} in stock
                 {unitCostLabel(item) && ` · ${unitCostLabel(item)}`}
+              </p>
+            )}
+
+            {error && (
+              <p role="alert" className="mt-4 rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
+                {error}
               </p>
             )}
 

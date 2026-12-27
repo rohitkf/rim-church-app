@@ -178,6 +178,10 @@ describe('a service that has not ended', () => {
     vi.setSystemTime(at('11:07'))
     const user = show()
     await user.click(await screen.findByRole('button', { name: 'End service' }))
+    // Reopening does not open a running order whose planned end is long past, so nothing here promises it.
+    const asking = within(await screen.findByRole('dialog', { name: 'End this service' }))
+    expect(asking.getByText(/After that it is closed\./)).toBeInTheDocument()
+    expect(asking.queryByText(/reopen/)).toBeNull()
     await user.click(await screen.findByRole('button', { name: 'Yes, end it' }))
     await waitFor(() => expect(db.updates).toHaveLength(1))
     expect(db.updates[0].patch).toEqual({ ended_at: at('11:07').toISOString(), end_held_at: null })

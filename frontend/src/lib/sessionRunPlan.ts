@@ -266,8 +266,11 @@ export function unskipPlan(sessions: RunSession[], index: number): RunWrite[] {
  * so undoing is a restore rather than an inverse operation someone had to
  * derive — and gets the fields right even where a plan changed three of them
  * on one row.
+ *
+ * `mayHold` is whether this person may mark a session not started: without
+ * it, putting that mark back would be refused, and the rest with it.
  */
-export function snapshotFor(sessions: RunSession[], writes: RunWrite[]): RunWrite[] {
+export function snapshotFor(sessions: RunSession[], writes: RunWrite[], mayHold = true): RunWrite[] {
   const byId = new Map(sessions.map((s) => [s.id, s]))
   return writes.flatMap((write) => {
     const before = byId.get(write.id)
@@ -278,6 +281,9 @@ export function snapshotFor(sessions: RunSession[], writes: RunWrite[]): RunWrit
     if ('skip_reason' in write.patch) {
       patch.skip_reason = (before as { skip_reason?: string | null }).skip_reason ?? null
     }
+    if ('added_minutes' in write.patch) patch.added_minutes = before.added_minutes ?? 0
+    if ('added_grants' in write.patch) patch.added_grants = before.added_grants ?? []
+    if ('held_at' in write.patch && (mayHold || !before.held_at)) patch.held_at = before.held_at ?? null
     return [{ id: write.id, patch }]
   })
 }

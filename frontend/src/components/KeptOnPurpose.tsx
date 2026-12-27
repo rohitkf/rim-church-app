@@ -35,7 +35,7 @@ export function KeptOnPurpose() {
           ))}
           <li className="mt-1 border-t border-border-subtle pt-3">
             Supabase’s own logs — the record of each phone notification sent and of each nightly job — keep
-            one week, cleared every Tuesday.
+            one week, cleared every night.
           </li>
         </ul>
       </section>

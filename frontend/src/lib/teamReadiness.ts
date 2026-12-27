@@ -45,7 +45,7 @@ export async function setTeamReady(serviceId: string, departmentId: string, read
 export interface TeamLight {
   departmentId: string
   ready: boolean
-  /** "Santhi Chennamsetti", when somebody has touched it. */
+  /** "Selina Christopher", when somebody has touched it. */
   by: string | null
   at: string | null
 }

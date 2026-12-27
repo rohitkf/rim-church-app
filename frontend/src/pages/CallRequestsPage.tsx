@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { QueryState } from '../components/QueryState'
+import { notRead } from '../lib/notRead'
 import { ActionButton, ActionLink, Field, PageHeader, SectionTile, SegmentedControl, Steps, Tile, inputClasses } from '../components/Surface'
 import { useConfirmAction } from '../components/ConfirmAction'
 import { Select } from '../components/Select'
@@ -149,7 +150,7 @@ export function CallRequestsPage() {
               : 'Ask the Pastor to call you back, when you need to talk and cannot get through.'
         }
       />
-      <QueryState isLoading={query.isLoading} error={query.error}>
+      <QueryState isLoading={notRead(query)} error={query.error}>
         <div className="flex flex-col gap-8">
           {staff && (
             <section aria-label="Requests" className="flex flex-col gap-4">
@@ -450,7 +451,7 @@ function TakerCard({
               <label className="flex cursor-pointer items-start gap-3 text-body-sm text-on-surface">
                 <input type="checkbox" checked={pray} onChange={(e) => setPray(e.target.checked)} disabled={busy} className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  Add a private prayer request for {r.asked_by_name}. They agreed to it. Only the pastors read it; {r.asked_by_name} sees it among their own.
+                  Add a private prayer request for {r.asked_by_name}. They agreed to it. The pastors, the Admins and the Owner can read it, and anybody they ask to pray for it; {r.asked_by_name} sees it among their own.
                 </span>
               </label>
               {pray && (

@@ -167,7 +167,7 @@ This tile does two jobs: your own arrival, and your team's. Its line says how ma
 |---|---|
 | **Clock in** | Reads your position and marks you as arrived. Before your call time it stands beside **On my way**. Once you say you are on your way it is small, and grows again five minutes before the time you gave, or at your call time if that is sooner |
 | **On my way** | Asks **How long will you be?** and offers 5, 10, 15, 20, 30, 45 or 60 minutes |
-| **Work it out from where I am** | Reads the phone once and suggests a time. "Your phone is read once. Only the time is sent, never where you are." |
+| **Work it out from where I am** | Reads the phone once and suggests a time. "Where you are is used once to work it out, and is not kept." |
 | **Your team will see: about 09:20.** | What the team will be told, before you send it |
 | **Tell my team** | Sends it |
 | **Can't make it** | Asks first, then tells the team |

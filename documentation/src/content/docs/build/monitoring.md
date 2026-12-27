@@ -199,7 +199,7 @@ How long those companies keep their logs depends on the plan.
 | What | Table | How long |
 |---|---|---|
 | Errors from devices | `client_errors` | 30 days after each was last seen, or until somebody puts it away |
-| Failures in the app's own work | `health_events` | 30 days, or until somebody puts it away |
+| Failures in the app's own work | `health_events` | 30 days. Putting one away hides it and keeps the row |
 | The platform's note of every run of a timed job | Outside the app's own tables | 1 day |
 | The platform's note of each call to the notification sender | Outside the app's own tables | 7 days |
 | The list of migrations | `schema_migrations` | For ever |

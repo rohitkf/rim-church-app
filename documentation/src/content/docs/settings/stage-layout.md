@@ -53,10 +53,10 @@ The parts are listed here in the order they are drawn. On a phone, **All setting
 | What you see | What it does |
 | --- | --- |
 | One row for each team, with its colour and name | The team being given rights |
-| Five tick boxes on each row: **Add**, **Edit**, **Delete**, **Comment**, **Templates** | Ticked means everybody on that team may do it, on every service |
+| Five tick boxes on each row: **Add**, **Edit**, **Delete**, **Comment**, **Templates** | Ticked means everybody on that team may do it, on every service. A tick with **Heads only** beside it is for the team's Heads alone. That is chosen in [Access & Privileges](/settings/access-and-privileges), and saving other ticks here leaves it so |
 | A list under the teams | What each word covers. See the next table |
 | **What saving would do** | For each right you have changed, who would gain it and who would lose it, by name, or that nobody's answer changes. It shows only while something is changed. It reads **Working out who this changes…** while it is worked out, and **Could not work out who this changes.** if it cannot be |
-| **Save who may draw** | Saves every tick at once. It can be pressed only when something has changed, and reads **Saving…** while it works |
+| **Save who may draw** | Saves every tick you changed, at once. It can be pressed only when something has changed, and reads **Saving…** while it works |
 | **Unsaved changes** | You have changed a tick and not saved it |
 
 | Tick | What it allows |
@@ -176,7 +176,7 @@ A person can also be blocked from a right by name in Access & Privileges. A bloc
 
 ```mermaid
 flowchart TD
-  A["Somebody without the Templates right asks to keep a stage"] --> B["The Owner and Admins are told"]
+  A["Somebody without the Templates right asks to keep a stage"] --> B["Whoever can answer is told"]
   B --> C{"Answered here"}
   C -->|"Approve"| D{"Is the name taken?"}
   D -->|"No"| E["Added under that name"]
@@ -202,10 +202,10 @@ So 03:00 means ten past three. With **Never**, a layout stays until its service 
 
 | When | Who is told | Words | How |
 | --- | --- | --- | --- |
-| Somebody asks to keep a stage as a template | The Owner and every Admin, except whoever asked | **Somebody wants to keep a stage layout as a template** | The bell, and the phone for those who have turned it on. It opens this room |
+| Somebody asks to keep a stage as a template | The Owner, every Admin and whoever else holds `settings.stage`, except whoever asked | **Somebody wants to keep a stage layout as a template** | The bell, and the phone for those who have turned it on. It opens this room |
 | A request is answered | Whoever asked, unless they answered it themselves | **Your stage template request was answered** | The same. It opens Stage Layout |
 
-Asking again under the same name before it is answered does not send a second one. Nothing here sends an email. Nobody is told when ticks, areas or the clear day change. Somebody given `settings.stage` who is not an Admin can answer requests but is not told when one arrives: they see it here.
+Asking again under the same name before it is answered does not send a second one. Nothing here sends an email. Nobody is told when ticks, areas or the clear day change.
 
 ## What is kept, and for how long
 

@@ -45,7 +45,7 @@ Only two kinds can be switched off, in [Settings › Notifications](/settings/no
 - A switch stops the phone. **The bell keeps everything**, whatever is chosen.
 - The choice belongs to the account, so it is the same on every device the person uses.
 - An @mention and a team alert always come through, even when the chat or the board they came from is switched off.
-- Every other kind has no switch. To stop all of them on a device, turn notifications off for the app in that phone's or browser's own settings.
+- Every other kind has no switch. To stop all of them on a device, press **Turn off** in Settings › Notifications there.
 
 ## How to read the tables
 
@@ -62,11 +62,12 @@ Only two kinds can be switched off, in [Settings › Notifications](/settings/no
 |---|---|---|---|---|---|
 | `message` | "(Name): (what they wrote)", 160 letters in all. Otherwise "New message board post" | A new post on the [Message Board](/screens/messages) | Everybody who can open the board, except the author and anybody mentioned in the post | Messages | **Yes** |
 | `team_chat` | "(Name) in (Team): (what they wrote)", 160 letters in all. Otherwise "New message in your team chat" | A new message in a [team chat](/screens/team-chat) that is not an alert | The team's members and Heads who may chat there, except the author and anybody mentioned | That team's room | **Yes** |
-| `mention` | The message itself. From the board, its first 140 letters. Otherwise "Someone mentioned you" | Somebody is named with @ in a post or in a team chat | The person named. From the board, only if they can open it. From a chat, only members and Heads of that team, and Admins | Messages | No |
-| `team_alert` | The alert's own words, up to 500 letters. Otherwise "A message from your team" | An alert is sent from a team chat (`msg.alert_team`: an Admin for any team, a Team Head or Assisting Head for their own) | Everybody on the team's member list. Or, when it is for one service, those on the team's rota for that service and its members who answered yes or maybe. Not the sender | Messages. It also fills the page, see [Alerts that stop the page](#alerts-that-stop-the-page) | No |
+| `mention` | The first 140 letters of the post. Otherwise "Someone mentioned you" | Somebody is named with @ in a post on the board | The person named, if they can open the board. It goes when the post does | Messages | No |
+| `team_mention` | The message itself. Otherwise "Someone mentioned you in your team chat" | Somebody is named with @ in a team chat | The person named, if they are a member or a Head of that team, or an Admin. It goes when the message is deleted | That team's room | No |
+| `team_alert` | The alert's own words, up to 500 letters. Otherwise "A message from your team" | An alert is sent from a team chat (`msg.alert_team`: an Admin for any team, a Team Head or Assisting Head for their own) | Everybody on the team's member list, and its Heads and Assisting Heads. Or, when it is for one service, those on the team's rota for that service and its members who answered yes or maybe. Not the sender | That team's room. It also fills the page, see [Alerts that stop the page](#alerts-that-stop-the-page) | No |
 | `announcement` | The words written, up to 500 letters. Otherwise "A message from the church" | Something is sent from [Settings › Send an Alert](/settings/send-an-alert) (`msg.alert`: Admin) | Everybody, chosen teams with their Heads, or chosen people. Not the sender | Dashboard. It also fills the page | No |
-| `team_poll` | The question. Otherwise "There is a poll for you" | A [poll](/screens/polls) is asked | Whoever the poll is for: everybody, a team with its Heads, named people, or those on one service's rota. A team's guests are left out unless the poll is set to include them. Not the person asking | The poll | No |
-| `church_update` | The update's title. Otherwise "News from the church" | A [Church Update](/screens/church-updates) is posted (`msg.updates`: Admin) | Everybody with an account, except whoever posted it | The update | No |
+| `team_poll` | The question. Otherwise "There is a poll for you" | A [poll](/screens/polls) is asked | Whoever the poll is for: everybody, a team with its Heads, named people, or those on one service's rota. A team's guests are left out unless the poll is set to include them. Only people who can open Polls. Not the person asking | The poll | No |
+| `church_update` | The update's title. Otherwise "News from the church" | A [Church Update](/screens/church-updates) is posted (`msg.updates`: Admin) | Everybody who can open Church Updates, except whoever posted it | The update | No |
 | `service_issue` | The issue's title. Otherwise "An issue has been raised for your team" | An [issue](/screens/issues) is raised | The members and Heads of the team it is for, except whoever raised it | The issue | No |
 
 ## Teams and families
@@ -74,15 +75,16 @@ Only two kinds can be switched off, in [Settings › Notifications](/settings/no
 | Key | Words | What sets it off | Who gets it | Opens | Can be switched off |
 |---|---|---|---|---|---|
 | `team_join_requested` | "Someone has asked to join your team" | Somebody asks to join a [team](/screens/teams) | The team's Heads and every Admin, except whoever asked | Teams | No |
-| `team_join_approved` | "You have been added to a team" | The request is accepted (`team.join`: an Admin for any team, Heads for their own) | Whoever asked | Teams | No |
+| `team_join_approved` | "You have been added to a team" | The request is accepted (`team.join`: an Admin for any team, Heads for their own) | Whoever asked | The team's own page | No |
 | `team_join_declined` | "Your request to join a team was declined" | The request is declined | Whoever asked | Teams | No |
 | `family_link_request` | "Somebody has added you as their (spouse, child or parent). Open the app to see who and say if that is right." Otherwise "Somebody has added you to their family" | Somebody adds an account to their own [family](/screens/families) | The person added | Dashboard, where they can confirm it | No |
 | `family_link_answered` | "The person you added as your (spouse, child or parent) confirmed it. You are linked.", or that they "did not confirm it". Otherwise "Your family request was answered" | The request is answered | Whoever asked | Settings › Your profile | No |
+| `family_link_answered` | "Your family in the app has changed. Open your profile to see." | Somebody in a family unlinks somebody who has an account | The adults of the household who have accounts and whoever was unlinked, but not whoever did it | Settings › Your profile | No |
 | `family_link_answered` | "A church Admin has updated your family in the app. Open your profile to see." | Somebody who looks after families (`people.family`: Admin and Pastor) changes a household | The adults of the household who have accounts, the person whose family it is, and anybody linked or moved in with them. Not whoever changed it | Settings › Your profile | No |
 | `celebration_wish` | "(Name) wished you a happy birthday 🎂", "(Name) wished you a happy anniversary ❣️", or "(Name) wished you both a happy anniversary ❣️". Otherwise "Somebody wished you a happy day" | Somebody presses the wish on the [Dashboard](/screens/dashboard) on the day | The person, or both of a couple. One from each person who wishes | Dashboard | No |
-| `ownership_offered` | On the phone, "Something needs you in the app." | The Owner offers ownership of the app to somebody in [Volunteers](/screens/volunteers) | The person it is offered to | Dashboard. The offer is answered in Volunteers | No |
-| `ownership_accepted` | The same | They accept | Whoever offered it | Dashboard | No |
-| `ownership_declined` | The same | They decline | Whoever offered it | Dashboard | No |
+| `ownership_offered` | "You have been offered ownership of the app" | The Owner offers ownership of the app to somebody in [Volunteers](/screens/volunteers) | The person it is offered to | Volunteers, where it is answered | No |
+| `ownership_accepted` | "Your offer of ownership was accepted" | They accept | Whoever offered it | Volunteers | No |
+| `ownership_declined` | "Your offer of ownership was declined" | They decline | Whoever offered it | Volunteers | No |
 
 ## Availability
 
@@ -132,7 +134,7 @@ Being put on a role, or taken off one, sends nothing by itself. The person sees 
 
 | Key | Words | What sets it off | Who gets it | Opens | Can be switched off |
 |---|---|---|---|---|---|
-| `stage_template_request` | "Somebody wants to keep a stage layout as a template" | Somebody asks for a [stage layout](/screens/stage-layout) to become a template | The Owner and every Admin, except whoever asked | Settings › Stage Layout | No |
+| `stage_template_request` | "Somebody wants to keep a stage layout as a template" | Somebody asks for a [stage layout](/screens/stage-layout) to become a template | The Owner, every Admin and whoever else holds `settings.stage`, except whoever asked | Settings › Stage Layout | No |
 | `stage_template_decided` | "Your stage template request was answered" | It is answered | Whoever asked | Stage Layout | No |
 | `stage_move_request` | "Somebody wants to move a locked block on a stage layout" | Somebody asks to move a locked block | The Owner and every Admin, except whoever asked | Stage Layout | No |
 | `stage_move_decided` | "Your request to move a block was answered" | It is answered | Whoever asked | Stage Layout | No |
@@ -264,7 +266,7 @@ Two kinds do more than ring the bell: `team_alert` and `announcement`. When some
 |---|---|
 | `message` | One line for each person, read or not. A newer post replaces the one before |
 | `team_chat` | One unread line for each team's room. A newer message replaces the one before |
-| `mention`, `team_alert`, `announcement`, `team_poll`, `church_update`, `service_issue`, `checklist_reminder`, `feedback_received`, `feedback_answered`, the family ones, `tour_pushed` | Not sent again to somebody who still has the same one unread from the last 6 hours |
+| `mention`, `team_mention`, `team_alert`, `announcement`, `team_poll`, `church_update`, `service_issue`, `checklist_reminder`, `feedback_received`, the family ones, `tour_pushed` | Not sent again to somebody who still has the same one unread from the last 6 hours |
 | `availability_reminder`, automatic | Not if there is an unread one for that service, or one in the last 6 days |
 | `availability_reminder`, by hand | Not if there is an unread one for that service, or one in the last 6 hours |
 | `availability_closed` | Once for a service. Again only if the deadline is moved forward and passes again |

@@ -17,7 +17,6 @@ import {
 import { Chevron } from '../components/Collapsible'
 import { serviceAnchor, useServiceFocus } from '../lib/serviceLinks'
 import {
-  fetchCanEditSetList,
   fetchDepartments,
   fetchRotaAssignments,
   fetchServices,
@@ -28,6 +27,8 @@ import { formatServiceDay, shortServiceDay } from '../lib/sunday'
 import { useFinishedServices } from '../lib/useFinishedServices'
 import { useDisplay } from '../lib/appSettings'
 import { useErrorText } from '../lib/useErrorText'
+import { usePermissions } from '../lib/usePermissions'
+import { Refused } from '../components/PutRight'
 import {
   SONG_KEYS,
   groupSetListServices,
@@ -70,12 +71,9 @@ export function SetListsPage() {
 
   const servicesQuery = useQuery({ queryKey: ['services'], queryFn: fetchServices })
   const departmentsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments })
-  const canEditQuery = useQuery({
-    queryKey: ['can-edit-set-list', myId],
-    queryFn: () => fetchCanEditSetList(myId!),
-    enabled: !!myId,
-  })
-  const canEdit = canEditQuery.data === true
+  // The same rule as can_edit_set_list, asked here so View as narrows it.
+  const { can } = usePermissions()
+  const canEdit = can('set.edit') || (departmentsQuery.data ?? []).some((d) => d.is_worship && can('set.edit', { departmentId: d.id }))
 
   const worshipId = (departmentsQuery.data ?? []).find((d) => d.is_worship)?.id ?? null
 
@@ -147,7 +145,6 @@ export function SetListsPage() {
       setError(null)
       invalidate()
     },
-    onError: (err: unknown) => setError(errorText(err, 'Could not add that song.')),
   })
 
   const editSong = useMutation({
@@ -172,7 +169,6 @@ export function SetListsPage() {
       setError(null)
       invalidate()
     },
-    onError: (err: unknown) => setError(errorText(err, 'Could not save that song.')),
   })
 
   // The order the songs come in, as dragged. Renumbered 0, 1, 2… so two
@@ -279,11 +275,11 @@ export function SetListsPage() {
                     />
                   )}
 
-                  {canEdit && (
+                  {canEdit && !finished && (
                     <AddSongForm
                       leaders={leaders}
                       busy={addSong.isPending}
-                      onAdd={(song) => addSong.mutate({ ...song, service_id: service.id })}
+                      onAdd={(song) => addSong.mutateAsync({ ...song, service_id: service.id })}
                     />
                   )}
                 </div>
@@ -329,7 +325,8 @@ export function SetListsPage() {
 
       <QueryState
         isLoading={servicesQuery.isLoading}
-        error={servicesQuery.error}
+        // Songs already on screen stay there when reading them again fails.
+        error={servicesQuery.error ?? (itemsQuery.data ? null : itemsQuery.error)}
         isEmpty={services.length === 0}
         emptyMessage="No services in the three weeks either side of today."
       >
@@ -582,12 +579,15 @@ function SongRow({
   // link does not begin with hunting for where the link went.
   const [showExtras, setShowExtras] = useState(!!song.link || !!song.lyrics)
   const [saving, setSaving] = useState(false)
+  const [refused, setRefused] = useState<string | null>(null)
+  const errorText = useErrorText()
   const href = safeSongLink(song.link)
   const { ask, dialog } = useConfirmAction()
 
   const startEditing = () => {
     setDraft({ title: song.title, led_by: song.led_by, link: song.link, lyrics: song.lyrics, song_key: song.song_key })
     setShowExtras(!!song.link || !!song.lyrics)
+    setRefused(null)
     setEditing(true)
   }
 
@@ -599,6 +599,8 @@ function SongRow({
     try {
       await onSave(fields)
       setEditing(false)
+    } catch (err) {
+      setRefused(errorText(err, 'Could not save that song.'))
     } finally {
       setSaving(false)
     }
@@ -615,6 +617,7 @@ function SongRow({
             showExtras={showExtras}
             onToggleExtras={() => setShowExtras((was) => !was)}
           />
+          <Refused text={refused} className="mt-4" />
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <ActionButton type="submit" size="sm" disabled={saving || !draft.title.trim()}>
               {saving ? 'Saving…' : 'Save'}
@@ -737,7 +740,7 @@ function AddSongForm({
 }: {
   leaders: ReturnType<typeof songLeaders>
   busy: boolean
-  onAdd: (song: SongFields) => void
+  onAdd: (song: SongFields) => Promise<unknown>
 }) {
   const empty: SongFields = { title: '', led_by: null, link: null, lyrics: null, song_key: null }
   const [draft, setDraft] = useState<SongFields>(empty)
@@ -755,15 +758,26 @@ function AddSongForm({
   // above the fold, and the songs — the thing anybody came to read — sat
   // between them.
   const [adding, setAdding] = useState(false)
+  const [refused, setRefused] = useState<string | null>(null)
+  const errorText = useErrorText()
+  const close = () => {
+    setDraft(empty)
+    setShowExtras(false)
+    setRefused(null)
+    setAdding(false)
+  }
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const fields = tidy(draft)
     if (!fields.title) return
-    onAdd(fields)
-    setDraft(empty)
-    setShowExtras(false)
-    setAdding(false)
+    // The words stay in the form until they are really kept.
+    try {
+      await onAdd(fields)
+      close()
+    } catch (err) {
+      setRefused(errorText(err, 'Could not add that song.'))
+    }
   }
 
   if (!adding) {
@@ -796,6 +810,7 @@ function AddSongForm({
         library={libraryQuery.data ?? []}
         onPick={pick}
       />
+      <Refused text={refused} className="mt-4" />
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <ActionButton type="submit" size="sm" disabled={busy || !draft.title.trim()}>
           {busy ? 'Adding…' : 'Add song'}
@@ -803,11 +818,7 @@ function AddSongForm({
         <ActionButton
           size="sm"
           tone="ghost"
-          onClick={() => {
-            setDraft(empty)
-            setShowExtras(false)
-            setAdding(false)
-          }}
+          onClick={close}
         >
           Cancel
         </ActionButton>

@@ -189,7 +189,8 @@ export function draftOf(notice: Notice): NoticeDraft {
     title: notice.title,
     body: notice.body,
     startsAt: toLocalField(notice.starts_at),
-    endsAt: toLocalField(notice.ends_at),
+    // Ending when the app opens is what empty means: left empty, it follows a new opening time.
+    endsAt: notice.closes_app && notice.ends_at === notice.closed_until ? '' : toLocalField(notice.ends_at),
     dismissible: notice.dismissible,
     closesApp: notice.closes_app,
     closedFrom: toLocalField(notice.closed_from),
@@ -212,6 +213,9 @@ export function draftProblem(draft: NoticeDraft): string | null {
   if (draft.kind === 'maintenance' && draft.closesApp) {
     if (!draft.closedFrom || !draft.closedUntil) return 'Say when the app closes and when it opens again.'
     if (new Date(draft.closedUntil) <= new Date(draft.closedFrom)) return 'The app has to open again after it closes.'
+    if (draft.endsAt && new Date(draft.endsAt) < new Date(draft.closedUntil)) {
+      return 'The notice has to show until the app opens again. Leave Until empty and it does.'
+    }
   }
   return null
 }

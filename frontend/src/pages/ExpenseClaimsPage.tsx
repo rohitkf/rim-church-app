@@ -12,6 +12,7 @@ import { ClaimPdfPreview } from '../components/ClaimPdfPreview'
 import { ListSearch } from '../components/ListSearch'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
 import { RECYCLE_BIN_KEY, deletedWithUndo } from '../lib/recycleBin'
+import { notRead } from '../lib/notRead'
 import { QueryState } from '../components/QueryState'
 import { ActionButton, PageHeader, SectionTile, SegmentedControl, Tile } from '../components/Surface'
 import { Select, selectPillClasses, selectPillOnClasses } from '../components/Select'
@@ -404,13 +405,13 @@ export function ExpenseClaimsPage() {
         }
       />
 
-      <QueryState isLoading={query.isLoading} error={query.error}>
+      <QueryState isLoading={notRead(query)} error={query.error}>
         <div className="flex flex-col gap-8">
           {raises && myId && (
             <section aria-label="Your claims" className="flex flex-col gap-4">
               {buyingId && !editing && (!start.data || start.data.claimed !== null) ? (
                 <SectionTile id="claim-form" title="Claim it back">
-                  <QueryState isLoading={start.isLoading} error={start.error}>
+                  <QueryState isLoading={notRead(start)} error={start.error}>
                     <p className="text-body-md text-on-surface">
                       {start.data ? `Purchase request ${start.data.number} is claimed back already, on expense claim ${start.data.claimed}.` : 'That purchase request is not here, or it has not been bought yet.'}
                     </p>

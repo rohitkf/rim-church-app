@@ -55,7 +55,7 @@ While you are changing a notice that is already there, the heading reads **Chang
 | **Title** | The line in bold | Yes | 80 letters. The count is shown as you type |
 | **Message** | A line or two under it | No | 600 letters. The count is shown as you type |
 | **Show it from** | When it starts. "Empty is now." | No | A date and time |
-| **Until** | When it stops. "Empty is until you end it." | No | Later than the start |
+| **Until** | When it stops. "Empty is until you end it." | No | Later than the start. For a notice that closes the app, not before the app opens again |
 
 | Kind | For | Colour | Can people put it away |
 | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ All times are in the clock of the phone or computer you are using. Everybody rea
 | **Save changes** | Saves a notice you are changing |
 | **Cancel** | Leaves the notice as it was |
 
-A closure is best left with **Until** empty. The page says "Empty is when the app opens again.", so the notice stands until the work is over. If you do fill it in, choose a time no earlier than the opening: a notice that has stopped showing has no **Change** and no **Open the app now**, only **Remove**.
+A closure is best left with **Until** empty. The page says "Empty is when the app opens again.", so the notice stands until the work is over. If you do fill it in, it cannot be earlier than the opening.
 
 ### The question before a closure
 
@@ -104,7 +104,7 @@ Each notice shows its kind, its title and message, when it shows ("Showing since
 
 | Button | What it does | When |
 | --- | --- | --- |
-| **Change** | Puts the notice in the form above, to be changed | It is showing or waiting |
+| **Change** | Puts the notice in the form above, to be changed | It is showing or waiting, or it is closing the app |
 | **End now** | Stops it showing. If it was going to close the app, that is cancelled | It is showing or waiting |
 | **Open the app now** | Ends the closure at once and stops the notice | The app is closed by this notice |
 | **Remove** | Deletes it for good, and its closure with it | Always |
@@ -193,6 +193,7 @@ A notice sends nothing: no notification in the bell, no push and no email. It is
 | --- | --- | --- |
 | **Give it a title.** | The title is empty | Write one |
 | **It has to stop showing after it starts.** | **Until** is before **Show it from** | Correct one of them |
+| **The notice has to show until the app opens again. Leave Until empty and it does.** | **Until** is before the app opens again | Empty it, or pick a later time |
 | **Say when the app closes and when it opens again.** | One of the two times is missing | Fill both in |
 | **The app has to open again after it closes.** | The second time is before the first | Correct one of them |
 | "No signal. This is waiting, and saves when the signal is back. Keep the app open." | You pressed the button with no signal. The save is held in the open app | Keep the app open. When the signal is back it says "The signal is back, and what was waiting is saved." or that the change did not save |

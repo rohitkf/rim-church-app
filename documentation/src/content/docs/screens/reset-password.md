@@ -42,7 +42,7 @@ An Admin or the Owner who is asked for help tells the person to press **Forgot?*
 
 An address that cannot be a real one is refused before anything is sent, with the same words the [sign-up form](/screens/sign-up) uses.
 
-Afterwards the card is headed **Check your email** and says **If an account exists for** the address typed, **we've sent a link to reset the password. The link expires after an hour.** It says exactly this whether or not there is an account, so the page never tells a stranger who belongs to the church.
+Afterwards the card is headed **Check your email** and says **If an account exists for** the address typed, **we've sent a link to reset the password. Use it soon: it only works for a short time, and once.** It says exactly this whether or not there is an account, so the page never tells a stranger who belongs to the church.
 
 ### Choose a new password
 
@@ -51,7 +51,7 @@ What the page looks like depends on the link.
 | The heading | What it means | What can be done |
 |---|---|---|
 | **Checking your link…** with **One moment.** | The link is being read | Wait |
-| **Link expired** with **This reset link is no longer valid — they expire after an hour and can only be used once. Request a new one and try again.** | The link is old, was used already, or the page was opened without one | **Request a new link** goes back to the first page |
+| **Link expired** with **This link no longer works. A link lasts a short time and can only be used once.** Under it: **If it was your invitation to the app, ask whoever invited you to send another. If you were resetting your password, request a new link here.** | The link is old, was used already, or the page was opened without one | **Reset my password** goes back to the first page. Somebody invited asks for a new invitation |
 | **Choose a new password** | The link is good | The form below |
 | **Welcome — finish setting up** | The link is good, and the account has no name on it yet | The welcome, further down |
 | **Password updated** with **You're signed in with your new password.** | Done | **Go to Dashboard** |
@@ -91,7 +91,7 @@ flowchart TD
   C -- "No" --> E["Nothing is sent"]
   D --> F["The page says Check your email either way"]
   E --> F
-  D --> G{"Link pressed within the hour, for the first time?"}
+  D --> G{"Link pressed soon enough, for the first time?"}
   G -- "No" --> H["Link expired"]
   H --> B
   G -- "Yes" --> I["Choose a new password"]
@@ -127,7 +127,7 @@ A password cannot be put back to the one before.
 
 ## Settings that change this page
 
-None. The eight characters, the check against leaks and the hour are not church settings.
+None. The eight characters, the check against leaks and how long a link lasts are not church settings. The sign-in service holds how long a link lasts.
 
 ## When something goes wrong
 
@@ -136,7 +136,7 @@ None. The eight characters, the check against leaks and the hour are not church 
 | No email comes | The page cannot say that there is no account, so think first about the address: perhaps they signed up with another one. Then look in spam |
 | The sign-in service says too many emails were asked for | Its own message is shown. Wait, then try again |
 | **Could not reach the server. Check your connection and try again.** | Nothing was sent. Try again with a signal |
-| **Link expired** | Press **Request a new link** and use the email that comes next |
+| **Link expired** | Press **Reset my password** and use the email that comes next. After an invitation, ask for a new invitation |
 | **Your link has expired. Ask for another one.** | The page stood open too long before an invited person saved |
 | **Could not save your name.** | Nothing was changed. Try again |
 | The email programme opened the link by itself first | A link works once. Ask for a new one |

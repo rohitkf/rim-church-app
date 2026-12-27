@@ -33,8 +33,15 @@ export type MeetingHow = (typeof MEETING_HOWS)[number]
 export const HOW_LABEL: Record<MeetingHow, string> = { in_person: 'In person', phone: 'By phone', video: 'By video call' }
 
 export const BOOKING_STATUSES = ['waiting', 'approved', 'declined', 'cancelled'] as const
-export type BookingStatus = (typeof BOOKING_STATUSES)[number]
-export const STATUS_LABEL: Record<BookingStatus, string> = { waiting: 'Waiting for an answer', approved: 'Booked', declined: 'Not possible', cancelled: 'Cancelled' }
+/** The database's four, and a request nobody answered before its time passed: worked out here, not stored. */
+export type BookingStatus = (typeof BOOKING_STATUSES)[number] | 'lapsed'
+export const STATUS_LABEL: Record<BookingStatus, string> = {
+  waiting: 'Waiting for an answer',
+  approved: 'Booked',
+  declined: 'Not possible',
+  cancelled: 'Cancelled',
+  lapsed: 'Not answered in time',
+}
 
 const bookingSchema = z.object({
   id: z.string(),
@@ -51,7 +58,15 @@ const bookingSchema = z.object({
   entry_id: z.string().nullable(),
   created_at: z.string(),
 })
-export type DiaryBooking = z.infer<typeof bookingSchema>
+export type DiaryBooking = Omit<z.infer<typeof bookingSchema>, 'status'> & { status: BookingStatus }
+
+/** The requests as they came, one whose time has passed unanswered no longer waiting: it cannot be approved, and another may be asked for. */
+export function readBookings(rows: unknown, now = new Date()): DiaryBooking[] {
+  return z
+    .array(bookingSchema)
+    .parse(rows ?? [])
+    .map((b) => (b.status === 'waiting' && new Date(b.starts_at) <= now ? { ...b, status: 'lapsed' } : b))
+}
 
 const COLUMNS = 'id, keeper_id, keeper_name, asked_by, asked_by_name, starts_at, ends_at, about, how, status, reply, entry_id, created_at'
 
@@ -59,14 +74,14 @@ const COLUMNS = 'id, keeper_id, keeper_name, asked_by, asked_by_name, starts_at,
 export async function fetchKeeperBookings(keeper: string): Promise<DiaryBooking[]> {
   const { data, error } = await supabase.from('diary_bookings').select(COLUMNS).eq('keeper_id', keeper).order('starts_at')
   if (error) throw error
-  return z.array(bookingSchema).parse(data ?? [])
+  return readBookings(data)
 }
 
 /** Your own requests, newest first. */
 export async function fetchMyBookings(me: string): Promise<DiaryBooking[]> {
   const { data, error } = await supabase.from('diary_bookings').select(COLUMNS).eq('asked_by', me).order('starts_at', { ascending: false })
   if (error) throw error
-  return z.array(bookingSchema).parse(data ?? [])
+  return readBookings(data)
 }
 
 /** Where one of your waiting requests stands in the keeper's queue (0381): numbers only, never who. */

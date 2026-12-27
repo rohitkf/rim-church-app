@@ -19,7 +19,9 @@ import {
   METHOD_LABEL,
   RESIDENCES,
   RESIDENCE_LABEL,
+  addressProblem,
   cancelDeclaration,
+  cancelVoids,
   checkDue,
   confirmDeclaration,
   declareFor,
@@ -179,6 +181,8 @@ export function GiverSheet({
   const [sentOn, setSentOn] = useState(today())
   const [how, setHow] = useState<DeclarationHow>('paper')
   const [past, setPast] = useState(true)
+  // Kept once saved, so a second press changes the same giver and never adds them twice.
+  const [savedId, setSavedId] = useState(giver?.id ?? null)
   const { busy, error, setError, run } = useSaving('The giver could not be saved.')
   const { ask, dialog } = useConfirmAction()
   // The reference the saved name would give, where it is not the one they have (0387); and whether
@@ -189,8 +193,11 @@ export function GiverSheet({
 
   const save = () => {
     if (!d.first.trim() || !d.last.trim()) return setError('A giver needs a first and a last name.')
+    const missing = declaring ? addressProblem(d) : null
+    if (missing) return setError(missing.replaceAll('your', 'their'))
     void run(async () => {
-      const id = await saveGiver({ id: giver?.id ?? null, user: giver?.user_id ?? null, ...d })
+      const id = await saveGiver({ id: savedId, user: giver?.user_id ?? null, ...d })
+      setSavedId(id)
       if (declaring) await declareFor(id, madeOn, how, past)
     }, onSaved)
   }
@@ -198,7 +205,7 @@ export function GiverSheet({
   return (
     <Sheet
       title={giver ? giverName(giver) : 'Add a giver'}
-      onClose={onClose}
+      onClose={savedId === (giver?.id ?? null) ? onClose : onSaved}
       onSubmit={save}
       busy={busy}
       submitLabel={giver ? 'Save the changes' : 'Add the giver'}
@@ -305,19 +312,20 @@ export function GiverSheet({
       )}
       {d.residence === 'uk' ? (
         <div className="grid grid-cols-2 gap-3">
-          <Field label="House name or number">
+          <Field required={declaring} label="House name or number">
             <input className={inputClasses} value={d.house} maxLength={60} onChange={set('house')} />
           </Field>
-          <Field label="Postcode">
+          <Field required={declaring} label="Postcode">
             <input className={inputClasses} value={d.postcode} maxLength={10} onChange={set('postcode')} autoCapitalize="characters" />
           </Field>
         </div>
       ) : (
-        <Field label="House name or number">
+        <Field required={declaring} label="House name or number">
           <input className={inputClasses} value={d.house} maxLength={60} onChange={set('house')} />
         </Field>
       )}
       <Field
+        required={declaring && d.residence !== 'uk'}
         label="Rest of the address"
         hint={
           d.residence === 'uk'
@@ -332,7 +340,7 @@ export function GiverSheet({
           <Field label="Postal or ZIP code">
             <input className={inputClasses} value={d.postcode} maxLength={10} onChange={set('postcode')} />
           </Field>
-          <Field label="Country">
+          <Field required={declaring} label="Country">
             <input className={inputClasses} value={d.country} maxLength={60} onChange={set('country')} />
           </Field>
         </div>
@@ -420,8 +428,12 @@ export function GiverSheet({
                 disabled={busy}
                 onClick={() =>
                   ask({
-                    title: 'Cancel this declaration from today?',
-                    body: 'Gifts from today on are not claimed on. Gifts before today still are.',
+                    ...(cancelVoids(declaration, today())
+                      ? {
+                          title: 'Cancel this declaration, as if it had never been made?',
+                          body: 'No gift is claimed on under it, and a claim not sent yet lets go of any it held. If a claim already sent to HMRC took one in, that Gift Aid has to be paid back.',
+                        }
+                      : { title: 'Cancel this declaration from today?', body: 'Gifts from today on are not claimed on. Gifts before today still are.' }),
                     confirmLabel: 'Cancel it',
                     cancelLabel: 'Keep it',
                     onConfirm: () => void run(() => cancelDeclaration(declaration.id, today()), onSaved),

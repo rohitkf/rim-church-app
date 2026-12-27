@@ -40,7 +40,7 @@ vi.mock('../lib/supabaseClient', () => ({
       update: (patch: Record<string, unknown>) => ({
         eq: (_c: string, id: string) => {
           state.updates.push({ patch, id })
-          return Promise.resolve({ error: null })
+          return { select: () => Promise.resolve({ data: [{ id }], error: null }) }
         },
       }),
     }),

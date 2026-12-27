@@ -93,9 +93,9 @@ export function serviceClock<S extends ClockSession>(
   }
 
   if (!gaps || !bounds || now < bounds.from) return null
-  // Between two sessions: count to the next one that has not begun.
-  const ahead = sessions.find((s) => !s.skipped_at && new Date(s.start_time).getTime() > now)
-  if (ahead) return { current: null, next: ahead, to: 'session', target: new Date(ahead.start_time).getTime(), holding: false }
+  // Between two sessions: count to the next one that has not begun, or the first one while it is marked not started.
+  const ahead = sessions.find((s) => !s.skipped_at && (!!s.held_at || new Date(s.start_time).getTime() > now))
+  if (ahead) return { current: null, next: ahead, to: 'session', target: new Date(ahead.start_time).getTime(), holding: !!ahead.held_at }
   // Past the last session's end with nobody having called it: overrunning.
   if (lastLive) return { current: lastLive, next: null, to: 'end', target: bounds.to, holding: false }
   return null

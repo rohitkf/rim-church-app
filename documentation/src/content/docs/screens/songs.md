@@ -149,7 +149,7 @@ Capitals and extra spaces do not count. "Goodness of God" and "goodness  of god"
 | Part of the song | What happens |
 |---|---|
 | Title | Takes the latest spelling, in capitals and small letters |
-| Key, link, words | Take the set list's, if it has any. An empty one on the set list never wipes what the library has |
+| Key, link, words | Take the set list's when the song is added, or when that one is changed there. An empty one on the set list never wipes what the library has |
 | Times sung | Goes up by 1 when the song is **added** to a set list. Changing it there does not count again |
 | Last sung | The latest date of any service it was on, a coming one included |
 
@@ -192,6 +192,8 @@ The tables are on [Songs tables](/database/songs).
 | The words or the link are too long | **That isn't allowed by the rules for this record.** |
 | The server did not answer | **Could not reach the server. Check your connection and try again.**, or **The server took too long to respond. Check your connection and try again.** |
 | Anything else | **Could not add that song.**, **Could not save that song.** or **Could not remove that song.** |
+
+When a song cannot be added or saved, the form stays open with what was typed.
 
 An Admin is also shown the database's own message, to help find the cause.
 

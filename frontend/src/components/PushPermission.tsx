@@ -4,6 +4,8 @@ import { useAuth } from '../auth/AuthContext'
 import {
   notificationsSupported,
   permissionState,
+  pushTurnedOff,
+  rememberPushOff,
   requestPermission,
   subscribeToPush,
   unsubscribeFromPush,
@@ -19,7 +21,7 @@ import { isIos, isStandalone } from '../lib/pwa'
  * different things, and a device can hold the first without the second for
  * a long time without anything looking wrong.
  */
-type PushState = 'unknown' | 'registered' | 'in-app-only' | 'failed'
+type PushState = 'unknown' | 'registered' | 'in-app-only' | 'failed' | 'off'
 
 /**
  * The one row at the foot of the notifications panel that turns phone
@@ -36,7 +38,7 @@ export function PushPermissionRow() {
   // Read once at mount: the browser's permission cannot change under us
   // without a click that goes through this component.
   const [state, setState] = useState<PushPermission>(permissionState)
-  const [push, setPush] = useState<PushState>('unknown')
+  const [push, setPush] = useState<PushState>(() => (pushTurnedOff() ? 'off' : 'unknown'))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -79,7 +81,8 @@ export function PushPermissionRow() {
    * has since dropped, which it does on its own schedule.
    */
   useEffect(() => {
-    if (state !== 'granted' || !session?.user.id) return
+    // Turned off here on purpose: it stays off until Turn on is pressed.
+    if (state !== 'granted' || !session?.user.id || pushTurnedOff()) return
     let cancelled = false
     void (async () => {
       try {
@@ -126,11 +129,15 @@ export function PushPermissionRow() {
 
   const turnOff = async () => {
     setBusy(true)
+    setError(null)
     try {
       const endpoint = await unsubscribeFromPush()
+      rememberPushOff(true)
+      setPush('off')
       if (endpoint) await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint)
-      setPush('in-app-only')
       setState(permissionState())
+    } catch {
+      setError('This device could not be turned off. Try again.')
     } finally {
       setBusy(false)
     }
@@ -167,9 +174,11 @@ export function PushPermissionRow() {
         ? 'Notifications are on for this device.'
         : push === 'failed'
           ? 'Notifications are on here, but not while the app is closed.'
-          : push === 'in-app-only'
-            ? 'Notifications are on while the app is open.'
-            : 'Notifications are on. Checking this device…'
+          : push === 'off'
+            ? 'Notifications are off for this device.'
+            : push === 'in-app-only'
+              ? 'Notifications are on while the app is open.'
+              : 'Notifications are on. Checking this device…'
 
     return (
       <div className={wrap}>
@@ -177,11 +186,11 @@ export function PushPermissionRow() {
           <span className="text-on-surface-variant">{said}</span>
           <button
             type="button"
-            onClick={push === 'failed' ? retry : turnOff}
+            onClick={push === 'failed' || push === 'off' ? retry : turnOff}
             disabled={busy}
             className="shrink-0 text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-50"
           >
-            {push === 'failed' ? 'Try again' : 'Turn off'}
+            {push === 'failed' ? 'Try again' : push === 'off' ? 'Turn on' : 'Turn off'}
           </button>
         </div>
         {error && <p className="mt-2 text-label-sm text-error">{error}</p>}

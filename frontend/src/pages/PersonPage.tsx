@@ -401,7 +401,7 @@ function Whole({ core }: { core: PersonCore }) {
                   const d = record.details
                   return (
                     <Facts>
-                      <Fact label="DBS check">{DBS_STANDING_TEXT[dbsStanding(record.has_dbs, d)]}</Fact>
+                      <Fact label="DBS check">{DBS_STANDING_TEXT[!record.has_dbs && person.onboarded_at === null ? 'unanswered' : dbsStanding(record.has_dbs, d)]}</Fact>
                       {d && (
                         <>
                           <Fact label="Kind">{[dbsKindLabel(d.kind), dbsWorkforceLabel(d.workforce)].filter(Boolean).join(' · ')}</Fact>

@@ -142,7 +142,7 @@ flowchart TD
   J -->|"Approved"| H
 ```
 
-1. **On my way.** Two hours before the first team is called, a card shows who is here. A person can say when they will arrive. Only the time is shared, never where they are.
+1. **On my way.** Two hours before the first team is called, a card shows who is here. A person can say when they will arrive. Their team sees only the time, never where they are.
 2. **Clock in.** The button opens 5 minutes before the call time. The phone is asked once where it is. If it is within 100 metres of the church, the person is in.
 3. **Nothing said.** If the call time passes and somebody on the rota has neither clocked in nor said anything, the app asks them to tell their team when they will be there.
 4. **Late.** Somebody who clocks in 30 minutes or more after the call time is marked late.

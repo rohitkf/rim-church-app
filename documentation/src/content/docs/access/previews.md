@@ -96,6 +96,7 @@ flowchart TD
 | What is given to you by name | Does not count |
 | What you are blocked from by name | Does not count |
 | Being named to give the [final approval](/screens/checklists) of checklists | Does not count |
+| Being named on a [purchase request](/screens/purchase-requests) | Does not count |
 
 ### Pages that also narrow what they list
 
@@ -103,7 +104,7 @@ The database answers as you, so a page could show more than the previewed person
 
 | Page | What it does in a preview |
 |---|---|
-| [Prayer Requests](/screens/prayer-requests) | Shows general requests, your own, and those given to you or on a prayer list you are on. Private requests, names behind anonymous ones, asking people to pray and running lists stay only in the Pastor preview. Taking down a general request stays in the Admin one |
+| [Prayer Requests](/screens/prayer-requests) | Shows general requests, your own, and those given to you or on a prayer list you are on. Private requests, names behind anonymous ones, asking people to pray, running lists and taking a request down follow what Access & Privileges gives that kind of person |
 | [Expense Claims](/screens/expense-claims) | Lists the claims you raised and those that kind of person would have a part in. Your own name still counts, so your own claims stay |
 | [Purchase Requests](/screens/purchase-requests) | Lists what that kind of person could read, and works out whose turn it is from the preview |
 | [Arrivals](/screens/arrivals) | Only the chosen team, or every team where that kind of person can open the page |
@@ -134,7 +135,7 @@ Some things would be wrong or in the way, so the app leaves them out until the p
 | The card asking to finish setting up | Dashboard |
 | The question about your phone number | Everywhere |
 | Emailing a claim to yourself, your own addresses for that, and opening or downloading its PDF | Expense Claims |
-| Quiet clearing up of files left behind | Expense Claims and [Guest Pastors](/screens/guest-pastors) |
+| Quiet clearing up of files left behind | Expense Claims, [Guest Pastors](/screens/guest-pastors) and [Inventory](/screens/inventory) |
 | Removing your own account | [Your account](/settings/your-account), which says **You are previewing the app as somebody else. Leave the preview to remove your own account.** |
 
 ## Preview as, and the Preview tab

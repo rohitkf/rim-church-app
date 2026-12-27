@@ -64,7 +64,7 @@
    "what": "One email address that has been asked to join, by whom, and whether that address has signed in yet. There is one row for each address.",
    "made": "Written by the server function `invite` when somebody presses **Invite** on [Volunteers](/screens/volunteers) or **Invite someone** on a [team's page](/screens/team-page). Marked accepted by itself the first time that address signs in.",
    "read": "Holders of `people.invite` for that team. Out of the box: the Owner and Admins see all; a Team Head and an Assisting Head see those for their own team. An invitation with no team is seen only by somebody whose right covers every team.",
-   "write": "Nobody adds or changes one directly: the server function does, after asking `may_invite()`. Holders of `people.clear_records` (Owner and Admin out of the box) can delete one from the list, if they can also see it. That does not call back an email already sent.",
+   "write": "Nobody adds or changes one directly: the server function does, after asking `may_invite()`. Holders of `people.clear_records` (Owner and Admin out of the box) can delete one from the list, if they can also see it. Holders of `people.invite` for its team can delete one that is not answered. That does not call back an email already sent.",
    "kept": "Until somebody removes it, or until the account it let in is removed, by an Admin, the Owner or that person. If the team is deleted, or the person who invited is removed, the row stays with that part emptied. No job clears it.",
    "grows": "One row for each address invited, about 150 bytes.",
    "columns": {
@@ -72,7 +72,7 @@
     "email": "The address invited, in small letters, 320 characters at most. Each address appears once.",
     "department_id": "The team they will join, or empty for none.",
     "invited_by": "Who invited them. Empty once that person's account is gone.",
-    "created_at": "When it was sent. An address that has an account, even one not yet used, cannot be invited again. If that account is gone and the row is still here, a new invitation puts its own date here.",
+    "created_at": "When it was sent. An address whose account is in use cannot be invited again. An invitation that is not answered can be sent again, and puts its new date here.",
     "accepted_at": "When that address first signed in. Empty while it is outstanding.",
     "member_type": "How they join the team: `core` or `guest`. Core unless somebody chose guest."
    }
@@ -81,7 +81,7 @@
    "what": "An account that may sign in and do nothing else. While the row is there the person is blocked; taking it away unblocks them. Nothing of theirs is removed.",
    "made": "Made by **Block** and removed by **Unblock**, both in the menu on a person's card on [Volunteers](/screens/volunteers).",
    "read": "Holders of `people.block` (Owner and Admin out of the box). The blocked person can learn only that they are blocked and since when, not the reason or who did it.",
-   "write": "Nobody directly. `block_account()` and `unblock_account()` do it for holders of `people.block`. Only the Owner can block or unblock an Admin. The Owner can never be blocked, and nobody can block themselves.",
+   "write": "Nobody directly. `block_account()` and `unblock_account()` do it for holders of `people.block`. While somebody is an Admin, only the Owner can block or unblock them. The Owner can never be blocked, and nobody can block themselves.",
    "kept": "Until the account is unblocked or removed, or until that person becomes the Owner.",
    "grows": "One small row for each account blocked now. No history of past blocks is kept.",
    "columns": {
@@ -173,7 +173,7 @@
   "join_invited_team_on_profile": "Runs when a profile is made. If that account has already signed in, puts the person on the team they were invited to.",
   "live_table_changed": "Runs after a change to any table that arrives live. It tells open pages the name of the table that changed, never what changed; each page then asks again for what its reader may see. A failure to tell never stops the save.",
   "may_invite": "Says whether a person may invite somebody to a team, from `people.invite`. With no team named, being able to invite to any one team is enough. Asked by the server function `invite`.",
-  "my_data": "Gathers everything held about you: every table whose rows would be deleted with your account, and your account's dates. It leaves out the technical rows, such as the keys that let a phone receive notifications. Used by **A copy of what is kept about you** in [your account](/settings/your-account).",
+  "my_data": "Gathers everything held about you: every table whose rows would be deleted with your account, and your account's dates. It also adds, by name, your part of the church's own records: expense claims, purchase requests, giving, the staff rota, your household and the updates on your prayer requests. It leaves out the technical rows, such as the keys that let a phone receive notifications. Used by **A copy of what is kept about you** in [your account](/settings/your-account).",
   "my_profile": "Gives you your own whole profile row, the private columns included, and nobody else's.",
   "my_profile_gaps": "Lists the questions of the first joining form you have not answered, by name.",
   "my_profile_gaps_for": "Lists the questions you have not answered for the version of the joining form your copy of the app knows, never past the newest version.",
@@ -203,7 +203,7 @@
   "session_person_note_set": "Writes, changes or removes what one person should do in a session, 2,000 characters at most. For holders of `svc.sessions` (Owner and Admin out of the box), and for holders of `planner.substitute` or `planner.translator` when that person is the substitute or the translator. Refuses a guest with no account and a service that is over. Tells the person there is something new to read, at most once in 30 minutes for each session.",
   "setup_outstanding": "Says whether somebody has anything left to set up: a blank detail, the joining form, the tour, location, the app on their phone, or notifications. For other functions only.",
   "submit_feedback": "Sends feedback about the app and notifies the Owner and everybody who holds `feedback.manage`, with its first line. Needs `feedback.send` (the Owner, Admins and everybody on a team out of the box). A second form carries a request key, so that a repeated press is carried out once.",
-  "unblock_account": "Takes a block away. Needs `people.block`; only the Owner can unblock an Admin.",
+  "unblock_account": "Takes a block away. Needs `people.block`; while somebody is an Admin, only the Owner can unblock them.",
   "user_roles_guard_admin_edit": "Runs before a standing is changed. Stops an Admin row being turned into something else, or given to somebody else, unless it is your own or you hold `people.unadmin`. The Owner's can never be changed that way. It does not hold up the database's own work.",
   "user_roles_guard_admin_removal": "Runs before a standing is deleted. An Admin row can go only if it is your own or you hold `people.unadmin`, and never the Owner's. It does not hold up the database's own timed jobs."
  }

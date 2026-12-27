@@ -106,6 +106,8 @@ After the last date has passed, a notice says what will happen to people's detai
 
 A red box says the day it was cancelled, the words that were sent to everybody, and either how many refunds are still owed and how much, or **Nothing is owed back.**
 
+While the event is still ahead it also says when somebody was not emailed, for example **2 people have not been emailed about this.** Whoever may cancel an event has **Send the emails again** beside it. It writes only to those who were not told.
+
 ### The link
 
 | What you see | What it does | When it shows |
@@ -318,7 +320,7 @@ The three dots hold everything else. An item shows only to somebody who may do i
 | **Not received, ask again** | Nothing in the account matches. They are emailed. Asks first |
 | **Waive the payment** | Lets it go. Their ticket is valid and the money is not counted as received. It is offered on a paid registration too |
 | **Back to not paid** | It was marked paid or waived by mistake |
-| **Check in** / **Undo check-in** | They have arrived, or it was pressed by mistake. Greyed out while they owe: **Not until it is paid: mark it paid or waive it first** |
+| **Check in** / **Undo check-in** | They have arrived, or it was pressed by mistake. On an event of several days, **Undo check-in** is for today's, and once the event is over for the last one. Greyed out while they owe: **Not until it is paid: mark it paid or waive it first** |
 | **Remove promo code** | Takes the discount off again. Greyed out when they are checked in, have said they paid, or have a payment recorded |
 | **The payment did arrive** | For a cancelled registration, or a cancelled event: the money was found, so a refund is now owed |
 | **Put back** | Brings a cancelled registration back, if its tickets still fit. Not one that was refunded |
@@ -383,10 +385,11 @@ When details have been sent it lists **Name**, **Sort code**, **Account**, **IBA
 **Point the camera at the QR code on a ticket.** The camera starts at once.
 
 - A ticket that is paid or free, for today, is checked in straight away and the phone buzzes.
-- One that still owes says **Payment needed** and how much, and offers **Paid & check in** for taking the money at the same time.
+- One that still owes says **Payment needed** and how much, and offers **Paid & check in**, to somebody who may take payments, for taking the money at the same time.
 - One whose payment has been verified but not marked says **To mark as paid**. There is nothing to collect.
 - One for another day says **For another day:** with the date. It is not checked in by itself. The button **Check in** is there if you want it, or **Check in all 3** for three tickets.
 - The others say **Not a ticket for this event**, **Cancelled — not valid**, or that they are already checked in and when. One that came on an earlier day says **not yet today**.
+- It says **Checking in…** until the check-in is saved, and **Not checked in** in red if it was not. **Check in** tries again.
 - **Undo check-in** takes back a scan. **Next** goes on to the next ticket. **Done** closes the scanner.
 - With no camera, use **Or type the code** and **Enter code**. If the camera was refused, the page says how to allow it. A browser with no camera to give says **This browser will not give the page a camera. Type the code below.**
 
@@ -396,13 +399,13 @@ When details have been sent it lists **Name**, **Sort code**, **Account**, **IBA
 
 **Registration closes for good and the event leaves the church diary. Every order is kept. Everyone who registered is emailed, and their ticket says the event was cancelled.**
 
-When people have paid, the box also says how many orders that touches.
+When people have paid, and the payment has been marked or seen in the account, the box also says how many orders that touches.
 
 1. Write **A word to everyone (optional)**, up to 1,000 characters. It goes in the email.
 2. Under **Type the event’s name to cancel it**, type the name. **Copy name** saves you the typing.
 3. Press **Cancel the event**, or **Keep it on** to leave it.
 
-It says **Event cancelled**, with how many refunds are owed. A cancelled event cannot be opened again.
+It says **Event cancelled**, with how many refunds are owed. If any of the emails did not go, a message says how many, with **Send the emails again**. A cancelled event cannot be opened again.
 
 ### Delete the event
 
@@ -558,12 +561,12 @@ More is on [Emails](/messages/emails) and [Notifications](/messages/notification
 | What | Table | How long |
 |---|---|---|
 | The event and how it is set up | `registration_events` and the tables on [the form's page](/screens/registration-editor#what-is-kept-and-for-how-long) | Until it is deleted |
-| Each registration | `registration_orders` | Until the event is deleted. Personal details are blanked after 90 days, or what the setting says |
+| Each registration | `registration_orders` | Until the event is deleted. Personal details are blanked after 90 days, or what the setting says. Somebody still owed a refund keeps theirs until it is marked as sent |
 | Each ticket | `registration_order_tickets` | The same |
 | Each day's check-in | `registration_check_ins` | Until the event is deleted |
 | Invite links | `registration_invites` | Until deleted, by hand or with the event. Who they were for is blanked with the rest |
 | Messages | `registration_messages` | Deleted when personal details are blanked, or with the event. 500 are shown |
-| Bank details for a refund | `registration_refund_details` | Until it is marked refunded, or the event is deleted. After it is marked refunded, a copy is kept for 10 minutes so that **Undo** can put it back |
+| Bank details for a refund | `registration_refund_details` | Until it is marked refunded, the registration is put back, or the event is deleted. After it is marked refunded or put back, a copy is kept for 10 minutes so that **Undo** can put it back |
 | How a registration was before your last change | `registration_order_undos` | 10 minutes. Cleared every 5 minutes |
 | Receipts people sent | The private file store `registration-proofs` | Until details are blanked or the event is deleted |
 | Cards or Table | On your own device | Until you change it, or clear the browser |

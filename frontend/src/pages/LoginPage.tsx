@@ -68,7 +68,7 @@ export function LoginPage() {
     // asks again (lib/signInTries).
     const wait = waitFor(email)
     if (wait > 0) {
-      setError(`Too many wrong passwords. Try again in ${waitWords(wait)}, or use “Forgot password?” to choose a new one.`)
+      setError(`Too many wrong passwords. Try again in ${waitWords(wait)}, or press “Forgot?” to choose a new one.`)
       return
     }
     setSubmitting(true)
@@ -126,12 +126,16 @@ export function LoginPage() {
     }
   }
 
-  /** What the server said, and one more wrong password counted when that is what it was. */
+  /**
+   * What the server said, and one more wrong password counted when that is
+   * what it was. The one that earns a wait says so alone: with the service's
+   * own words in it, the page would draw the ordinary wrong-password box.
+   */
   function refused(message: string): string {
     if (!/invalid login credentials/i.test(message)) return message
     const earned = noteWrongPassword(email)
     return earned > 0
-      ? `${message}. That is ${TRIES_BEFORE_A_WAIT} wrong passwords: try again in ${waitWords(earned)}, or use “Forgot password?” to choose a new one.`
+      ? `That is ${TRIES_BEFORE_A_WAIT} wrong passwords. Try again in ${waitWords(earned)}, or press “Forgot?” to choose a new one.`
       : message
   }
 
@@ -157,7 +161,7 @@ export function LoginPage() {
           they had been signed out by accident and try again, and again. */}
       {closed && (
         <div role="status" className="mb-4 rounded-[var(--radius-chip)] bg-surface-container px-4 py-3 text-body-sm text-on-surface-variant">
-          <p>Your account has been removed, and everything that was yours went with it.</p>
+          <p>Your account has been removed, and what was only yours went with it. The church keeps its own records, such as expense claims and giving.</p>
         </div>
       )}
 

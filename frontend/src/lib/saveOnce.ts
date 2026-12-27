@@ -52,7 +52,7 @@ export const SAVE_ONCE_TABLES: ReadonlySet<string> = new Set([
   'rota_release_requests', 'rota_tags', 'service_debrief_items', 'service_debriefs', 'service_series',
   'service_session_assignees', 'service_session_comments', 'service_sessions', 'service_template_sessions', 'service_templates',
   'services', 'set_list_items', 'songs', 'stage_areas', 'stage_blocks', 'stage_comments', 'stage_layouts',
-  'team_messages', 'team_poll_options', 'team_poll_votes', 'team_polls', 'user_roles',
+  'team_messages', 'team_poll_options', 'team_poll_votes', 'user_roles',
   // The church's claim categories (0352) and the Pastor's Diary (0354): the app inserts both.
   'expense_claim_categories', 'diary_entries',
   // The church's call categories (0383): the app inserts them.
@@ -75,8 +75,8 @@ export const NOT_INSERTED_BY_THE_APP: ReadonlySet<string> = new Set([
   'expense_claims', 'expense_claim_events', 'expense_claim_files', 'expense_claim_items',
   // Emails to the approvers and buyers (0416), and what is on a purchase request (0417): only through their functions.
   'staff_mail', 'purchase_request_files', 'purchase_request_events',
-  // A written poll's answers (0407): only through poll_answer_set().
-  'team_poll_answers',
+  // A poll with its options (0443): only through post_poll(). A written poll's answers (0407): poll_answer_set().
+  'team_polls', 'team_poll_answers',
   // Call requests (0353): asked, stepped and withdrawn only through their functions.
   'call_requests', 'call_request_events', 'expense_claim_payee_news', 'recycle_bin', 'diary_bookings',
   // The guest pastors directory (0366): kept only through its functions.
@@ -105,11 +105,13 @@ export const SAVE_ONCE_FUNCTIONS: ReadonlySet<string> = new Set([
   'send_announcement',
   'alert_team',
   'post_church_update',
+  'post_poll',
   'raise_issue',
   'submit_feedback',
   'prayer_ask',
   'prayer_add_update',
   'create_service_series',
+  'create_service',
   'add_guest_to_team',
   'push_onboarding',
   'prompt_setup',

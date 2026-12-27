@@ -134,7 +134,7 @@ Two reminders are shown with it, on telling the church about changes and on clai
 | **Yes, still right** | Puts today's date on the declaration | "Thank you. Your declaration is confirmed." If it fails: "It could not be confirmed." |
 | **My details have changed** | Opens the form | See the form |
 
-**Cancelling** asks "Cancel your Gift Aid declaration?" with "Gift Aid is not claimed on what you give from today. What you gave before today still counts." The buttons are **Cancel it** and **Keep it**. After: "Your declaration is cancelled." If it fails: "It could not be cancelled."
+**Cancelling** asks "Cancel your Gift Aid declaration?" with "Gift Aid is not claimed on what you give from today. What you gave before today still counts." For one made out loud, before its written record has gone or within 30 days of it, it says "It is as if you had never made it: Gift Aid is not claimed on any gift it covers." The buttons are **Cancel it** and **Keep it**. After: "Your declaration is cancelled." If it fails: "It could not be cancelled."
 
 ### The Gift Aid form
 
@@ -225,7 +225,7 @@ The buttons are **Tell the church** and **Cancel**. When it works: "Thank you. T
 | "Giving is not open to you." | The page was closed to them while it was open on their screen |
 | "That did not go through." | Anything else |
 
-Telling the church twice about a gift of the same amount, on the same day, given the same way, while the first is waiting, keeps one report.
+Telling the church twice about a gift of the same amount, on the same day, given the same way, for the same thing and through the same link, while the first is waiting, keeps one report.
 
 ### What you have given
 
@@ -307,7 +307,7 @@ stateDiagram-v2
 - A new address or name does not need a new declaration. Saving it also counts as the yearly check.
 - Moving into or out of the UK does. The old declaration is cancelled from today and the new one starts today. The form says "The one you have still covers what you gave before today."
 - The words agreed to are kept with the declaration, as they were on the day. Changing the church's name for Gift Aid later does not change them.
-- Cancelling does not undo Gift Aid on gifts made before that day.
+- Cancelling does not undo Gift Aid on gifts made before that day, except for one made out loud within 30 days of its written record, which is as if it had never been made.
 
 ### Who is on the giving records
 

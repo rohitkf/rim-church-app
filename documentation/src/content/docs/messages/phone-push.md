@@ -104,7 +104,8 @@ The app never asks by itself when it opens. The question comes only after the bu
 | (no words) | Nobody has been asked on this device yet | **Turn on notifications**, which says **Just a moment…** while it works |
 | **Notifications are on. Checking this device…** | Permission is given, and the app is making sure the device is registered | **Turn off** |
 | **Notifications are on for this device.** | All is well. It is reached even while the app is closed | **Turn off** |
-| **Notifications are on while the app is open.** | Permission is given, but this browser cannot be reached while the app is closed, or **Turn off** was just pressed | **Turn off** |
+| **Notifications are on while the app is open.** | Permission is given, but this browser cannot be reached while the app is closed | **Turn off** |
+| **Notifications are off for this device.** | **Turn off** was pressed here. It stays off until **Turn on** is pressed | **Turn on** |
 | **Notifications are on here, but not while the app is closed.** | Registering the device failed | **Try again** |
 | **Notifications are blocked for this site. Your browser’s site settings can undo that.** | The answer was No. The app may not ask again | None |
 | **Add RIM to your Home Screen to get notifications on this phone.** | An iPhone or iPad using the app inside the browser | None |
@@ -117,14 +118,16 @@ When it goes wrong, one of these shows under it:
 
 ### It repairs itself
 
-Browsers sometimes throw an address away without saying so. Whenever the bell panel or Settings › Notifications is opened on a device that has permission, the app registers the device again. If the address is the same, nothing changes. If it is new, the new one is saved.
+Browsers sometimes throw an address away without saying so. Whenever the bell panel or Settings › Notifications is opened on a device that has permission and was not turned off, the app registers the device again. If the address is the same, nothing changes. If it is new, the new one is saved.
 
 ### One device, one person
 
 A device belongs to whoever registered on it last. When a second person signs in on the same phone and it registers for them, it stops being the first person's. So a shared tablet does not get both people's messages.
 
+Signing out takes the device off the list as well. When the same person signs in there again, it is put back by itself.
+
 :::tip
-Before you give a phone or tablet to somebody else, press **Turn off** and then sign out.
+Before you give a phone or tablet to somebody else, sign out while it has a signal.
 :::
 
 ## Turning it off
@@ -132,8 +135,7 @@ Before you give a phone or tablet to somebody else, press **Turn off** and then 
 | To do this | Do this |
 |---|---|
 | Stop board posts or team chat on your phone | Use the two switches below |
-| Stop everything on one device for good | Turn notifications off for the app in that phone's or browser's own settings |
-| Forget this device now | Press **Turn off**. The address is thrown away and deleted. The phone's own permission stays, so the app registers the device again the next time the bell panel or Settings › Notifications is opened there |
+| Stop everything on one device | Press **Turn off** there. The address is thrown away and deleted, and it stays off until **Turn on** is pressed |
 
 ## Choosing what reaches the phone
 
@@ -167,7 +169,7 @@ What keeps it quiet:
 
 ### While the app is open but not on screen
 
-If the app is running behind something else, it hears about a new line straight away and can show a notice by itself, without the push service. That notice always has the icon the app came with, and has one line for each kind, team chats included. This is why a device that says **Notifications are on while the app is open.** still gets some.
+If the app is running behind something else, it hears about a new line straight away and can show a notice by itself, without the push service. A kind you switched off stays in the bell only. That notice always has the icon the app came with, and has one line for each kind, team chats included. This is why a device that says **Notifications are on while the app is open.** still gets some.
 
 ## Sending to many at once
 
@@ -236,7 +238,7 @@ At most 20 such lines are written in an hour, so a bad day does not bury the res
 
 | Table | What is in it | How long |
 |---|---|---|
-| `push_subscriptions` | One line for each device: whose it is, its address, the two keys that encrypt messages for it, and when it was added | Until **Turn off** is pressed, the push service says it is gone, or the account is deleted |
+| `push_subscriptions` | One line for each device: whose it is, its address, the two keys that encrypt messages for it, and when it was added | Until **Turn off** is pressed or they sign out there, the push service says it is gone, or the account is deleted |
 | `push_preferences` | Each person's two switches. Somebody with no line has both on | Until the account is deleted |
 | `notifications` | The lines themselves | See [Notifications](/messages/notifications#what-is-kept-and-for-how-long) |
 | `health_events` | Pushes and emails that failed: how many and why, never who or what it said | 30 days |
@@ -254,7 +256,7 @@ These are set once by whoever looks after the servers. Their values are secret a
 | `VAPID_SUBJECT` | The same | A contact the push services can write to about problems |
 | `push_notify_url`, `push_notify_key` | The database's vault, a locked store for secrets | Where the database sends its calls, and the key it shows |
 
-If the push key is ever changed, an address made with the old one stops working and every device needs a new one. On each device, press **Turn off**, then open Settings › Notifications again.
+If the push key is ever changed, an address made with the old one stops working and every device needs a new one. On each device, press **Turn off**, then **Turn on**.
 
 The same server function also sends the emails about expense claims, purchase requests and guest pastors. Those go out whether or not a person has a phone registered. See [Emails](/messages/emails) and [Server functions](/build/server-functions).
 

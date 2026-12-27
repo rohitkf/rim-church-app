@@ -52,7 +52,7 @@ const NOTIFICATIONS: Record<string, { label: string; href: string }> = {
   team_join_declined: { label: 'Your request to join a team was declined', href: '/departments' },
   availability_reminder: { label: 'Can you serve? Your team is waiting on you', href: '/availability' },
   checklist_reminder: { label: 'Your service checklist still has something on it', href: '/checklists' },
-  team_alert: { label: 'A message from your team', href: '/messages' },
+  team_alert: { label: 'A message from your team', href: '/team-chat' },
   announcement: { label: 'A message from the church', href: '/' },
   team_poll: { label: 'There is a poll for you', href: '/polls' },
   church_update: { label: 'News from the church', href: '/updates' },
@@ -67,6 +67,7 @@ const NOTIFICATIONS: Record<string, { label: string; href: string }> = {
   stage_move_request: { label: 'Somebody wants to move a locked block on a stage layout', href: '/stage' },
   stage_move_decided: { label: 'Your request to move a block was answered', href: '/stage' },
   mention: { label: 'Someone mentioned you', href: '/messages' },
+  team_mention: { label: 'Someone mentioned you in your team chat', href: '/team-chat' },
   rota_dropout: { label: 'Somebody has dropped off your rota', href: '/rota' },
   availability_change_request: {
     label: 'Somebody is asking to change their answer',
@@ -101,6 +102,9 @@ const NOTIFICATIONS: Record<string, { label: string; href: string }> = {
   registration_message: { label: 'Somebody asked for help with an event', href: '/registrations' },
   call_time: { label: 'When your team is due in', href: '/rota' },
   health_note: { label: 'Something in the app has failed', href: '/settings/health' },
+  ownership_offered: { label: 'You have been offered ownership of the app', href: '/volunteers' },
+  ownership_accepted: { label: 'Your offer of ownership was accepted', href: '/volunteers' },
+  ownership_declined: { label: 'Your offer of ownership was declined', href: '/volunteers' },
 }
 
 /*
@@ -508,6 +512,12 @@ async function sendMail(key: string, id: string, mail: Mail): Promise<{ ok: bool
   return { ok: false, detail }
 }
 
+/** A read that failed sends nothing, and would otherwise be heard of by nobody: App Health is told. */
+async function couldNotRead(what: string, why: string) {
+  console.error('could not read the emails to send', what, why)
+  await supabase.rpc('push_note_failures', { p_detail: `${what} could not be read from the database, so none were sent this time: ${why}` }).then(() => undefined, () => undefined)
+}
+
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 /**
@@ -523,6 +533,7 @@ const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
  */
 async function emailClaims(ids: string[]): Promise<number> {
   const { data, error } = await supabase.rpc('expense_claim_emails_for', { p_ids: ids })
+  if (error) await couldNotRead('Expense claim emails', error.message)
   if (error || !data?.length) return 0
   const key = Deno.env.get('RESEND_API_KEY')
   const from = Deno.env.get('REGISTRATION_FROM')
@@ -580,6 +591,7 @@ const CHURCH_NAME = 'Rehoboth International Ministries'
  */
 async function emailPayees(ids: string[]): Promise<number> {
   const { data, error } = await supabase.rpc('expense_claim_payee_news_for', { p_ids: ids })
+  if (error) await couldNotRead('Emails to guests about their claims', error.message)
   if (error || !data?.length) return 0
   const key = Deno.env.get('RESEND_API_KEY')
   const from = Deno.env.get('REGISTRATION_FROM')
@@ -612,7 +624,7 @@ async function emailPayees(ids: string[]): Promise<number> {
  */
 async function emailStaff(ids: string[]): Promise<number> {
   const { data, error } = await supabase.rpc('staff_mail_for', { p_ids: ids })
-  if (error) console.error('could not read the emails to send', error.message)
+  if (error) await couldNotRead('Emails about claims and purchases', error.message)
   if (error || !data?.length) return 0
   const key = Deno.env.get('RESEND_API_KEY')
   const from = Deno.env.get('REGISTRATION_FROM')
@@ -652,6 +664,7 @@ async function emailStaff(ids: string[]): Promise<number> {
  */
 async function emailGuestPastors(ids: string[]): Promise<number> {
   const { data, error } = await supabase.rpc('guest_pastor_mail_for', { p_ids: ids })
+  if (error) await couldNotRead('Emails to guest pastors', error.message)
   if (error || !data?.length) return 0
   const key = Deno.env.get('RESEND_API_KEY')
   const from = Deno.env.get('REGISTRATION_FROM')
@@ -812,6 +825,7 @@ function deepLink(type: string, referenceId: string | null | undefined): string 
   if (!referenceId) return null
   if (type === 'team_join_approved') return `/departments/${referenceId}`
   if (type === 'team_chat') return `/team-chat?team=${referenceId}`
+  if (type === 'team_alert' || type === 'team_mention') return `/team-chat?message=${referenceId}`
   // A poll's and an update's reference is the thing itself, so the link
   // opens the page at it.
   if (type === 'team_poll') return `/polls?poll=${referenceId}`
@@ -821,5 +835,8 @@ function deepLink(type: string, referenceId: string | null | undefined): string 
   if (type === 'purchase_request') return `/purchases?request=${referenceId}`
   if (type === 'service_issue') return `/issues?issue=${referenceId}`
   if (type === 'feedback_received' || type === 'feedback_answered') return `/feedback?feedback=${referenceId}`
+  if (type === 'registration_sold_out') return `/registrations/${referenceId}`
+  if (type === 'registration_message') return `/registrations/${referenceId}#messages`
+  if (type === 'guest_pastor') return `/guest-pastors/${referenceId}`
   return null
 }

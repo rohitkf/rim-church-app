@@ -101,13 +101,37 @@ describe('the board while the Owner previews a role', () => {
     ],
   }
 
-  it('is left alone when nothing is previewed, or a Pastor is', () => {
-    expect(previewedBoard(owners, null)).toBe(owners)
-    expect(previewedBoard(owners, { as: 'pastor' })).toBe(owners)
+  const all = () => true
+  const none = () => false
+
+  it('is left alone when nothing is previewed, or a role with every prayer right is', () => {
+    expect(previewedBoard(owners, null, none)).toBe(owners)
+    expect(previewedBoard(owners, { as: 'pastor' }, all)).toBe(owners)
+    // An Admin has them out of the box: the private requests are there for a real one.
+    expect(previewedBoard(owners, { as: 'admin' }, all)).toBe(owners)
+  })
+
+  it('goes by each right on its own', () => {
+    const lists = previewedBoard(owners, { as: 'head', teamId: 'd1' } as never, (c) => c === 'prayer.lists')
+    expect(lists).toMatchObject({ pastoral: false, may_assign: false, may_run_lists: true })
+    expect(lists.lists.map((l) => l.id)).toEqual(owners.lists.map((l) => l.id))
+    expect(lists.requests.map((r) => r.id)).toEqual(['anon', 'named', 'own'])
+    const reads = previewedBoard(owners, { as: 'pastor' }, (c) => c === 'prayer.pastoral')
+    expect(reads).toMatchObject({ pastoral: true, may_assign: false, may_run_lists: false })
+    expect(reads.requests).toHaveLength(owners.requests.length)
+  })
+
+  it('keeps a private request somebody was asked to pray for until it is answered', () => {
+    const asked = { by: null, note: null, at: '2026-01-01T00:00:00Z' } as never
+    const board = { ...owners, requests: [
+      request({ id: 'open', kind: 'private', assigned_to_me: asked }),
+      request({ id: 'done', kind: 'private', status: 'answered', assigned_to_me: asked }),
+    ] }
+    expect(previewedBoard(board, { as: 'church' }, none).requests.map((r) => r.id)).toEqual(['open'])
   })
 
   it('takes away the pastors’ view for anybody else: private requests, anonymous names, who prayed, the tools', () => {
-    const b = previewedBoard(owners, { as: 'church' })
+    const b = previewedBoard(owners, { as: 'church' }, none)
     expect(b).toMatchObject({ pastoral: false, moderator: false, may_assign: false, may_run_lists: false })
     expect(b.requests.map((r) => r.id)).toEqual(['anon', 'named', 'own'])
     const anon = b.requests.find((r) => r.id === 'anon')!
@@ -119,6 +143,6 @@ describe('the board while the Owner previews a role', () => {
   })
 
   it('keeps an Admin able to take down a general request', () => {
-    expect(previewedBoard(owners, { as: 'admin' }).moderator).toBe(true)
+    expect(previewedBoard(owners, { as: 'admin' }, none).moderator).toBe(true)
   })
 })

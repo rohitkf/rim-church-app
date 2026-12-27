@@ -168,7 +168,7 @@ Each document is marked **Invoice / receipt**, **Insurance**, **Warranty** or **
 | **Could not open that document.** | No link could be made for it |
 | **A link needs to start with http:// or https://** | A web link was typed another way |
 
-**When it is deleted:** at once, after the question **Remove this document?** The question says: "The file is deleted from storage as well as from the item." A document cannot be changed in place. Remove it and add the new one.
+**When it is deleted:** at once, after the question **Remove this document?** The question says: "The file is deleted from storage as well as from the item." When the item or its team is deleted, the file is cleared a little later (see [Clearing up](#clearing-up)). A document cannot be changed in place. Remove it and add the new one.
 
 ### Receipts and proof of payment on claims: `expense-receipts`
 
@@ -220,7 +220,7 @@ These people may read a request:
 
 One request holds 20 files at most. The messages are the same as for receipts.
 
-**When it is deleted:** at once, with the request. A purchase request does not go to Recently deleted. Once the price has been checked and approved for the team, only the Owner can delete the request.
+**When it is deleted:** at once, with the request. When a whole team is deleted, the files of its requests are cleared a little later (see [Clearing up](#clearing-up)). A purchase request does not go to Recently deleted. Once the price has been checked and approved for the team, only the Owner can delete the request.
 
 ### Event pictures: `registration-images`
 
@@ -261,7 +261,7 @@ Only the newest file belongs to the ticket. When another one is sent, the one be
 
 The person who sent it cannot open it again from the ticket. Only the church can.
 
-**When it is deleted:** with the event, or from 90 days after the event's last date, when the personal details on its registrations are cleared. The file itself goes the next time somebody clears up. The church can change the 90 days in [Settings › Page by Page](/settings/page-by-page).
+**When it is deleted:** with the event, or from 90 days after the event's last date, when the personal details on its registrations are cleared. Somebody still owed a refund keeps theirs until it is marked as sent. The file itself goes in the same night, or the next. The church can change the 90 days in [Settings › Page by Page](/settings/page-by-page).
 
 ### Guest pastors: `guest-pastors`
 
@@ -303,12 +303,13 @@ The database cannot delete a file by itself. It can only say which files no long
 | Files | Cleared when this page is opened | By whom | How old a file must be |
 |---|---|---|---|
 | Receipts of claims that are gone | [Expense Claims](/screens/expense-claims) | Whoever holds `claims.decide` | 1 hour |
-| Pictures and payment proofs that were replaced or whose event is gone, and proofs whose details are cleared | [Registrations](/screens/registrations) | Whoever may manage or delete registration events | 1 day |
+| Pictures and payment proofs that were replaced or whose event is gone, and proofs whose details are cleared | [Registrations](/screens/registrations), and every night by itself | Whoever may manage or delete registration events | 1 day |
 | Files of guest pastors and visits that are gone, and photos that were replaced | [Guest Pastors](/screens/guest-pastors) | Whoever holds `guests.pastors` | 1 day |
+| Papers, handbooks and purchase request files whose item, team or request is gone | [Inventory](/screens/inventory) | Whoever may change that team's items or edit the team. For the files of a deleted team, whoever may create teams | 1 day |
 
 The age is there so that a file somebody is sending at that very moment is not taken for a stray one. Each visit clears up to 200 files, or 500 for registrations. The next visit does the rest.
 
-Opening the page in [a preview](/access/previews) clears nothing for claims and guest pastors.
+Opening the page in [a preview](/access/previews) clears nothing for claims, guest pastors and Inventory.
 
 If nobody with the right opens the page for a while, the files simply wait. They stay as private as before.
 
@@ -317,7 +318,7 @@ If nobody with the right opens the page for a while, the files simply wait. They
 | What | Deleted |
 |---|---|
 | Logo, icons, Giving QR picture, handbook | When it is replaced or removed |
-| Inventory document | When it is removed |
+| Inventory document | When it is removed, or after its item is deleted |
 | Purchase request's files | With the request, at once |
 | Claim's receipts | After the claim has been in Recently deleted for 30 days |
 | Event picture | With the event, or after it is replaced |

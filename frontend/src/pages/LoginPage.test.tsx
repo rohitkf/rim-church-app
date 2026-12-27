@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { LoginPage } from './LoginPage'
 import { whereTheyWereHeaded } from '../lib/afterSignIn'
+import { noteWrongPassword } from '../lib/signInTries'
 
 const signIn = vi.fn()
 
@@ -40,6 +41,20 @@ describe('LoginPage', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /^sign in$/i })).not.toBeDisabled(),
     )
+  })
+
+  it('says there is a wait on the wrong password that earns one, and on the next press', async () => {
+    localStorage.clear()
+    for (let i = 0; i < 4; i += 1) noteWrongPassword('ada@example.com')
+    signIn.mockResolvedValueOnce({ error: { message: 'Invalid login credentials' } })
+    await submit()
+    expect(await screen.findByText('That is 5 wrong passwords. Try again in 1 minute, or press “Forgot?” to choose a new one.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Forgot?' })).toBeInTheDocument()
+    const asked = signIn.mock.calls.length
+    await userEvent.click(screen.getByRole('button', { name: /^sign in$/i }))
+    expect(await screen.findByText(/^Too many wrong passwords\. Try again in /)).toBeInTheDocument()
+    expect(signIn.mock.calls).toHaveLength(asked)
+    localStorage.clear()
   })
 
   it('never stays on "Signing in…" when the request fails outright', async () => {

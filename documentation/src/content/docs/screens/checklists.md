@@ -89,6 +89,7 @@ The database lets these people read ticks: the person on the role, the members, 
 | **No services scheduled yet — add one from the Service Planner.** | There is no service at all, and you may make one (`svc.manage`) |
 | **No services scheduled yet — check back soon.** | There is no service at all |
 | **Your checklist appears here once the rota puts you on a role for this service. Your team head assigns roles under Team Rota.** | There is nothing for you on any service the page lists. "Team Rota" is a link |
+| **This page holds the checklists of your own roles, and of teams you verify or sign off. You have none of those, so it is empty for you. It does not mean the teams have nothing to do.** | The same, for Overwatch or a Pastor who is on no team |
 | **You have no role on the rota for the service coming up** (or "the services coming up") and the days, then **Your team head assigns roles under Team Rota.** | You have something under **Finished services**, and nothing on the services still ahead |
 | **Nothing left to prepare for. What was ticked is under Finished services.** | Everything on the page has ended |
 | **The service you came from is not on this page: it is further ahead, or longer ago, than this page lists.** | You followed a link to a service the page does not list, or one with nothing for you on it |
@@ -112,7 +113,7 @@ Each day has its own heading: "Today" and the date, or the date alone, with the 
 |---|---|---|
 | The service's name, the number of roles, and an arrow | Folds and unfolds the card | Always |
 | A green **Finished · closed** label | Nothing here can be ticked any more | Once the last part has closed |
-| **Remind whoever hasn't finished** | Sends a reminder. It reads **Sending…** while it works, and the answer appears beside it. Grey until the call time, except for the Owner. See [The reminder](#the-reminder) | To somebody with `day.nudge`, until the service is closed. With the right for every team it reminds every team. With the right for teams of your own, it shows when exactly one of them is at the service, and reminds that team |
+| **Remind whoever hasn't finished** | Sends a reminder. It reads **Sending…** while it works, and the answer appears beside it. Grey until the call time, except for the Owner. See [The reminder](#the-reminder) | To somebody with `day.nudge`, until **Editing stays open for** has passed after the service. With the right for every team it reminds every team. With the right for teams of your own there is one button for each of them at the service. When there is more than one, each names its team and waits for that team's own call time |
 | A line such as **The reminder and the teams' ready lights open at the call time: 07:00 on** and the day, with a countdown | Says when those two begin to work. It names only the one you could use, and says "the first call time" when the teams' times differ | Until the call time, to people who could use them |
 | **Open to you now, as the Owner. Everybody else waits for the call time:** then the time and the day, with a countdown | The same, for the Owner | Until the call time |
 | **The service has ended. The After the service checklist stays open until** and a time | Says how long is left to finish packing away | From the end until that part closes |

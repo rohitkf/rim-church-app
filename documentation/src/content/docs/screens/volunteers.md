@@ -38,7 +38,8 @@ This is what each kind of person may do out of the box. Only the Owner and an Ad
 | See ages | Yes | Yes | No | No | No | No | No | No | No | `people.ages` |
 | See the **Under 18** mark | Yes | Yes | No | No | Yes | Yes | No | No | No | `people.minors` |
 | Invite somebody, and see invitations in the history | Yes | Yes | No | No | Own team | Own team | No | No | No | `people.invite` |
-| Remove a line from the invitation history | Yes | Yes | No | No | No | No | No | No | No | `people.clear_records` |
+| Remove an unanswered invitation from the history | Yes | Yes | No | No | Own team | Own team | No | No | No | `people.invite` or `people.clear_records` |
+| Remove an accepted invitation from the history | Yes | Yes | No | No | No | No | No | No | No | `people.clear_records` |
 | Put somebody on a team from here | Yes | Yes | No | No | No | No | No | No | No | An Admin's or the Owner's, with `team.members` |
 | Make or step down a Head or Assisting Head | Yes | Yes | No | No | No | No | No | No | No | `people.roles` |
 | Make or remove Overwatch and Pastor | Yes | Yes | No | No | No | No | No | No | No | `people.roles` |
@@ -46,7 +47,7 @@ This is what each kind of person may do out of the box. Only the Owner and an Ad
 | Take Admin away from somebody else | Yes | Yes | No | No | No | No | No | No | No | `people.unadmin` |
 | Offer ownership of the app | Yes | No | No | No | No | No | No | No | No | The Owner's alone, not in the grid |
 | Block and unblock an account | Yes | Yes | No | No | No | No | No | No | No | `people.block` |
-| Block, unblock or remove an Admin's account | Yes | No | No | No | No | No | No | No | No | The Owner's alone |
+| Block, unblock or remove somebody who is an Admin | Yes | Not until Admin is taken away | No | No | No | No | No | No | No | The Owner's alone while they are an Admin |
 | Remove an account | Yes | Yes | No | No | No | No | No | No | No | `people.remove` |
 | Link a family | Yes | Yes | No | Yes | No | No | No | No | No | `people.family` |
 | See somebody's DBS, and mark it verified | Yes | Yes | No | Yes | No | No | No | No | No | `people.compliance` |
@@ -63,7 +64,7 @@ Four limits hold whatever the grid says:
 
 - Nobody can block or remove the Owner's account, or take Admin away from the Owner.
 - Nobody can block or remove their own account here. Removing your own is in [Settings › Your account](/settings/your-account).
-- Only the Owner can block, unblock or remove an Admin.
+- While somebody is an Admin, only the Owner can block, unblock or remove them. Whoever may take Admin away can do that first, and then do the rest.
 - Nobody but the Owner can mark their own DBS verified.
 
 ## What is on the page
@@ -155,7 +156,7 @@ At the foot of the card:
 |---|---|---|
 | **Add to a team…** | A list of the teams they are not on. Choosing one shows **Add**, which puts them on it as a core member at once | Owner and Admins |
 | **Family** | Opens their family, below | `people.family` |
-| **No DBS**, **DBS: no details**, **DBS to check** or **DBS verified** | Says where their DBS stands, and opens it, below. A DBS check is the official check of somebody's criminal record | `people.compliance` |
+| **No DBS**, **DBS: not answered**, **DBS: no details**, **DBS to check** or **DBS verified** | Says where their DBS stands, and opens it, below. A DBS check is the official check of somebody's criminal record | `people.compliance` |
 | Three dots | Opens the menu of things done to the account itself, next | Whoever has at least one of them |
 
 ### The three-dots menu
@@ -168,8 +169,8 @@ Each line shows only to somebody who may do it, and only when it makes sense for
 | **Remove admin** | "They keep their account and their teams, but lose every app-wide privilege." | `people.unadmin`. Not on your own card or the Owner's |
 | **Make Overwatch**, with "Sees every team, changes almost nothing" under it | "They will see every team — rotas, availability, checklists, chats, debriefs and issues — and change almost nothing. What they may post or raise is in Settings › Overwatch." | `people.roles`. Not for somebody who is already an Admin |
 | **Remove Overwatch** | "They keep their account and their own teams, and stop seeing everybody else’s." | `people.roles` |
-| **Make Pastor**, with "Reads private prayer requests" under it | "They will read the private prayer requests sent to the pastors, see who wrote anonymous ones, and can take down any request. Nothing else changes." | `people.roles` |
-| **Remove Pastor** | "They stop reading private prayer requests. Their own requests and teams stay as they are." | `people.roles` |
+| **Make Pastor**, with "Reads private prayer requests, giving, claims and more" under it | Asks first, and names what a Pastor may do out of the box: private prayer requests and who wrote an anonymous one, expense claims with their bank details, giving records, visa and DBS details, families, guest pastors, call requests and the staff rota. It says where the list is: Access & Privileges | `people.roles` |
+| **Remove Pastor** | Asks first, and says that they stop reading private prayer requests and lose everything else being a Pastor gave them. "Their own requests and teams stay as they are." | `people.roles` |
 | **Transfer ownership** | Opens the offer, below | The Owner, on an Admin's card |
 | **Block**, with "Stops them using the app until unblocked" under it | Opens the block form, below | `people.block` |
 | **Unblock** | "They can use the app again straight away, exactly as they could before." | `people.block` |
@@ -266,6 +267,7 @@ The DBS button opens what the person has said about their check. [DBS Checks](/s
 | What you see | What it means |
 |---|---|
 | "… says they do not have a DBS check." | They answered no |
+| "… has not answered yet. The joining form asks." | They have not finished joining |
 | "… has not given its details yet. The app asks for them the next time they open it, and does not let them past until they are given." | They answered yes and gave nothing more |
 | **Not checked yet.** | Details are given, and nobody has marked them |
 | **Verified**, with a date, by whom and what was looked at | Somebody has checked it |
@@ -295,7 +297,7 @@ The button says **Export**, **Building…** while it works, or **Pick a team** w
 
 | Sheet | One line for each | What is on it |
 |---|---|---|
-| **Volunteers** | Person | Name, contact details, emergency contact, date of birth and age, marital status, anniversary, address, teams, whether they are Owner, Admin, a Head, an Assisting Head or a Service Flow Coordinator, the account's dates, what is still missing from their details, notifications, block, and how often they have served |
+| **Volunteers** | Person | Name, contact details, emergency contact, date of birth and age, marital status, anniversary, address, teams, whether they are Owner, Admin, Overwatch, Pastor, a Head, an Assisting Head or a Service Flow Coordinator, the account's dates, what is still missing from their details, notifications, block, and how often they have served |
 | **Team members** | Person on a team | Team, core or guest, what they are on it, and since when |
 | **Teams** | Team | How many core and guest members, and who leads it |
 | **Compliance** | Person | Visa type, expiry and comment, and the DBS details, without the share code |
@@ -318,7 +320,7 @@ Below the sections. A guest here is somebody who takes part without an account, 
 | **Find a guest: name, designation or note** | Narrows the list, and says **3 guests found**, or **Nobody on the guest list matches “…”. Try fewer letters.** Shown when there are two guests or more |
 | **Edit** | Turns the line into the same form, with **Cancel** and **Save** (**Saving…**) |
 | **Now a member** | Links the guest to the account they now have, below |
-| **Remove** | Asks first: "Any service that named them goes back to nobody. If they have simply joined the app, use “Now a member” instead — that keeps the record." |
+| **Remove** | Asks first: "They come off every team, and off every rota and running order that names them, past services too. Their availability answers go. There is no undo. If they have simply joined the app, use “Now a member” instead: that keeps the record." |
 | **Now members** | Guests who have joined, each with **Undo**, which breaks the link to the account at once, with no question asked |
 | **Nobody on the list yet.** | There are no guests |
 
@@ -328,7 +330,7 @@ Below the sections. A guest here is somebody who takes part without an account, 
 | Name | One line, letters only | Yes | One line for each person. When adding, a name already there is refused: **… is already on the list.** |
 | Note | One line | No | Shown under the name, such as where they are from |
 
-Everybody who opens the page can read the list. Changing it needs `svc.guests`.
+Everybody who opens the page can read the list. Changing it needs `svc.guests`, and the buttons show only to whoever has it.
 
 **Now a member** opens a box asking whether the guest has an account. It lists up to eight people, with the guest's name already in **Search people…**, or says **Nobody by that name.** Pressing one links them. If somebody of that name is also written into a family, it first shows that entry with a tick, and offers **Link both** (or **Link the guest only**) and **Back** (**Linking…**). Both are linked together, or neither is, and the family is told. That part needs `people.family`.
 
@@ -344,7 +346,7 @@ At the foot of the page. It starts shut. Its counts show even then, once there i
 | **No reply**, in orange | Not answered, and 14 days or more have passed. The church can change the 14 |
 | The team, **Invited by** a name and how long ago, and when they **joined** | The facts of the invitation. The name reads "somebody since removed" when that account has gone |
 | **Send again** | Asks for the same address and team to be invited again (**Sending…**) |
-| **Remove** | Takes an unanswered one off the list, after asking. **Remove it** does it (**Removing…**), and **Cancel** does not. It clears the line from this list and does not take back the email. Needs `people.clear_records` |
+| **Remove** | Takes an unanswered one off the list, after asking. **Remove it** does it (**Removing…**), and **Cancel** does not. It clears the line from this list and does not take back the email. Needs `people.invite` for that team, or `people.clear_records` |
 | **Remove record** | The same for an accepted one. Their account is not touched. Needs `people.clear_records` |
 
 Unanswered invitations come first, then the newest. With nothing to list it says **Nobody has been invited yet.**, **Nobody has accepted an invitation yet.**, or **No invitations are outstanding — everybody who was asked has arrived.**
@@ -480,7 +482,7 @@ Messages from the invite form:
 
 | What went wrong | What they see |
 |---|---|
-| The address is known to the app, which includes somebody invited who has not signed in yet | **That address already has an account.** |
+| The address has an account. One that was invited, and has never signed in, can be sent the invitation again | **That address already has an account.** |
 | They may not invite to that team | **Inviting people to that team is not open to you.** |
 | Too many emails in an hour | **Too many invitations have gone out in the last hour — that is a limit on the account, not on this address. Try again shortly.** |
 | Anything else | **Could not send that invitation.**, or **Could not send that invitation again.** from the history |
@@ -491,7 +493,7 @@ Messages from the rest of the page:
 |---|---|
 | Removing your own account | **You cannot remove your own account** |
 | Blocking your own account | **You cannot block your own account** |
-| Removing, blocking or unblocking another Admin without being the Owner | **Only the owner can remove another Admin's account**, **Only the owner can block another Admin's account**, **Only the owner can unblock another Admin's account** |
+| Removing, blocking or unblocking somebody who is an Admin, without being the Owner | **That person is an Admin. Take their Admin role away first, or ask the Owner to remove the account.** For a block it ends "to block the account" or "to unblock the account" |
 | Blocking the Owner | **The owner's account cannot be blocked** |
 | Removing the Owner | **The owner's account cannot be removed — transfer ownership first** |
 | A second offer of ownership while one waits | **There is already an offer outstanding — cancel it first** |

@@ -66,7 +66,7 @@ Above the heading are the app's mark and the church's name. Both say **Anything 
 | Field | Needed | What it takes | What it says when wrong |
 |---|---|---|---|
 | **Marital status** | Yes | **Single**, **Married**, **Widowed** or **Divorced** | **Choose your marital status.** |
-| **Wedding anniversary** | Yes, and it shows only for **Married** | A day up to today, in a year at least 14 after the year they were born. Under it: **Shown on the Celebrations page, like your birthday.** | **Choose your wedding anniversary.**, **The anniversary can't be in the future.** or **That's too soon after your date of birth.** |
+| **Wedding anniversary** | Yes, and it shows only for **Married** | A day up to today, in a year at least 14 after the year they were born. Under it: **Shown on the Dashboard and the Calendar, like your birthday.** | **Choose your wedding anniversary.**, **The anniversary can't be in the future.** or **That's too soon after your date of birth.** |
 
 Birthdays and anniversaries are what the Celebrations panel on the [Dashboard](/screens/dashboard) is made from.
 

@@ -6,7 +6,8 @@ import { GuestRollCard } from './GuestRollCard'
 import type { Guest } from '../lib/guests'
 
 // useErrorText reaches for the session to decide how blunt to be.
-vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: true, session: { user: { id: 'me' } } }) }))
+const who = vi.hoisted(() => ({ isAdmin: true }))
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: who.isAdmin, session: { user: { id: 'me' } } }) }))
 
 const roll = vi.fn<() => Guest[]>()
 const added = vi.fn()
@@ -23,6 +24,8 @@ vi.mock('../lib/guests', async () => {
 })
 
 const updated = vi.fn()
+/** Whether the rules let a change through. */
+const changes = vi.fn(() => true)
 const deleted = vi.fn()
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
@@ -31,13 +34,13 @@ vi.mock('../lib/supabaseClient', () => ({
       update: (patch: Record<string, unknown>) => ({
         eq: (_c: string, id: string) => {
           updated(patch, id)
-          return Promise.resolve({ error: null })
+          return { select: () => Promise.resolve({ data: changes() ? [{ id }] : [], error: null }) }
         },
       }),
       delete: () => ({
         eq: (_c: string, id: string) => {
           deleted(id)
-          return Promise.resolve({ error: null })
+          return { select: () => Promise.resolve({ data: changes() ? [{ id }] : [], error: null }) }
         },
       }),
     }),
@@ -46,7 +49,7 @@ vi.mock('../lib/supabaseClient', () => ({
 
 const guest = (over: Partial<Guest> = {}): Guest => ({
   id: 'g1',
-  name: 'Godlee Cherian',
+  name: 'Gideon Clayton',
   title: 'Pastor',
   note: 'Visiting from Kochi',
   became_member: null,
@@ -72,13 +75,33 @@ beforeEach(() => {
   added.mockReset()
   updated.mockReset()
   deleted.mockReset()
+  changes.mockReturnValue(true)
+  who.isAdmin = true
 })
 
 describe('the guest roll', () => {
   it('writes the designation in front of the name', async () => {
     await show()
-    expect(await screen.findByText('Pastor Godlee Cherian')).toBeInTheDocument()
+    expect(await screen.findByText('Pastor Gideon Clayton')).toBeInTheDocument()
     expect(screen.getByText('Visiting from Kochi')).toBeInTheDocument()
+  })
+
+  it('is read, not changed, by somebody without the right to change it', async () => {
+    who.isAdmin = false
+    roll.mockReturnValue([guest(), guest({ id: 'g2', name: 'Anna Example', became_member: 'p1' })])
+    await show()
+    expect(await screen.findByText('Pastor Gideon Clayton')).toBeInTheDocument()
+    expect(screen.getByText('Now members')).toBeInTheDocument()
+    for (const name of ['+ Add guest', 'Edit', 'Now a member', 'Remove', 'Undo']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+  })
+
+  it('says so when a change was turned away without an error', async () => {
+    changes.mockReturnValue(false)
+    const user = await show()
+    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('availability answers')
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByText(/Nothing was changed/)).toBeInTheDocument()
   })
 
   it('adds somebody with a designation', async () => {
@@ -100,7 +123,7 @@ describe('the guest roll', () => {
   it('refuses a name already on the list, whatever the capitals', async () => {
     const user = await show()
     await user.click(screen.getByRole('button', { name: '+ Add guest' }))
-    await user.type(screen.getByLabelText('Guest name'), 'godlee cherian')
+    await user.type(screen.getByLabelText('Guest name'), 'gideon clayton')
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     expect(await screen.findByText(/already on the list/)).toBeInTheDocument()
@@ -114,7 +137,7 @@ describe('the guest roll', () => {
     const dialog = screen.getByRole('dialog')
     // It opens searching for the guest's own name, which is who you are
     // looking for nine times in ten.
-    expect(within(dialog).getByLabelText('Search people')).toHaveValue('Godlee Cherian')
+    expect(within(dialog).getByLabelText('Search people')).toHaveValue('Gideon Clayton')
 
     await user.clear(within(dialog).getByLabelText('Search people'))
     await user.type(within(dialog).getByLabelText('Search people'), 'Sam')
@@ -129,7 +152,7 @@ describe('the guest roll', () => {
     roll.mockReturnValue([guest({ became_member: 'p1' })])
     await show()
     expect(await screen.findByText('Now members')).toBeInTheDocument()
-    expect(screen.getByText('Pastor Godlee Cherian')).toBeInTheDocument()
+    expect(screen.getByText('Pastor Gideon Clayton')).toBeInTheDocument()
   })
 
   it('asks before removing somebody', async () => {
@@ -149,13 +172,13 @@ describe('the guest roll', () => {
   describe('adding somebody', () => {
     it('keeps the form shut until “+ Add guest” is pressed, and puts it above the list', async () => {
       await show()
-      await screen.findByText('Pastor Godlee Cherian')
+      await screen.findByText('Pastor Gideon Clayton')
       expect(screen.queryByLabelText('Guest name')).not.toBeInTheDocument()
       await userEvent.click(screen.getByRole('button', { name: '+ Add guest' }))
       const form = screen.getByRole('form', { name: 'Add a guest' })
       expect(within(form).getByLabelText('Guest name')).toHaveFocus()
       // Above the list, not under it.
-      expect(form.compareDocumentPosition(screen.getByText('Pastor Godlee Cherian')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(form.compareDocumentPosition(screen.getByText('Pastor Gideon Clayton')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       // The button it came from steps aside while the form is open.
       expect(screen.queryByRole('button', { name: '+ Add guest' })).not.toBeInTheDocument()
     })
@@ -191,7 +214,7 @@ describe('the guest roll', () => {
     it('says a name is already on the list inside the form', async () => {
       const user = await show()
       await user.click(screen.getByRole('button', { name: '+ Add guest' }))
-      await user.type(screen.getByLabelText('Guest name'), 'godlee cherian')
+      await user.type(screen.getByLabelText('Guest name'), 'gideon clayton')
       await user.click(screen.getByRole('button', { name: 'Add' }))
       expect(within(screen.getByRole('form', { name: 'Add a guest' })).getByRole('alert')).toHaveTextContent(/already on the list/)
     })
@@ -213,7 +236,7 @@ describe('the guest roll', () => {
       const user = await show()
       await user.type(await screen.findByLabelText('Find a guest'), 'sam')
       expect(screen.getByText('Ps Sam Thomas')).toBeInTheDocument()
-      expect(screen.queryByText('Pastor Godlee Cherian')).not.toBeInTheDocument()
+      expect(screen.queryByText('Pastor Gideon Clayton')).not.toBeInTheDocument()
       expect(screen.getByRole('status')).toHaveTextContent('1 guest found')
     })
 
@@ -234,14 +257,14 @@ describe('the guest roll', () => {
 
     it('has no box for a list of one', async () => {
       await show()
-      await screen.findByText('Pastor Godlee Cherian')
+      await screen.findByText('Pastor Gideon Clayton')
       expect(screen.queryByLabelText('Find a guest')).not.toBeInTheDocument()
     })
 
     it('opens itself on whoever the page’s own search finds here, and stays shut when it finds nobody', async () => {
       roll.mockReturnValue(three())
-      await show('godlee')
-      expect(await screen.findByText('Pastor Godlee Cherian')).toBeVisible()
+      await show('gideon')
+      expect(await screen.findByText('Pastor Gideon Clayton')).toBeVisible()
       expect(screen.queryByText('Ps Sam Thomas')).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: /Guests/ })).toHaveTextContent('1 of 3')
     })

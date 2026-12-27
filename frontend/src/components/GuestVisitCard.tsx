@@ -25,6 +25,7 @@ import {
   lastSend,
   mergePastors,
   moneyTotal,
+  neverWent,
   pastorName,
   removeGuestFile,
   removeMoney,
@@ -184,8 +185,8 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
         {visit.answers ? (
           <>
             <p className="text-body-sm text-on-surface-variant">
-              {answerHeadline(visit.answers) ? `${answerHeadline(visit.answers)}. ` : visit.answers_by ? '' : 'Sent back. '}
-              {visit.answers_by
+              {answerHeadline(visit.answers) ? `${answerHeadline(visit.answers)}. ` : state === 'entered' ? '' : 'Sent back. '}
+              {state === 'entered'
                 ? `Filled in by the church${visit.answered_at ? ` on ${shortDay(visit.answered_at)}` : ''}, from what they sent. They have not signed it.`
                 : visit.answered_at && `Sent ${shortDay(visit.answered_at)}${visit.submitted_at && visit.submitted_at.slice(0, 16) !== visit.answered_at.slice(0, 16) ? ', changed since first sent' : ''}.`}
             </p>
@@ -213,7 +214,7 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
                 : 'Send them the link below. They fill the form in without an account, and you are told when it comes back. If it came on paper, fill it in for them.'}
           </p>
         )}
-        {(!visit.answers || visit.answers_by) && (
+        {(!visit.answers || state === 'entered') && (
           <div>
             <ActionButton tone="quiet" size="sm" onClick={() => setEntering(true)}>
               {visit.answers ? 'Change what you entered' : 'Fill it in for them'}
@@ -247,7 +248,7 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
             <p className="text-label-sm text-on-surface-faint">
               {!pastor.email && 'No email is written down for them: copy the link and send it yourself, or add their email. '}
               {sent
-                ? sent.failed
+                ? sent.failed || neverWent(sent)
                   ? `The last email, on ${shortDay(sent.created_at)}, could not be sent to ${sent.email}.`
                   : sent.sent_at
                     ? `Last emailed to ${sent.email} on ${shortDay(sent.sent_at)}.`
@@ -290,7 +291,7 @@ function VisitBody({ record, visit, today, state, onChanged }: { record: GuestRe
             <p className="text-label-sm text-on-surface-faint">
               {!pastor.email && 'No email is written down for them: copy the link above and send it yourself. '}
               {planSent
-                ? planSent.failed
+                ? planSent.failed || neverWent(planSent)
                   ? `The last email of the details, on ${shortDay(planSent.created_at)}, could not be sent to ${planSent.email}.`
                   : planSent.sent_at
                     ? `Details last emailed to ${planSent.email} on ${shortDay(planSent.sent_at)}.`

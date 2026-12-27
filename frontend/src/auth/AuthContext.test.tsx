@@ -31,6 +31,9 @@ const control = vi.hoisted(() => ({
   authCallback: null as null | ((event: string, session: unknown) => void),
   queriedTables: [] as string[],
   signOuts: [] as unknown[],
+  /** What signing out did, in order. */
+  leaving: [] as string[],
+  release: () => Promise.resolve(),
   ownerId: null as string | null,
   profileMissing: false,
 }))
@@ -57,6 +60,7 @@ vi.mock('../lib/supabaseClient', () => {
         },
         signOut: (options?: unknown) => {
           control.signOuts.push(options)
+          control.leaving.push('signed out')
           return Promise.resolve({ error: null })
         },
       },
@@ -74,6 +78,13 @@ vi.mock('../lib/supabaseClient', () => {
     },
   }
 })
+
+vi.mock('../lib/pushDevice', () => ({
+  releasePushDevice: (id: string) => {
+    control.leaving.push(`let go of ${id}`)
+    return control.release()
+  },
+}))
 
 function Probe() {
   const { loading, profile, isAdmin, hasRole, isDepartmentHead } = useAuth()
@@ -95,6 +106,7 @@ beforeEach(() => {
   control.authCallback = null
   control.queriedTables = []
   control.signOuts = []
+  control.leaving = []
   control.profileMissing = false
 })
 
@@ -480,5 +492,7 @@ describe('signing out', () => {
     // The library's default is every session the person has: signing out of
     // a browser tab then signs them out of the app on their phone as well.
     expect(control.signOuts).toEqual([{ scope: 'local' }])
+    // While the session is still theirs: the phone they leave behind stops showing their notifications.
+    expect(control.leaving).toEqual(['let go of user-1', 'signed out'])
   })
 })

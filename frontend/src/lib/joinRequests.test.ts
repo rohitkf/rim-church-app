@@ -53,6 +53,16 @@ describe('joinOptions', () => {
     expect(option.state).toBe('open')
   })
 
+  it('says when they may ask again, for the day the database refuses it', () => {
+    const now = Date.parse('2026-03-02T12:00:00Z')
+    const at = (status: JoinRequest['status'], responded_at: string | null) =>
+      joinOptions([media], [], [{ ...request('d1', status), responded_at }], now)[0].askAgainAt
+    expect(at('declined', '2026-03-02T10:00:00Z')).toBe('2026-03-03T10:00:00.000Z')
+    expect(at('withdrawn', '2026-03-01T12:30:00Z')).toBe('2026-03-02T12:30:00.000Z')
+    expect(at('declined', '2026-03-01T11:00:00Z')).toBeNull()
+    expect(at('pending', null)).toBeNull()
+  })
+
   it('remembers a refusal without closing the door', () => {
     const [option] = joinOptions([media], [], [request('d1', 'declined')])
     expect(option.state).toBe('declined')

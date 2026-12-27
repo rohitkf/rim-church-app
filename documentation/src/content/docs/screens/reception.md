@@ -140,7 +140,9 @@ The badges at the top of the card:
 | --- | --- | --- |
 | **Not a ticket for this event** | Red | The code belongs to no registration on this event. The code is shown |
 | **Cancelled — not valid** | Red | The registration was cancelled |
+| **Checking in…** | Grey | The check-in is being saved. Wait for the green |
 | **Checked in** | Green | It has just been checked in by this scan |
+| **Not checked in** | Red | The check-in was not saved. Press **Check in** to try again |
 | **Already checked in 6:42 pm** | Blue | They came in earlier today |
 | **Checked in Fri · not yet today** | Grey | They came on an earlier day of the event and not today |
 | **Payment needed** | Orange | It still owes money |
@@ -217,8 +219,8 @@ The three-dots menu holds what a door needs less often. You see only what you ma
 | **Apply a promo code** | Opens [a dialog](#apply-a-promo-code). "They were meant to use one: the price comes down on this registration" | The event has a code that can still be used, and the registration still owes, has sent no receipt, and has no code, discount or invitation on it |
 | **Waive the payment** | Lets them in without paying. The ticket becomes good | There is something to pay, and it is not waived already. It is there on one marked as paid too |
 | **Back to not paid** | Takes back a payment or a waiver put on by mistake: "It was marked paid or waived by mistake" | It is marked paid or waived |
-| **Check in** | "They have arrived". Grey while money is owed, with "Not until it is paid: mark it paid or waive it first" | They have never been checked in |
-| **Undo check-in** | Takes off their latest check-in, whichever day it was | They have been checked in, on any day |
+| **Check in** | "They have arrived". Grey while money is owed, with "Not until it is paid: mark it paid or waive it first" | They are not in today |
+| **Undo check-in** | Takes today's check-in off | They are in today |
 | **The payment did arrive** | For a cancelled registration whose owner said they had paid: "They said they had paid. If it is in the account, this owes them a refund" | It is cancelled, that payment was never confirmed, and you may take payments |
 | **Put back** | Brings a cancelled registration back, "If its tickets still fit" | It is cancelled and has not been refunded, and you may cancel registrations |
 | **Change email address**, or **Add an email address** | Opens [a dialog](#change-an-email-address). The line under it is "Or send their email again", "Their ticket is emailed to it" when there is no address yet, or "Their email did not arrive: put the address right, or send it again" | You may put emails right, and their details have not been blanked |
@@ -226,7 +228,7 @@ The three-dots menu holds what a door needs less often. You see only what you ma
 | **Cancel registration** | In red. Asks first | It is not cancelled, and you may cancel registrations |
 | **Open their ticket** | Opens [their ticket page](/screens/ticket) in a new tab: "What they see, with its QR code" | Always |
 
-**Check in** and **Undo check-in** in the menu need a right that checks people in. At an event over several days, use the green button on the row for somebody who came on an earlier day: the menu only offers to undo that day.
+**Check in** and **Undo check-in** in the menu need a right that checks people in. At an event over several days, somebody who came on an earlier day is offered **Check in** again, and that day's check-in is kept.
 
 On a keyboard, the arrow keys, Home and End move through the menu, Enter or the space bar chooses, and Escape closes it.
 
@@ -242,7 +244,7 @@ Buttons: **Cancel** and **Save note**. The note shows on the row, on the scan ca
 
 ### Cancel a registration
 
-A box asks, for example, **Cancel Sam's registration?** and says "Their ticket goes back on sale. If they have paid, the office is told a refund is owed." For more than one it says, for example, "Their 3 tickets go back on sale." The buttons are **Keep it** and **Cancel it**. A refund is owed only when the payment had been confirmed: marked as paid, or seen in the account. It shows on [the event's page](/screens/registration-event), where the office deals with it.
+A box asks, for example, **Cancel Sam's registration?** and says "Their ticket goes back on sale. If they have paid, the event’s page shows a refund is owed." For more than one it says, for example, "Their 3 tickets go back on sale." The buttons are **Keep it** and **Cancel it**. A refund is owed only when the payment had been confirmed: marked as paid, or seen in the account. It shows on [the event's page](/screens/registration-event), where the office deals with it.
 
 ### Change an email address
 
@@ -453,7 +455,7 @@ The page also reads the event, its dates, its ticket types and its promo codes. 
 | "Only 2 of" a ticket type "left." | Somebody else took the others first | Choose fewer, or another type |
 | "The email to Sam could not be sent. Try again from their menu in a few minutes." | The change was saved, but the email was not sent | Send it again from the menu, or show them the code |
 | "Sam was not emailed about this. Tell them, or send their email again in a few minutes." | The same | The same |
-| A strip with **Try again** and **Dashboard** | The event could not be loaded | Press **Try again** |
+| A strip with **Try again** and **Dashboard** | The event, or its registrations, could not be loaded. Nothing can be scanned until they are | Press **Try again** |
 
 An Admin and the Owner also see the database's own words under a message, which help a developer.
 

@@ -529,7 +529,7 @@ export function ExpenseClaimCard({
             {bankShown ? 'Hide' : 'Show the bank details'}
           </button>
         )}
-        {claim.bank_wiped_at && (sees || mine) && <span>Sort code and account number wiped once paid.</span>}
+        {claim.bank_wiped_at && (sees || mine) && <span>Sort code and account number wiped.</span>}
       </div>
 
       {claim.status === 'rejected' && claim.reject_reason && (

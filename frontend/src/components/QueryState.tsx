@@ -2,6 +2,7 @@ import { useContext, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { QueryClientContext } from '@tanstack/react-query'
 import { useErrorText } from '../lib/useErrorText'
+import { useWaitingForSignal } from '../lib/notRead'
 import { isNoSuchRow } from '../lib/pageErrors'
 import { reloadApp } from '../lib/reloadApp'
 import { IconBadge } from './Surface'
@@ -51,6 +52,18 @@ export function QueryState({
   children,
 }: QueryStateProps) {
   const errorText = useErrorText()
+  const noSignal = useWaitingForSignal()
+  // Never read, so neither loading nor empty: "No events yet" would be a guess.
+  if (noSignal && !error && (isLoading || isEmpty)) {
+    return (
+      <p className="text-body-sm text-on-surface-variant">
+        {/* Empty may be what was read, with only something beside it waiting: these words are true of both. */}
+        {isLoading ? 'This has not been read yet' : 'Nothing to show here: not everything on this page has been read'}, and there is no signal. It loads as
+        soon as there is some.
+      </p>
+    )
+  }
+
   if (isLoading) return <Waiting />
 
   if (error) {

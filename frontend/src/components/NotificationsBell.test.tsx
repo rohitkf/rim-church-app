@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -34,6 +34,12 @@ const live = vi.hoisted(() => ({
   fire: (_message: { payload?: unknown }) => {},
 }))
 const shown = vi.hoisted(() => vi.fn())
+/** What the read of the list answers, and what they want on their phone (null: never chosen). */
+const read = vi.hoisted(() => ({
+  answer: (() => null) as unknown as () => Promise<{ data: unknown; error: unknown }>,
+  wants: null as { board: boolean; team_chat: boolean } | null,
+}))
+read.answer = () => Promise.resolve({ data: ROWS, error: null })
 vi.mock('../lib/push', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/push')>()),
   showLocalNotification: (...args: unknown[]) => shown(...args),
@@ -46,7 +52,8 @@ vi.mock('../lib/supabaseClient', () => {
     select: () => chain,
     eq: () => chain,
     order: () => chain,
-    limit: () => Promise.resolve({ data: ROWS, error: null }),
+    limit: () => read.answer(),
+    maybeSingle: () => Promise.resolve({ data: read.wants, error: null }),
   }
   return {
     supabase: {
@@ -96,6 +103,23 @@ function renderBell() {
 }
 
 describe('the notifications bell', () => {
+  afterEach(() => {
+    read.answer = () => Promise.resolve({ data: ROWS, error: null })
+    read.wants = null
+    shown.mockClear()
+  })
+
+  it('says it is still loading, and that it could not load, rather than that there are none', async () => {
+    let fail = (_e: unknown) => {}
+    read.answer = () => new Promise((_, reject) => (fail = reject))
+    const user = renderBell()
+    await user.click(screen.getByRole('button', { name: 'Notifications' }))
+    expect(screen.getByText('Loading your notifications…')).toBeInTheDocument()
+    fail(new Error('no signal'))
+    expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument()
+    expect(screen.queryByText('No notifications yet.')).not.toBeInTheDocument()
+  })
+
   it('opens each notification on the page it came from', async () => {
     const user = renderBell()
     await user.click(screen.getByRole('button', { name: 'Notifications' }))
@@ -133,11 +157,23 @@ describe('the notifications bell', () => {
       expect(live).toMatchObject({ topic: 'notifications:u1', config: { private: true }, event: 'inserted' })
     })
 
-    it('is shown by the system while the app is out of sight', () => {
+    it('is shown by the system while the app is out of sight', async () => {
       renderBell()
       setVisibility('hidden')
       live.fire({ payload: { type: 'message', reference_id: null, body: 'Rehearsal at 7' } })
-      expect(shown).toHaveBeenCalledWith('message', null, 'Rehearsal at 7')
+      await waitFor(() => expect(shown).toHaveBeenCalledWith('message', null, 'Rehearsal at 7'))
+      setVisibility('visible')
+    })
+
+    it('is left out when they switched that kind off, and only that kind', async () => {
+      read.wants = { board: false, team_chat: true }
+      renderBell()
+      setVisibility('hidden')
+      live.fire({ payload: { type: 'message', reference_id: null, body: 'Rehearsal at 7' } })
+      live.fire({ payload: { type: 'team_chat', reference_id: 't1', body: 'Cables?' } })
+      live.fire({ payload: { type: 'team_alert', reference_id: 'm1', body: 'Now' } })
+      await waitFor(() => expect(shown).toHaveBeenCalledTimes(2))
+      expect(shown.mock.calls.map((c) => c[0]).sort()).toEqual(['team_alert', 'team_chat'])
       setVisibility('visible')
     })
 

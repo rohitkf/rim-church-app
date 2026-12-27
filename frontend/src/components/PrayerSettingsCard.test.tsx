@@ -46,8 +46,8 @@ function show() {
 describe('Settings › Prayer', () => {
   it('starts with only the Pastors and the Owner', async () => {
     show()
-    expect(await screen.findByText('Nobody else: the Pastors, out of the box, and the Owner.')).toBeInTheDocument()
-    expect(screen.getAllByText('Only the Pastors.')).toHaveLength(2)
+    expect(await screen.findByText('Nobody else: the Pastors and the Admins, out of the box, and the Owner.')).toBeInTheDocument()
+    expect(screen.getAllByText('Only the Pastors and the Admins.')).toHaveLength(2)
   })
 
   it('saves each list as its capability’s grants (0210)', async () => {
@@ -69,6 +69,6 @@ describe('Settings › Prayer', () => {
     show()
     const assigners = await screen.findByRole('list', { name: 'Who else asks people to pray' })
     expect(within(assigners).getByText('Welcome')).toBeInTheDocument()
-    expect(screen.getByText('Nobody else: the Pastors, out of the box, and the Owner.')).toBeInTheDocument()
+    expect(screen.getByText('Nobody else: the Pastors and the Admins, out of the box, and the Owner.')).toBeInTheDocument()
   })
 })

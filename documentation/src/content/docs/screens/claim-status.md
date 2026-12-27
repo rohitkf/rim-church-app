@@ -77,7 +77,7 @@ This part is there until the guest confirms, or the claim is refused or closed.
 | What you see | What it does |
 |---|---|
 | A short introduction | Asks them to check the name, the amount and the account, and to read the declaration. It says that confirming doesn't hold up the payment |
-| **Name on account**, **Sort code**, **Account** | The account it will be paid into. Only the last four digits of the account number are shown. These lines go once the bank details have been wiped, 30 days after payment |
+| **Name on account**, **Sort code**, **Account** | The account it will be paid into. Only the last four digits of the account number are shown. These lines go once the bank details have been wiped, 30 days after it is paid or turned down |
 | **Tax declaration** | Four points: they are not employed by the church and this is not a wage, the church takes no tax off it, they tell HMRC and pay any tax due, and the church keeps a record |
 | **These details are right, and I agree to the declaration** | A tick. It is needed before the button works |
 | **Confirm my details** | Confirms. It reads **Confirming…** while it is sent |
@@ -153,7 +153,7 @@ The setting **Bank details in claim emails** is about emails to people in the ch
 | What happens | What the page says |
 |---|---|
 | The link is wrong, or the claim is gone | **No such claim** |
-| There is no signal when the page opens | The same **No such claim** page. Opening the link again with a signal puts it right |
+| There is no signal when the page opens, or it could not be read | **Your claim could not be loaded**, with **Try again** |
 | Confirming fails | **That could not be confirmed. Try again in a moment.**, or the reason the database gave |
 | Sending the note fails | **That could not be sent. Try again in a moment.**, or the reason |
 | Something has been said to be wrong 5 times already | **That has been said already: whoever raised it will be in touch.** |

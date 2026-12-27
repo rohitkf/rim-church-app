@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GiverSheet } from './GivingSheets'
 import type { Declaration, Giver } from '../lib/givingRecords'
@@ -11,7 +11,7 @@ import type { Declaration, Giver } from '../lib/givingRecords'
  * right, whoever keeps the records can make the reference again from it; the
  * one it had still finds the giver on a bank statement.
  */
-const state = vi.hoisted(() => ({ calls: [] as unknown[][], toasts: [] as string[] }))
+const state = vi.hoisted(() => ({ calls: [] as unknown[][], toasts: [] as string[], refuse: false }))
 
 vi.mock('../lib/useErrorText', () => ({ useErrorText: () => (_e: unknown, fallback: string) => fallback }))
 vi.mock('../lib/toast', () => ({ showToast: (words: string) => void state.toasts.push(words) }))
@@ -24,6 +24,10 @@ vi.mock('../lib/givingRecords', async (original) => ({
   saveGiver: (g: unknown) => {
     state.calls.push(['save', g])
     return Promise.resolve('v1')
+  },
+  declareFor: (...args: unknown[]) => {
+    state.calls.push(['declare', ...args])
+    return state.refuse ? Promise.reject(new Error('refused')) : Promise.resolve('d1')
   },
   writtenSent: (id: string, on: string | null) => {
     state.calls.push(['written', id, on])
@@ -41,7 +45,7 @@ const giver = (over: Partial<Giver> = {}): Giver => ({
   created_at: '2026-12-01T10:00:00Z', ...over,
 })
 
-function show(g: Giver, declaration: Declaration | null = null) {
+function show(g: Giver | null, declaration: Declaration | null = null) {
   const onSaved = vi.fn()
   render(<GiverSheet giver={g} declaration={declaration} onClose={() => undefined} onSaved={onSaved} />)
   return { user: userEvent.setup(), onSaved }
@@ -60,6 +64,7 @@ const declaration = (over: Partial<Declaration> = {}): Declaration => ({
 beforeEach(() => {
   state.calls = []
   state.toasts = []
+  state.refuse = false
 })
 
 describe('remaking a giver’s reference', () => {
@@ -137,6 +142,56 @@ describe('checking a declaration is still right', () => {
   it('says so when two years have gone without one', () => {
     show(giver({ reference: 'RIM-FRANCIS-0042' }), declaration({ made_on: daysAgo(800), covers_from: daysAgo(800) }))
     expect(screen.getByRole('group', { name: 'Checking it is still right' })).toHaveTextContent('That is two years or more: HMRC suggests checking')
+  })
+})
+
+describe('cancelling a declaration', () => {
+  const asked = async (over: Partial<Declaration>) => {
+    const { user } = show(giver({ reference: 'RIM-FRANCIS-0042' }), declaration(over))
+    await user.click(screen.getByRole('button', { name: 'Cancel the declaration' }))
+    return screen.getByRole('alertdialog')
+  }
+  it('within 30 days of its written record is as if it had never been made, as the record says', async () => {
+    expect(await asked({ how: 'spoken', written_sent_on: daysAgo(5) })).toHaveTextContent('Cancel this declaration, as if it had never been made?')
+  })
+  it('stops it from today once those days have gone, or where it was made on paper', async () => {
+    expect(await asked({ how: 'spoken', made_on: daysAgo(60), covers_from: daysAgo(60), written_sent_on: daysAgo(40) })).toHaveTextContent('Gifts before today still are.')
+    cleanup()
+    expect(await asked({})).toHaveTextContent('Gifts before today still are.')
+  })
+})
+
+describe('adding a giver with a declaration', () => {
+  const fill = async () => {
+    const shown = show(null)
+    await shown.user.type(screen.getByRole('textbox', { name: 'First name' }), 'Tobi')
+    await shown.user.type(screen.getByRole('textbox', { name: 'Last name' }), 'Ade')
+    await shown.user.click(screen.getByRole('button', { name: 'Record a declaration' }))
+    return shown
+  }
+  const add = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Add the giver' }))
+  const address = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(screen.getByRole('textbox', { name: 'House name or number' }), '9')
+    await user.type(screen.getByRole('textbox', { name: 'Postcode' }), 'SE15 4QT')
+  }
+
+  it('asks for the address before anything is saved', async () => {
+    const { user } = await fill()
+    await add(user)
+    expect(await screen.findByText('HMRC needs their house name or number and their postcode.')).toBeInTheDocument()
+    expect(state.calls).toEqual([])
+  })
+
+  it('saves the same giver again, and not a second one, when the declaration was refused', async () => {
+    state.refuse = true
+    const { user } = await fill()
+    await address(user)
+    await add(user)
+    await screen.findByText('The giver could not be saved.')
+    state.refuse = false
+    await add(user)
+    await waitFor(() => expect(state.calls).toHaveLength(4))
+    expect(state.calls.filter((c) => c[0] === 'save').map((c) => (c[1] as { id: string | null }).id)).toEqual([null, 'v1'])
   })
 })
 

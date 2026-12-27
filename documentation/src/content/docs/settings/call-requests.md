@@ -31,7 +31,7 @@ Either of two rights opens the room. Both are rows in [Settings › Access & Pri
 
 Somebody with neither right does not see the room, and is sent back to [Settings](/settings/hall) if they type its address. The database holds the rules as well: it takes a change to the categories only from whoever oversees calls, and a change to who can be handed a call only from somebody with either right.
 
-Somebody who opens the room only by the right to change Access & Privileges sees the **Categories** tile, but cannot change it. The list of who a call can be handed to is theirs to change.
+Somebody who opens the room only by the right to change Access & Privileges sees only the list of who a call can be handed to, which is theirs to change. The **Categories** tile is not shown.
 
 Reading is wider than changing. Anybody signed in can read the categories, because the form to ask for a call shows them.
 

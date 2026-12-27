@@ -137,7 +137,7 @@ For claims, purchase requests and guest pastors:
 
 Each email carries a mark of its own, so the mail company does not send the same one twice if it is asked twice within a day.
 
-Emails about purchase requests and finished claims have a second chance as well. Every 5 minutes a job looks for any that were never tried or never finished, from 5 minutes to 1 day old, and asks for up to 20 of them again. One that was refused is not tried again.
+Emails about purchase requests and claims, to whoever a claim pays back and to a guest pastor have a second chance as well. Every 5 minutes a job looks for any that were never tried or never finished, from 5 minutes to 1 day old, and asks for up to 20 of them again. One that was refused is not tried again, and only the latest one about the same claim or visit goes.
 
 Tickets are different. They are tried once, and the result is shown on the registration, where the church can send it again.
 
@@ -748,7 +748,7 @@ Supabase Auth, the sign-in service, writes these and hands them to the mail comp
 |---|---|
 | **That doesn't look like an email address.** | There is no @, or it is too long |
 | **Inviting people to that team is not open to you.** | They may not invite to that team |
-| **That address already has an account.** | The person is in the app already, or has been invited before |
+| **That address already has an account.** | The person is in the app already |
 | **Too many invitations have gone out in the last hour — that is a limit on the account, not on this address. Try again shortly.** | The sign-in service's hourly limit |
 
 **Send again** on the [invitation history](/screens/volunteers#invitation-history) asks for the same invitation and meets the same checks. Taking a line off that list does not call the email back: the link in it can still be used.

@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   board: null as unknown,
   calls: [] as unknown[][],
   viewAs: null as unknown,
+  can: [] as string[],
   hold: null as null | Promise<void>,
 }))
 
@@ -28,6 +29,7 @@ vi.mock('../lib/queries', async (original) => ({
 }))
 vi.mock('../lib/usePrayerLive', () => ({ usePrayerLive: () => undefined }))
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ viewAs: state.viewAs }) }))
+vi.mock('../lib/usePermissions', () => ({ usePermissions: () => ({ can: (c: string) => state.can.includes(c) }) }))
 vi.mock('../lib/useErrorText', () => ({ useErrorText: () => (_e: unknown, fallback: string) => fallback }))
 vi.mock('../lib/prayer', async (original) => {
   const real = await original<typeof import('../lib/prayer')>()
@@ -103,6 +105,7 @@ async function fromMenu(user: ReturnType<typeof userEvent.setup>, item: string |
 beforeEach(() => {
   state.calls = []
   state.viewAs = null
+  state.can = []
 })
 
 describe('asking for prayer', () => {
@@ -118,10 +121,11 @@ describe('asking for prayer', () => {
     expect(screen.queryByRole('dialog', { name: 'Ask for prayer' })).toBeNull()
   })
 
-  it('asks only the pastors, with no anonymous choice', async () => {
+  it('asks the pastors, saying who can read it, with no anonymous choice', async () => {
     const user = show({})
     await user.click(screen.getByRole('button', { name: 'Ask for prayer' }))
-    await user.click(screen.getByRole('radio', { name: 'Only the pastors' }))
+    await user.click(screen.getByRole('radio', { name: 'The pastors' }))
+    expect(screen.getByText('The pastors, the Admins and the Owner can read it, and anybody they ask to pray for it.')).toBeInTheDocument()
     expect(screen.queryByRole('switch', { name: 'Post anonymously' })).toBeNull()
     await user.type(screen.getByRole('textbox', { name: 'What to pray for' }), 'A family matter')
     await user.click(screen.getByRole('button', { name: 'Send to the pastors' }))
@@ -204,6 +208,15 @@ describe('your own requests', () => {
     await user.click(within(dialog).getByRole('switch', { name: 'Show my name' }))
     await user.click(within(dialog).getByRole('button', { name: 'Mark answered' }))
     expect(state.calls).toEqual([['answer', 'r1', '', true, true]])
+  })
+
+  it('drop the name with the sharing, so it is not kept unseen', async () => {
+    const user = show({ requests: [request({ mine: true, kind: 'private', testimony_named: true, shared: true })] }, '/prayer?tab=mine')
+    await user.click(await screen.findByRole('button', { name: 'Mark answered' }))
+    const dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('switch', { name: 'Share as a testimony' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Mark answered' }))
+    expect(state.calls).toEqual([['answer', 'r1', '', false, false]])
   })
 
   it('can be reopened once answered or closed', async () => {
@@ -328,8 +341,9 @@ describe('while the Owner previews a role', () => {
     expect(screen.getByText('For my mother’s surgery')).toBeInTheDocument()
   })
 
-  it('shows a Pastor the inbox', async () => {
-    state.viewAs = { as: 'pastor' }
+  it.each(['pastor', 'admin'])('shows a role that reads private requests the inbox: %s', async (as) => {
+    state.viewAs = { as }
+    state.can = ['prayer.pastoral']
     show({ pastoral: true, moderator: true, requests: [request({ kind: 'private', body: 'A family matter' })] }, '/prayer?tab=inbox')
     expect(await screen.findByText('A family matter')).toBeInTheDocument()
   })

@@ -177,10 +177,10 @@ describe('the DBS card on a profile', () => {
 
   it('shows a verified certificate as verified, by whom, and by looking at what', async () => {
     state.hasDbs = true
-    state.details = { ...SAVED, verified_at: '2026-11-21T09:30:00Z', verified_by: 'u9', verified_by_name: 'Ps Damien Antony', status_checked: true, certificate_seen: true }
+    state.details = { ...SAVED, verified_at: '2026-11-21T09:30:00Z', verified_by: 'u9', verified_by_name: 'Ps Daniel Archer', status_checked: true, certificate_seen: true }
     show()
     expect(await screen.findByText('Verified')).toBeInTheDocument()
-    expect(screen.getByText(/on 21 November 2026 by Ps Damien Antony: checked online, original certificate seen\./)).toBeInTheDocument()
+    expect(screen.getByText(/on 21 November 2026 by Ps Daniel Archer: checked online, original certificate seen\./)).toBeInTheDocument()
     expect(screen.queryByText('Waiting to be checked.')).toBeNull()
   })
 

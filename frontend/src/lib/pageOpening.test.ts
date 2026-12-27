@@ -230,6 +230,12 @@ describe('somebody named to give the final approval', () => {
     expect(at('/checklists', { ...church, finalApprover: true })).toBe(true)
   })
 
+  it('opens Purchase Requests to somebody named on one, and nothing else', () => {
+    expect(at('/purchases', church)).toBe(false)
+    expect(at('/purchases', { ...church, namedOnPurchase: true })).toBe(true)
+    expect(at('/expenses', { ...church, namedOnPurchase: true })).toBe(at('/expenses', church))
+  })
+
   it('opens nothing else by it', () => {
     for (const path of ['/rota', '/availability', '/departments/x', '/service-planner', '/clock-in']) {
       expect(at(path, { ...church, finalApprover: true })).toBe(at(path, church))

@@ -118,7 +118,7 @@ A server function reads what the email needs from the database, writes it, and g
 
 ## What happens by itself
 
-33 jobs run inside the database on a clock. Some run every minute, such as the reminder to clock in. Some run once a night, such as clearing what is past its time. They need nobody to have the app open. See [Timed jobs](/database/timed-jobs).
+34 jobs run inside the database on a clock. Some run every minute, such as the reminder to clock in. Some run once a night, such as clearing what is past its time. They need nobody to have the app open. See [Timed jobs](/database/timed-jobs).
 
 ## Other services the app asks
 

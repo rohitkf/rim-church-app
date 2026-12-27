@@ -82,6 +82,7 @@ The newest question is at the top. Each poll is a card.
 | The clock | Only while a poll with a deadline is open. It counts down to the second and says when the deadline is, for example "3d 07:12:45 to answer, closes 11:59pm Sat" |
 | The options, or the writing box | See the next two parts |
 | **The deadline has passed — answers are final.** | Only when the deadline has passed |
+| **This was asked of other people: you can read it, not answer it.** | For Overwatch, on a poll that was not asked of it |
 | **Share** | Hands over a link to this poll |
 
 - The number of answers counts people, not taps. Somebody who picked three options is one answer.
@@ -115,11 +116,11 @@ In a **Pick one** poll, tapping another option moves your answer there. In a **P
 | **Send answer** | Saves it. It reads **Update answer** once you have one, and **Sending…** while it saves. It is grey until something has changed |
 | **Take back** | Only when you have answered. Removes your answer at once, without asking whether you are sure |
 | A count such as "1950/2000" | Appears once you have written more than 1,800 characters |
-| The line under the box | Tells you, before you write, whether everybody the poll is for reads the answers or whoever asked does, and whether names go with them |
+| The line under the box | Tells you, before you write, who reads the answers, and who can see whose they are |
 | **Answers** and a number | The answers themselves, oldest first, for people who may read them. Each has the writer's name or **Anonymous** under it, and yours has the label **You** |
 | **Nobody has answered yet.** | For whoever asked, while there are none |
 
-The line under the box is one of four: **Everybody it is for reads the answers, without names.**, **Everybody it is for reads the answers, with names.**, **Only whoever asked reads the answers, without names.** and **Only whoever asked reads the answers, with names.** Who else can read them by their standing in the church is told under [Who reads what, and who sees names](#who-reads-what-and-who-sees-names).
+The line under the box says who reads the answers, whether names go with them, and who else can read them or see whose they are, such as **Whoever asked reads the answers, without names. The Owner can read them too, and see whose they are.** It names the Admins and the team's Heads as well when the church's setting lets them. More is under [Who reads what, and who sees names](#who-reads-what-and-who-sees-names).
 
 An empty answer is refused with **Write something first.**, and one that is too long with a message such as **Keep it to 2,000 characters; this is 2,010.** After the deadline the box is gone, and your answer stays to read under **Your answer**.
 
@@ -185,7 +186,7 @@ While the list is being fetched it says **Finding guests…**, and with no guest
 | **Answers** | Two choices | Always set | **Pick one** to begin with, or **Pick any** | |
 | **Who reads the answers**, or **Who reads the notes** | Two choices | Always set | **Whoever asked** to begin with, or **Everyone it is for**. Shown for a poll in people's own words, or when an option asks for a detail | |
 | **Names** | Two choices | Always set | **Anonymous** to begin with, or **Named** | |
-| **Deadline (optional)** | Date and time | No | Empty to begin with. The calendar does not offer days before today. Choosing a date alone sets the time to 23:59 | |
+| **Deadline (optional)** | Date and time | No | Empty to begin with. The calendar does not offer days before today. Choosing a date alone sets the time to 23:59 | **The deadline has already passed. Choose a later one.** |
 | **Clears** | Date and time | Yes, it cannot be emptied | When the poll is deleted. It starts at the church's number of days, 7 out of the box, after the deadline, or after now if there is no deadline. It moves with the deadline until you choose a time yourself | **Choose when the poll clears.**, **The clear time has to be in the future.** or **A poll can’t clear before its deadline.** |
 
 #### Choosing a date and a time
@@ -348,7 +349,7 @@ The page changes by itself when somebody else asks, answers, edits or deletes. T
 
 | When | Who is told | How | What it says |
 |---|---|---|---|
-| A poll is posted | Everybody it is for, except whoever posted it. Guests who were left out are not told | The [notifications bell](/screens/notifications-bell), and the phone if they allowed it | The question. On a phone the title is the church's name. Tapping it opens the poll |
+| A poll is posted | Everybody it is for who can open the page, except whoever posted it. Guests who were left out are not told | The [notifications bell](/screens/notifications-bell), and the phone if they allowed it | The question. On a phone the title is the church's name. Tapping it opens the poll |
 
 - On a phone only the newest poll stays on the lock screen: a new one takes the place of the one before.
 - This is not one of the notices a person can switch off for themselves. See [Phone notifications](/messages/phone-push).

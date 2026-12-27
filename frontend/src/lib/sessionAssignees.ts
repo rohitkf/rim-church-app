@@ -34,7 +34,7 @@ const keyOf = (ref: PersonRef) => `${ref.kind}:${ref.id}`
  * The name to print for an assignee.
  *
  * A guest's designation is part of how a church says their name — "Pastor
- * Godlee" is not "Godlee" with a label attached — so `guestLabel` puts it
+ * Gideon" is not "Gideon" with a label attached — so `guestLabel` puts it
  * in front. A row whose person has been deleted out from under it has no
  * name to give; the caller drops it rather than printing a blank.
  */

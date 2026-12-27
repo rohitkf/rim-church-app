@@ -10,6 +10,9 @@ import { formatRelativeTime } from '../lib/relativeTime'
 import { BellIcon } from './icons'
 import { notificationHref, notificationLabel } from '../lib/notificationLink'
 import { showLocalNotification } from '../lib/push'
+import { resumePushDevice } from '../lib/pushDevice'
+import { PUSH_DEFAULTS, fetchPushPreferences, pushPreferencesKey } from '../lib/pushPreferences'
+import { notRead } from '../lib/notRead'
 import { PushPermissionRow } from './PushPermission'
 import { notificationRowSchema, type NotificationRow } from '../lib/types'
 
@@ -23,6 +26,9 @@ async function fetchNotifications(userId: string): Promise<NotificationRow[]> {
   if (error) throw error
   return z.array(notificationRowSchema).parse(data)
 }
+
+/** The two kinds somebody may switch off for themselves (0185), and the switch each has. */
+const MUTABLE: Record<string, 'board' | 'team_chat'> = { message: 'board', team_chat: 'team_chat' }
 
 export function NotificationsBell() {
   const { session } = useAuth()
@@ -39,6 +45,10 @@ export function NotificationsBell() {
   })
   const notifications = notificationsQuery.data ?? []
   const unreadCount = notifications.filter((n) => !n.read_boolean).length
+
+  useEffect(() => {
+    if (myId) void resumePushDevice(myId)
+  }, [myId])
 
   // FR15.2: live updates via Supabase Realtime rather than polling.
   useEffect(() => {
@@ -58,7 +68,19 @@ export function NotificationsBell() {
             reference_id?: string | null
             body?: string | null
           }
-          if (row?.type) void showLocalNotification(row.type, row.reference_id, row.body)
+          const kind = row?.type
+          if (!kind) return
+          void (async () => {
+            // What they have switched off is left to the bell, as push_batch() leaves it.
+            const muted = MUTABLE[kind]
+            if (muted) {
+              const wants = await queryClient
+                .fetchQuery({ queryKey: pushPreferencesKey(myId), queryFn: () => fetchPushPreferences(myId), staleTime: 5 * 60_000 })
+                .catch(() => PUSH_DEFAULTS)
+              if (!wants[muted]) return
+            }
+            await showLocalNotification(kind, row.reference_id, row.body)
+          })()
         }
       })
       .subscribe()
@@ -131,7 +153,13 @@ export function NotificationsBell() {
           </div>
           <ul className="max-h-80 overflow-y-auto">
             {notifications.length === 0 && (
-              <li className="px-4 py-6 text-center text-body-sm text-on-surface-variant">No notifications yet.</li>
+              <li className="px-4 py-6 text-center text-body-sm text-on-surface-variant">
+                {notificationsQuery.isError
+                  ? 'Your notifications could not be loaded. Check your signal and open this again.'
+                  : notRead(notificationsQuery)
+                    ? 'Loading your notifications…'
+                    : 'No notifications yet.'}
+              </li>
             )}
             {notifications.map((n) => (
               <li key={n.id} className="border-b border-border-subtle last:border-0">

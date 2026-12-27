@@ -117,6 +117,18 @@ export interface BodySegment {
   person?: MentionablePerson
 }
 
+/** As the database holds them: a board post, and a message in a team's chat. */
+export const BOARD_POST_MAX = 4000
+export const TEAM_MESSAGE_MAX = 2000
+
+/** Why a message cannot be sent at its length, or null. Counted as the database counts, so an emoji is one. */
+export function tooLong(what: string, body: string, max: number): string | null {
+  const length = [...body.trim()].length
+  return length > max
+    ? `Keep a ${what} to ${max.toLocaleString('en-GB')} characters; this is ${length.toLocaleString('en-GB')}.`
+    : null
+}
+
 /** The message broken into plain runs and the mentions between them. */
 export function splitBody(body: string, people: MentionablePerson[]): BodySegment[] {
   const named = people.filter((p) => parseMentions(body, [p]).length > 0)

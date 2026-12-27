@@ -111,7 +111,7 @@ The card appears two hours before the first of somebody's teams is called, and g
 | Field or button | Kind | Needed | Notes |
 |---|---|---|---|
 | **5**, **10**, **15**, **20**, **30**, **45** or **60 min** | Choose one | Yes | A time worked out from the phone is added to the row if it is not one of these |
-| **Work it out from where I am** | Button | No | Reads the phone once, waiting up to 12 seconds, and chooses a time, which can be changed. Reads **Finding you…** meanwhile. Beside it: **Your phone is read once. Only the time is sent, never where you are.** |
+| **Work it out from where I am** | Button | No | Reads the phone once, waiting up to 12 seconds, and chooses a time, which can be changed. Reads **Finding you…** meanwhile. Beside it: **Where you are is used once to work it out, and is not kept.** |
 | **Your team will see: about 07:45.** | Words | | Once a time is chosen |
 | **Tell my team** | Button | | Sends it. It cannot be pressed until a time is chosen |
 | **Can’t make it** | Button | | Asks first, below. Not there for somebody who has already said it |

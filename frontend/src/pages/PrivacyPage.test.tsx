@@ -43,9 +43,16 @@ describe('the page that says what is kept', () => {
     }
     // The three things somebody most wants to know.
     expect(screen.getByText(/never sees or stores a card number/)).toBeInTheDocument()
+    // Who really reads it: the Admins too, and Overwatch a team's chat.
+    expect(screen.getByText(/^Everybody signed in sees birthdays, the day and month without the year/)).toBeInTheDocument()
+    expect(screen.getByText(/^A private prayer request is read by the pastors, the Admins and the Owner/)).toBeInTheDocument()
+    expect(screen.getByText(/^DBS and visa details are seen by you, the Pastors, the Admins and the Owner/)).toBeInTheDocument()
+    expect(screen.getByText('A team’s chat is read by that team, the Admins, the Owner and anybody with Overwatch.')).toBeInTheDocument()
+    expect(screen.getByText(/sent to OpenStreetMap’s address service/)).toBeInTheDocument()
+    expect(screen.queryByText(/Nobody outside the church/)).toBeNull()
     expect(screen.getByText(/read once, when you press Clock in, and never in the background/)).toBeInTheDocument()
     // Both done by the person themselves now (0334), from one room of Settings.
-    expect(screen.getByText(/Download a copy of everything held about you/)).toBeInTheDocument()
+    expect(screen.getByText(/Download a copy of what is tied to your account/)).toBeInTheDocument()
     expect(screen.getByText(/Remove your account yourself/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Settings, Your account' })).toHaveAttribute('href', '/settings/account')
   })

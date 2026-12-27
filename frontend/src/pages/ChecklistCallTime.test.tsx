@@ -19,24 +19,45 @@ import { ChecklistsIndexPage } from './ChecklistsIndexPage'
 const SUNDAY = '2026-09-06'
 const MEDIA = 'media'
 
-const who = vi.hoisted(() => ({ isAdmin: false, isSuperAdmin: false, rights: new Set<string>() }))
+const who = vi.hoisted(() => ({
+  isAdmin: false,
+  isSuperAdmin: false,
+  isOverwatch: false,
+  rights: new Set<string>(),
+  /** Rights held for one team at a time, not for every team at once. */
+  teamRights: new Set<string>(),
+  /** On the rota for Sound as well, called an hour after Media. */
+  sound: false,
+  onNoTeam: false,
+  /** The service is over; `inGrace`, by less than the grace time. */
+  ended: false,
+  inGrace: false,
+}))
 
 vi.mock('../auth/AuthContext', () => ({
   useAuth: () => ({
     session: { user: { id: 'me' } },
     isAdmin: who.isAdmin,
     isSuperAdmin: who.isSuperAdmin,
+    isOverwatch: who.isOverwatch,
     isDepartmentHead: () => false,
     previewCoordinates: null,
   }),
 }))
-vi.mock('../lib/usePermissions', () => ({ usePermissions: () => ({ can: (cap: string) => who.rights.has(cap) }) }))
+vi.mock('../lib/usePermissions', () => ({ usePermissions: () => ({ can: (cap: string, where?: { departmentId?: string | null }) => who.rights.has(cap) || (!!where?.departmentId && who.teamRights.has(cap)) }) }))
 
 vi.mock('../lib/queries', () => ({
-  fetchDepartments: () => Promise.resolve([{ id: MEDIA, name: 'Media', color: '#fff', is_service_flow: false }]),
+  fetchDepartments: () =>
+    Promise.resolve([
+      { id: MEDIA, name: 'Media', color: '#fff', is_service_flow: false },
+      { id: 'sound', name: 'Sound', color: '#fff', is_service_flow: false },
+    ]),
   fetchServices: () => Promise.resolve([{ id: 'svc', date: SUNDAY, service_type: 'English', created_at: '' }]),
   fetchRotaAssignments: () =>
-    Promise.resolve([
+    Promise.resolve(who.onNoTeam ? [] : [
+      ...(who.sound
+        ? [{ id: 'a2', service_id: 'svc', department_id: 'sound', user_id: 'x', role_label: 'Mixer', role_id: 'mix', profile: null, department: { id: 'sound', name: 'Sound', color: '#fff' } }]
+        : []),
       {
         id: 'a1',
         service_id: 'svc',
@@ -50,7 +71,7 @@ vi.mock('../lib/queries', () => ({
     ]),
   fetchRoleChecklistItems: () => Promise.resolve([{ id: 'i1', role_id: 'cam1', department_id: MEDIA, label: 'Check batteries', sort_order: 0, phase: 'pre' }]),
   fetchRotaProgress: () => Promise.resolve([]),
-  fetchOwnMemberships: () => Promise.resolve([{ department_id: MEDIA, member_type: 'core' }]),
+  fetchOwnMemberships: () => Promise.resolve(who.onNoTeam ? [] : [{ department_id: MEDIA, member_type: 'core' }]),
 }))
 vi.mock('../lib/teamReadiness', async (original) => ({
   ...(await original<typeof import('../lib/teamReadiness')>()),
@@ -61,7 +82,7 @@ vi.mock('../lib/teamReadiness', async (original) => ({
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     from: () => ({
-      select: () => ({ in: () => Promise.resolve({ data: [{ department_id: MEDIA, on_date: SUNDAY, call_time: '06:30:00' }], error: null }) }),
+      select: () => ({ in: () => Promise.resolve({ data: [{ department_id: MEDIA, on_date: SUNDAY, call_time: '06:30:00' }, { department_id: 'sound', on_date: SUNDAY, call_time: '07:30:00' }], error: null }) }),
       upsert: () => Promise.resolve({ error: null }),
     }),
     rpc: () => Promise.resolve({ data: 0, error: null }),
@@ -69,11 +90,11 @@ vi.mock('../lib/supabaseClient', () => ({
 }))
 
 vi.mock('../lib/useFinishedServices', () => ({
-  useFinishedServices: () => ({ isFinished: () => false, afterServiceOpenUntil: () => null, afterServiceOpensAt: () => null, startsAt: () => null, now: Date.now() }),
+  useFinishedServices: () => ({ isFinished: () => who.ended, afterServiceOpenUntil: (_id: string, minutes: number) => (who.ended && (minutes === 120 || who.inGrace) ? Date.now() + 60_000 : null), afterServiceOpensAt: () => null, startsAt: () => null, now: Date.now() }),
 }))
 vi.mock('../lib/appSettings', async () => {
   const { DISPLAY_DEFAULTS } = await import('../lib/display')
-  return { useDisplay: () => DISPLAY_DEFAULTS, useAppSettings: () => ({ rota_window_days: 14 }) }
+  return { useDisplay: () => DISPLAY_DEFAULTS, useAppSettings: () => ({ rota_window_days: 14, edit_grace_minutes: 60, after_service_checklist_minutes: 120 }) }
 })
 
 function show() {
@@ -99,6 +120,7 @@ beforeEach(() => {
   who.isAdmin = false
   who.isSuperAdmin = false
   who.rights = new Set()
+  Object.assign(who, { isOverwatch: false, teamRights: new Set(), sound: false, onNoTeam: false, ended: false, inGrace: false })
 })
 afterEach(() => vi.useRealTimers())
 
@@ -154,6 +176,45 @@ describe('from the call time', () => {
     expect(await light()).toBeEnabled()
     expect(screen.queryByText(/the call time:/)).toBeNull()
     expect(screen.getByText('Not ready yet')).toBeInTheDocument()
+  })
+})
+
+describe('whoever runs two teams at a service', () => {
+  beforeEach(() => {
+    freezeAt(`${SUNDAY}T06:31:00`)
+    who.sound = true
+    who.teamRights = new Set(['day.nudge', 'day.verify'])
+  })
+
+  it('has a reminder for each, waiting for that team’s own call time', async () => {
+    show()
+    expect(await screen.findByRole('button', { name: 'Remind whoever hasn’t finished in Media' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Remind whoever hasn’t finished in Sound' })).toBeDisabled()
+  })
+
+  it('keeps them for the grace time after the service, as the database does, and no longer', async () => {
+    who.ended = true
+    who.inGrace = true
+    show()
+    expect(await screen.findByRole('button', { name: 'Remind whoever hasn’t finished in Media' })).toBeInTheDocument()
+  })
+
+  it('takes them away while packing up is still open, once that is over', async () => {
+    who.ended = true
+    show()
+    expect(await screen.findByText(/checklist stays/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Remind/ })).toBeNull()
+  })
+})
+
+describe('somebody who watches and is on no team', () => {
+  it('is told why the page is empty for them', async () => {
+    freezeAt(`${SUNDAY}T05:00:00`)
+    who.onNoTeam = true
+    who.isOverwatch = true
+    show()
+    expect(await screen.findByText(/so it is empty for you/)).toBeInTheDocument()
+    expect(screen.queryByText(/once the rota puts you on a role/)).toBeNull()
   })
 })
 

@@ -150,7 +150,7 @@ The buttons are **Add to the diary** or **Save the changes** (**Saving…** whil
 | This one and every one after it | "That day and every one after it go. Earlier ones stay." On the first day of the repeat there are no earlier ones, so it is the row below | **End it there** | **Ended**, with **Undo** for at least 10 seconds |
 | Everything, or something that does not repeat | "It is taken out of the diary.", or "Every time it repeats is taken out of the diary.", and for how many days it can be put back | **Delete it** | **Deleted**, with **Undo** for at least 10 seconds. After that it is in **Recently deleted** |
 
-For a meeting somebody asked for, the question also says that they are told it is cancelled.
+For a meeting somebody asked for, the question also says that they are told it is cancelled, and told it is on after all if it is put back.
 
 One day taken out of a repeat, or a repeat ended early, does not go to Recently deleted. Once **Undo** has gone, open the entry and change when it repeats.
 
@@ -169,7 +169,7 @@ There is no **Cancel** here. Escape or a click outside closes the form without a
 
 ### Recently deleted
 
-A folded card at the foot, there only when something is in it. Each line has the title and date, when it was deleted and by whom, and until when it is kept. **Put back** returns it to the diary. **Delete for good** asks first: "The entry goes. It cannot be put back after this."
+A folded card at the foot, there only when something is in it. Each line has the title and date, when it was deleted and by whom, and until when it is kept. **Put back** returns it to the diary, and a meeting somebody booked is booked again. **Delete for good** asks first: "The entry goes. It cannot be put back after this."
 
 ## What is on the page: asking for time
 
@@ -191,6 +191,7 @@ Every request still to come, and those whose time was in the last 30 days. Each 
 | **Booked** (green) | They said yes |
 | **Not possible** (red) | They said no, or gave the time to somebody else |
 | **Cancelled** (grey) | Either side cancelled it |
+| **Not answered in time** (grey) | The time passed before the keeper answered |
 
 Under the label are when, how, what it is about, and the keeper's word back. A waiting request also says its place in the queue, such as "1st in the queue: nobody asked before you" or "2nd in the queue: 1 person asked before you". If somebody ahead asked for the same time, it says so: "Somebody ahead of you asked for the same time. If they are given it, you are told, and you can ask for another." It never says who.
 
@@ -255,6 +256,7 @@ stateDiagram-v2
   booked --> booked: Keeper moves it
   booked --> cancelled: Asker cancels before it begins
   booked --> cancelled: Keeper deletes it from the diary
+  cancelled --> booked: Keeper puts it back
 ```
 
 | Limit | How much |
@@ -271,7 +273,7 @@ These numbers are fixed. There is no setting for them.
 - **First come does not decide.** Several people can ask for the same time. The keeper sees them in the order they asked and says yes to whichever they like. Everybody else who asked for an overlapping time is told no at that moment.
 - **A yes is checked again.** If the diary has filled since, or the time has passed, the yes is refused with the reason.
 - **Moving a booked meeting** in the diary moves it for the person who asked, and they are told the new time.
-- **A request nobody answers** stays waiting after its time has passed, until the keeper says no or the asker cancels it. It cannot be said yes to any more. It still counts as the one request that may wait, so whoever asked cancels it before asking the same keeper again.
+- **A request nobody answers** stops waiting once its time has passed. It leaves the keeper's list, shows as **Not answered in time** to whoever asked, and does not stop them asking the same keeper again. Nobody is told.
 
 ## What it tells people
 
@@ -286,6 +288,7 @@ Each of these is a line in the [bell](/screens/notifications-bell) and a [messag
 | The asker cancels a booked meeting | The keeper | The person's name, "cancelled the meeting", and when |
 | The asker cancels a request | The keeper | The person's name, "no longer needs to meet", and when |
 | A booked meeting is deleted from the diary | Whoever asked, unless it is already over | The keeper's name, "cancelled your meeting", and when |
+| A deleted meeting is put back | Whoever asked, unless it is already over | The keeper's name, "put your meeting back: it is on after all", and when |
 | A booked meeting is moved | Whoever asked | The keeper's name, "moved your meeting to", and the new time |
 
 Only the keeper is told of a new request. Admins who can open the diary see it here, but are not sent anything. If one of them answers it, the keeper is not told. There is no reminder before a meeting. Nobody is told when an ordinary entry is added, changed or deleted, not even the keeper when somebody else did it. The block says who added it.
@@ -302,7 +305,8 @@ Only the keeper is told of a new request. Admins who can open the diary see it h
 - If somebody's account is removed, their diary goes with it, and so do the requests they made and the requests made to them.
 - A deleted entry can be put back for as many days as [Settings › General](/settings/general) says, from 1 to 90.
 - A meeting the asker cancelled leaves the diary and does not go to Recently deleted.
-- Putting back a booked meeting that was deleted returns the time to the diary, but not the booking. The person was told it was cancelled, and their page still says so. Let them know, or have them ask again.
+- Putting back a booked meeting that was deleted books it again, and the person is told it is on after all. If somebody else has been given that time since, it is not put back until theirs is moved. A meeting deleted before 27 December 2026 returns to the diary only: let the person know, or have them ask again.
+- A diary entry in Recently deleted goes for good when its keeper's account is removed.
 - There is no export, and no link to another calendar.
 
 The tables are described in [Pastoral tables](/database/pastoral).

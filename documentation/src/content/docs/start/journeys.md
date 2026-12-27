@@ -240,7 +240,7 @@ flowchart TD
 | It is refused | That is final, and a reason is always given. The raiser can send a new one |
 | The raiser changes their mind | **Withdraw**, until it is approved |
 
-**Who is told.** The raiser is told at every step, by bell and phone, and by email for the ones that matter most to them. Whoever has it next is told too. A guest who is owed money, and has no account, can follow it on [their own page](/screens/claim-status). The sort code and account number are wiped 30 days after payment.
+**Who is told.** The raiser is told at every step, by bell and phone, and by email for the ones that matter most to them. Whoever has it next is told too. A guest who is owed money, and has no account, can follow it on [their own page](/screens/claim-status). The sort code and account number are wiped 30 days after it is paid or turned down.
 
 ## Asking to buy something
 

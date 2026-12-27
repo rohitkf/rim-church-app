@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { checkInCounts, checkInDayName, checkInDays, checkInsOf } from './checkInDays'
 import type { ExportSheet } from './volunteerExport'
 import { invokeEdgeFunction } from './edgeFunction'
+import { PlainRefusal } from './humanError'
 import { supabase } from './supabaseClient'
 import { registerUrl } from './registrationLinks'
 import { deliveryWord } from './emailDelivery'
@@ -189,26 +190,30 @@ export interface EventSummary extends RegistrationEvent {
   anonymised: boolean
 }
 
-const orderStatSchema = z.object({
+const eventCountSchema = z.object({
   event_id: z.string(),
-  status: z.enum(['confirmed', 'cancelled']),
-  quantity: z.number(),
-  total_pence: z.number(),
-  payment_status: z.enum(['not_needed', 'awaiting', 'reported', 'received', 'waived']),
-  refund_status: z.enum(['owed', 'refunded']).nullable().optional(),
-  anonymised_at: z.string().nullable().optional(),
+  orders: z.number(),
+  tickets: z.number(),
+  received_pence: z.number(),
+  waived_pence: z.number(),
+  to_come_pence: z.number(),
+  awaiting: z.number(),
+  reported: z.number(),
+  owed: z.number(),
+  anonymised: z.boolean(),
 })
 
 export async function fetchRegistrationEvents(): Promise<EventSummary[]> {
-  const [events, orders, dates] = await Promise.all([
+  const [events, counts, dates] = await Promise.all([
     supabase.from('registration_events').select(EVENT_COLUMNS).order('created_at', { ascending: false }),
-    supabase.from('registration_orders').select('event_id, status, quantity, total_pence, payment_status, refund_status, anonymised_at'),
+    // Counted by the database (0438): the Data API hands back a thousand rows at most, and the church will have more registrations than that.
+    supabase.rpc('registration_event_counts'),
     supabase.from('registration_event_dates').select('event_id, starts_at, ends_at').order('starts_at'),
   ])
   if (events.error) throw events.error
-  if (orders.error) throw orders.error
+  if (counts.error) throw counts.error
   if (dates.error) throw dates.error
-  const stats = z.array(orderStatSchema).parse(orders.data ?? [])
+  const countOf = new Map(z.array(eventCountSchema).parse(counts.data ?? []).map((c) => [c.event_id, c]))
   const firstDate = new Map<string, string>()
   const lastEnd = new Map<string, string>()
   for (const d of (dates.data ?? []) as { event_id: string; starts_at: string; ends_at: string | null }[]) {
@@ -220,21 +225,20 @@ export async function fetchRegistrationEvents(): Promise<EventSummary[]> {
     .array(registrationEventSchema)
     .parse(events.data ?? [])
     .map((event) => {
-      const mine = stats.filter((o) => o.event_id === event.id && o.status === 'confirmed')
-      const sums = orderMoney(mine)
+      const c = countOf.get(event.id)
       return {
         ...event,
-        orders: mine.length,
-        tickets: mine.reduce((n, o) => n + o.quantity, 0),
-        expected_pence: sums.expected,
-        received_pence: sums.received,
-        waived_pence: sums.waived,
-        awaiting: mine.filter((o) => o.payment_status === 'awaiting' || o.payment_status === 'reported').length,
-        reported: mine.filter((o) => o.payment_status === 'reported').length,
-        owed: stats.filter((o) => o.event_id === event.id && o.refund_status === 'owed').length,
+        orders: c?.orders ?? 0,
+        tickets: c?.tickets ?? 0,
+        expected_pence: (c?.received_pence ?? 0) + (c?.to_come_pence ?? 0),
+        received_pence: c?.received_pence ?? 0,
+        waived_pence: c?.waived_pence ?? 0,
+        awaiting: c?.awaiting ?? 0,
+        reported: c?.reported ?? 0,
+        owed: c?.owed ?? 0,
         first_starts_at: firstDate.get(event.id) ?? null,
         last_ends_at: lastEnd.get(event.id) ?? null,
-        anonymised: stats.some((o) => o.event_id === event.id && !!o.anonymised_at),
+        anonymised: c?.anonymised ?? false,
       }
     })
 }
@@ -291,7 +295,8 @@ export async function fetchRegistrationEvent(id: string): Promise<RegistrationEv
 /* ------------------------------------------------------------------ */
 
 export interface DateDraft {
-  id: string | null
+  /** Given at once, saved or not, so pressing Save twice writes the same row twice and never two. The agenda's items and the promo codes the same. */
+  id: string
   /** "YYYY-MM-DD" and "HH:MM", in the church's own clock (the browser's). */
   date: string
   start: string
@@ -303,7 +308,7 @@ export interface DateDraft {
 export interface TicketTypeDraft {
   /** Given at once, so a promo code can name a type before the first save. */
   id: string
-  /** Not in the database yet: insert, with that id. */
+  /** Not in the database yet. */
   isNew: boolean
   name: string
   description: string
@@ -316,7 +321,7 @@ export interface TicketTypeDraft {
 }
 
 export interface PromoDraft {
-  id: string | null
+  id: string
   code: string
   kind: 'amount' | 'percent'
   /** As typed: pounds off, or percent off. */
@@ -332,8 +337,7 @@ export interface PromoDraft {
 
 /** One line of the agenda as the editor holds it (0303). */
 export interface AgendaDraft {
-  /** Null until it has been saved. */
-  id: string | null
+  id: string
   title: string
   /** "HH:MM", or "" for no time. */
   start: string
@@ -399,8 +403,8 @@ export interface EventDraft {
   joinDetails: string
 }
 
-export const newDateDraft = (): DateDraft => ({ id: null, date: '', start: '', endDate: '', end: '', label: '' })
-export const newAgendaDraft = (day: number | null = null): AgendaDraft => ({ id: null, title: '', start: '', end: '', details: '', day })
+export const newDateDraft = (): DateDraft => ({ id: crypto.randomUUID(), date: '', start: '', endDate: '', end: '', label: '' })
+export const newAgendaDraft = (day: number | null = null): AgendaDraft => ({ id: crypto.randomUUID(), title: '', start: '', end: '', details: '', day })
 
 /** What the database's columns hold (0303). */
 export const AGENDA_LIMITS = { title: 120, details: 300, items: 60 } as const
@@ -476,7 +480,7 @@ export function movedAgenda(agenda: AgendaDraft[], index: number, by: -1 | 1): A
   return next
 }
 export const newTicketTypeDraft = (): TicketTypeDraft => ({ id: crypto.randomUUID(), isNew: true, name: '', description: '', kind: 'free', price: '', minDonation: '', quantity: '' })
-export const newPromoDraft = (): PromoDraft => ({ id: null, code: '', kind: 'percent', value: '', ticketTypeIds: [], limited: false, maxUses: '', covered: '', active: true })
+export const newPromoDraft = (): PromoDraft => ({ id: crypto.randomUUID(), code: '', kind: 'percent', value: '', ticketTypeIds: [], limited: false, maxUses: '', covered: '', active: true })
 
 export function emptyDraft(): EventDraft {
   return {
@@ -654,10 +658,20 @@ export function datesOf(draft: EventDraft): { starts: string; ends: string | nul
   return out
 }
 
+/** What the database holds a price to: £10,000. */
+const MOST_PENCE = 1_000_000
+
+/** When registration opens and closes, as they are saved: a day with no time opens as it starts and closes as it ends. */
+const windowOf = (draft: Pick<EventDraft, 'opensAt' | 'closesAt'>) => ({
+  registration_opens_at: draft.opensAt.date ? localIso(draft.opensAt.date, draft.opensAt.time || '00:00') : null,
+  registration_closes_at: draft.closesAt.date ? localIso(draft.closesAt.date, draft.closesAt.time || '23:59') : null,
+})
+
 /** Everything that stops a draft being saved, in the order the form shows it. */
 export function draftProblems(draft: EventDraft): string[] {
   const problems: string[] = []
   if (!draft.title.trim()) problems.push('Give the event a title.')
+  if (draft.description.trim().length > 20000) problems.push('The description is too long: 20,000 letters at most.')
   if (draft.attendance !== 'in_person' && draft.joinUrl.trim() && !/^https:\/\/\S+$/.test(draft.joinUrl.trim())) {
     problems.push('The link to join must start with https://.')
   }
@@ -681,8 +695,11 @@ export function draftProblems(draft: EventDraft): string[] {
     const n = i + 1
     if (!t.name.trim()) problems.push(`Ticket ${n} needs a name.`)
     if (t.kind === 'paid' && !(parsePence(t.price) ?? 0)) problems.push(`Ticket ${n} needs a price.`)
+    if (t.kind === 'paid' && (parsePence(t.price) ?? 0) > MOST_PENCE) problems.push(`Ticket ${n}: the price is £10,000 at most.`)
     if (t.kind === 'donation' && t.minDonation && parsePence(t.minDonation) === null) problems.push(`Ticket ${n}: the least to give is not a price.`)
+    if (t.kind === 'donation' && t.minDonation && (parsePence(t.minDonation) ?? 0) > MOST_PENCE) problems.push(`Ticket ${n}: the least to give is £10,000 at most.`)
     if (t.quantity && !/^\d+$/.test(t.quantity)) problems.push(`Ticket ${n}: the quantity is not a number.`)
+    else if (Number(t.quantity) > 100000) problems.push(`Ticket ${n}: the quantity is 100,000 at most.`)
   }
   const codes = new Set<string>()
   for (const [i, p] of draft.promoCodes.entries()) {
@@ -694,11 +711,13 @@ export function draftProblems(draft: EventDraft): string[] {
     const value = p.kind === 'amount' ? parsePence(p.value) : /^\d+$/.test(p.value) ? Number(p.value) : null
     if (!value || value <= 0 || (p.kind === 'percent' && value > 100)) problems.push(`Promo code ${n} needs ${p.kind === 'amount' ? 'an amount off' : 'a percentage from 1 to 100'}.`)
     if (p.maxUses && !/^\d+$/.test(p.maxUses)) problems.push(`Promo code ${n}: the number of uses is not a number.`)
+    else if (p.maxUses && (Number(p.maxUses) < 1 || Number(p.maxUses) > 1000000)) problems.push(`Promo code ${n}: the number of uses is from 1 to 1,000,000, or blank for no limit.`)
     if (p.covered.trim() && !(/^\d+$/.test(p.covered.trim()) && Number(p.covered) >= 1 && Number(p.covered) <= 100))
       problems.push(`Promo code ${n}: tickets covered is a number from 1 to 100, or blank for every ticket.`)
     if (p.limited) {
       const paidIds = new Set(draft.ticketTypes.filter((t) => t.kind === 'paid').map((t) => t.id))
-      if (!p.ticketTypeIds.some((id) => paidIds.has(id))) problems.push(`Promo code ${n}: tick the tickets it is for, or choose every paid ticket.`)
+      // With no paid ticket there is nothing to tick: the code waits, and takes nothing off, until there is one.
+      if (paidIds.size > 0 && !p.ticketTypeIds.some((id) => paidIds.has(id))) problems.push(`Promo code ${n}: tick the tickets it is for, or choose every paid ticket.`)
     }
   }
   const min = Number(draft.minPerOrder)
@@ -707,7 +726,13 @@ export function draftProblems(draft: EventDraft): string[] {
   if (!Number.isInteger(max) || max < 1 || max > 100) problems.push('The most tickets per order must be from 1 to 100.')
   if (Number.isInteger(min) && Number.isInteger(max) && max < min) problems.push('The most tickets per order is fewer than the fewest.')
   if (draft.opensAt.date && !localIso(draft.opensAt.date, draft.opensAt.time || '00:00')) problems.push('Registration opens on a day that is not a date.')
+  if (!draft.opensAt.date && draft.opensAt.time) problems.push('Registration opens at a time with no day. Add the day, or clear the time.')
   if (draft.closesAt.date && !localIso(draft.closesAt.date, draft.closesAt.time || '23:59')) problems.push('Registration closes on a day that is not a date.')
+  if (!draft.closesAt.date && draft.closesAt.time) problems.push('Registration closes at a time with no day. Add the day, or clear the time.')
+  const { registration_opens_at: opens, registration_closes_at: closes } = windowOf(draft)
+  if (opens && closes && closes <= opens) problems.push('Registration closes before it opens.')
+  if (draft.paymentLinks.length > 10) problems.push('An event has 10 payment links at most.')
+  if (draft.paymentAccounts.length > 10) problems.push('An event has 10 bank accounts at most.')
   for (const l of draft.paymentLinks) {
     if (!/^https:\/\/\S+$/i.test(l.url.trim())) problems.push(`The payment link "${l.label || l.url}" must start with https://`)
   }
@@ -715,12 +740,15 @@ export function draftProblems(draft: EventDraft): string[] {
 }
 
 /**
- * Save the draft: the event row, then its dates, ticket types and promo
- * codes brought into step (rows gone from the draft are deleted, which the
- * database refuses for a date or a ticket type with orders). Returns the
- * event's id. The status is left as it is; publishing is its own step.
+ * Save the draft, all of it or none (0438): the event, its dates, agenda,
+ * ticket types and promo codes in one go, with what was taken out of the
+ * draft deleted, which the database refuses for a date or a ticket type
+ * with registrations. A new event is saved under `newId`: the editor keeps
+ * it, so pressing Save again after a lost answer writes the same event.
+ * Returns the event's id. The status is left as it is; publishing is its
+ * own step.
  */
-export async function saveRegistrationEvent(draft: EventDraft, existing: RegistrationEventFull | null): Promise<string> {
+export async function saveRegistrationEvent(draft: EventDraft, existing: RegistrationEventFull | null, newId: string = crypto.randomUUID()): Promise<string> {
   const problems = draftProblems(draft)
   if (problems.length) throw new Error(problems[0])
   const dates = datesOf(draft)
@@ -738,8 +766,7 @@ export async function saveRegistrationEvent(draft: EventDraft, existing: Registr
     address: draft.attendance === 'online' ? null : draft.address.trim() || null,
     latitude: draft.attendance === 'online' ? null : draft.latitude,
     longitude: draft.attendance === 'online' ? null : draft.longitude,
-    registration_opens_at: draft.opensAt.date ? localIso(draft.opensAt.date, draft.opensAt.time || '00:00') : null,
-    registration_closes_at: draft.closesAt.date ? localIso(draft.closesAt.date, draft.closesAt.time || '23:59') : null,
+    ...windowOf(draft),
     min_per_order: Number(draft.minPerOrder),
     max_per_order: Number(draft.maxPerOrder),
     payment_links: draft.paymentLinks.map((l) => ({ label: l.label.trim() || 'Pay online', url: l.url.trim() })),
@@ -753,11 +780,10 @@ export async function saveRegistrationEvent(draft: EventDraft, existing: Registr
     join_details: draft.attendance === 'in_person' ? null : draft.joinDetails.trim() || null,
   }
 
-  // Nothing is written until what is being taken away is known to be free
-  // of registrations. The database refuses too, but only at the end, in
-  // its own words, with the event's other changes already made.
-  const keptDates = new Set(draft.dates.map((d) => d.id).filter((id): id is string => !!id))
-  const keptTypes = new Set(draft.ticketTypes.filter((t) => !t.isNew).map((t) => t.id))
+  // Asked first whether what is being taken away is free of registrations.
+  // The database refuses too, but in its own words.
+  const keptDates = new Set(draft.dates.map((d) => d.id))
+  const keptTypes = new Set(draft.ticketTypes.map((t) => t.id))
   if (existing) {
     const goneTypes = existing.ticketTypes.filter((t) => !keptTypes.has(t.id))
     if (goneTypes.length > 0) {
@@ -789,126 +815,60 @@ export async function saveRegistrationEvent(draft: EventDraft, existing: Registr
     }
   }
 
-  let eventId: string
-  if (existing) {
-    const { error } = await supabase.from('registration_events').update(row).eq('id', existing.event.id)
-    if (error) throw error
-    eventId = existing.event.id
-  } else {
-    const { data, error } = await supabase
-      .from('registration_events')
-      .insert({ ...row, created_by: (await supabase.auth.getUser()).data.user?.id ?? null })
-      .select('id')
-      .single()
-    if (error) throw error
-    eventId = (data as { id: string }).id
-  }
-
-  // Dates.
-  for (const d of existing?.dates ?? []) {
-    if (!keptDates.has(d.id)) {
-      const { error } = await supabase.from('registration_event_dates').delete().eq('id', d.id)
-      if (error) throw error
-    }
-  }
-  // Each date's id, in the draft's order: an agenda item names its day by it.
-  const dateIds: string[] = []
-  for (const [i, d] of draft.dates.entries()) {
-    const values = { event_id: eventId, starts_at: dates[i].starts, ends_at: dates[i].ends, label: dates[i].label, sort_order: i }
-    if (d.id) {
-      const { error } = await supabase.from('registration_event_dates').update(values).eq('id', d.id)
-      if (error) throw error
-      dateIds.push(d.id)
-    } else {
-      const { data, error } = await supabase.from('registration_event_dates').insert(values).select('id').single()
-      if (error) throw error
-      dateIds.push((data as { id: string }).id)
-    }
-  }
-
-  // The agenda (0303): what is gone from the draft is deleted, the rest is
-  // written in the order it stands. After the dates, because an item may
-  // name one — and an item on a removed date went with it just above.
   const agenda = agendaToSave(draft)
-  const keptAgenda = new Set(agenda.map((a) => a.id).filter((id): id is string => !!id))
-  const removedDates = new Set((existing?.dates ?? []).filter((d) => !keptDates.has(d.id)).map((d) => d.id))
-  for (const a of existing?.agenda ?? []) {
-    // One on a date just removed has already gone with it: the database took it.
-    if (!keptAgenda.has(a.id) && !(a.date_id && removedDates.has(a.date_id))) {
-      const { error } = await supabase.from('registration_event_agenda').delete().eq('id', a.id)
-      if (error) throw error
-    }
-  }
-  for (const [i, a] of agenda.entries()) {
-    const values = {
-      event_id: eventId,
-      date_id: a.day === null ? null : (dateIds[a.day] ?? null),
-      sort_order: i,
-      title: a.title.trim(),
-      details: a.details.trim() || null,
-      starts: a.start || null,
-      ends: a.start && a.end ? a.end : null,
-    }
-    const { error } = a.id
-      ? await supabase.from('registration_event_agenda').update(values).eq('id', a.id)
-      : await supabase.from('registration_event_agenda').insert(values)
-    if (error) throw error
-  }
+  const keptAgenda = new Set(agenda.map((a) => a.id))
+  const keptPromos = new Set(draft.promoCodes.map((p) => p.id))
+  const gone = [
+    ...(existing?.dates ?? []).filter((d) => !keptDates.has(d.id)),
+    ...(existing?.agenda ?? []).filter((a) => !keptAgenda.has(a.id)),
+    ...(existing?.ticketTypes ?? []).filter((t) => !keptTypes.has(t.id)),
+    ...(existing?.promoCodes ?? []).filter((p) => !keptPromos.has(p.id)),
+  ].map((row) => row.id)
 
-  // Ticket types. A new one is inserted with the id the draft gave it, which
-  // is how a promo code can already name it.
-  for (const t of existing?.ticketTypes ?? []) {
-    if (!keptTypes.has(t.id)) {
-      const { error } = await supabase.from('registration_ticket_types').delete().eq('id', t.id)
-      if (error) throw error
-    }
-  }
-  const typeIds: string[] = []
-  for (const [i, t] of draft.ticketTypes.entries()) {
-    const values = {
-      event_id: eventId,
-      name: t.name.trim(),
-      description: t.description.trim() || null,
-      kind: t.kind,
-      price_pence: t.kind === 'paid' ? (parsePence(t.price) ?? 0) : 0,
-      min_donation_pence: t.kind === 'donation' && t.minDonation ? parsePence(t.minDonation) : null,
-      quantity: t.quantity.trim() === '' ? null : Number(t.quantity),
-      sort_order: i,
-    }
-    const { error } = t.isNew
-      ? await supabase.from('registration_ticket_types').insert({ id: t.id, ...values })
-      : await supabase.from('registration_ticket_types').update(values).eq('id', t.id)
-    if (error) throw error
-    typeIds.push(t.id)
-  }
-
-  // Promo codes.
-  const keptPromos = new Set(draft.promoCodes.map((p) => p.id).filter((id): id is string => !!id))
-  for (const p of existing?.promoCodes ?? []) {
-    if (!keptPromos.has(p.id)) {
-      const { error } = await supabase.from('registration_promo_codes').delete().eq('id', p.id)
-      if (error) throw error
-    }
-  }
-  const knownTypes = new Set(typeIds)
-  for (const p of draft.promoCodes) {
-    const values = {
-      event_id: eventId,
-      code: p.code.trim().toUpperCase(),
-      kind: p.kind,
-      value: p.kind === 'amount' ? (parsePence(p.value) ?? 0) : Number(p.value),
-      ticket_type_ids: p.limited ? p.ticketTypeIds.filter((id) => knownTypes.has(id)) : [],
-      max_uses: p.maxUses.trim() === '' ? null : Number(p.maxUses),
-      tickets_covered: p.covered.trim() === '' ? null : Number(p.covered),
-      active: p.active,
-    }
-    const { error } = p.id
-      ? await supabase.from('registration_promo_codes').update(values).eq('id', p.id)
-      : await supabase.from('registration_promo_codes').insert(values)
-    if (error) throw error
-  }
-
-  return eventId
+  const { data, error } = await supabase.rpc('registration_event_save', {
+    p_id: existing?.event.id ?? newId,
+    p_new: !existing,
+    p_draft: {
+      event: row,
+      dates: draft.dates.map((d, i) => ({ id: d.id, starts_at: dates[i].starts, ends_at: dates[i].ends, label: dates[i].label, sort_order: i })),
+      agenda: agenda.map((a, i) => ({
+        id: a.id,
+        date_id: a.day === null ? null : (draft.dates[a.day]?.id ?? null),
+        sort_order: i,
+        title: a.title.trim(),
+        details: a.details.trim() || null,
+        starts: a.start || null,
+        ends: a.start && a.end ? a.end : null,
+      })),
+      types: draft.ticketTypes.map((t, i) => ({
+        id: t.id,
+        name: t.name.trim(),
+        description: t.description.trim() || null,
+        kind: t.kind,
+        price_pence: t.kind === 'paid' ? (parsePence(t.price) ?? 0) : 0,
+        min_donation_pence: t.kind === 'donation' && t.minDonation ? parsePence(t.minDonation) : null,
+        quantity: t.quantity.trim() === '' ? null : Number(t.quantity),
+        sort_order: i,
+      })),
+      promos: draft.promoCodes.map((p) => {
+        const known = p.ticketTypeIds.filter((id) => keptTypes.has(id))
+        return {
+          id: p.id,
+          code: p.code.trim().toUpperCase(),
+          kind: p.kind,
+          value: p.kind === 'amount' ? (parsePence(p.value) ?? 0) : Number(p.value),
+          // None named means every paid ticket, so a code whose tickets have all gone keeps naming them.
+          ticket_type_ids: !p.limited ? [] : known.length > 0 ? known : p.ticketTypeIds,
+          max_uses: p.maxUses.trim() === '' ? null : Number(p.maxUses),
+          tickets_covered: p.covered.trim() === '' ? null : Number(p.covered),
+          active: p.active,
+        }
+      }),
+      gone,
+    },
+  })
+  if (error) throw error
+  return data as string
 }
 
 /** Draft → published → closed, and the diary brought into step. */
@@ -1477,7 +1437,7 @@ const PROOF_EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'j
 /** A receipt, under the ticket's own code; the bucket refuses anything else. Returns its path. */
 export async function uploadProof(code: string, file: File): Promise<string> {
   const ext = PROOF_EXT[file.type]
-  if (!ext) throw new Error('A screenshot (PNG, JPEG or WebP) or a PDF, please.')
+  if (!ext) throw new PlainRefusal('A screenshot (PNG, JPEG or WebP) or a PDF, please.')
   const path = `${code}/${crypto.randomUUID()}.${ext}`
   const { error } = await supabase.storage.from(REGISTRATION_PROOFS_BUCKET).upload(path, file, { contentType: file.type, upsert: false })
   if (error) throw error
@@ -1601,13 +1561,21 @@ export const ORDER_ROW_COLUMNS =
 
 /** Every order on an event, newest first. */
 export async function fetchRegistrationOrders(eventId: string): Promise<OrderRow[]> {
-  const { data, error } = await supabase
-    .from('registration_orders')
-    .select(ORDER_ROW_COLUMNS)
-    .eq('event_id', eventId)
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  return z.array(orderRowSchema).parse(data ?? [])
+  const rows: unknown[] = []
+  // A thousand at a time, the most the Data API hands back: an event bigger than that would lose tickets at Reception.
+  for (;;) {
+    const { data, error } = await supabase
+      .from('registration_orders')
+      .select(ORDER_ROW_COLUMNS)
+      .eq('event_id', eventId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(rows.length, rows.length + 999)
+    if (error) throw error
+    rows.push(...(data ?? []))
+    if ((data ?? []).length < 1000) break
+  }
+  return z.array(orderRowSchema).parse(rows)
 }
 
 /* ------------------------------------------------------------------ */
@@ -1861,6 +1829,8 @@ export interface TicketMailResult {
    * at all, and answers `{ ok: true }` whatever it found (November 2026).
    */
   sent?: boolean
+  /** A cancelled event's emails: how many of them could not be sent. */
+  failed?: number
   reason?: string
 }
 

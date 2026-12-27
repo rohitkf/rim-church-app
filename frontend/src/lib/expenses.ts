@@ -2,6 +2,7 @@ import { CHURCH_NAME } from './churchName'
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
 import { invokeEdgeFunction } from './edgeFunction'
+import { PlainRefusal } from './humanError'
 import { fitWithin, loadImage } from './logoImage'
 import type { ExportSheet } from './volunteerExport'
 
@@ -1121,9 +1122,9 @@ export async function shrinkReceipt(file: File): Promise<Blob> {
 /** A photo, a screenshot or a PDF into a private bucket, under the id of what it is for: answers its path. */
 export async function uploadPaper(bucket: string, id: string, file: File): Promise<string> {
   const kind = receiptKind(file)
-  if (!kind) throw new Error(`${file.name} is not a photo, a screenshot or a PDF.`)
+  if (!kind) throw new PlainRefusal(`${file.name} is not a photo, a screenshot or a PDF.`)
   const body = kind === 'image' ? await shrinkReceipt(file) : file
-  if (body.size > RECEIPT_MAX_BYTES) throw new Error(`${file.name} is over 5 MB.`)
+  if (body.size > RECEIPT_MAX_BYTES) throw new PlainRefusal(`${file.name} is over 5 MB.`)
   const ext = kind === 'pdf' ? 'pdf' : body.type === 'image/jpeg' ? 'jpg' : (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace('jpeg', 'jpg')
   const path = `${id}/${crypto.randomUUID()}.${ext}`
   const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType: kind === 'pdf' ? 'application/pdf' : body.type || file.type })

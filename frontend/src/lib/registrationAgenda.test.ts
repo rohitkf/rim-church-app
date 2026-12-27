@@ -5,46 +5,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * that only a title is asked for, that the order is the order it was
  * written in, that an item on a day goes where that day goes — and that
  * saving writes exactly what the editor held, with each item naming its
- * day by the id the day was saved under.
+ * day by the id the day is saved under.
  */
 
-const db = vi.hoisted(() => ({
-  /** Every write, in the order it was made. */
-  calls: [] as { table: string; op: 'insert' | 'update' | 'delete'; values?: Record<string, unknown>; id?: string }[],
-  /** The ids handed to newly inserted dates, in order. */
-  nextDateIds: [] as string[],
-}))
+interface Saved {
+  p_id: string
+  p_new: boolean
+  p_draft: { event: Record<string, unknown>; dates: Record<string, unknown>[]; agenda: Record<string, unknown>[]; types: Record<string, unknown>[]; promos: Record<string, unknown>[]; gone: string[] }
+}
+const db = vi.hoisted(() => ({ saved: [] as { name: string; args: unknown }[] }))
 
-vi.mock('./supabaseClient', () => {
-  const table = (name: string) => ({
-    insert: (values: Record<string, unknown>) => {
-      db.calls.push({ table: name, op: 'insert', values })
-      const made = { id: name === 'registration_event_dates' ? (db.nextDateIds.shift() ?? 'd-new') : 'e-new' }
-      const answer = Promise.resolve({ data: made, error: null })
-      return Object.assign(answer, { select: () => ({ single: () => answer }) })
+vi.mock('./supabaseClient', () => ({
+  supabase: {
+    rpc: (name: string, args: { p_id: string }) => {
+      db.saved.push({ name, args })
+      return Promise.resolve({ data: args.p_id, error: null })
     },
-    update: (values: Record<string, unknown>) => ({
-      eq: (_column: string, id: string) => {
-        db.calls.push({ table: name, op: 'update', values, id })
-        return Promise.resolve({ error: null })
-      },
-    }),
-    delete: () => ({
-      eq: (_column: string, id: string) => {
-        db.calls.push({ table: name, op: 'delete', id })
-        return Promise.resolve({ error: null })
-      },
-    }),
     // "Is anything still registered on what is being taken away?" — nothing is.
-    select: () => ({ in: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }) }),
-  })
-  return {
-    supabase: {
-      from: table,
-      auth: { getUser: () => Promise.resolve({ data: { user: { id: 'me' } } }) },
-    },
-  }
-})
+    from: () => ({ select: () => ({ in: () => ({ limit: () => Promise.resolve({ data: [], error: null }) }) }) }),
+  },
+}))
 
 import {
   AGENDA_LIMITS,
@@ -88,11 +68,14 @@ const good = (over: Partial<EventDraft> = {}): EventDraft => ({
   ...over,
 })
 
-const agendaWrites = () => db.calls.filter((c) => c.table === 'registration_event_agenda')
+/** The one write a save makes (0438): all of the event, or none of it. */
+const written = () => {
+  expect(db.saved.map((s) => s.name)).toEqual(['registration_event_save'])
+  return db.saved[0].args as Saved
+}
 
 beforeEach(() => {
-  db.calls = []
-  db.nextDateIds = []
+  db.saved = []
 })
 
 describe('what an agenda asks for', () => {
@@ -360,17 +343,17 @@ describe('a saved agenda back in the editor', () => {
       draft.agenda = [byId('a2'), byId('a1'), item({ title: 'Closing', start: '16:00', details: ' Main hall ', day: 0 })]
       await saveRegistrationEvent(draft, existing)
 
-      expect(agendaWrites()).toEqual([
-        // Lunch was taken out of the list.
-        { table: 'registration_event_agenda', op: 'delete', id: 'a3' },
-        { table: 'registration_event_agenda', op: 'update', id: 'a2', values: { event_id: 'e1', date_id: 'd2', sort_order: 0, title: 'Workshops', details: 'Rooms 1 to 3', starts: '10:00', ends: '12:30' } },
-        { table: 'registration_event_agenda', op: 'update', id: 'a1', values: { event_id: 'e1', date_id: null, sort_order: 1, title: 'Doors', details: null, starts: '09:00', ends: null } },
-        { table: 'registration_event_agenda', op: 'insert', values: { event_id: 'e1', date_id: 'd1', sort_order: 2, title: 'Closing', details: 'Main hall', starts: '16:00', ends: null } },
+      expect(written()).toMatchObject({ p_id: 'e1', p_new: false })
+      // Lunch was taken out of the list.
+      expect(written().p_draft.gone).toEqual(['a3'])
+      expect(written().p_draft.agenda).toEqual([
+        { id: 'a2', date_id: 'd2', sort_order: 0, title: 'Workshops', details: 'Rooms 1 to 3', starts: '10:00', ends: '12:30' },
+        { id: 'a1', date_id: null, sort_order: 1, title: 'Doors', details: null, starts: '09:00', ends: null },
+        { id: expect.any(String), date_id: 'd1', sort_order: 2, title: 'Closing', details: 'Main hall', starts: '16:00', ends: null },
       ])
     })
 
-    it('names a day that was only just added by the id the database gave it', async () => {
-      db.nextDateIds = ['d-fresh']
+    it('names a day that was only just added by the id it is saved under', async () => {
       const existing = full()
       const draft = draftFromEvent(existing)
       draft.dates = [...draft.dates, { ...newDateDraft(), date: '2026-11-22' }]
@@ -378,42 +361,36 @@ describe('a saved agenda back in the editor', () => {
       draft.agendaMode = 'days'
       await saveRegistrationEvent(draft, existing)
 
-      const made = agendaWrites().find((c) => c.op === 'insert')
-      expect(made?.values).toMatchObject({ title: 'Sending out', date_id: 'd-fresh' })
-      // The date was written before the item that names it.
-      const order = db.calls.map((c) => `${c.op} ${c.table}`)
-      expect(order.indexOf('insert registration_event_dates')).toBeLessThan(order.indexOf('insert registration_event_agenda'))
+      const { dates, agenda } = written().p_draft
+      expect(dates).toHaveLength(3)
+      expect(agenda).toEqual([expect.objectContaining({ title: 'Sending out', date_id: dates[2].id })])
     })
 
-    it('does not delete by hand what went with its day', async () => {
+    it('takes what was on a removed day away with it', async () => {
       const existing = full()
       const draft = draftFromEvent(existing)
       // Day 2 removed in the editor: Workshops goes with it.
       Object.assign(draft, withoutDate(draft, 1))
       await saveRegistrationEvent(draft, existing)
 
-      expect(db.calls.filter((c) => c.table === 'registration_event_dates' && c.op === 'delete').map((c) => c.id)).toEqual(['d2'])
-      // The database took Workshops with its date; asking again would be asking for a row that is not there.
-      expect(agendaWrites().filter((c) => c.op === 'delete')).toEqual([])
-      expect(agendaWrites().map((c) => c.id)).toEqual(['a1', 'a3'])
+      expect(written().p_draft.gone).toEqual(['d2', 'a2'])
+      expect(written().p_draft.dates.map((d) => d.id)).toEqual(['d1'])
+      expect(written().p_draft.agenda.map((a) => a.id)).toEqual(['a1', 'a3'])
     })
 
     it('saves an end only with its start', async () => {
       const draft = good({ agenda: [item({ start: '', end: '10:00' })] })
       // The form cannot make this (the end is shut until there is a start); the save does not trust that.
       await expect(saveRegistrationEvent(draft, null)).rejects.toThrow('Agenda item 1 has an end time and no start time.')
-      expect(db.calls).toEqual([])
+      expect(db.saved).toEqual([])
     })
 
     it('saved with "No agenda", deletes what the event had and writes nothing', async () => {
       const existing = full()
       const draft = { ...draftFromEvent(existing), agendaMode: 'none' as const }
       await saveRegistrationEvent(draft, existing)
-      expect(agendaWrites().map((c) => [c.op, c.id])).toEqual([
-        ['delete', 'a1'],
-        ['delete', 'a2'],
-        ['delete', 'a3'],
-      ])
+      expect(written().p_draft.gone).toEqual(['a1', 'a2', 'a3'])
+      expect(written().p_draft.agenda).toEqual([])
     })
 
     it('saved as one for the whole event, takes every item off its day', async () => {
@@ -421,19 +398,23 @@ describe('a saved agenda back in the editor', () => {
       const draft = draftFromEvent(existing)
       Object.assign(draft, agendaInMode(draft, 'all'))
       await saveRegistrationEvent(draft, existing)
-      expect(agendaWrites().filter((c) => c.op === 'update').map((c) => [c.id, c.values?.date_id, c.values?.sort_order])).toEqual([
+      expect(written().p_draft.agenda.map((a) => [a.id, a.date_id, a.sort_order])).toEqual([
         ['a1', null, 0],
         ['a3', null, 1],
         ['a2', null, 2],
       ])
     })
 
-    it('writes a new event’s agenda under the event it has just made', async () => {
-      db.nextDateIds = ['d-one']
-      await saveRegistrationEvent(good({ agenda: [item({ title: 'Doors', start: '09:00' })] }), null)
-      expect(agendaWrites()).toEqual([
-        { table: 'registration_event_agenda', op: 'insert', values: { event_id: 'e-new', date_id: null, sort_order: 0, title: 'Doors', details: null, starts: '09:00', ends: null } },
+    it('writes a new event under the id the editor keeps, the same rows on a second press', async () => {
+      const draft = good({ agenda: [item({ title: 'Doors', start: '09:00' })] })
+      await saveRegistrationEvent(draft, null, 'e-kept')
+      await saveRegistrationEvent(draft, null, 'e-kept')
+      const [first, second] = db.saved.map((s) => s.args as Saved)
+      expect(first).toMatchObject({ p_id: 'e-kept', p_new: true })
+      expect(first.p_draft.agenda).toEqual([
+        { id: draft.agenda[0].id, date_id: null, sort_order: 0, title: 'Doors', details: null, starts: '09:00', ends: null },
       ])
+      expect(second).toEqual(first)
     })
   })
 })

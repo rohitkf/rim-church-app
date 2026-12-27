@@ -41,13 +41,24 @@ export function ClearingLine({
 }
 
 /** The same, with room to say what goes and what stays: on the event's own page. */
-export function ClearingNotice({ lastEndsAt, anonymised }: { lastEndsAt: string | null; anonymised: boolean }) {
+export function ClearingNotice({
+  lastEndsAt,
+  anonymised,
+  owed = false,
+}: {
+  lastEndsAt: string | null
+  anonymised: boolean
+  /** Somebody on it is still owed a refund: their details wait for it (0438). */
+  owed?: boolean
+}) {
   const settings = useAppSettings()
   // Once a minute is enough to move from one state to the next; the countdown ticks by itself.
   const now = useNow(true, 60_000)
   const clearing = clearingOf({ lastEndsAt, keepDays: settings.registration_retention_days, anonymised, now })
   if (!clearing) return null
-  const stays = 'The orders, their ticket codes and the sums stay, and so does the event, until somebody deletes it.'
+  const stays = `The orders, their ticket codes and the sums stay, and so does the event, until somebody deletes it.${
+    owed ? ' Anybody still owed a refund keeps their details until it is marked as sent.' : ''
+  }`
   return (
     <section aria-label="When people’s details are removed" className="mb-4 flex flex-col gap-2">
       {clearing.state === 'counting' && (

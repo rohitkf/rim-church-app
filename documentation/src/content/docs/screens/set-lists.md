@@ -78,7 +78,7 @@ Inside a group, services are gathered by day. Each day has one heading with its 
 | **no songs yet**, **1 song**, **5 songs** | How many songs are on the list | Always |
 | The service's name and day in a small floating label | Keeps in view which service you are reading | While its heading is scrolled out of sight |
 | "Nothing listed yet." | The list is empty. People who may not write it also read "The worship team will add the songs before the service." | When there are no songs |
-| **+ Add a song** | Opens the form | For people who may write set lists |
+| **+ Add a song** | Opens the form | For people who may write set lists, before the service finishes |
 
 A list is open to begin with, and a finished one is shut. What you open or shut is not remembered when you leave the page.
 
@@ -127,7 +127,7 @@ When nobody from the worship team is on the service's rota, the form says: "Nobo
 | **Save** | Saves the change. The form shuts when it is saved, and reads **Saving…** until then |
 | **Cancel** | Shuts the form and forgets what was typed |
 
-The save button is grey until there is a title. The form for a new song stays shut until **+ Add a song** is pressed.
+The save button is grey until there is a title. If a song cannot be saved, the form stays open with what was typed and says why. The form for a new song stays shut until **+ Add a song** is pressed.
 
 ### Suggestions while typing
 
@@ -194,11 +194,11 @@ The choice comes from the [Team Rota](/screens/team-rota): everybody the worship
 
 ### What locks
 
-When a service finishes, the buttons that change, move and remove its songs go. **+ Add a song** stays, so a song can still be added to a finished service.
+When a service finishes, the buttons that add, change, move and remove its songs go. The database refuses a change too, once the time a finished service can still be corrected for is over.
 
 ### The link with the library
 
-Adding a song here puts it in the [song library](/screens/songs), or brings the library's copy up to date, and adds 1 to the times it was sung. Saving a change to a song here copies its title, key, link and words to the library again, even when only the leader was changed. A field that is empty here never clears the one there. Moving a song does not touch the library. The set list keeps its own copy, so later changes in the library do not change it.
+Adding a song here puts it in the [song library](/screens/songs), or brings the library's copy up to date, and adds 1 to the times it was sung. Saving a change to its title, key, link or words here copies what was changed to the library. Changing who leads it does not. A field that is empty here never clears the one there. Moving a song does not touch the library. The set list keeps its own copy, so later changes in the library do not change it.
 
 ### Arriving from another page
 

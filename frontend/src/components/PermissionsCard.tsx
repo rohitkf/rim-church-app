@@ -22,7 +22,7 @@ import {
   type GridRole,
   type Reach,
 } from '../lib/permissions'
-import { usePermissionDraft } from '../lib/usePermissionDraft'
+import { usePermissionDraft, type PermissionDraft } from '../lib/usePermissionDraft'
 import { ActionButton, Pill, SegmentedControl, TableScroll, Tile } from './Surface'
 import { HEAD_IN_BOX, ON_CARD } from '../lib/stickyHead'
 import { Chevron } from './Collapsible'
@@ -191,7 +191,11 @@ const somebody = (key: RoleKey) => {
   return /^[AEIOU]/.test(label) ? `an ${label}` : `a ${label}`
 }
 
-export function PermissionsCard({ areas = PERMISSIONS, initialRole }: { areas?: PermissionArea[]; initialRole?: string | null } = {}) {
+export function PermissionsCard({
+  areas = PERMISSIONS,
+  initialRole,
+  draft,
+}: { areas?: PermissionArea[]; initialRole?: string | null; draft?: PermissionDraft } = {}) {
   const [view, setView] = useState<'role' | 'compare'>('role')
   // The role the search box above every tab asked for (?role=pastor), when it did.
   const [role, setRole] = useState<RoleKey>(() => (ROLES.find((r) => r.key === initialRole)?.key ?? 'member'))
@@ -201,7 +205,8 @@ export function PermissionsCard({ areas = PERMISSIONS, initialRole }: { areas?: 
   const [showFixed, setShowFixed] = useState<Set<string>>(() => new Set())
 
   // The church's changes as they would be after Save (lib/usePermissionDraft).
-  const perms = usePermissionDraft()
+  const own = usePermissionDraft()
+  const perms = draft ?? own
   const { editable, stored, working, pending } = perms
   const [saved, setSaved] = useState(false)
 

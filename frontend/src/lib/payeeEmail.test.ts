@@ -27,7 +27,7 @@ const [payee] = Object.values(import.meta.glob('../../../supabase/functions/push
 
 const facts: Facts = {
   number: 17,
-  payee: 'Pastor Godlee Cherian',
+  payee: 'Pastor Gideon Clayton',
   raised_by: 'Hana Head',
   amount: '£150.00',
   what_for: 'Honorarium for preaching <at> the anniversary',
@@ -48,7 +48,7 @@ describe('a guest’s claim emails', () => {
     expect(payee.statusLink(SITE, facts.token)).toBe(`https://church.example/claim/${facts.token}`)
     const mail = payee.payeeEmail('sent', facts, SITE, 'Grace Church')
     expect(mail.subject).toBe('Grace Church: your expense claim for £150.00 — sent')
-    expect(mail.text).toContain('Dear Pastor Godlee Cherian,')
+    expect(mail.text).toContain('Dear Pastor Gideon Clayton,')
     expect(mail.text).toContain('Hana Head has sent an expense claim for you.')
     expect(mail.text).toContain('Please check the name, the amount and your bank details on its page, and confirm them if they are right')
     expect(mail.text).toContain('It does not hold up the payment.')

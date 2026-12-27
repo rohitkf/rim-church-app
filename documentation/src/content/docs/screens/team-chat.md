@@ -51,13 +51,13 @@ These are the values out of the box.
 | What you see | What it does | When it shows |
 |---|---|---|
 | Two tabs, **Messages** and **Team Chat** | Moves between the two pages | For somebody who may open both |
-| **Team Chat** and **The room for your team — what is said here stays with the people on it.** | Names the page | Always |
+| **Team Chat** and **The room for your team. The Admins and Overwatch can read it too.** | Names the page | Always |
 | A small clock and **Messages are deleted 30 days after they are posted.** | Says how long messages last, from the church's own setting | Always. If the church keeps them for ever it reads **Nothing here clears on its own — messages stay until they are deleted.** |
 | A row of team names | Picks the room. The chosen one is filled in | Only when you have more than one room |
 
 With no room to show: **You are not on a team yet, so there is no room to show. A team head adds you to their team.** While it loads there are three grey bars. If it fails there is a red strip with the reason, **Try again** and a link to the **Dashboard**.
 
-The page opens on the first team in the list. A link or a notification that names a team opens that team's room instead, if it is one of yours. The choice of room is not remembered between visits.
+The page opens on the first team in the list. A link or a notification about a team, or about one message in its room, opens that team's room instead, if it is one of yours. The choice of room is not remembered between visits.
 
 ### The room
 
@@ -65,7 +65,7 @@ On a wide screen the room is on the left and the alert box on the right. On a ph
 
 | What you see | What it does |
 |---|---|
-| The team's coloured mark and name, and **Only this team can read it** | Heads the room. An Admin, the Owner and Overwatch can read it too |
+| The team's coloured mark and name, and **This team, the Admins and Overwatch can read it** | Heads the room |
 | Messages, oldest at the top | The room scrolls by itself, and jumps to the newest message when it opens and whenever one arrives |
 | A grey bubble on the left, with a circle of initials, a first name and a time | Somebody else's message. After the name, a green dot means they are using the app now, a grey ring means they are not |
 | A filled bubble on the right, with a time under it and no name | Your own message |
@@ -75,7 +75,7 @@ On a wide screen the room is on the left and the alert box on the right. On a ph
 | A name in blue on a tint | Somebody who was mentioned |
 | A web address | Opens in a new tab |
 
-The time is the hour and minute only. **Loading:** **Loading…** **Empty:** **Nothing here yet. This room is just your team — say what you’d say in the corridor.**
+The time is the hour and minute only. **Loading:** **Loading…** **Empty:** **Nothing here yet. Say what you’d say in the corridor.**
 
 ### Changing or deleting a message
 
@@ -111,7 +111,7 @@ It says: **Goes to their notifications, their phone, and a message they have to 
 
 | Field | Kind | Needed | What it is |
 |---|---|---|---|
-| **Team** | A list | Yes, starts filled in | Which team. Shows only when you may alert more than one. It is its own choice and does not follow the room you have open |
+| **Team** | A list | Yes, starts filled in | Which team. Shows when you may alert more than one, and starts from the room you have open. With only one, the box says which: **To Media** |
 | **Who** | Two buttons: **Everyone** or **One service** | Yes, starts on **Everyone** | Everybody on the team, or only the people for one service |
 | **Service** | A list | With **One service** | The next six services from today, each with its name and day. **No services coming up** if there are none. Under it: **Anyone rostered on it, plus anyone who said yes or maybe.** |
 | The words | Plain text, saying **Sound check moved to 8:30 — please be set up before doors.** | Yes | Up to 500 letters. The box stops there, and a count such as `120/500` shows how many are used |
@@ -160,7 +160,7 @@ stateDiagram-v2
   Gone --> [*]
 ```
 
-- **Deleting blanks the words straight away.** The database wipes the text and the mentions and keeps only the mark that a message was there. A deleted message cannot be edited or brought back.
+- **Deleting blanks the words straight away.** The database wipes the text and the mentions, takes the notice away from whoever was mentioned, takes the words out of everybody else's notice, and keeps only the mark that a message was there. A deleted message cannot be edited or brought back.
 - An edited message keeps its first posting time, so editing does not make it last longer. Editing tells nobody again.
 - The author, the team, the time and the kind of a message can never be changed.
 - Everything arrives by itself: new messages, edits and deletions show without reloading.
@@ -181,9 +181,9 @@ sequenceDiagram
   D->>D: "Marks it read"
 ```
 
-- **Everyone** is everybody on the team's own list of people. The sender is left out. A Head or Assisting Head who leads the team without being on that list reads it in the room.
+- **Everyone** is everybody on the team's own list of people, and its Head and Assisting Heads. The sender is left out.
 - **One service** is everybody on the rota for that team at that service, and everybody on the team who answered yes or maybe for it. Somebody who said no is left alone.
-- The next time each person has the app open they get a full page with an orange warning triangle, headed **From your team**, with the words, how long ago it was sent and one button, **Okay** (**One moment…** while it saves). It cannot be closed any other way. The oldest comes first. If there are more waiting, it says how many: **2 more alerts after this**. The app looks for a new one every 60 seconds while it is open.
+- The next time each person has the app open they get a full page with an orange warning triangle, headed **From your team**, with the words, how long ago it was sent and one button, **Okay** (**One moment…** while it saves). It cannot be closed any other way, and if it could not be saved it says so under the button. The oldest comes first. If there are more waiting, it says how many: **2 more alerts after this**. The app looks for a new one every 60 seconds while it is open.
 - Pressing **Okay** marks the notice in the bell as read.
 
 An alert to the whole church, to several teams or to named people is sent from [Settings › Send an Alert](/settings/send-an-alert) instead.
@@ -193,8 +193,8 @@ An alert to the whole church, to several teams or to named people is sent from [
 | When | Who is told | Words | Bell | Phone | Opens |
 |---|---|---|---|---|---|
 | A message is posted | Everybody on the team and its Heads and Assisting Heads who may chat there, except the author and anybody mentioned | "Name in Team: " and the start of the message, 160 letters in all | Yes | Yes, unless they turned **Team chat** off | The room |
-| Somebody is mentioned | The person named, if they are on the team, lead it, or are an Admin | The whole message | Yes | Yes, always | Messages |
-| An alert is sent | The people it is for, except the sender | The alert's words | Yes | Yes, always | Messages, after the full page has been answered |
+| Somebody is mentioned | The person named, if they are on the team, lead it, or are an Admin | The whole message | Yes | Yes, always | The room |
+| An alert is sent | The people it is for, except the sender | The alert's words | Yes | Yes, always | The room, after the full page has been answered |
 
 - A new message in a room replaces the unread notice about the one before it, for each team separately. The bell holds one line for each room.
 - Each person's own switch is **Team chat** in [Settings › Notifications](/settings/notifications): "A message in one of your teams’ chats. @mentions and alerts always come through." It is on out of the box, and turning it off stops the phone, not the bell.
@@ -229,9 +229,11 @@ The table is described in [Talk](/database/talk). Every clock is listed in [How 
 
 | What happens | What you see |
 |---|---|
-| No signal when sending, editing, deleting or alerting | **No signal. This is waiting, and saves when the signal is back. Keep the app open.** It goes when the signal is back |
+| No signal when sending, editing or deleting | **No signal. This is waiting, and saves when the signal is back. Keep the app open.** It goes when the signal is back |
 | Something that waited for the signal is then refused | **The signal is back, but a change that was waiting did not save. Check it and try again.** With more than one it gives the number. Do it again |
 | The connection drops part way | **Could not reach the server. Check your connection and try again.** The same message or alert sent again is not carried out twice if the first did arrive |
+| No signal when alerting | **Could not reach the server. Check your connection and try again.** An alert is never kept back to go later |
+| A message is too long | **Keep a message to 2,000 characters; this is** and how long it is |
 | A message is refused | **That message did not send.** or the reason. The words stay in the box |
 | An edit is refused | **That edit did not save.** |
 | A deletion is refused | **That message could not be deleted.** |

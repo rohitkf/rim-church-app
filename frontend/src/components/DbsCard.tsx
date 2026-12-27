@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../auth/AuthContext'
 import { SectionTile } from './Surface'
 import { QueryState } from './QueryState'
+import { notRead } from '../lib/notRead'
 import { YesNoSwitch } from './YesNoSwitch'
 import { DbsFields } from './DbsFields'
 import { useErrorText } from '../lib/useErrorText'
@@ -127,8 +128,8 @@ export function DbsCard() {
   const age = dbsAge(details?.issued_on, today)
 
   return (
-    <SectionTile title="DBS check" hint="Only you, the Owner and a Pastor can see these, and whoever else the Owner has checking them.">
-      <QueryState isLoading={query.isLoading} error={query.error}>
+    <SectionTile title="DBS check" hint="Only you, the Owner, the Admins and a Pastor can see these, and whoever else the Owner has checking them.">
+      <QueryState isLoading={notRead(query)} error={query.error}>
         <div className="flex flex-col gap-4">
           {error && (
             <p role="alert" className="rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
@@ -151,8 +152,9 @@ export function DbsCard() {
           {asking && (
             <div role="group" aria-label="Remove your DBS details" className="flex flex-col gap-3 rounded-[var(--radius-row)] bg-error-container/40 p-4">
               <p className="text-body-sm text-on-surface">
-                Answering no removes your DBS details from the app{details?.verified_at ? ', and the record that they were checked' : ''}.
-                If you say yes again later you give them again.
+                Answering no removes your DBS details from the app, the certificate number with them. What stays is a dated
+                line that you gave permission{details?.verified_at ? ', and one of who checked them and what they looked at' : ''}.
+                If you say yes again later you give the details again.
               </p>
               <div className="flex flex-wrap justify-end gap-2">
                 <button type="button" onClick={() => setAsking(false)} disabled={busy} className={quietButton}>

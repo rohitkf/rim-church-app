@@ -7,6 +7,8 @@ import { ActionMenu, type MenuAction } from '../components/ActionMenu'
 import { TicketScanner } from '../components/TicketScanner'
 import { QrCode } from '../components/QrCode'
 import { QueryState } from '../components/QueryState'
+import { useNow } from '../lib/useNow'
+import { notRead } from '../lib/notRead'
 import { RegistrationMessages } from '../components/RegistrationMessages'
 import { RegistrationInvites } from '../components/RegistrationInvites'
 import { RegistrationBreakdown } from '../components/RegistrationBreakdown'
@@ -25,7 +27,7 @@ import { OrderEmailDialog } from '../components/OrderEmailDialog'
 import { deliveryOf, emailWantsDoing } from '../lib/emailDelivery'
 import { useRegistrationRights, type RegistrationRights } from '../lib/registrationRights'
 import { checkInCounts, checkInDayName, checkInsOf, everCheckedIn } from '../lib/checkInDays'
-import { ACTION_DONE, orderActions, paidCash, refundWhere, withUndo } from '../lib/orderActions'
+import { ACTION_DONE, orderActions, paidCash, refundWhere, sayIfNotEmailed, withUndo } from '../lib/orderActions'
 import { useErrorText } from '../lib/useErrorText'
 import { showToast } from '../lib/toast'
 import { UNDO_OFFER_MS, offerUndo, runUndo, useRecentUndo } from '../lib/registrationUndo'
@@ -60,6 +62,7 @@ import {
   saidPaidUnconfirmed,
   wantsVerifying,
   isPaid,
+  checkedInToday,
   checkedInWords,
   registrationExportFileName,
   sendTicketAgain,
@@ -102,6 +105,7 @@ import { useCopied } from '../lib/useCopied'
  * doing" and have a filter of their own.
  */
 export function RegistrationEventPage() {
+  const now = useNow()
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -177,7 +181,7 @@ export function RegistrationEventPage() {
   // The money is in: "your ticket is confirmed", to whoever gave an address.
   // It waits for the offer of an undo to pass (0281): a payment marked
   // received by a slip, and taken back, never writes to them.
-  const ticketConfirmed = (order: OrderRow) => (order.email ? () => void notifyPayment('paid', order.code) : undefined)
+  const ticketConfirmed = (order: OrderRow) => (order.email ? () => sayIfNotEmailed(order.name, notifyPayment('paid', order.code)) : undefined)
   // What this browser did to a registration lately: its menu offers to take it back.
   const lastDone = useRecentUndo()
   // What was done, with Undo on it; the page reads again either way.
@@ -265,11 +269,22 @@ export function RegistrationEventPage() {
       done(
         order,
         order.email ? 'Back to not paid — they will be emailed' : 'Back to not paid',
-        order.email ? () => void notifyPayment('unmatched', order.code) : undefined,
+        order.email ? () => sayIfNotEmailed(order.name, notifyPayment('unmatched', order.code)) : undefined,
       )
       return refresh()
     },
     onError: (err: unknown) => setError(errorText(err, 'Could not change that registration.')),
+  })
+  // "The event is off", to everybody on it who has not been told yet: asked again, it writes to nobody twice.
+  const tellCancelled = useMutation({
+    mutationFn: () => notifyEventCancelled(id),
+    onSuccess: (mail) => {
+      if (!mail.ok || mail.failed) {
+        const who = mail.failed ? `${mail.failed} ${mail.failed === 1 ? 'person was' : 'people were'}` : 'Some people were'
+        showToast(`${who} not emailed that the event is cancelled.`, 'error', 8000, { label: 'Send the emails again', run: () => tellCancelled.mutate() })
+      }
+      return refresh()
+    },
   })
   const cancelEvent = useMutation({
     mutationFn: () => cancelRegistrationEvent(id, cancelNote),
@@ -277,7 +292,7 @@ export function RegistrationEventPage() {
       setError(null)
       setCancelling(false)
       // Everyone with an address is told; nothing waits on it.
-      void notifyEventCancelled(id)
+      tellCancelled.mutate()
       showToast(owedCount > 0 ? `Event cancelled — ${owedCount} ${owedCount === 1 ? 'refund' : 'refunds'} owed` : 'Event cancelled')
       return refresh()
     },
@@ -341,7 +356,7 @@ export function RegistrationEventPage() {
     onError: (err: unknown) => setError(errorText(err, 'Could not export the registrations.')),
   })
 
-  if (full.isLoading) return <QueryState isLoading error={null}>{null}</QueryState>
+  if (notRead(full)) return <QueryState isLoading error={null}>{null}</QueryState>
   if (full.error || !full.data) {
     return (
       <QueryState
@@ -384,15 +399,17 @@ export function RegistrationEventPage() {
   // Emails that did not arrive (0283): everybody on the page sees which; whoever may correct them is told to.
   const undelivered = rows.filter(emailWantsDoing).length
   // What a registration can do, made once: its menu, its next steps and its card — the cards draw them, and so does the table.
+  const midnight = new Date(now).setHours(0, 0, 0, 0)
+  const over = dates.length > 0 && dates.every((d) => new Date(d.ends_at ?? d.starts_at).getTime() < midnight)
   const working = mark.isPending || verify.isPending || takePromoOff.isPending
   const actionsOf = (o: OrderRow) =>
     withUndo(
       lastDone(o.id),
       () => void runUndo({ orderId: o.id, refresh, words: errorText }),
-      orderActions(o, (action) => mark.mutate({ order: o, action }), () => openNote(o), () => cancelOrder(o), () => notReceived(o), cancelled, () => setRefundFor(o), rights, (verified) => verify.mutate({ order: o, verified }), () => openEmail(o), codes.length > 0 ? () => openPromo(o) : undefined, () => removePromo(o)),
+      orderActions(o, (action) => mark.mutate({ order: o, action }), () => openNote(o), () => cancelOrder(o), () => notReceived(o), cancelled, () => setRefundFor(o), rights, (verified) => verify.mutate({ order: o, verified }), () => openEmail(o), codes.length > 0 ? () => openPromo(o) : undefined, () => removePromo(o), over),
     )
   const stepsOf = (o: OrderRow) =>
-    nextSteps(o, (action) => mark.mutate({ order: o, action }), () => notReceived(o), () => setRefundFor(o), rights, cancelled ? undefined : () => verify.mutate({ order: o, verified: true }), () => openEmail(o), cancelled)
+    nextSteps(o, (action) => mark.mutate({ order: o, action }), () => notReceived(o), () => setRefundFor(o), rights, cancelled ? undefined : () => verify.mutate({ order: o, verified: true }), () => openEmail(o), cancelled, over)
   const cardOf = (o: OrderRow) => (
     <OrderLine
       key={o.id}
@@ -461,6 +478,18 @@ export function RegistrationEventPage() {
   const cancelled = !!event.cancelled_at
   // Money in and not yet sent back: the event cannot be deleted while any is.
   const unrefunded = rows.filter((o) => o.total_pence > 0 && (o.payment_status === 'received' || o.payment_status === 'reported') && o.refund_status !== 'refunded')
+  // What cancelling marks as owed: money the church has confirmed arrived, on a live registration (0336).
+  const willBeOwed = unrefunded.filter((o) => o.status === 'confirmed' && !o.refund_status && !saidPaidUnconfirmed(o))
+  // Addresses nothing has gone to since the event was cancelled, while it is still ahead of them.
+  const untold =
+    event.cancelled_at && dates.some((d) => new Date(d.ends_at ?? d.starts_at).getTime() > now)
+      ? new Set(
+          rows
+            .filter((o) => o.email && !o.anonymised_at && (o.status === 'confirmed' || o.refund_status === 'owed'))
+            .filter((o) => !o.email_sent_at || new Date(o.email_sent_at) < new Date(event.cancelled_at!))
+            .map((o) => o.email!.toLowerCase()),
+        ).size
+      : 0
   const owed = rows.filter((o) => o.refund_status === 'owed')
   const owedPence = owed.reduce((n, o) => n + o.total_pence, 0)
   // The two sums in the tiles are one size: the longer of them decides it.
@@ -534,6 +563,7 @@ export function RegistrationEventPage() {
       <ClearingNotice
         lastEndsAt={dates.reduce<string | null>((last, d) => ((d.ends_at ?? d.starts_at) > (last ?? '') ? (d.ends_at ?? d.starts_at) : last), null)}
         anonymised={rows.some((o) => !!o.anonymised_at)}
+        owed={rows.some((o) => o.refund_status === 'owed')}
       />
       {cancelled && (
         <section aria-label="Cancelled" className="mb-4 rounded-[var(--radius-card)] bg-error-container px-4 py-3 text-on-error-container">
@@ -544,6 +574,16 @@ export function RegistrationEventPage() {
               ? `${owed.length} ${owed.length === 1 ? 'refund' : 'refunds'} still owed, ${pounds(owedPence)}. Show Refunds below to work through them.`
               : 'Nothing is owed back.'}
           </p>
+          {untold > 0 && rights.cancel && !tellCancelled.isPending && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className="text-body-sm">
+                {untold} {untold === 1 ? 'person has' : 'people have'} not been emailed about this.
+              </p>
+              <ActionButton size="sm" tone="quiet" onClick={() => tellCancelled.mutate()}>
+                Send the emails again
+              </ActionButton>
+            </div>
+          )}
         </section>
       )}
       {event.status === 'draft' && !canPublish && (
@@ -816,8 +856,9 @@ export function RegistrationEventPage() {
           orders={rows}
           dates={dates}
           busy={mark.isPending || payAndCheckIn.isPending}
-          onCheckIn={(order) => mark.mutate({ order, action: 'check_in' })}
-          onPaidAndCheckIn={(order) => payAndCheckIn.mutate(order)}
+          onCheckIn={(order) => mark.mutateAsync({ order, action: 'check_in' })}
+          onPaidAndCheckIn={(order) => payAndCheckIn.mutateAsync(order)}
+          canTakePayment={rights.takePayment}
           onUndoCheckIn={(order) => mark.mutate({ order, action: 'undo_check_in' })}
           onClose={() => setScanning(false)}
         />
@@ -834,7 +875,7 @@ export function RegistrationEventPage() {
             <h2 className="text-headline-md text-on-surface">Cancel {event.title}?</h2>
             <p className="mt-1 text-body-sm text-on-surface-variant">
               Registration closes for good and the event leaves the church diary. Every order is kept. Everyone who registered is emailed, and their ticket says the event was cancelled.
-              {unrefunded.length > 0 && ` ${unrefunded.length} paid ${unrefunded.length === 1 ? 'order' : 'orders'} will be marked as owing a refund; you work through them from this page.`}
+              {willBeOwed.length > 0 && ` ${willBeOwed.length} paid ${willBeOwed.length === 1 ? 'order' : 'orders'} will be marked as owing a refund; you work through them from this page.`}
             </p>
             <Field label="A word to everyone (optional)" className="mt-4">
               <textarea value={cancelNote} onChange={(e) => setCancelNote(e.target.value)} rows={3} maxLength={1000} placeholder="We are sorry — the hall is closed for repairs." className={`${inputClasses} resize-y`} />
@@ -966,6 +1007,7 @@ function nextSteps(
   verify?: () => void,
   email?: () => void,
   eventCancelled = false,
+  eventOver = false,
 ): NextStep[] {
   if (o.refund_status === 'owed' && r.refund) {
     return [
@@ -990,8 +1032,8 @@ function nextSteps(
   if (o.status === 'confirmed' && o.total_pence > 0 && o.payment_status === 'awaiting' && r.takePayment) {
     steps.push({ label: 'Mark as paid', onClick: () => act('received'), tone: 'accent-quiet' })
   }
-  // Paid, free or waived, and not in yet: Check in, in the door's green. Not while it owes (0266), and not at a cancelled event.
-  if (o.status === 'confirmed' && !eventCancelled && !o.checked_in_at && r.checkIn && (o.total_pence <= 0 || isPaid(o))) {
+  // Paid, free or waived, and not in yet today: Check in, in the door's green. Not while it owes (0266), and not at a cancelled event.
+  if (o.status === 'confirmed' && !eventCancelled && !checkedInToday(o) && !(eventOver && o.checked_in_at) && r.checkIn && (o.total_pence <= 0 || isPaid(o))) {
     steps.push({ label: 'Check in', onClick: () => act('check_in'), tone: 'success-quiet' })
   }
   // Their email did not arrive (0283): the address wants putting right.

@@ -14,7 +14,7 @@ vi.mock('../lib/queries', () => ({ fetchInvitations: () => fetchInvitations() })
 vi.mock('../lib/supabaseClient', () => ({
   supabase: {
     functions: { invoke: (...args: unknown[]) => invoke(...(args as [])) },
-    from: () => ({ delete: () => ({ eq: (...args: unknown[]) => del(...(args as [])) }) }),
+    from: () => ({ delete: () => ({ eq: (...args: unknown[]) => ({ select: () => del(...(args as [])) }) }) }),
   },
 }))
 
@@ -60,7 +60,7 @@ describe('InvitationHistory', () => {
     invoke.mockReset()
     invoke.mockResolvedValue({ data: { ok: true }, error: null })
     del.mockReset()
-    del.mockResolvedValue({ error: null })
+    del.mockResolvedValue({ data: [{ id: 'inv-1' }], error: null })
     fetchInvitations.mockReset()
     fetchInvitations.mockResolvedValue([invitation()])
   })
@@ -160,6 +160,14 @@ describe('InvitationHistory', () => {
 
     await user.click(screen.getByRole('button', { name: /Remove it/ }))
     await waitFor(() => expect(del).toHaveBeenCalledWith('id', 'inv-1'))
+  })
+
+  it('says so when the rules left the invitation where it was', async () => {
+    del.mockResolvedValue({ data: [], error: null })
+    const user = await show()
+    await user.click(await screen.findByRole('button', { name: /^Remove$/ }))
+    await user.click(screen.getByRole('button', { name: /Remove it/ }))
+    expect(await screen.findByText(/That invitation was not removed/)).toBeInTheDocument()
   })
 
   it('lets an Admin clear the record of an accepted invitation, without touching the account', async () => {

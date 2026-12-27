@@ -909,7 +909,7 @@ export function ExpenseClaimForm({
             </div>
           </div>
           <p className="text-body-sm text-on-surface-variant">
-            Seen only by you and whoever deals with claims. The sort code and account number are wiped 30 days after it is paid.
+            Seen only by you and whoever deals with claims. The sort code and account number are wiped 30 days after it is paid or turned down.
           </p>
         </fieldset>
       )}

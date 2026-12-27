@@ -45,7 +45,7 @@ function megabytes(bytes: number): string {
  * back to it, here and in the header, the moment there is no logo.
  */
 export function AppLogoCard() {
-  // Whoever the grid gives "Change the app’s logo" (0277): the Owner alone out of the box.
+  // Whoever the grid gives "Change the app’s logo" (0277): every Admin out of the box.
   const mayChange = usePermissions().can('settings.logo')
   const errorText = useErrorText()
   const queryClient = useQueryClient()
@@ -133,8 +133,8 @@ export function AppLogoCard() {
     <section className="rounded-[var(--radius-card)] bg-surface-lowest hairline p-6">
       <p className="text-body-sm text-on-surface-variant">
         The mark at the top-left of every page, the icon the app wears once it is installed, and the
-        church&rsquo;s face. Who may change it is its own row in Access &amp; Privileges — the Owner alone,
-        out of the box.
+        church&rsquo;s face. Who may change it is its own row in Access &amp; Privileges: the Owner and
+        every Admin, out of the box.
       </p>
 
       <div className="mt-6 flex flex-wrap items-center gap-5">

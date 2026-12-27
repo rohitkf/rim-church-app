@@ -92,7 +92,7 @@ Pinned ones first, then newest first.
 | A blue label, **Pinned**, on a tinted card | It stays at the top until it ends or is unpinned | On a pinned update |
 | A grey label, **Ends in 20 days** | How long it has left: days, then hours, then minutes. Rest the mouse on it for the exact day and time | On every update |
 | The author's name and "2 days ago" | Who posted it and when. The name is left out if that account is gone. A green dot or a grey ring after it says whether they are using the app now | On every update |
-| **· edited** | It was changed more than a minute after it was posted | When true |
+| **· edited** | Its words or its end were changed more than a minute after it was posted. Pinning does not count | When true |
 | The title, then the text | Line breaks are kept. A web address opens in a new tab | On every update |
 | A ring round one card | The update a notification brought you to. The page scrolls to it | After opening a notification |
 | **Pin to top** or **Unpin** | Moves it at once, without asking | With `msg.updates` |
@@ -138,7 +138,7 @@ flowchart TD
   B -->|"Yes"| D{"May this person post?"}
   D -->|"No"| E["Refused, the words stay"]
   D -->|"Yes"| F["Saved"]
-  F --> G["Everybody with an account is told"]
+  F --> G["Everybody who can open the page is told"]
   G --> H["Bell"]
   G --> I["Phone"]
 ```
@@ -156,7 +156,7 @@ Updates can be found from the app's own [search](/screens/search). It opens this
 
 | When | Who is told | Words | Bell | Phone | Opens |
 |---|---|---|---|---|---|
-| An update is posted | Everybody with an account, except the person posting | The update's title | Yes | Yes | The page, at that update |
+| An update is posted | Everybody who can open the page, except the person posting | The update's title | Yes | Yes | The page, at that update |
 | An update is edited, pinned, deleted, or ends | Nobody | | | | |
 
 **No email** is ever sent. A notice stays in the bell after its update has gone, until the bell drops it. See [notifications](/messages/notifications) and [phone push](/messages/phone-push).

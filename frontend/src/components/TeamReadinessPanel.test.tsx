@@ -21,7 +21,7 @@ const rpc = vi.fn(() => Promise.resolve({ error: null }))
 vi.mock('../lib/supabaseClient', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...(a as [])) } }))
 
 const rota = [
-  { service_id: 's1', department_id: 'media', user_id: 'santhi', role_label: 'Team Coordinator' },
+  { service_id: 's1', department_id: 'media', user_id: 'selina', role_label: 'Team Coordinator' },
   { service_id: 's1', department_id: 'media', user_id: 'joel', role_label: 'Camera Operator 1' },
   { service_id: 's1', department_id: 'audio', user_id: 'rose', role_label: 'Sound' },
 ]
@@ -34,7 +34,7 @@ const green = (department_id: string): ReadinessRow => ({
   department_id,
   ready: true,
   marked_at: '2026-09-27T08:42:00Z',
-  marker: { first_name: 'Santhi', last_name: 'Chennamsetti' },
+  marker: { first_name: 'Selina', last_name: 'Christopher' },
 })
 
 function show(
@@ -79,7 +79,7 @@ describe('the ready-for-service panel on the Checklists page', () => {
   })
 
   it('offers the Team Coordinator their own team’s switch, and only that one', async () => {
-    me = 'santhi'
+    me = 'selina'
     const user = show()
     const switches = screen.getAllByRole('switch')
     expect(switches).toHaveLength(1)
@@ -98,7 +98,7 @@ describe('the ready-for-service panel on the Checklists page', () => {
 
   it('says who marked a team ready', () => {
     show([green('media')])
-    expect(screen.getByText(/Ready · marked by Santhi Chennamsetti/)).toBeInTheDocument()
+    expect(screen.getByText(/Ready · marked by Selina Christopher/)).toBeInTheDocument()
   })
 
   it('turns a green team back to red', async () => {
