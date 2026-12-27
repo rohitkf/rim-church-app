@@ -33,6 +33,7 @@ import { TeamAccessCard } from '../components/TeamAccessCard'
 import { PersonAccessCard } from '../components/PersonAccessCard'
 import { OnboardingCard } from '../components/OnboardingCard'
 import { VideoTutorialCard } from '../components/VideoTutorialCard'
+import { DocumentationCard } from '../components/DocumentationCard'
 import { StageSettingsCard } from '../components/StageSettingsCard'
 import { ReceptionSettingsCard } from '../components/ReceptionSettingsCard'
 import { OverwatchCard } from '../components/OverwatchCard'
@@ -501,6 +502,11 @@ export function AppLogoPane() {
 /** The account menu's Video tutorial link (0233). Owner only. */
 export function VideoTutorialPane() {
   return <VideoTutorialCard />
+}
+
+/** Everything written down about the app. The Owner's alone, and the server agrees. */
+export function DocumentationPane() {
+  return <DocumentationCard />
 }
 
 /** The one that empties the diary. Owner only, and it says so itself. */

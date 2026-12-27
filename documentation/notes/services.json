@@ -1,0 +1,231 @@
+{
+ "title": "Services, running orders and templates",
+ "description": "Every service, the sessions in its running order and who takes them, the repeats that make services, and the templates they start from.",
+ "intro": "A **service** is one date and one name, such as a Sunday morning. Its **running order** is a list of **sessions**, each with a start time and a length. These tables sit behind the [Service Planner](/screens/service-planner), the [running order](/screens/running-order), [Service Templates](/screens/service-templates) and the [countdown](/screens/countdown).\n\nMost of the app hangs on a service. Rotas, availability, checklists, set lists, stage layouts, debriefs and issues all point at one, and go when it goes.\n\n## How the tables join\n\n```mermaid\nerDiagram\n  services ||--o{ service_sessions : \"running order\"\n  service_sessions ||--o{ service_session_assignees : \"who takes it\"\n  service_sessions ||--o{ service_session_comments : \"comments\"\n  service_session_assignees ||--o| session_person_notes : \"what to do\"\n  service_series |o--o{ services : \"makes\"\n  service_templates |o--o{ service_series : \"copied each time\"\n  service_templates |o--o{ services : \"copied once\"\n  service_templates ||--o{ service_template_sessions : \"holds\"\n  service_templates ||--o{ service_template_descriptions : \"what to do\"\n```\n\n`session_kinds` is a list of names to pick from. Nothing is joined to it: a name is copied when it is picked. `service_template_follows` is empty and not used now.\n\n## From a template to a finished service\n\n```mermaid\nflowchart TD\n  A[\"Template\"] --> B[\"One service, made by hand\"]\n  A --> C[\"A repeat in service_series\"]\n  C --> D[\"Each night at 00:15 UTC: services for the next 56 days\"]\n  B --> E[\"Sessions copied into service_sessions\"]\n  D --> E\n  E --> F[\"People put on sessions\"]\n  F --> G[\"The day: start, skip, add time, end\"]\n  G --> H[\"Locked once editing time has run out\"]\n  H --> I[\"Deleted 14 days after its date\"]\n```\n\nNames, lengths and order are copied, so a service can be changed without touching its template. What a template says to do in a session is not copied. It is looked up by the session's name each time it is read.\n\n## When a service is finished\n\nA service counts as finished `edit_grace_minutes` after it ends. The end is the moment **End service** was pressed or, if nobody pressed it, the planned end of its last session. Out of the box that is 60 minutes, set as **Editing stays open for** in [Settings](/settings/page-by-page). If somebody has said the service has not ended, or a session is still marked as not started, it stays open until six hours after the planned end, or for the usual time if that is longer. A service with no sessions only finishes once **End service** has been pressed.\n\nThe database then refuses changes to the running order, the rota, availability answers, checklist ticks and stage layout of that service. The checklist for after the service has a time of its own.\n\n## The planner buttons\n\nWhoever holds `svc.sessions` may change everything in a running order, and whoever holds `svc.manage` may change the service itself, ending it included. The Owner can also give away single buttons, one right each. Out of the box Admins have all of these and nobody else has any. The Owner may always use every button. They are changed in **Settings › Access & Privileges** (see [the grid](/access/the-grid)).\n\n| Right | What it allows on the day |\n| --- | --- |\n| `planner.start` | Start a session now |\n| `planner.end` | End the service, or say it has not ended |\n| `planner.skip` | Skip a session, or bring it back |\n| `planner.add_time` | Give a session more minutes |\n| `planner.hold` | Mark a session as not started yet |\n| `planner.add_below` | Add a session |\n| `planner.remove` | Remove a session |\n| `planner.substitute` | Put a substitute on a session |\n| `planner.translator` | Put a translator on a session |",
+ "tables": {
+  "service_series": {
+   "what": "One repeating service: its name, how often it happens and which template it starts from. The services it makes are ordinary rows in `services`.",
+   "made": "Made when somebody adds a service that repeats, from the [Service Planner](/screens/service-planner) or the [Calendar](/screens/calendar). **Stop repeating** on the [running order](/screens/running-order) stops it. The nightly job moves `generated_through` on.",
+   "read": "Everybody signed in.",
+   "write": "Whoever holds `svc.repeat`: the Owner and Admins out of the box.",
+   "kept": "For good, including after it is stopped. No timed job removes it. Services it already made stay either way.",
+   "grows": "One row for each repeat ever set up, so very slowly. A row is about 0.2 kB.",
+   "columns": {
+    "id": "The repeat's own number.",
+    "service_type": "The name every service in it is given.",
+    "template_id": "The template copied into each new service. Emptied if the template is deleted, and later services then have no running order.",
+    "frequency": "`weekly`, `fortnightly`, `monthly_date` (the same date each month) or `monthly_weekday` (the same weekday, such as the first Sunday).",
+    "anchor_date": "The first date, which the pattern is counted from.",
+    "generated_through": "The date services have been made up to. A service deleted before this date is not made again.",
+    "created_by": "Who set it up. Emptied if their account is deleted.",
+    "created_at": "When it was set up.",
+    "stopped_at": "When it was stopped. Empty while it is still making services."
+   }
+  },
+  "service_session_assignees": {
+   "what": "One person on one session: leading it, standing in for somebody, or translating.",
+   "made": "Added and removed on the [running order](/screens/running-order), when choosing people for a session. When a guest speaker or volunteer gets an account, their rows move to that account, or are removed where the account is already on the session.",
+   "read": "Everybody signed in.",
+   "write": "Whoever holds `svc.sessions` for anybody, `planner.substitute` for substitutes only, `planner.translator` for translators only: the Owner and Admins out of the box. Refused once the service has finished.",
+   "kept": "As long as the session. It goes when the session is removed, or with the service 14 days after its date (`service_retention_days`). It also goes when the person's account, or the guest, is deleted.",
+   "grows": "One or a few rows for each session. A row is about 150 bytes, and old ones go with their services.",
+   "columns": {
+    "id": "The row's own number.",
+    "session_id": "The session.",
+    "user_id": "The person, when they have an account. Either this or `guest_id` is filled, never both. A person can be on a session only once.",
+    "order_index": "Their place in the list of names on that session, from 0.",
+    "created_at": "When they were put on it.",
+    "guest_id": "The guest, when they have no account.",
+    "is_substitute": "True when they are standing in for somebody. Never true together with `is_translator`.",
+    "is_translator": "True when they are translating.",
+    "from_rota": "Not used now. Always false: people are put on sessions by hand."
+   }
+  },
+  "service_session_comments": {
+   "what": "One remark written about one session.",
+   "made": "Written, and taken back, under a session on the [running order](/screens/running-order).",
+   "read": "Whoever wrote it, and whoever holds `svc.comment_read`: the Owner and Admins out of the box.",
+   "write": "Whoever holds `svc.comment` may add one in their own name: the Owner, Admins and Pastors out of the box. Only the writer may delete it. Nobody can edit one.",
+   "kept": "As long as the session. It goes when the session is removed, or with the service 14 days after its date (`service_retention_days`).",
+   "grows": "Only when somebody writes one. A row is about 0.2 kB, and at most about 1 kB.",
+   "columns": {
+    "id": "The comment's own number.",
+    "session_id": "The session it is about.",
+    "author": "Who wrote it. Emptied if their account is deleted.",
+    "body": "The words, 1 to 1,000 characters.",
+    "created_at": "When it was written."
+   }
+  },
+  "service_sessions": {
+   "what": "One line of a service's running order: what it is, when it starts and how long it is planned to take, with what happened to it on the day.",
+   "made": "Copied from the template when a service is made. After that, added, changed, moved and removed on the [running order](/screens/running-order). Saving a [template](/screens/service-templates) can also change the services to come that its repeats made.",
+   "read": "Everybody signed in.",
+   "write": "Whoever holds `svc.sessions` for everything, or a planner button for just what that button does: the Owner and Admins out of the box. Refused once the service has finished.",
+   "kept": "As long as the service: until 14 days after its date (`service_retention_days`), or until somebody removes the session or deletes the service.",
+   "grows": "Several rows for each service, and as many go as old services are deleted, so it stays level. It is rewritten often, because changing one start time moves every later session. A row is under 1 kB and the table takes about 0.3 MB.",
+   "columns": {
+    "id": "The session's own number.",
+    "service_id": "The service it belongs to.",
+    "order_index": "Its place in the running order, smallest first. No two sessions of a service share one.",
+    "start_time": "The date and time it starts. When an earlier session's start or length changes, this moves by itself.",
+    "duration_minutes": "The planned length in minutes. 0 unless given. Time added on the day is not in it.",
+    "session_name": "What it is called, such as Worship.",
+    "department_id": "The team it belongs to, where one was given. The planner does not fill it in for new sessions and copies it when a session is duplicated.",
+    "role_label": "An older label saying what the person does in it. The page does not ask for it, and copies it when a session is duplicated.",
+    "created_at": "When it was added.",
+    "updated_at": "When it was last changed.",
+    "skipped_at": "When it was skipped. Empty when it was not. A skipped session keeps its place and takes no time.",
+    "skip_reason": "Why it was skipped. Only filled when `skipped_at` is.",
+    "added_minutes": "Minutes given to it on the day, on top of `duration_minutes`. 0 or more.",
+    "held_at": "When somebody marked it as not started yet. Empty otherwise.",
+    "added_grants": "Each time minutes were added: how many, the note given, and when.",
+    "note": "A note everybody reading the running order can see, 500 characters at most.",
+    "follows_role_id": "Not used now, always empty. A rota role the session would take its people from.",
+    "follows_group_id": "Not used now, always empty. A group of rota roles the session would take its people from.",
+    "follow_chosen": "Not used now, always false. Whether somebody chose that link by hand."
+   }
+  },
+  "service_template_descriptions": {
+   "what": "What a template says to do in one of its sessions. It is shown to the people on that session in every service made from the template.",
+   "made": "Written on [Service Templates](/screens/service-templates), under a session's **what to do**, or kept by **Save as template** on a running order. The app writes it only through `save_service_template_described`.",
+   "read": "Whoever holds `svc.templates` can read the table: the Owner and Admins out of the box. A person on a session reads their own through `my_sessions`. People who plan sessions read them through `service_template_descriptions_for`.",
+   "write": "Whoever holds `svc.templates`, through saving the template.",
+   "kept": "Until the words are cleared, the session is taken out of the template, or the template is deleted. No timed job removes it.",
+   "grows": "At most one row for each session name in a template. A row is a few hundred bytes, and at most about 2 kB.",
+   "columns": {
+    "template_id": "The template.",
+    "session_key": "The session's name in small letters. This is how the words find their session in a service.",
+    "note": "The words, 1 to 2,000 characters.",
+    "updated_at": "When they were last saved."
+   }
+  },
+  "service_template_follows": {
+   "what": "Not used now, and empty. It would say which rota role, or group of roles, a template's session takes its people from. People are chosen on the running order.",
+   "made": "Nothing in the app adds to it.",
+   "read": "Everybody signed in.",
+   "write": "Nobody.",
+   "kept": "Any row would go with its template, role or group.",
+   "grows": "It does not grow.",
+   "columns": {
+    "template_id": "The template.",
+    "session_key": "The session's name in small letters.",
+    "role_id": "The rota role. Either this or `group_id`, never both.",
+    "group_id": "The group of rota roles.",
+    "updated_at": "When it was last changed."
+   }
+  },
+  "service_template_sessions": {
+   "what": "One session in a template: its name, its place and its usual length.",
+   "made": "Written when a template is saved on [Service Templates](/screens/service-templates), or by **Save as template** on a running order.",
+   "read": "Everybody signed in.",
+   "write": "Whoever holds `svc.templates`: the Owner and Admins out of the box.",
+   "kept": "Until it is taken out of the template or the template is deleted. No timed job removes it.",
+   "grows": "Several rows for each template, so very slowly. A row is about 100 bytes.",
+   "columns": {
+    "id": "The row's own number.",
+    "template_id": "The template it belongs to.",
+    "order_index": "Its place, smallest first. No two sessions of a template share one.",
+    "session_name": "What the session is called.",
+    "duration_minutes": "Its usual length in minutes."
+   }
+  },
+  "service_templates": {
+   "what": "A ready-made running order that a new service can start from.",
+   "made": "Made, changed and deleted on [Service Templates](/screens/service-templates), or kept from a real service with **Save as template** on the [running order](/screens/running-order).",
+   "read": "Everybody signed in.",
+   "write": "Whoever holds `svc.templates`: the Owner and Admins out of the box.",
+   "kept": "Until somebody deletes it. Its sessions and descriptions go with it. Services already made from it keep their running orders. [Erase data](/settings/erase-data) also removes it when the church's setup is included.",
+   "grows": "One row for each template, so hardly at all. A row is about 100 bytes.",
+   "columns": {
+    "id": "The template's own number.",
+    "name": "Its name. No two templates share one.",
+    "start_time": "When the first session starts, church time. 10:00 unless changed.",
+    "created_at": "When it was made."
+   }
+  },
+  "services": {
+   "what": "One service on one date. Everything about that service points here.",
+   "made": "Added on the [Service Planner](/screens/service-planner) or the [Calendar](/screens/calendar), or by a repeat, whose nightly job (00:15 UTC) keeps 56 days ahead filled. Changed on the [running order](/screens/running-order).",
+   "read": "Everybody signed in.",
+   "write": "Whoever holds `svc.manage`: the Owner and Admins out of the box. Somebody with only `planner.end` can end it, open it again or say it has not ended, and nothing else.",
+   "kept": "14 days after its date, unless the church sets another number (`service_retention_days`, 7 to 365). The nightly job `apply-retention` (03:00 UTC) then deletes it, or somebody deletes it by hand. Its running order, rota, availability answers, checklists, attendance, set list, stage layout, debriefs, issues, the polls about it and its activity lines all go with it. A guest pastor's talk and a team chat message only lose the link. Clock-ins belong to a date, not to a service, so they are not touched. [Erase data](/settings/erase-data) removes every service.",
+   "grows": "One row for each service, and old ones are deleted, so it stays level. A row is a few hundred bytes. What hangs on a service is far bigger than the service.",
+   "columns": {
+    "id": "The service's own number.",
+    "date": "The day it happens.",
+    "service_type": "Its name. Two services on one date cannot share a name.",
+    "created_at": "When it was added.",
+    "ended_at": "When **End service** was pressed. Empty until then, and emptied again if it is opened again.",
+    "series_id": "The repeat that made it. Empty for one made once, and emptied if the repeat's row is removed.",
+    "link": "A web address for the service, such as its online stream, 2,000 characters at most.",
+    "link_label": "What the link's button says, 1 to 40 characters. Only with a link.",
+    "end_held_at": "When somebody said the service has not ended although its planned time is over. Empty otherwise.",
+    "availability_closes_override": "A closing time for availability answers set for this service alone. Empty means the church's usual rule.",
+    "availability_closed_told_at": "When the Team Heads and Assisting Heads were told that answers have closed, so they are told once. They are told again only if the closing time is moved to later and passes again.",
+    "template_id": "The template a single service was made from. A service made by a repeat finds its template through the repeat."
+   }
+  },
+  "session_kinds": {
+   "what": "One name in the church's list of sessions to pick from, with its usual length.",
+   "made": "Added, renamed, put in order and removed under **Sessions to pick from** on [Service Templates](/screens/service-templates).",
+   "read": "Everybody signed in.",
+   "write": "Whoever holds `svc.templates`: the Owner and Admins out of the box.",
+   "kept": "Until somebody takes it off the list. Sessions already named after it do not change. No timed job removes it.",
+   "grows": "One row for each name, so hardly at all. A row is about 100 bytes.",
+   "columns": {
+    "id": "The row's own number.",
+    "name": "The session's name, 1 to 60 characters. No two are the same whatever their capitals, and it cannot end in a space and a number, because the app numbers repeated ones itself (Worship 1, Worship 2).",
+    "minutes": "Its usual length, 1 to 600 minutes. 5 unless changed.",
+    "sort_order": "Its place in the list, smallest first.",
+    "created_at": "When it was added."
+   }
+  },
+  "session_person_notes": {
+   "what": "What one person is asked to do in one session of one service. It shows in place of what the template says.",
+   "made": "Written on the [running order](/screens/running-order) beside somebody's name. The person is told. The app writes it only through `session_person_note_set`.",
+   "read": "The person it is for, and whoever may put them on that session (`svc.sessions`, `planner.substitute` or `planner.translator`).",
+   "write": "Whoever may put that person on the session, through the function. Refused for a guest with no account and once the service has finished.",
+   "kept": "As long as the person is on the session. It goes when they are taken off, when the session goes, or with the service.",
+   "grows": "At most one row for each person on a session, and only where one was written. A row is a few hundred bytes, and at most about 2 kB.",
+   "columns": {
+    "assignee_id": "The row in `service_session_assignees` it belongs to: one person on one session.",
+    "for_user": "The person it is for.",
+    "note": "The words, 1 to 2,000 characters. New lines are kept.",
+    "written_by": "Who wrote it last. Emptied if their account is deleted.",
+    "updated_at": "When it was last changed."
+   }
+  }
+ },
+ "functions": {
+  "can_view_dept_service_metrics": "Answers whether somebody may see one team's checklists and attendance for one service: they are on or lead the team, are an Admin or Overwatch, lead any team, or sign off that service for the service flow team. Used by the rules on `attendance`, `checklists` and `checklist_items`.",
+  "create_service_series": "Sets up a repeating service, makes the first 56 days of it, and answers the first service. Needs `svc.repeat`, and refuses if a service with that name is already on the first date. The second version takes a request key, so the same press sent twice is carried out once.",
+  "extend_service_series": "Makes the missing services of the repeats up to 56 days ahead, each with a copy of the template's sessions, and moves `generated_through` on. It gives no answer back. A date that already has a service of that name is left alone. Run by the timed job at 00:15 UTC and by `create_service_series`; the app cannot call it.",
+  "is_service_coordinator": "The same answer as `is_service_flow_signer`, under an older name that some rules still use.",
+  "is_service_flow_signer": "Answers whether somebody may sign off one service for the service flow team: they are on that team's rota for the service, or are a member, Team Head or Assisting Head of the team.",
+  "may_write_session_person": "Answers whether you may put this person on their session: `svc.sessions` for anybody, `planner.substitute` for a substitute, `planner.translator` for a translator. Used to decide who may read and write what they are asked to do.",
+  "my_sessions": "Gives your own sessions in services to come that have not finished: when, how long, whether you lead, stand in or translate, who else is on it, and what you are asked to do. Skipped sessions and those already over are left out. Anybody signed in may call it, for themselves only.",
+  "my_signer_service_ids": "Gives the services you may sign off for the service flow team. Used by the rules that decide whose availability and whose checklist ticks you can read.",
+  "planner_controls_guard_service": "Checks every change to a service. Somebody without `svc.manage` may only end it, open it again or say it has not ended, and the time saved is the present moment whatever was sent.",
+  "planner_controls_guard_session": "Checks every change to a session. Somebody without `svc.sessions` may only change what the planner buttons they hold are for, and anything else is refused.",
+  "recalculate_session_chain": "When a session is added, or its start or length changes, moves every later session so that each starts when the one before it ends, by the planned lengths.",
+  "reorder_service_sessions": "Puts a service's sessions in the order given and works out their start times again from the earliest one, using the planned lengths. It refuses a list that does not name every session once. The caller's own rights decide, so it needs what changing sessions needs.",
+  "roles_change_rederives_sessions": "Not in use. It was made to refresh sessions when the rota roles, their groups or the worship team changed, and nothing runs it now.",
+  "save_service_template": "Saves a template with its sessions and, if asked, brings the services from today on that its repeats made into line: `keep` (keep changes made by hand), `all` (match exactly) or `none`. Needs `svc.templates`, and refuses a template with no name or sessions that are not sent as a list. Services that have begun or finished, have a session skipped or held, or that the caller may not change are left alone and counted.",
+  "save_service_template_described": "What the app calls to save a template. It does what `save_service_template` does, saves what to do in each session, and tells the people already on those sessions when the words are new or different, one notification each, for their soonest session. It does not tell the person saving, translators, or somebody with words of their own.",
+  "service_ended_at": "Gives when a service ended: when **End service** was pressed, or else the planned end of its last session, without minutes added on the day. Used to work out when the checklist for after the service and the debriefs open and close, when issues close, and when to ask for the next availability answers.",
+  "service_has_finished": "Answers whether a service is closed to changes: `edit_grace_minutes` have passed since it ended. One marked as not ended, or with a session still marked as not started, stays open until six hours after its planned end, or for the usual time if that is longer. A service with no sessions only finishes once **End service** has been pressed. Many tables' rules use it.",
+  "service_has_started": "Answers whether the first session's start time has come. Nothing in the database's rules or other functions uses it.",
+  "service_session_follow_changed": "Not in use. It was made to refresh a session's people when its link to a rota role, or group of roles, changed.",
+  "service_session_follows_by_name": "Not in use. It was made to link a new session to a rota role, or group of roles, by the template or the session's name.",
+  "service_template_descriptions_for": "Gives what the template says to do in each session of one service. It answers people who hold `svc.sessions`, `svc.templates` or `planner.substitute`, and gives everybody else nothing.",
+  "service_template_of": "Finds the template a service came from: its own, or its repeat's. Used only by other functions.",
+  "session_assignee_is_told": "When somebody is put on a session, sends them a notification saying what they are doing and when. It sends nothing to guests, to the person who did it, for a skipped session, for a service that is past or finished, or a second time within 30 minutes. When somebody is taken off, it removes the unread notifications about that session, unless they are still on it another way.",
+  "session_follow_by_name": "Not in use. For a session called Worship, with or without a number, it finds the worship team's group of leader roles. For any other name it finds nothing.",
+  "session_follow_leads": "Not in use. It lists who the rota has in the role, or group of roles, a session follows, leaving out people who are only shadowing.",
+  "session_follow_sync": "Not in use. It makes the people on a session the same as the rota role, or group of roles, it follows.",
+  "session_follow_wanted": "Not in use. It works out which rota role, or group of roles, a session should follow, from its template or else its name.",
+  "session_service": "Gives the service a session belongs to. Used by the rules on who may be put on sessions.",
+  "session_when_words": "Puts a session's service, day and time into words, in the church's time zone, for notifications.",
+  "sessions_following_sync": "Not in use. It runs `session_follow_sync` for every session of a service that follows a role, or group of roles, in one team."
+ }
+}

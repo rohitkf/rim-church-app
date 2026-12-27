@@ -206,6 +206,7 @@ const router = createBrowserRouter(
             <Route path="look" lazy={page(() => import('./pages/SettingsPage'), 'AppLookPane')} />
             <Route path="logo" lazy={page(() => import('./pages/SettingsPage'), 'AppLogoPane')} />
             <Route path="video" lazy={page(() => import('./pages/SettingsPage'), 'VideoTutorialPane')} />
+            <Route path="documentation" lazy={page(() => import('./pages/SettingsPage'), 'DocumentationPane')} />
             <Route path="data" lazy={page(() => import('./pages/SettingsPage'), 'EraseDataPane')} />
             {/* App settings was one room holding four. Its old address,
                 and its old anchors, still land somewhere sensible. */}

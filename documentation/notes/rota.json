@@ -1,0 +1,169 @@
+{
+ "title": "Team rota tables",
+ "description": "Who holds which role at each service, who is always on a role, who has been asked for by another team, and when each team is due in.",
+ "intro": "This area holds the rota: which person holds which role, on which team, at which service. The page that shows and changes it is [Team Rota](/screens/team-rota).\n\n## The parts\n\n- **Who is on.** `rota_assignments` has one row for each role somebody with an account holds at a service. `guest_rota_assignments` is the same for people on the guest list, who have no account.\n- **Labels.** `rota_tags` is the church's list of tags, such as \"Shadow\". `rota_assignment_tags` says which tags are on which role.\n- **Always on.** `department_role_permanents` says who holds a role at every service, or at every service of one kind. The database turns each of these into ordinary rows of `rota_assignments`.\n- **Borrowing.** `rota_release_requests` holds one team's request for somebody another team already has.\n- **Due in.** `department_call_times` holds the time a team is due in on one day. It belongs to a team and a day, not to a service.\n- **Shown elsewhere.** `service_rota_teams` says which teams' rotas are shown under a service's running order.\n\n```mermaid\nerDiagram\n  services ||--o{ rota_assignments : \"is served by\"\n  services ||--o{ guest_rota_assignments : \"is served by\"\n  departments ||--o{ rota_assignments : \"fills\"\n  profiles ||--o{ rota_assignments : \"holds\"\n  guests ||--o{ guest_rota_assignments : \"holds\"\n  rota_assignments ||--o{ rota_assignment_tags : \"carries\"\n  rota_tags ||--o{ rota_assignment_tags : \"is used on\"\n  rota_assignments ||--o{ rota_release_requests : \"is asked for in\"\n  department_role_permanents |o--o{ rota_assignments : \"puts on\"\n  departments ||--o{ department_call_times : \"is due in at\"\n  services ||--o{ service_rota_teams : \"shows\"\n```\n\n## One role each\n\nThe database itself holds these rules, whatever the page says:\n\n- Somebody holds **one role at a service**, across every team.\n- **Team Coordinator** is the exception. It can sit beside another role, but only once for each person, team and service.\n- A guest with no account holds one role at a service, and can never be Team Coordinator.\n- Every assignment carries at least one part of the checklist: before, during or after.\n\n## When a service locks\n\nRows can be added, changed and removed by hand until the service locks. It locks when its end is further back than **Editing stays open for** (60 minutes out of the box). The end is the moment somebody ended the service, or the planned end of its last session. A service that is being held open does not lock for up to six hours past its planned end. A service with no running order, which nobody has ended, does not lock.\n\n## How a role is filled and emptied\n\n```mermaid\nflowchart TD\n  A[\"Somebody with the right assigns a person\"] --> R[\"A row on the rota\"]\n  B[\"A person is permanent on the role\"] --> C{\"Said No, or already on a role there?\"}\n  C -->|\"Neither\"| R\n  C -->|\"Either\"| N[\"Not put on\"]\n  G[\"A guest gets an account\"] --> R\n  R --> X{\"What happens next?\"}\n  X -->|\"Taken off by hand\"| E[\"The row is deleted\"]\n  X -->|\"They answer No\"| E\n  X -->|\"Another team's request is approved\"| E\n  X -->|\"Being permanent is ended\"| E\n  X -->|\"The service is deleted\"| E\n```\n\n## Asking for somebody on another team\n\n```mermaid\nstateDiagram-v2\n  state \"Waiting\" as pending\n  state \"Denied\" as denied\n  state \"Approved\" as approved\n  [*] --> pending: Asked for\n  pending --> denied: Their team says no\n  pending --> approved: Their team says yes\n  approved --> [*]: The role and the request are deleted\n  denied --> [*]: Deleted with the role\n```\n\nAnswers about who can serve are in [Availability](/database/availability). The roles themselves are in [Teams](/database/teams).",
+ "tables": {
+  "rota_assignments": {
+   "what": "One role held by one person with an account, on one team, at one service. Two people on the same role are two rows.",
+   "made": "**Assign role** on [Team Rota](/screens/team-rota) adds a row (through `assign_to_rota`), the **Before**, **During** and **After** switches change it, and the cross removes it. The database adds rows by itself for people who are permanent on a role, and when a guest on the rota gets an account. It removes a row by itself when the person answers No, when another team's request for them is approved, and when being permanent is ended or changed to another kind of service.",
+   "read": "Anybody on a team or leading one, the Owner and Admins, anybody who may open Team Rota (`page.rota`; Overwatch while that page is left open to them), and anybody named to give the final approval of checklists. They can read every team's rows.",
+   "write": "Whoever has `rota.assign` for that team: out of the box the Owner, Admins, and the team's Head and Assisting Heads. Nobody by hand once the service has locked (its end plus **Editing stays open for**, 60 minutes out of the box). Naming a **Team Coordinator** needs more: the Owner, an Admin, the team's Head or Assisting Head, or somebody else who both verifies and marks ready for that team there (`day.verify` and `day.ready`) and is not naming themselves.",
+   "kept": "As long as the service. The nightly job `apply_retention` (03:00 UTC) deletes a service, and everything joined to it, once its date is more than **Services are kept for** days ago (14 out of the box). It also goes with the team, with the person's account, when the person answers No, when a request for them is approved, when being permanent is ended or changed to another kind of service, and when somebody takes them off. Leaving a team removes only the services to come that being permanent had put them on: a role given by hand stays until it is taken off or they answer No. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "By the number of roles filled at each service. A row takes about 1 kB with its indexes. It levels out, because old services are deleted.",
+   "columns": {
+    "id": "The row's own number, made by the database.",
+    "service_id": "Which service, from `services`.",
+    "department_id": "Which team, from `departments`.",
+    "user_id": "Who holds the role, from `profiles`.",
+    "role_label": "The role's name as it was when they were put on it, such as \"Keys\". Kept as words, so the row still reads right if the role is deleted. \"Coordinator\" or \"Team Coordinator\", in any capitals, is what makes somebody the Team Coordinator.",
+    "created_at": "When they were put on the role.",
+    "updated_at": "When the row last changed. Set by the database.",
+    "role_id": "The role itself, from `department_roles`. Emptied if that role is deleted.",
+    "is_shadow": "Not used by the app now: the tags say who is shadowing. Always No on a new row. The rotas under a running order, the person's page and the volunteers export still show it if it is Yes.",
+    "include_pre": "Yes if this person has the role's list for **before the service**. Starts as Yes.",
+    "include_post": "Yes if this person has the role's list for **after the service**. Starts as Yes.",
+    "include_during": "Yes if this person has the role's list for **during the service**. Starts as Yes. At least one of the three must be Yes.",
+    "permanent_id": "The permanent arrangement that put them on, if one did. Empty for somebody put on by hand, and emptied on past services when the arrangement ends. The page shows a small pin when it is filled.",
+    "only_sessions": "Not used. Always empty. If filled it could hold 1 to 30 sessions.",
+    "not_sessions": "Not used now. Always empty. It was made to name sessions this person does not lead, for when a session took its leaders from the rota, which it no longer does. If filled it could hold 1 to 60 sessions."
+   }
+  },
+  "rota_assignment_tags": {
+   "what": "One tag on one rota role: for example, the tag \"Shadow\" on one person's place at one service.",
+   "made": "Pressing tags in the **Assign role** form on [Team Rota](/screens/team-rota). They are saved in the same step as the role. There is no control for changing the tags of a role already given: it is taken off and assigned again.",
+   "read": "Whoever can read the role it is on: see `rota_assignments`.",
+   "write": "Whoever has `rota.tag` for that team: out of the box the Owner, Admins, and the team's Head and Assisting Heads. Not once the service has locked (its end plus **Editing stays open for**, 60 minutes out of the box).",
+   "kept": "As long as the role and the tag. Deleting either deletes this row. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "Only when tags are used: one small row for each tag on a role.",
+   "columns": {
+    "assignment_id": "The role on the rota, from `rota_assignments`.",
+    "tag_id": "The tag, from `rota_tags`. A role carries each tag once at most, and may carry several."
+   }
+  },
+  "rota_tags": {
+   "what": "One tag the church has made for its rota, such as \"Shadow\", with its colour and its place in the list. A tag is a label. It changes no rule.",
+   "made": "**Tags** in [Settings › Team Rota](/settings/team-rota): add, edit, move up or down, hide, delete.",
+   "read": "Anybody signed in.",
+   "write": "Whoever has `settings.rota`: out of the box the Owner and Admins.",
+   "kept": "Until somebody deletes it. Deleting a tag takes it off every role that had it. Hiding it keeps it on those roles, and stops showing it. [Erase Data](/settings/erase-data) leaves the tags alone.",
+   "grows": "Only when somebody adds one. A handful of small rows.",
+   "columns": {
+    "id": "The row's own number, made by the database.",
+    "name": "The words on the tag, 1 to 24 characters. No two tags may have the same name, whatever their capitals.",
+    "color": "The colour, as `#` and six digits or letters from A to F.",
+    "sort_order": "Its place in the list. The lowest is first. Tags with the same number go by name.",
+    "shown": "Yes if the tag is offered and drawn. No hides it everywhere without taking it off anybody.",
+    "created_at": "When the tag was made."
+   }
+  },
+  "rota_release_requests": {
+   "what": "One team asking another to release somebody from the role they already hold at a service, so that the asking team can have them.",
+   "made": "**Inform department head** in the **Assign role** form on [Team Rota](/screens/team-rota) makes it. **Approve & release** or **Deny** answers it, through `answer_release_request`. Making one tells the other team's Head and Assisting Heads, and answering it tells whoever asked.",
+   "read": "Whoever asked; whoever may ask on the asking team's behalf (`rota.release_ask`); whoever may answer for the team that has the person (`rota.release_decide`); whoever may delete requests for either team (`rota.release_delete`); and Overwatch, while Team Rota is left open to them. Out of the box that is the Owner, Admins, Overwatch, and the Heads and Assisting Heads of the two teams.",
+   "write": "Asking: `rota.release_ask` for the asking team, in your own name. Answering: `rota.release_decide` for the team that has the person. Out of the box both are the Owner, Admins, and that team's Head and Assisting Heads, and neither is possible once the service has locked (its end plus **Editing stays open for**, 60 minutes out of the box). Deleting: whoever asked, or `rota.release_delete` for either team (out of the box the Owner and Admins). The page has no button for deleting one.",
+   "kept": "As long as the role it is about. An approved request goes at once, because approving deletes that role. A denied one stays until the role or the service is deleted. It also goes with the asking team or the account of whoever asked. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "Only when one team asks for another's person. Small rows, and few of them. Only one can be waiting for each role.",
+   "columns": {
+    "id": "The row's own number, made by the database.",
+    "assignment_id": "The role the person holds now, from `rota_assignments`. This says who is wanted, at which service, and which team has them.",
+    "requested_by": "Who asked, from `profiles`.",
+    "requesting_department_id": "The team that wants them, from `departments`.",
+    "requested_role_label": "The name of the role they are wanted for.",
+    "status": "Where it has got to: `pending` (waiting), `approved` or `denied`.",
+    "decided_by": "Who answered. Empty while it waits, or if their account is deleted.",
+    "decided_at": "When it was answered.",
+    "created_at": "When it was asked."
+   }
+  },
+  "department_call_times": {
+   "what": "The time one team is due in on one day. When there is no row, the team is due at 07:00.",
+   "made": "The **Call times** panel on [Team Rota](/screens/team-rota). **Save** and **Set for every team** write it, and **Back to 07:00** deletes it. A change for today or later tells everybody on the team except whoever made it, and corrects the call time kept on clock-ins already made for that day.",
+   "read": "Anybody on a team or leading one, the Owner and Admins, anybody who may open Team Rota (`page.rota`; Overwatch while that page is left open to them), and anybody named to give the final approval of checklists. They can read every team's time.",
+   "write": "Whoever has `svc.call_times` for that team: out of the box the Owner, Admins, and the team's Head and Assisting Heads.",
+   "kept": "Until somebody presses **Back to 07:00**, or the team is deleted. It does not go when the service is deleted. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "One very small row for each team and day that has a time of its own. Old days stay.",
+   "columns": {
+    "department_id": "Which team, from `departments`.",
+    "on_date": "Which day. One time for each team and day.",
+    "call_time": "The time they are due in, on the church's clock.",
+    "updated_at": "When it was last changed. Set by the database.",
+    "updated_by": "Meant for who set it. The app does not fill it in, so it is empty. The activity list on the Dashboard says who did, on a day that has a service."
+   }
+  },
+  "service_rota_teams": {
+   "what": "One team whose rota is shown under the running order of one service.",
+   "made": "The **Team rotas** tile under a service in the [Service Planner](/screens/service-planner), with **Choose teams** or **Change teams**. Saving replaces the service's whole list, and can do the same for the later services of its repeat.",
+   "read": "Whoever may open the Service Planner (`page.service_planner`; Overwatch while that page is left open to them).",
+   "write": "Only through `set_service_rota_teams`, by whoever plans the service (`svc.sessions` or `svc.manage`): out of the box the Owner and Admins. Nobody can write to the table directly.",
+   "kept": "As long as the service. The nightly job `apply_retention` (03:00 UTC) deletes a service, and everything joined to it, once its date is more than **Services are kept for** days ago (14 out of the box). It also goes with the team. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "One very small row for each team chosen, up to 20 for a service.",
+   "columns": {
+    "service_id": "Which service, from `services`.",
+    "department_id": "The team whose rota is shown, from `departments`.",
+    "sort_order": "Its place in the list. The lowest is first. Teams already shown keep their place, and new ones go after them.",
+    "created_at": "When it was chosen. Saving the list again starts this afresh."
+   }
+  },
+  "guest_rota_assignments": {
+   "what": "One role held at one service by somebody on the church's guest list, who has no account.",
+   "made": "**Assign role** on [Team Rota](/screens/team-rota), when the person picked is marked \"(guest)\", and the cross there. The database removes a row when the guest's answer becomes No and when they leave the team. When the guest gets an account, their rows for services that have not locked become rows of `rota_assignments` (unless they already hold a role at that service), and all their rows here are deleted.",
+   "read": "Anybody on a team or leading one, the Owner and Admins, and anybody who may open Team Rota (`page.rota`; Overwatch while that page is left open to them).",
+   "write": "Whoever has `rota.assign` for that team: out of the box the Owner, Admins, and the team's Head and Assisting Heads. The guest must be on that team's guest list. Not once the service has locked (its end plus **Editing stays open for**, 60 minutes out of the box).",
+   "kept": "As long as the service. The nightly job `apply_retention` (03:00 UTC) deletes a service, and everything joined to it, once its date is more than **Services are kept for** days ago (14 out of the box). It also goes with the team, with the guest, when the guest leaves the team, when they get an account, and when their answer becomes No. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "Only when guests are put on the rota. Small rows.",
+   "columns": {
+    "id": "The row's own number, made by the database.",
+    "service_id": "Which service, from `services`.",
+    "department_id": "Which team, from `departments`.",
+    "guest_id": "Who holds the role, from `guests`. One role for each guest at a service.",
+    "role_label": "The role's name as it was when they were put on it, 1 to 80 characters. It cannot be \"Coordinator\" or \"Team Coordinator\".",
+    "role_id": "The role itself, from `department_roles`. Emptied if that role is deleted.",
+    "created_at": "When they were put on.",
+    "created_by": "Meant for who put them on. The app does not fill it in, so it is empty.",
+    "only_sessions": "Not used. Always empty, as in `rota_assignments`.",
+    "not_sessions": "Not used now. Always empty, as in `rota_assignments`."
+   }
+  },
+  "department_role_permanents": {
+   "what": "One person who holds a role as a matter of course: at every service, or at every service of one kind. The database puts them on the rota of each service to come.",
+   "made": "The panel **Permanent on** (the role's name) on the [team page](/screens/team-page), with **Make permanent**. Making somebody permanent puts them on the services already planned, and each new service puts them on as it is made. Changing the kind of service takes them off the services to come that it had put them on and no longer covers. Ending it takes them off the services to come that it had put them on.",
+   "read": "Anybody on a team or leading one, the Owner and Admins, and anybody who may open Team Rota (`page.rota`; Overwatch while that page is left open to them).",
+   "write": "Only through `set_role_permanent` and `remove_role_permanent`, by whoever has `rota.assign` for the team: out of the box the Owner, Admins, and the team's Head and Assisting Heads. Naming a permanent Team Coordinator is only for the Owner, an Admin, or the team's Head or Assisting Head. The person must be on the team.",
+   "kept": "Until somebody ends it. It ends by itself when the person leaves the team or their account is deleted, and when the role or the team is deleted. **Clear everything** in [Erase Data](/settings/erase-data) deletes it, **Clear activity** does not.",
+   "grows": "Only when somebody is made permanent. Small rows.",
+   "columns": {
+    "id": "The row's own number, made by the database.",
+    "role_id": "The role, from `department_roles`. Somebody is permanent on a role once at most.",
+    "department_id": "The role's team, from `departments`.",
+    "user_id": "Who it is, from `profiles`. They must be a member of the team.",
+    "service_type": "The kind of service, such as \"Sunday Service\", 1 to 120 characters. Matched to the service's name whatever the capitals. Empty means every service.",
+    "created_by": "Who made them permanent. Emptied if that account is deleted.",
+    "created_at": "When it was set up. If two arrangements would meet at one service, the older one holds."
+   }
+  }
+ },
+ "functions": {
+  "answer_release_request": "Answers another team's request for somebody. Approving also takes the person off the role they hold. It does not put them on the new one. For whoever has `rota.release_decide` for the team that has the person. Refused if the request is gone or already answered, or the service has locked.",
+  "assign_to_rota": "Puts one person on one role, with their tags and the checklist parts they carry, all in one step. It works with the caller's own rights, so the row rules decide: `rota.assign` for the role and `rota.tag` for the tags. Refused if the person already holds a role at that service.",
+  "call_time_day": "Writes a date the way the call time messages say it, such as \"Sunday 6 September\".",
+  "call_time_for": "A team's call time on a day, or 07:00 when nobody has set one. The checklist rules use it to work out when a list opens.",
+  "call_time_on": "The same answer as `call_time_for`: a team's call time on a day, or 07:00. The call time messages use this one.",
+  "call_times_text": "The sentence listing when each of one person's teams is due in on a day, earliest first: \"Call times for Sunday 6 September: …\". Only teams that serve at services are in it. Empty for somebody on none.",
+  "is_rota_coordinator": "Whether somebody is Team Coordinator for the same team and service as a given role on the rota. Nothing in the app or the database's rules uses it now.",
+  "my_readable_assignment_ids": "The roles on the rota whose checklist ticks the person asking may read: their own, those of teams they can see into, those of the team they are Team Coordinator of at a service, all of them at a service where they are on the rota of the team that signs services off, and all of them everywhere for that team's members and Head, or for somebody named to give the final approval. Used by the rule on checklist ticks.",
+  "permanent_ended_frees_the_rota": "Runs just before a permanent arrangement is deleted, however that comes about. Takes the person off every service to come that it had put them on. Services that have locked keep them.",
+  "remind_call_times": "Sends the call time again for today or a later day: to everybody on one team, or, with no team given, to everybody on any team that serves, with all their times in one message. For whoever has `svc.call_times` for that team, or for every team. It leaves out whoever pressed it and anybody sent a call time message of the same kind (about that team, or about all their teams) in the last 10 minutes, and answers how many were told.",
+  "remove_role_permanent": "Ends somebody's permanent place on a role, and answers how many services to come they were taken off. For whoever has `rota.assign` for the team. Does nothing if they were not permanent.",
+  "rota_assignment_department": "The team a role on the rota belongs to. A small helper for the rules on release requests and checklist ticks.",
+  "rota_assignment_service": "The service a role on the rota belongs to. A small helper for the rules on release requests and checklist ticks.",
+  "rota_assignment_user": "The person who holds a role on the rota. A small helper for the rules on checklist ticks.",
+  "rota_coordinator_label_guard": "Runs before a role is added to the rota, or its name, person, team or service is changed. Refuses a new Team Coordinator unless it is named by the Owner, an Admin, the team's Head or Assisting Head, or somebody who holds both `day.verify` and `day.ready` for that team there and is not naming themselves. Leaves alone what the database does by itself, such as carrying out a permanent arrangement.",
+  "rota_fill_permanents": "Puts permanent people on the rota of services from today on: for one service, for one arrangement, or for all. Skips anybody who has answered No for that team there, anybody who already holds a role there, and services that have locked. The older arrangement goes first. Answers how many it put on. Only the database calls it.",
+  "send_weekly_call_times": "The weekly call time message, asked for every minute by the job `weekly-call-times`. On the chosen day, from the chosen time (Saturday at 20:00 out of the box), it sends everybody on a serving team one message for each day with a service in the next 7 days, starting with tomorrow. It goes once on that day, and never if no day is chosen.",
+  "service_made_fills_permanents": "Runs when a service is made, and puts its permanent people on its rota.",
+  "service_rotas": "For one service: the teams chosen to be shown under its running order, and who is on each one's rota, grouped as the team groups its roles, guests included. For whoever may open the Service Planner. Anybody else gets an empty answer.",
+  "session_leads_follow_the_rota": "Not in use. It was made to keep apart the session leaders the rota had put on and those a planner had. Nothing runs it, because a session no longer takes its leaders from the rota.",
+  "set_role_permanent": "Makes somebody permanent on a role, at every service or one kind of service, or changes which. Puts them on the services to come and answers how many. When the kind is changed, it also takes them off those it had put them on and no longer covers. For whoever has `rota.assign` for the team; for Team Coordinator, only the Owner, an Admin, or the team's Head or Assisting Head. Asking again for the same kind changes nothing. Refused if the role is gone or the person is not on the team.",
+  "set_service_rota_teams": "Chooses which teams' rotas a service shows under its running order, and in what order. With the last answer set to Yes it does the same for the later services of the repeat that the person may plan. For whoever has `svc.sessions` or `svc.manage`. Refused for more than 20 teams, a team that is gone, or a service that is gone."
+ }
+}

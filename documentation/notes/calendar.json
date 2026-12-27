@@ -1,0 +1,70 @@
+{
+ "title": "Calendar",
+ "description": "The church's own events and regular meetings, and the repeats that go on making them.",
+ "intro": "The [Calendar](/screens/calendar) shows services, birthdays, anniversaries and events together. Only the events are kept here. Services come from the [services](/database/services) tables, and birthdays and anniversaries from people's profiles.\n\n- `church_events` holds what is on the calendar: one row for each time something happens.\n- `church_event_series` holds the pattern of a repeat with no end date. It is not shown on the calendar itself. It says what each new event should look like.\n\n## Several days, and repeats\n\n| What | How it is kept |\n| --- | --- |\n| An event over several days | One row with a last day (`ends_on`) |\n| The same, after one day was changed or removed alone | One row a day, joined by the same `series_id`, with the repeat `daily` |\n| A repeat with a last date | One row for each time, all made at once by the app (at most 200), joined by the same `series_id` |\n| A repeat with no end date | A row in `church_event_series`, and one `church_events` row for each time in the next 183 days |\n\n`series_id` in `church_events` is only a shared number. It points to a row in `church_event_series` when the repeat has no end date. For the other kinds there is no such row, so the database does not hold the two together.\n\n```mermaid\nerDiagram\n  church_event_series ||--o{ church_events : \"makes, by series_id\"\n  departments |o--o{ church_events : \"is for\"\n  departments |o--o{ church_event_series : \"is for\"\n  profiles |o--o{ church_events : \"added by\"\n  church_events |o--o{ registration_event_dates : \"shows a registration date\"\n```\n\n## A repeat with no end date\n\n```mermaid\nflowchart TD\n  A[\"Regular meeting added on the Calendar\"] --> B[\"Row in church_event_series\"]\n  B --> C[\"extend_event_series makes 183 days of events\"]\n  C --> D[\"Each night at 00:20 UTC it adds the next ones\"]\n  D --> E{\"This one and every one after it removed?\"}\n  E -- \"No\" --> D\n  E -- \"Yes\" --> F[\"stopped_at is set and nothing more is made\"]\n```\n\nAn event removed on its own is not made again, because the job only makes dates later than `generated_through`.\n\nA published [registration](/screens/registration-event) that is set to show on the calendar also puts its dates here, and takes them away when it is cancelled, deleted or no longer published.",
+ "tables": {
+  "church_event_series": {
+   "what": "The pattern of one repeating event with no end date: what it is, when it first happens and how often. The events it makes are separate rows in `church_events`.",
+   "made": "Made on the [Calendar](/screens/calendar) when somebody adds a repeat with no end date, or gives an existing repeat no end. Changed when they change all of it or \"this one and after\", and by the nightly job, which moves `generated_through` on.",
+   "read": "Whoever may open the Calendar (`page.events`, everybody signed in out of the box) and is allowed this event: it is for the whole church, or for a team they are on or lead, or they added it. The Owner, Admins, Overwatch and anybody who may add events for the whole church see all of them.",
+   "write": "Whoever may add events (`svc.events`) for every team it is for: the Owner and Admins for any, a Team Head or Assisting Head for their own team. An event for the whole church needs the right for the whole church.",
+   "kept": "For good, including after it is stopped. No timed job removes it and the app has no button that deletes it. It goes when the only team it is for is deleted. One for several teams only loses the team that was deleted.",
+   "grows": "One row for each open-ended repeat, so very slowly. A row is a few hundred bytes, plus the details.",
+   "columns": {
+    "id": "The series' own number. Each event it makes carries it in `series_id`.",
+    "title": "What every event in it is called.",
+    "details": "The longer description copied to each one.",
+    "start_time": "When it starts, church time. Empty for all day.",
+    "location": "Where it is.",
+    "department_id": "The first of the teams it is for. Kept in step with `department_ids` by itself, for older copies of the app.",
+    "created_by": "Who added it. Emptied if their account is deleted.",
+    "anchor_date": "The date the pattern is counted from: the first time, or the day it was last changed from.",
+    "run_days": "How many days longer than one each time lasts: 0 for a single day, 1 for two days, 60 at most.",
+    "rule": "How often: `weekly`, `fortnightly`, `monthly_date` (the same date each month), `monthly_weekday` (the same weekday, such as the first Sunday) or `yearly`.",
+    "generated_through": "The date events have been made up to. The nightly job only makes later ones.",
+    "stopped_at": "When it was stopped. Empty while it is still making events.",
+    "created_at": "When it was added.",
+    "end_time": "When it finishes, church time, on its last day.",
+    "department_ids": "Every team it is for. Empty means the whole church.",
+    "link": "The first web address in `links`. Kept in step by itself, for older copies of the app.",
+    "links": "Up to 10 links, each with a web address (2,000 characters at most) and an optional name (80 at most).",
+    "category": "`event` or `meeting` (a regular meeting)."
+   }
+  },
+  "church_events": {
+   "what": "One entry on the calendar: a single day, a run of days, or one time of a repeat.",
+   "made": "Added, changed and removed on the [Calendar](/screens/calendar). The nightly job adds the next ones of an open-ended repeat. A published [registration](/screens/registration-event) adds and removes its own dates.",
+   "read": "Whoever may open the Calendar (`page.events`, everybody signed in out of the box) and is allowed this event: it is for the whole church, or for a team they are on or lead, or they added it. The Owner, Admins, Overwatch and anybody who may add events for the whole church see all of them.",
+   "write": "Whoever may add events (`svc.events`) for every team it is for: the Owner and Admins for any, a Team Head or Assisting Head for their own team. An event for the whole church needs the right for the whole church. Adding or changing one time of a repeat also needs the right for every team the repeat itself is for. Who added it and when can never be changed.",
+   "kept": "60 days after its last day, unless the church sets another number or no limit (`church_event_retention_days`). The nightly job `apply-retention` (03:00 UTC) then deletes it. It is also deleted with the only team it is for. An event for several teams only loses the team that was deleted.",
+   "grows": "One row for each time something happens, so repeats add the most: a weekly meeting with no end keeps about 26 rows ahead. A row is about 0.5 kB, more with long details. The table takes about 0.2 MB.",
+   "columns": {
+    "id": "The entry's own number.",
+    "title": "What it is called: 1 to 120 characters.",
+    "details": "A longer description, 1,000 characters at most.",
+    "event_date": "The day, or the first day when it runs over several.",
+    "start_time": "When it starts, church time. Empty for all day.",
+    "location": "Where it is, 160 characters at most.",
+    "department_id": "The first of the teams it is for. Kept in step with `department_ids` by itself, for older copies of the app.",
+    "created_by": "Who added it. A later change by somebody else leaves it alone. Emptied if their account is deleted.",
+    "created_at": "When it was added.",
+    "updated_at": "When it was last changed.",
+    "ends_on": "The last day of a run, that day included. Empty for a single day.",
+    "series_id": "The number shared by every entry of one repeat or one split run. Empty for an entry on its own.",
+    "repeat_rule": "How it repeats: `weekly`, `fortnightly`, `monthly_date`, `monthly_weekday`, `yearly`, or `daily` for the separate days of a split run. Empty when it does not.",
+    "end_time": "When it finishes, church time, on its last day. On a single day it must be after `start_time`.",
+    "department_ids": "Every team it is for. Empty means the whole church.",
+    "link": "The first web address in `links`. Kept in step by itself, for older copies of the app.",
+    "links": "Up to 10 links, each with a web address (2,000 characters at most) and an optional name (80 at most). A registration's entry carries one named **Register**.",
+    "category": "`event` or `meeting` (a regular meeting)."
+   }
+  }
+ },
+ "functions": {
+  "event_links_in_step": "Keeps the single `link` the same as the first of the `links` whenever either is saved. If only `link` was given or changed, the list is made from it.",
+  "event_run_split": "Turns an event over several days into one entry a day, all sharing a new `series_id`, so that one day can be changed or removed alone. The first day keeps the start time and the last day the finish time. Needs `svc.events` for every team it is for. If it is already one day or part of a series, nothing changes.",
+  "event_series_date": "Works out the date of the nth time of a repeat. A monthly date that a month does not have becomes its last day, the last such weekday of a month stays the last, and 29 February becomes the 28th in other years.",
+  "extend_event_series": "Makes the missing events of open-ended repeats up to 183 days ahead, and answers how many it made. It never makes a past date or the same date twice. The Calendar calls it for one repeat just after saving, which needs `svc.events` for every team it is for. The timed job runs it for all of them at 00:20 UTC.",
+  "touch_church_event": "On every change to an event, stamps `updated_at` and puts back who added it and when, so those two cannot be altered."
+ }
+}

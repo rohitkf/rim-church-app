@@ -1,0 +1,144 @@
+{
+ "title": "Permissions tables",
+ "description": "Who may do what: the fixed list of rights, what the church has changed, what one person or team has been given or refused, and the log of every change.",
+ "intro": "This area holds the answer to \"may this person do this?\". The page that changes it is [Access & Privileges](/settings/access-and-privileges). The rules in words are on [How rights work](/access/how-rights-work), and every right is listed on [The grid](/access/the-grid).\n\nA **right** has a short name, such as `rota.assign`. A **kind of person** is a column of the grid, such as Team Head. How far a right goes is its **reach**:\n\n| Reach | On screen | Meaning |\n| --- | --- | --- |\n| `none` | **No** | Not at all |\n| `own` | **Own** | Only their own things |\n| `team` | **Team** | Only on teams they belong to |\n| `all` | **All** | Anywhere in the church |\n\n## The parts\n\n- **The fixed list.** `permission_roles` has the kinds of person. `permission_catalog` has every right for each of them it can belong to, the reaches that can be chosen, and the one the app starts with. Only a new version of the app changes these two.\n- **What the church changed.** `role_permissions` holds the church's own choice for a kind of person. `department_permissions` holds one team's own rule.\n- **One person or one team.** `permission_grants` gives something more, for good or until a date. `permission_blocks` refuses one person one thing.\n- **The log.** `permission_changes` has a line for every change to what the church, a team or a person has been set.\n\nOnly what differs is kept. A choice that is the same as the app's own is not stored.\n\n```mermaid\nerDiagram\n  permission_roles ||--o{ permission_catalog : \"has a line for each right\"\n  permission_catalog ||--o| role_permissions : \"is changed by the church in\"\n  permission_catalog ||--o{ department_permissions : \"is changed by a team in\"\n  departments ||--o{ department_permissions : \"sets\"\n  departments |o--o{ permission_grants : \"is given\"\n  profiles |o--o{ permission_grants : \"is given\"\n  profiles ||--o{ permission_blocks : \"is refused\"\n  role_permissions ||..o{ permission_changes : \"is logged in\"\n  department_permissions ||..o{ permission_changes : \"is logged in\"\n  permission_grants ||..o{ permission_changes : \"is logged in\"\n  permission_blocks ||..o{ permission_changes : \"is logged in\"\n```\n\n## How the answer is reached\n\nOne function, `may`, gives the answer everywhere. The row rules on the other tables ask it, and so do the functions behind the buttons. It goes through these steps in order and stops at the first that decides.\n\n```mermaid\nflowchart TD\n  A[\"May this person do this?\"] --> B{\"Are they the Owner?\"}\n  B -->|\"Yes\"| Y[\"Yes\"]\n  B -->|\"No\"| C{\"Is their account blocked?\"}\n  C -->|\"Yes\"| N[\"No\"]\n  C -->|\"No\"| D{\"Are they blocked from this one thing?\"}\n  D -->|\"Yes, and not an Admin\"| N\n  D -->|\"No\"| E{\"Does any kind of person they are allow it?\"}\n  E -->|\"Yes\"| Y\n  E -->|\"No\"| F{\"Were they or their team given it, and is it still in date?\"}\n  F -->|\"Yes\"| Y\n  F -->|\"No\"| N\n```\n\nFor each kind of person the reach is the team's own rule if there is one, then the church's choice, then the app's own. A team's own rule counts only for Team Heads, Assisting Heads, Team Coordinators and Team Members. Somebody who is several kinds of person gets whichever reaches further.\n\nNobody can write to these tables directly. Every change goes through a function that first checks the person making it. A saved change holds from the next thing anybody does, and open pages are told.",
+ "tables": {
+  "department_permissions": {
+   "what": "One team's own rule: what one kind of person on that team may do with one right, where it differs from the church. A team with no rows follows the church everywhere.",
+   "made": "**Team by team** and **Copy one team’s rules to another** on [Access & Privileges](/settings/access-and-privileges), under **By page**, kept with **Save permissions** (through `set_permissions`). **Put it back** under **History** also writes here. Choosing **Church** for a cell deletes its row, and so does **Restore defaults** once it is saved.",
+   "read": "Anybody signed in. The app needs it to know what to show each person.",
+   "write": "Whoever has `app.permissions`: out of the box the Owner and Admins. Only for a Team Head, Assisting Head, Team Coordinator or Team Member, only for rights that can be given for a team, and never as wide as the whole church.",
+   "kept": "Until the team follows the church again for that cell, or the team is deleted. It also goes when the app no longer has the right.",
+   "grows": "By the number of teams and how much each has changed for itself. A row is small, and changing a cell again rewrites the same row. Its size on disk is under a quarter of a megabyte.",
+   "columns": {
+    "department_id": "The team whose rule this is.",
+    "role_key": "The kind of person: `head`, `assistant`, `coordinator` or `member`.",
+    "capability": "The right, such as `rota.assign`.",
+    "reach": "How far it goes on this team: `none`, `own` or `team`. A team cannot give `all`.",
+    "updated_by": "Who last set it. Empty if their account has gone.",
+    "updated_at": "When it was last set."
+   }
+  },
+  "permission_blocks": {
+   "what": "One person refused one right, whatever their role, their team or a grant says.",
+   "made": "**Block them from…** and **Unblock** on [Access & Privileges](/settings/access-and-privileges), under **By person** (through `set_permission_blocks`). **Put it back** under **History** also does it.",
+   "read": "Anybody signed in. The app needs it to know what to show each person.",
+   "write": "Whoever has `app.permissions`: out of the box the Owner and Admins. The Owner and Admins cannot be blocked from anything. If somebody who is blocked is later made an Admin, the block does not count while they are one.",
+   "kept": "Until somebody unblocks it, or the person's account is deleted.",
+   "grows": "One row for each person and thing refused. It stays very small.",
+   "columns": {
+    "user_id": "The person refused.",
+    "capability": "The right they are refused.",
+    "blocked_by": "Who blocked them. Empty if that account has gone.",
+    "blocked_at": "When."
+   }
+  },
+  "permission_catalog": {
+   "what": "The fixed list of rights: one row for each right and each kind of person it can belong to. It says which reaches can be chosen there and which one the app starts with.",
+   "made": "Only by a new version of the app, when it gains or loses a right. No page writes to it. The app carries its own copy of the same list, with the words shown on screen, in `frontend/src/lib/permissions.ts`.",
+   "read": "Anybody signed in. No page reads it: the app has its own copy. The database reads it each time it decides whether somebody may do something.",
+   "write": "Nobody from the app. A numbered change to the database (a migration) is the only way.",
+   "kept": "For ever. When a right is taken out of the list, the church's and the teams' choices for it go too.",
+   "grows": "Only when the app gains a right: eight rows for most, one for every kind of person. Some have fewer: the rights that open a page have none for Overwatch when Overwatch goes by its own room instead. About a quarter of a megabyte in all.",
+   "columns": {
+    "capability": "The right: an area, a dot and a name, such as `rota.assign`. A right that starts with `page.` opens a page.",
+    "role_key": "The kind of person, one of the keys in `permission_roles`. A kind with no row for a right does not have it.",
+    "reaches": "The reaches that can be chosen: any of `none`, `own`, `team` and `all`. When there is only one, the cell is fixed by the app.",
+    "default_reach": "The reach the app starts with. It is always one of those offered."
+   }
+  },
+  "permission_changes": {
+   "what": "One change to who may do what: what it was, what it became, who made it and when. This is the list under **History**.",
+   "made": "The database writes a line by itself whenever a row changes in `role_permissions`, `department_permissions`, `permission_grants` or `permission_blocks`, whichever room it was changed from. A save that changes nothing writes no line. When a grant runs out, the nightly clearing writes one with nobody's name.",
+   "read": "Whoever has `app.permissions`: out of the box the Owner and Admins.",
+   "write": "Nobody. No page or person can add, change or remove a line. **Put it back** sets the old rule again, which adds a new line.",
+   "kept": "For ever. No job deletes it. A line stays when the person or the team it names has gone. **History** shows the latest 200.",
+   "grows": "One small row for each change, so it follows how often rules are changed.",
+   "columns": {
+    "id": "The line's own number.",
+    "changed_at": "When it happened.",
+    "changed_by": "Who did it. Empty means the app itself, such as a grant that ran out.",
+    "kind": "Which kind of rule: `cell` (the church's choice for a kind of person), `team` (a team's own rule), `grant` (given to a person or a team) or `block`.",
+    "capability": "The right that was changed.",
+    "role_key": "The kind of person, for `cell` and `team`. Empty for the others.",
+    "department_id": "The team, for `team` and for something given to a team. It may no longer be there.",
+    "user_id": "The person, for `block` and for something given to a person. They may no longer be there.",
+    "before": "What it was: a reach, or `blocked`. Empty means there was no rule of its own, so the app's or the church's counted.",
+    "after": "What it became: a reach, or `blocked`. Empty means the rule was taken away.",
+    "leads_only_before": "For something given to a team: whether it was for its Heads only.",
+    "leads_only_after": "The same, after the change.",
+    "until_before": "For something given: the end date it had. Empty means for good, or that there was none.",
+    "until_after": "The end date after the change."
+   }
+  },
+  "permission_grants": {
+   "what": "One right given to one person by name, or to one team, on top of what their role gives. There is at most one row for each right and person, and one for each right and team.",
+   "made": "**Give them more…** and **Give the team more…** on [Access & Privileges](/settings/access-and-privileges), the lists of people in the [Clock In](/settings/clock-in), [Prayer](/settings/prayer), [Stage Layout](/settings/stage-layout), [Call Requests](/settings/call-requests), [Reception](/settings/reception) and [Page by Page](/settings/page-by-page) rooms, and the lists of who approves and who pays on [Expense Claims](/screens/expense-claims) and [Purchase Requests](/screens/purchase-requests). All of them go through `set_permission_grants`.",
+   "read": "Anybody signed in. The app needs it to know what to show each person.",
+   "write": "Whoever has `app.permissions` may give anything that can be given: out of the box the Owner and Admins. Whoever holds one Settings room may give only the rights that belong to it: `settings.prayer` for prayer, `settings.clockin` for clocking in, `settings.stage` for the stage, `settings.pages` for the Service Planner's buttons, and `calls.oversee` (out of the box also a Pastor) for helping with calls.",
+   "kept": "Until taken back, until its end date, or until the person or the team is deleted. After its end date it stops counting at once. The nightly job (02:45 UTC) then deletes the row. When somebody's last grant for working at the door goes, the list of events they were limited to goes with it.",
+   "grows": "One small row for each thing given. It stays small.",
+   "columns": {
+    "id": "The grant's own number.",
+    "capability": "The right that is given.",
+    "user_id": "The person it is given to. Empty when it is given to a team. Exactly one of the two is filled in.",
+    "department_id": "The team it is given to. Empty when it is given to a person.",
+    "reach": "`all` is anywhere in the church. `team` is on the teams the person is on, or on the team it is given to.",
+    "granted_by": "Who gave it. Empty if that account has gone.",
+    "granted_at": "When it was given, or last changed.",
+    "leads_only": "For a team only: Yes means just its Head and Assisting Heads, not its members.",
+    "expires_at": "When it ends. Empty means for good."
+   }
+  },
+  "permission_roles": {
+   "what": "The eight kinds of person that are columns in the grid. The Owner is not one, because the Owner may always do everything.",
+   "made": "Only by a new version of the app.",
+   "read": "Anybody signed in. No page reads it: the app has the names in its own files.",
+   "write": "Nobody from the app.",
+   "kept": "For ever.",
+   "grows": "It does not. Eight rows.",
+   "columns": {
+    "key": "The short name the other tables use: `admin`, `head`, `assistant`, `coordinator`, `member`, `newcomer`, `overwatch` or `pastor`. `newcomer` is a Church Member, which is everybody signed in.",
+    "label": "The name in words, such as \"Team Head\".",
+    "position": "The order, counted from 1.",
+    "builtin": "Whether it came with the app. Yes for all of them."
+   }
+  },
+  "role_permissions": {
+   "what": "One cell of the grid that the church has changed: what one kind of person may do with one right.",
+   "made": "**Save permissions** on [Access & Privileges](/settings/access-and-privileges), under **By page** and **By role** (through `set_permissions`), the five choices in the [Overwatch](/settings/overwatch) room, and **Put it back** under **History**. Setting a cell back to what the app starts with deletes its row.",
+   "read": "Anybody signed in. The app needs it to know what to show each person.",
+   "write": "Whoever has `app.permissions`: out of the box the Owner and Admins. Whoever has `settings.overwatch` may change only the five things Overwatch does in its own name: posting on the board, Team Chat, polls, issues and debriefs. A cell with one possible answer cannot be changed by anybody.",
+   "kept": "Until the cell is set back to what the app starts with. It also goes when the app no longer has the right.",
+   "grows": "At most one row for each cell of the grid that can be changed. Small.",
+   "columns": {
+    "role_key": "The kind of person.",
+    "capability": "The right.",
+    "reach": "The church's choice: `none`, `own`, `team` or `all`. If a later version of the app no longer offers that reach here, the app's own answer counts instead.",
+    "updated_by": "Who last set it. Empty if their account has gone.",
+    "updated_at": "When it was last set."
+   }
+  }
+ },
+ "functions": {
+  "can_open_page": "Answers whether somebody may open a page. Yes for Overwatch while that page is left open to them, and for whoever is named to give the final approval on the Checklists page. Otherwise it asks `may` for the page's own right, such as `page.rota`. A page with no right of its own is open to Admins, and to others by `page_level`.",
+  "delete_expired_permission_grants": "The nightly job at 02:45 UTC: deletes everything given whose end date has passed. The log gets a line for each.",
+  "guest_file_may": "Answers whether the person signed in may touch one file kept about a guest pastor. They need `guests.pastors`, the file's name must have the right shape, and the pastor must be in the directory.",
+  "log_permission_block": "Runs by itself: writes a line in `permission_changes` when somebody is blocked from something or unblocked.",
+  "log_permission_change": "Runs by itself: writes a line in `permission_changes` when the church's cells, a team's own rules or a grant change, with what it was and what it became. Writes nothing when nothing really changed.",
+  "may": "The one place that answers \"may this person do this?\". It is given the person, the right and, when it matters, the team, the service and whose thing it is. The Owner is always Yes. A blocked account is always No, and so is somebody blocked from this one right, unless they are an Admin. Then it takes the furthest reach of every kind of person they are, and last of all what they or their team have been given. A Team Coordinator counts as one only through their place on the rota. The five things Overwatch does in its own name are not answered here but by `overwatch_may`.",
+  "overwatch_may": "Answers whether Overwatch may do one of five things in its own name: `board`, `chat`, `polls`, `issues` or `debriefs`. Yes when the cell in the grid allows it and that page is left open to Overwatch.",
+  "page_level": "Says who a page is for when it has no right of its own in the grid: `everyone`, `team` or `admins`. Every page that has a right goes by that instead.",
+  "permission_grant_is_valid": "Used by the other functions: answers whether a right can be given with a reach. It must be `team` or `all`, and the right must offer that reach as a choice to somebody other than an Admin, a Pastor or Overwatch.",
+  "permission_reach": "Says how far a right goes for one kind of person: the church's choice if it is still one of those offered, else what the app starts with. Given a team as well, the team's own rule comes first. No line in the list for that kind of person means `none`.",
+  "permission_room": "Used by `set_permission_grants`: says which right looks after giving a thing out. `settings.prayer` for rights that start with `prayer.`, `settings.clockin` for `clockin.`, `settings.stage` for `stage.`, `settings.pages` for `planner.`, and `calls.oversee` for `calls.help`. Empty for everything else, which only `app.permissions` may give.",
+  "recycle_bin_may": "Used by the other functions: answers whether somebody may see, put back or delete one thing in [Recently deleted](/data/recently-deleted). The Owner may, always. A blocked account may not. A guest pastor or a visit is for whoever has `guests.pastors`. Anything else is for whoever deleted it and the people it is about, a claim also for `claims.decide`, and a diary entry also for `diary.others`, except one of the Owner's own.",
+  "restore_permission_defaults": "Puts every church cell and every team's own rule back to what the app starts with, at once. Needs `app.permissions`. What has been given to people and teams, and blocks, stay. No page calls it: **Restore defaults** goes through `set_permissions` instead, so it can be looked at before saving.",
+  "role_group_change_reaches_sessions": "Not in use: nothing runs it. It would bring sessions up to date when a role moves to another group.",
+  "rota_change_reaches_sessions": "Not in use: nothing runs it. It would bring sessions up to date when the rota changes.",
+  "session_lead_hand_reaches_rota": "Not in use: nothing runs it. It would note on the rota that somebody has been put on a session, or taken off it, by hand.",
+  "set_permission_blocks": "Blocks people from rights and lifts blocks, from a list of changes. Needs `app.permissions`. Refuses to block the Owner (\"The Owner cannot be blocked from anything.\") or an Admin (\"An Admin cannot be blocked. Take their Admin role away first.\"), and refuses a person or a right that does not exist. If one change is refused, none is saved.",
+  "set_permission_grants": "Gives rights to people or teams and takes them back, from a list of changes. `app.permissions` may give anything that can be given. Anybody else may give only what belongs to a Settings room they hold. Refuses an end date that is not later than now, a reach the right does not offer, and \"Heads only\" for a person. If one change is refused, none is saved.",
+  "set_permissions": "Saves changes to the church's cells and to teams' own rules, from a list. Needs `app.permissions`. `settings.overwatch` is enough for the five things Overwatch does in its own name. Refuses a fixed cell, a reach that is not offered, and a team rule as wide as the whole church. If one change is refused, none is saved."
+ }
+}

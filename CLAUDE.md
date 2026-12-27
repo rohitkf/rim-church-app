@@ -37,7 +37,9 @@ same way.
    step is 60 words at most, and a what's-new note three short points**
    (the Owner, 11 December 2026: "these update messages should never be
    so long"): rewrite the step's sentences, never add one to the end,
-   and never raise the limit the tests hold (AGENTS.md §5).
+   and never raise the limit the tests hold (AGENTS.md §5). **The same
+   change goes into its page in `documentation/`** (the Owner's own
+   reference, Settings › Documentation; `documentation/README.md`).
 5. **Keep View as up to date, role by role.** Whatever decides who sees
    or does something on screen reads it the way a preview narrows it, a
    new standing gets a preview in the change that makes it, and each

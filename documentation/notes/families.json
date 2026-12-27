@@ -1,0 +1,143 @@
+{
+ "title": "Families and DBS checks",
+ "description": "Who is family to whom, where they live, and the DBS certificates people have given with who checked them.",
+ "intro": "This area holds two things about people: their **family** (`households`, `household_members`, `family_link_requests`) and their **DBS check** (`dbs_details`, `dbs_log`).\n\n## A family is a household\n\nA household is one home: one address, up to two adults, and any number of children. Each person in it is a row in `household_members`. There are two kinds of row:\n\n- **Linked**: the row points at an account. The name comes from that person's own profile.\n- **Written in by hand**: the person has no account, so their name and details are in the row itself.\n\nAn account can be an **adult** in one household (their own home) and a **child** in one other (their parents' home). Everything else is worked out from that:\n\n| To you | Where they are |\n| --- | --- |\n| Husband or wife | The other adult of your own home |\n| Children | The children of your own home |\n| Parents | The adults of the home where you are a child |\n| Brothers and sisters | The other children of that home |\n\n```mermaid\nerDiagram\n  profiles ||--o{ household_members : \"is linked as\"\n  households ||--|{ household_members : \"holds\"\n  profiles ||--o{ family_link_requests : \"asks or is asked\"\n  household_members |o--o{ family_link_requests : \"takes the place of\"\n  profiles ||--o| dbs_details : \"gave a certificate\"\n  profiles ||--o{ dbs_log : \"history of it\"\n```\n\n### Two ways to be linked\n\n1. **Asking.** On [their profile](/settings/profile) somebody finds a relative and presses **Send request**. That makes a `family_link_requests` row and a notification. The other person presses **Confirm** or **Not me** on the Dashboard. The row goes either way, and whoever asked is told.\n2. **Being linked.** A holder of `people.family` (Owner, Admin and Pastor out of the box) links people straight away on [Families](/screens/families). Nobody is asked; the family is told.\n\nWhen two linked people each had a household already, the two are joined into one (`merge_households()`). An address is carried over only if the home they join has none.\n\n## A DBS check\n\nA DBS check is the UK's criminal record check. The person gives the details of their certificate and permission to check it. Somebody holding `people.compliance` then checks it and marks it verified. If the person later gives a different certificate, the mark comes off by itself.\n\n```mermaid\nflowchart TD\n  A[\"Person gives details and permission\"] --> B[\"Waiting to be checked\"]\n  B -->|\"Checker marks it\"| C[\"Verified\"]\n  C -->|\"A different certificate\"| B\n  C -->|\"Checker takes it back\"| B\n  B -->|\"Says they have no DBS\"| D[\"Details deleted, history kept\"]\n  C -->|\"Says they have no DBS\"| D\n```\n\nEvery one of these steps adds a line to `dbs_log`. The screens are [DBS checks](/screens/dbs-checks), a [person's page](/screens/person) and [your profile](/settings/profile).\n",
+ "tables": {
+  "households": {
+   "what": "One home: its address, and whether there are children. The people in it are in `household_members`.",
+   "made": "Made by itself the first time somebody saves an address, answers about children, or adds or is linked to a relative. Changed from the **Address** and **Children** parts of [their profile](/settings/profile), and from the [joining form](/screens/joining-form).",
+   "read": "Everybody with an account who is in the household, as an adult or as a child. Also holders of `people.contacts` (Owner and Admin out of the box).",
+   "write": "Nobody directly. Through functions, a person changes the address and the answer about children of their own home only. Holding `people.family` does not by itself let anybody see or change an address.",
+   "kept": "Until nobody with an account is left in it. Then it goes by itself, with anybody written in by hand. It also goes when it is joined into another.",
+   "grows": "At most one home for each account, and one more for somebody whose parents are listed apart. A few hundred bytes each.",
+   "columns": {
+    "id": "The household.",
+    "address_line1": "First line of the address, 120 characters at most.",
+    "address_line2": "Second line, 120 at most. May be empty.",
+    "town": "Town or city, 80 at most.",
+    "postcode": "Postcode, 12 at most. Saved in capitals.",
+    "created_at": "When the household was made.",
+    "updated_at": "When its address or answer was last changed.",
+    "has_children": "The answer to \"Do you have children?\". Empty until answered. Turned to yes by itself when somebody with `people.family` links or writes in a child."
+   }
+  },
+  "household_members": {
+   "what": "One person in one household: either an account that is linked, or somebody with no account written in by hand.",
+   "made": "Made from **Family & home** on [your profile](/settings/profile), by confirming a request on the Dashboard, by whoever links families on [Families](/screens/families) or [Volunteers](/screens/volunteers), and on the [joining form](/screens/joining-form), where giving an address makes the person an adult of their own home.",
+   "read": "Everybody with an account in the same household, and holders of `people.contacts` (Owner and Admin out of the box). Holders of `people.family` see names, and the details of people written in by hand, through functions, with no address.",
+   "write": "Nobody directly. Through functions: a person can write somebody into their own home, or a parent into their parents' home; anybody in a household can change or remove somebody written in by hand there, and can unlink an account; holders of `people.family` can do the same for any family. At most two adults to a household.",
+   "kept": "Until removed or unlinked, or until two households are joined and the row would be there twice or does not fit. A linked person's row goes with their account; every row goes with its household.",
+   "grows": "One row for each person in each household. Between about 100 bytes for a linked account and 300 for somebody written in.",
+   "columns": {
+    "id": "The entry.",
+    "household_id": "The household.",
+    "kind": "`adult` or `child`. A grown son or daughter is still a `child` in their parents' household.",
+    "user_id": "The account, when linked. Empty for somebody written in by hand.",
+    "first_name": "First name, 60 characters at most, for somebody written in by hand. Needed when there is no account. Tidied, and refused with numbers or symbols.",
+    "last_name": "Last name, by the same rules. May be empty.",
+    "dob": "Date of birth of somebody written in by hand. May be empty. A linked person's is on their profile.",
+    "gender": "`male` or `female`, or empty. For somebody linked, it comes from the word used to link them, such as wife or son. For a child written in, from the form. For anybody else written in, from the word used by whoever links families.",
+    "school": "A child's school, 120 at most.",
+    "year_group": "A child's school year, 40 at most, such as \"Year 6\".",
+    "added_by": "Who added them. Empty once that account is gone.",
+    "created_at": "When they were added."
+   }
+  },
+  "family_link_requests": {
+   "what": "One person asking another, \"you are my husband or wife, child or parent: is that right?\" It exists only while it waits for an answer.",
+   "made": "Made by **Send request** on [your profile](/settings/profile), or by choosing **On the app now? Link their account** for somebody written in by hand.",
+   "read": "The two people, and holders of `people.contacts` (Owner and Admin out of the box).",
+   "write": "Nobody directly. Through functions: anybody signed in can ask, only the person asked can answer, only the person who asked can cancel.",
+   "kept": "Until it is answered or cancelled, or a holder of `people.family` links the two as husband and wife or as parent and child. There is no time limit. It also goes with either account.",
+   "grows": "It stays very small, because answered requests go. Each is about a hundred bytes.",
+   "columns": {
+    "id": "The request.",
+    "from_user": "Who asked.",
+    "to_user": "Who was asked.",
+    "relation": "What the person asked is to the person asking: `spouse`, `child` or `parent`.",
+    "replaces_member": "The entry written in by hand that the account will take the place of, if any.",
+    "created_at": "When it was asked. Asking the same person the same thing again keeps the first row."
+   }
+  },
+  "dbs_details": {
+   "what": "The certificate one person has given: what a check needs, the permission they gave, and who checked it and how. One row for each person at most.",
+   "made": "Made and changed by the person in **DBS check** on [their profile](/settings/profile) or the [joining form](/screens/joining-form). Marked verified, or the mark taken back, on [DBS checks](/screens/dbs-checks), [Volunteers](/screens/volunteers) or the [person's page](/screens/person).",
+   "read": "The person, and holders of `people.compliance` (Owner, Admin and Pastor out of the box). The app's list of everybody's checks leaves the share code out; opening one person shows it.",
+   "write": "Nobody directly. The person saves their own through `save_my_dbs()`. Holders of `people.compliance` mark it verified or take the mark back; they cannot change the details (marking a `basic` check only clears a share code that is no longer needed), and nobody but the Owner can verify their own.",
+   "kept": "Until the person says they no longer have a DBS check, or the account is removed. No job clears it and nothing expires by itself.",
+   "grows": "One row for each person with a DBS check, about 400 bytes.",
+   "columns": {
+    "user_id": "The person.",
+    "kind": "`enhanced`, `standard` or `basic`.",
+    "certificate_number": "The number on the certificate, exactly 12 digits. Needed for `enhanced` and `standard`. A `basic` check needs this or a share code.",
+    "surname": "The surname on the certificate, 1 to 80 characters.",
+    "issued_on": "The date on the certificate. Not in the future, and not before March 2002.",
+    "workforce": "Who the certificate covers working with: `child`, `adult`, `both` or `other`. Always empty for `basic`.",
+    "update_service": "Whether it is on the DBS Update Service, which lets it be checked online again. Always empty for `basic`.",
+    "share_code": "The code that lets the church look up a `basic` check online: 4 to 20 letters and numbers. Removed once the check is verified, if there is a certificate number to go by.",
+    "consented_at": "When they last gave permission for it to be checked.",
+    "consent_wording": "The exact words they agreed to.",
+    "verified_at": "When it was marked verified. Empty while it waits.",
+    "verified_by": "Who marked it. Empty once that account is gone.",
+    "status_checked": "Yes when the checker looked it up online.",
+    "certificate_seen": "Yes when the checker saw the original certificate.",
+    "id_seen": "Yes when the checker saw photo ID.",
+    "updated_at": "When the row was last changed."
+   }
+  },
+  "dbs_log": {
+   "what": "The history of one person's DBS check: one line each time permission was given, it was checked, a check was taken back, or the details were removed.",
+   "made": "Added to by the DBS functions and never changed. Shown as **History** when a checker opens somebody's DBS.",
+   "read": "The person, and holders of `people.compliance` (Owner, Admin and Pastor out of the box).",
+   "write": "Nobody. Only the functions add to it.",
+   "kept": "Until the account is removed. It stays when the details themselves are removed. No job clears it.",
+   "grows": "One line for each save, check or change, about 200 bytes. A handful for each person.",
+   "columns": {
+    "id": "A running number.",
+    "user_id": "Whose DBS it is about.",
+    "at": "When it happened.",
+    "event": "`consent` (details saved and permission given), `verified`, `unverified` (the mark came off) or `removed`.",
+    "by": "Who did it. Empty once that account is gone.",
+    "kind": "Which check it was: `enhanced`, `standard` or `basic`.",
+    "wording": "The words agreed to, what was checked, or why the mark came off or the details went."
+   }
+  }
+ },
+ "functions": {
+  "answer_family_link": "Answers a family request. Only the person asked can. **Confirm** puts the two in one household and joins the ones they had; **Not me** only removes the request. Whoever asked is told either way. Refuses a request that is gone, and a household that would have more than two adults.",
+  "cancel_family_link": "Takes back a family request you sent. It does nothing to a request that is not yours.",
+  "dbs_consent_wording": "The one sentence people agree to when they give their DBS details. It is the copy that goes on record.",
+  "dbs_of": "Gives one person's DBS: their name and date of birth, the details, and the history with names. For yourself, or for a holder of `people.compliance` (Owner, Admin and Pastor out of the box); anybody else is refused.",
+  "dbs_said_no": "Runs when somebody's DBS answer changes from yes to no. Deletes their details and adds a `removed` line to the history.",
+  "dbs_seen": "Makes a short fingerprint of the details a checker looks at, so that a mark can be refused if they changed in between. For other functions only.",
+  "ensure_home": "Gives a person's own household, making an empty one with them as its adult if they have none. For other functions only.",
+  "ensure_parents_home": "Gives the household a person is a child of, making an empty one if there is none. For other functions only.",
+  "families": "Lists every household of two people or more, with names, who is an adult or a child, and man or woman where it has been said. No address, date of birth or school. Needs `people.family` (Owner, Admin and Pastor out of the box).",
+  "family_changed_tell": "Sends the people named a notification saying a church Admin has updated their family and to open their profile. It does not say what changed. For other functions only.",
+  "family_gender_of": "Gives the latest thing said about whether an account is a man or a woman, from any household they are in. For other functions only.",
+  "family_of": "Gives one person's husband or wife, children, parents, brothers and sisters. For those written in by hand it also gives their date of birth, school and year. No address. Needs `people.family`.",
+  "family_word": "Turns a word into its two halves: wife is a `spouse` and `female`, son is a `child` and `male`. An unknown word gives nothing. For other functions only.",
+  "home_of": "Gives the household a person is an adult of, if any. For other functions only.",
+  "household_goes_when_empty": "Runs when somebody leaves a household. If nobody with an account is left, the household goes, with anybody written in by hand. It waits while two households are being joined.",
+  "household_member_keeps_gender": "Runs when an account is added to a household. Carries over what has already been said about whether they are a man or a woman.",
+  "household_members_two_adults": "Runs when an adult is added or moved. Refuses a third adult in one household.",
+  "in_household": "Says whether an account is in a household, as an adult or a child. It decides who can see the household. The app is refused if it calls this itself.",
+  "link_family": "Links two accounts as husband and wife, or parent and child, straight away, and tells both, with any other adult of that household. Needs `people.family`; linking yourself also needs `people.contacts`. Refuses a second husband or wife, a second set of parents, and two people already linked another way. The app uses `link_family_as()`, which calls this.",
+  "link_family_as": "Links two accounts by a word: husband, wife, son, daughter, father, mother, brother or sister (or `spouse`, `child`, `parent`, `sibling` where man or woman is not known). Brothers and sisters already linked come along. Needs `people.family`; linking yourself also needs `people.contacts`. Tells the family, and answers who else came along.",
+  "married_couples": "Lists the pairs of accounts who are the two adults of one household, for anybody signed in. Used so that a couple's anniversary is shown once.",
+  "merge_households": "Joins one household into another. Drops people who would be there twice, and written-in adults who do not fit (all of them, when the two are being joined as a couple). Moves the rest, and carries the address over only if the home they join has none. For other functions only.",
+  "parents_home_of": "Gives the household a person is a child of, if any. For other functions only.",
+  "remove_family_person": "Takes somebody written in by hand off one person's family, and tells that family. Needs `people.family`. Refuses an account: that is unlinked instead.",
+  "remove_household_person": "Takes somebody off a household you are in, whether written in or linked. Refuses a household you are not in. Nobody is told.",
+  "request_family_link": "Asks an account to confirm it is your `spouse`, `child` or `parent`, and notifies them. Anybody signed in can ask. Refuses yourself, an account that is gone, and somebody already linked to you that way. Asking again keeps one request, and sends another notification unless the last one is still unread and under six hours old.",
+  "save_family_person": "Writes somebody with no account into one person's family, or changes what is written, and tells the family. Needs `people.family`. Refuses a blank first name, a date of birth in the future, a second husband or wife, and a third parent.",
+  "save_household_address": "Saves the address of your own home, making the household if there is none. The postcode is put in capitals.",
+  "save_household_has_children": "Saves your answer to \"Do you have children?\" for your own home.",
+  "save_household_person": "Writes somebody with no account into your own home, or a parent into your parents' home, or changes what is written. A first name is needed. A child can have a gender, school and year; an adult written here cannot. Refuses an entry in a household you are not in.",
+  "save_my_dbs": "Saves your DBS details with your permission to check them, and turns your answer to yes. Refuses details that are not whole: a number that is not 12 digits, a date in the future or before March 2002, or no permission. A different certificate takes an earlier check off; a new share code alone does not.",
+  "say_family_word": "Corrects the word for somebody already in a family, for example from son to daughter. Needs `people.family`. It moves nobody and tells nobody. Refuses a word that would make them a different relation.",
+  "unlink_family": "Takes the link between two accounts away and tells the family. Needs `people.family`. Of a husband and wife, or a brother and sister, the one named second leaves the household; of a parent and child, the child leaves. Refuses two people who are not linked.",
+  "unverify_dbs": "Takes a check back, so the details wait to be checked again, and adds a line to the history. Needs `people.compliance`. Does nothing if it was not verified.",
+  "verify_dbs": "Marks somebody's DBS verified, with what was checked: online, the original certificate, photo ID. At least one must be ticked. Needs `people.compliance`. Only the Owner can verify their own. Clears the share code when there is a certificate number to go by, and adds a line to the history. Refuses if the details changed since the checker opened them."
+ }
+}

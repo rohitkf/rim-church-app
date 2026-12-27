@@ -18,6 +18,7 @@ import { QuestionIcon,
   ListIcon,
   LockIcon,
   MegaphoneIcon,
+  NotebookIcon,
   PaletteIcon,
   ShieldIcon,
   StageIcon,
@@ -56,7 +57,7 @@ export interface SettingsSection {
   /**
    * The room's own row in the church's grid (0277): it opens to whoever
    * holds it — a role's cell, or a team or a person given it by name —
-   * Admin or not. Only your own four rooms and App Look have none. `needs` is who that
+   * Admin or not. Only your own four rooms, App Look and Documentation have none. `needs` is who that
    * is out of the box, and what is asked while the grid is not known.
    */
   capability?: CapabilityKey
@@ -331,6 +332,17 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
         needs: 'owner',
         capability: 'settings.video',
         keywords: 'video tutorial help how to youtube link',
+      },
+      {
+        // The Owner's alone, for now (26 December 2026): no right opens it, and
+        // the server asks the database before it hands over a page (api/_documentation.js).
+        to: '/settings/documentation',
+        label: 'Documentation',
+        blurb: 'Everything about the app written down: every page, right, email, table and what is kept.',
+        icon: NotebookIcon,
+        tone: 'indigo',
+        needs: 'owner',
+        keywords: 'documentation docs manual handbook guide reference database tables rules emails retention storage how it works',
       },
       {
         to: '/settings/feedback',

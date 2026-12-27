@@ -1,0 +1,111 @@
+{
+ "title": "Inventory",
+ "description": "The register of each team's equipment and supplies, with its shelves, its paperwork and the history of every item.",
+ "intro": "This area holds the [Inventory](/screens/inventory) pages. Every **item** belongs to one team. An item is either an **asset**, which is signed out and booked back in, or a **consumable**, which is counted. A team can file its items under **categories**, which the page also calls shelves. An item can have **documents**, and it has a history of **events** that the database writes by itself.\n\nWhat a team would like to buy is in another area: see [Purchase requests](/database/purchases). When something has been bought it can be put on the register from there, and the request then points at the item.\n\n## How the tables join\n\n```mermaid\nerDiagram\n  departments ||--o{ inventory_items : \"owns\"\n  departments ||--o{ inventory_categories : \"names its shelves\"\n  inventory_categories |o--o{ inventory_items : \"files\"\n  inventory_items ||--o{ inventory_documents : \"has paperwork\"\n  inventory_items ||--o{ inventory_events : \"has a history\"\n  profiles |o--o{ inventory_items : \"has signed out\"\n  inventory_items |o--o{ purchase_requests : \"came from\"\n```\n\n- Deleting a team deletes its items, categories, documents and history.\n- Deleting an item deletes its documents' rows and its history. A purchase request that pointed at it stays, and stops pointing.\n- Deleting a category leaves its items on the register, under no shelf.\n\n## How an item moves\n\n```mermaid\nflowchart TD\n  A[\"Added to the register\"] --> B[\"In service\"]\n  B -->|\"Sign out\"| C[\"Signed out\"]\n  C -->|\"Book back in\"| B\n  B -->|\"Repair\"| D[\"In repair\"]\n  C -->|\"Repair\"| D\n  D -->|\"Back in service\"| B\n  B -->|\"Retire instead\"| E[\"Retired\"]\n  C -->|\"Retire instead\"| E\n  D -->|\"Retire instead\"| E\n```\n\nOnly an asset can be signed out. The register also has a fifth state, `missing`, which the page counts under **Needs attention**. No button on the page sets it. There is no button to bring a retired item back either.\n\nSigning out, booking in, counting, checking and changing the state all go through a function each. The function makes the change and writes the history line together, so neither happens without the other. Editing an item's details on the form changes the row directly and writes no history line.\n\n## Who may do what\n\n| Right | What it covers in these tables |\n| --- | --- |\n| `page.inventory` | Seeing items, documents and history. Seeing categories also needs being on the team, leading it, or being an Admin, Overwatch or the Owner |\n| `inv.items` | Adding, editing and deleting items, categories and documents |\n| `inv.stock` | The functions: sign out, book in, count, check, change the state |\n\nOut of the box an Admin has both `inv` rights for every team, and a Team Head and an Assisting Head have them for their own. The church can change each cell in [Access & Privileges](/settings/access-and-privileges).",
+ "tables": {
+  "inventory_items": {
+   "what": "One line of a team's register: a piece of equipment, or a supply that is counted.",
+   "made": "**Add item** and **Edit** on [a team's inventory](/screens/inventory-team), the buttons on each item, and putting a bought thing on the register from [Purchase requests](/screens/purchase-requests).",
+   "read": "Anybody who may open Inventory (`page.inventory`), for every team and not only their own. Out of the box: the Owner, Admins, Team Heads, Assisting Heads, Team Members and Overwatch (unless [Settings › Overwatch](/settings/overwatch) closes the page to them). Nobody signed out.",
+   "write": "The Owner, and whoever holds `inv.items` for that team. Out of the box: Admins for every team, Team Heads and Assisting Heads for their own. Signing out, booking in, counting, checking and changing the state go through functions that ask for `inv.stock` instead.",
+   "kept": "Until somebody deletes it, or its team is deleted. No job removes it, and it is not in Recently deleted. **Retire instead** keeps the row and its history. [Erase data](/settings/erase-data) removes all of them when it is told to take the teams as well.",
+   "grows": "One row for each thing the church records, about 300 to 500 bytes. Slowly.",
+   "columns": {
+    "id": "The item's own id. One that came from a purchase request has the request's id, so it cannot be put on the register twice.",
+    "department_id": "The team it belongs to. Deleting the team deletes it.",
+    "name": "What it is called.",
+    "quantity": "How many there are, a whole number. An asset has at least 1 when it is added on the form. The **−1** and **+1** buttons cannot take it below 0.",
+    "status": "An older free-text state. No page shows it or writes it: `item_status` is the one in use.",
+    "location": "Where it lives, in words. Optional.",
+    "last_checked": "The day of its last stock check. No page shows it: **Last checked** on the page is `last_audited_at`.",
+    "created_at": "When it was added.",
+    "updated_at": "When the row last changed. The database fills it in.",
+    "asset_tag": "The short code on its label, such as `MED-MIC-0001`: three letters of the team, three of the tag word (or of the item's name when no tag word is typed), and a number. No two items can have the same one. As an item is added, the app asks the database (`next_asset_tag`) for the next free one.",
+    "kind": "`asset` (kept and used again) or `consumable` (used up and counted). It cannot be changed on the page afterwards.",
+    "category": "The tag word: the word the middle of the tag was made from. Empty when none was typed. It is not the shelf, which is `category_id`. The search reads it.",
+    "model": "The maker's name for the product. Optional.",
+    "serial_number": "The maker's serial number. Optional.",
+    "item_status": "Where it stands: `in_service`, `on_loan` (the page says **Signed out**), `in_repair`, `missing` or `retired`. Only `in_service` counts towards the team's value.",
+    "item_condition": "`good`, `fair` or `poor`. It starts as good. The page does not ask for it; it appears in the export.",
+    "held_by": "Who has it, when it is signed out. Emptied when it is booked back in or put back in service, and if their account is deleted.",
+    "checked_out_at": "When it was signed out. Emptied when it is booked back in or put back in service.",
+    "due_back": "The day it should be back by. Emptied when it is booked back in. After that day a signed-out item counts as overdue. The **Sign out** button does not ask for a day, so it is empty unless something else gives one.",
+    "reorder_level": "For a consumable, the count at or below which it shows as **Low stock**. Empty means it never does.",
+    "last_audited_at": "When somebody last handled the record: a stock check, a changed count, or being booked back in. The page shows it as **Last checked**.",
+    "notes": "Free words. Filled with the reason on the request when the item came from a purchase request. Shown in the export.",
+    "estimated_cost": "What one of it costs, in pounds and pence. The value on the page is this times `quantity`.",
+    "brand": "Who made it. Optional.",
+    "product_url": "A link to the product. It has to start with `http://` or `https://`.",
+    "unit": "What one of it is, such as \"box\", up to 24 letters. No page shows it or asks for it.",
+    "category_id": "The shelf it is filed on. Empty means Uncategorised. Emptied when the shelf is deleted.",
+    "label_no": "The item's own number, given by the database, counting up. It never changes and is never used again.",
+    "label_code": "The number as its printed label says it, such as `INV-000042`. Worked out from `label_no`, so it never changes. The QR code holds this."
+   }
+  },
+  "inventory_categories": {
+   "what": "One shelf: a heading a team files its items under.",
+   "made": "The **Categories** strip on a team's inventory: **+ Add category**, **Rename**, **Delete**.",
+   "read": "Anybody who may open Inventory and is on the team, or leads it. Admins, Overwatch and the Owner see every team's.",
+   "write": "The Owner, and whoever holds `inv.items` for that team. Out of the box: Admins for every team, Team Heads and Assisting Heads for their own.",
+   "kept": "Until somebody deletes it, or its team is deleted. Its items stay and become uncategorised, and so do purchase requests that named it.",
+   "grows": "A handful for each team, about 120 bytes each.",
+   "columns": {
+    "id": "The category's own id.",
+    "department_id": "The team it belongs to.",
+    "name": "What it is called. One team cannot have two that are exactly the same.",
+    "sort_order": "Its place in the order, lowest first. A new one goes last. Two with the same number go by name.",
+    "created_at": "When it was added.",
+    "updated_at": "When it was last changed. The database fills it in."
+   }
+  },
+  "inventory_documents": {
+   "what": "One piece of paperwork for an item, such as an invoice: either a web link or a file.",
+   "made": "**Paperwork** on an item, then **Add** or **Remove**.",
+   "read": "Anybody who may open Inventory (`page.inventory`), for every team and not only their own. Out of the box: the Owner, Admins, Team Heads, Assisting Heads, Team Members and Overwatch (unless [Settings › Overwatch](/settings/overwatch) closes the page to them). Nobody signed out. A file itself is private: the app makes an address for it that works for five minutes.",
+   "write": "The Owner, and whoever holds `inv.items` for the team the item belongs to. Out of the box: Admins for every team, Team Heads and Assisting Heads for their own.",
+   "kept": "Until somebody removes it, or the item or team is deleted. **Remove** is what deletes the stored file. See [Files](/data/files).",
+   "grows": "Slowly. A row is about 250 bytes; the files count towards file storage, up to 5 MB each.",
+   "columns": {
+    "id": "The document's own id.",
+    "item_id": "The item it belongs to.",
+    "department_id": "The item's team. The database copies it from the item, whatever the app sent.",
+    "kind": "What it is: `invoice`, `insurance`, `warranty` or `other`.",
+    "label": "Its name, up to 160 letters. Left empty, a file takes its own file name.",
+    "link_url": "The web link, starting with `http://` or `https://`. A row has this or `storage_path`, never both and never neither.",
+    "storage_path": "Where the file is in the `inventory-docs` store: the team's id, the item's id, then the time and the file name.",
+    "uploaded_by": "Who added it. The database fills it in and it never changes. Emptied if their account is deleted.",
+    "created_at": "When it was added."
+   }
+  },
+  "inventory_events": {
+   "what": "One line of an item's history: what happened, who did it and when.",
+   "made": "Only the database writes it: when an item is added, and in each of the functions that move, count or check one. Pressing an item's name on the page opens its **History**, the newest 50 lines.",
+   "read": "Anybody who may open Inventory (`page.inventory`), for every team and not only their own. Out of the box: the Owner, Admins, Team Heads, Assisting Heads, Team Members and Overwatch (unless [Settings › Overwatch](/settings/overwatch) closes the page to them). Nobody signed out.",
+   "write": "Nobody. There is no way to add, change or delete a line by hand.",
+   "kept": "As long as the item. Deleting the item deletes its whole history. No job removes any.",
+   "grows": "One row for each sign-out, return, count, check or change of state, about 150 bytes. It is kept for ever while the item is there, so it only ever grows, but slowly.",
+   "columns": {
+    "id": "The line's own id.",
+    "item_id": "The item it is about.",
+    "at": "When it happened.",
+    "actor_id": "Who did it. Emptied if their account is deleted; the page then says \"Someone\".",
+    "event_type": "What happened: `created`, `checked_out`, `checked_in`, `quantity_adjusted`, `status_changed` or `audited`. Two more words are allowed, `moved` and `note`, which nothing writes.",
+    "quantity_delta": "How much the count changed, up or down. Empty when the count was not touched.",
+    "from_value": "What it was before: the old count, or the old state. Empty for a new item.",
+    "to_value": "What it became: the new count (for a stock check that changed nothing, the same count), the new state, or for a new item its tag.",
+    "note": "Words that go with it. For a new item, its name; for a retired one, \"Retired from the register\"."
+   }
+  }
+ },
+ "functions": {
+  "inventory_adjust_quantity": "Adds to or takes from an item's count, marks it as handled now, and writes a history line. The **−1** and **+1** buttons call it. It needs `inv.stock` for the item's team. It refuses if the item is gone or the count would go below zero.",
+  "inventory_audit": "Records a stock check: sets when the item was last checked, both the moment and the day, and writes a history line. It can also be given a count, which replaces the count of a consumable only; the **Stock check** button does not give one. It needs `inv.stock` for the item's team.",
+  "inventory_can_borrow": "Answers whether the person asking may sign an item out, book it in or check it. It is the same question as `inventory_can_manage`. Signing out, booking in and the stock check ask it.",
+  "inventory_can_manage": "Answers whether the person asking holds `inv.stock` for the team an item belongs to. It says no for an item that does not exist. Changing a count, changing the state, and signing an item out to somebody else ask it.",
+  "inventory_check_in": "Books an item back in: it is in service again, the holder and dates are emptied, it counts as checked now, and a history line is written. It can be told what condition the item came back in; the **Book back in** button does not say. It needs `inv.stock` for the item's team, and refuses an item that is not signed out.",
+  "inventory_check_out": "Signs an asset out to somebody, or to whoever is asking when nobody is named, with an optional day to be back by. The **Sign out** button names nobody and gives no day. It needs `inv.stock` for the item's team. It refuses a consumable, and an item that is already signed out, in repair, retired or missing.",
+  "inventory_document_follows_item": "Runs before a document is added or changed. It takes the team from the item and fills in who added the document, whatever the app sent, keeps that name when the row is changed later, and refuses if the item is gone.",
+  "inventory_log_created": "Runs after an item is added, and writes the first line of its history, with its tag and its name.",
+  "inventory_set_status": "Changes an item's state and writes a history line. **Repair**, **Back in service** and **Retire instead** call it. Putting it back in service also empties who has it and when it went out; any other state leaves them. It needs `inv.stock` for the item's team, and refuses to set `on_loan`, because that is what signing out is for."
+ }
+}

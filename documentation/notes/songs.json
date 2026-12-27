@@ -1,0 +1,54 @@
+{
+ "title": "Set lists and songs",
+ "description": "The songs chosen for each service, and the library that remembers every song.",
+ "intro": "Two tables hold the church's songs.\n\n- `set_list_items` is what is being sung at one service, in order. It belongs to the service and goes when the service goes.\n- `songs` is the library: every song that has been on a set list, once each, with the latest key, link and words. It is kept for good.\n\nThere is no join between the two. When a song is added to a set list or changed there, the database copies it into the library by its title. Titles match whatever their capitals and spacing.\n\n```mermaid\nerDiagram\n  services ||--o{ set_list_items : \"sings\"\n  profiles |o--o{ set_list_items : \"leads\"\n  set_list_items }o..o| songs : \"copied by title\"\n```\n\n## How a song reaches the library\n\n```mermaid\nflowchart TD\n  A[\"A song is added to a service on Set Lists\"] --> B{\"Is the title in the library?\"}\n  B -- \"No\" --> C[\"Added, sung once\"]\n  B -- \"Yes\" --> D[\"One more on its count\"]\n  D --> E[\"Key, link and words replaced only where new ones were given\"]\n  F[\"Somebody edits the library on Songs\"] --> G[\"Library changed, set lists left alone\"]\n  H[\"The service is deleted after its time\"] --> I[\"Set list goes, the library stays\"]\n```\n\nThe count goes up when a song is put on a set list, not when it is sung. Taking it off again does not take one away.\n\nSee the pages [Set Lists](/screens/set-lists) and [Songs](/screens/songs).",
+ "tables": {
+  "set_list_items": {
+   "what": "One song on one service's set list: its place in the order, its key, who leads it, and its link and words.",
+   "made": "Added, changed, dragged into order and removed on [Set Lists](/screens/set-lists).",
+   "read": "Everybody signed in.",
+   "write": "Whoever may edit set lists (`set.edit`). Out of the box that is the Owner, Admins, and everybody on the list of the worship team. On the page, the songs already listed are closed once the service has finished.",
+   "kept": "As long as the service. A service is deleted with everything on it 14 days after its date (`service_retention_days`), or when somebody deletes it.",
+   "grows": "A few rows for each service, and as many go as services are deleted, so it stays level. A row is about 0.2 kB, or a few kB with the words in it.",
+   "columns": {
+    "id": "The row's own number.",
+    "service_id": "The service it is sung at.",
+    "title": "The song's name, 1 to 200 characters.",
+    "led_by": "Who leads it, chosen from the worship team's people on that service's rota. Emptied if their account is deleted.",
+    "link": "Where to hear it or read it, 2,000 characters at most.",
+    "lyrics": "The words, 20,000 characters at most.",
+    "sort_order": "Its place in the order, smallest first. The page numbers from 0.",
+    "created_by": "Who added it. Emptied if their account is deleted.",
+    "created_at": "When it was added.",
+    "updated_at": "When it was last edited.",
+    "song_key": "The musical key, such as `G major`, 24 characters at most. The page offers the 12 major and 12 minor keys."
+   }
+  },
+  "songs": {
+   "what": "One song in the church's library, with the newest key, link and words anybody gave it. Each title is there once.",
+   "made": "Fills itself: each song added to a set list or changed there is copied in. Songs can also be added, corrected and removed by hand on the [Songs](/screens/songs) page.",
+   "read": "Everybody signed in.",
+   "write": "Whoever may edit the library (`songs.edit`), for the whole church or for any team they are on or lead. Out of the box that is the Owner and Admins. Anybody who may edit set lists also changes it, by way of the set list.",
+   "kept": "For good, until somebody removes it on the Songs page. Deleting a service or its set list does not touch it. No timed job removes it.",
+   "grows": "One row for each new title, so slowly. A row is about 0.2 kB, or a few kB with the words in it.",
+   "columns": {
+    "id": "The song's own number.",
+    "title": "Its name as last written, 1 to 200 characters.",
+    "title_key": "The title in small letters with single spaces, worked out by itself. It must be different for every song, which is what stops the same title being there twice.",
+    "song_key": "The last musical key given for it, 24 characters at most.",
+    "link": "The last link given for it, 2,000 characters at most.",
+    "lyrics": "The last words given for it, 20,000 characters at most.",
+    "last_sung_on": "The latest date of a service it has been put on, which can still be to come. Empty for one added by hand.",
+    "times_sung": "How many times it has been added to a set list. Starts at 0 for one added by hand. Taking it off a set list does not lower it.",
+    "created_at": "When it joined the library.",
+    "updated_at": "When it was last changed, by hand or from a set list."
+   }
+  }
+ },
+ "functions": {
+  "can_edit_set_list": "Answers whether somebody may change set lists: they hold `set.edit` for the whole church, or for a team marked as the worship team. Used by the table's rules and by the Set Lists page.",
+  "may_edit_songs": "Answers whether somebody may change the song library: they hold `songs.edit` for the whole church, or for any team they are on, lead or assist. Used by the table's rules.",
+  "reorder_set_list": "Puts one service's songs in the order given. It refuses anybody who may not edit set lists, and a list that does not name every song of the service once. The app now writes the order itself and does not call this.",
+  "song_into_library": "Copies a song into the library when it is added to a set list, or when its title, key, link or words are saved there. The latest spelling wins, a blank never wipes what the library had, and only adding raises the count. A title changed on a set list becomes a new song in the library with a count of 0, unless the library already has that title, and the old one stays."
+ }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "documentation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/database.mjs --draft && astro dev",
+    "check": "node scripts/database.mjs && node scripts/check.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.3",
+    "mermaid": "^12.4.1"
+  },
+  "devDependencies": {
+    "github-slugger": "^2.0.0",
+    "jsdom": "^31.3.0"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

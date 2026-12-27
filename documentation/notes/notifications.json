@@ -1,0 +1,101 @@
+{
+ "title": "Notifications tables",
+ "description": "What is in each person's bell, which phones it is sent on to, what people have asked not to be buzzed for, and the record of emails about purchases and paid claims.",
+ "intro": "This area holds what the app tells people. Each message and who gets it is listed on [Notifications](/messages/notifications), [Phone push](/messages/phone-push) and [Emails](/messages/emails). The [bell](/screens/notifications-bell) is where people read them.\n\n## The parts\n\n- **The bell.** `notifications` has one line for each thing one person has been told.\n- **Phones.** `push_subscriptions` has one row for each phone or computer that has notifications turned on. A **push** is a notification the phone shows even when the app is closed.\n- **Quiet choices.** `push_preferences` holds what a person has asked not to be buzzed for.\n- **Emails.** `staff_mail` holds each email about a purchase request, and the ones sent when an expense claim is paid or closed or when proof of payment is added, for 30 days. The other emails about a claim, such as one asking for approval, are made from the line in the bell, and no copy is kept here. The emails about registrations and guests are kept in other areas.\n\n```mermaid\nerDiagram\n  profiles ||--o{ notifications : \"is told\"\n  profiles ||--o{ push_subscriptions : \"gets them on\"\n  profiles ||--o| push_preferences : \"has chosen\"\n  profiles |o--o{ staff_mail : \"is emailed\"\n```\n\n## From something happening to a phone\n\nEverything the app tells people starts as a row in `notifications`. The bell shows it at once. The phone comes after, when the whole save is finished, so nobody is told about something that was not saved.\n\n```mermaid\nflowchart TD\n  A[\"Something happens that somebody should know\"] --> B[\"A row in their bell\"]\n  B --> C[\"An open app shows it at once\"]\n  B --> D[\"Older lines past the limit are deleted\"]\n  B --> E{\"Was everything saved?\"}\n  E -->|\"No\"| X[\"Nothing is sent\"]\n  E -->|\"Yes\"| F[\"All the new lines go to the sender in one go\"]\n  F --> G{\"A device, not muted, account not blocked?\"}\n  G -->|\"No\"| H[\"It stays in the bell only\"]\n  G -->|\"Yes\"| I[\"The phone shows it\"]\n  I --> J[\"A device that no longer exists is taken off the list\"]\n```\n\nThe sender is the server function `push-notify`, described on [Server functions](/build/server-functions). The database finds its address and key in the project's safe place for secrets, under the names `push_notify_url` and `push_notify_key`. If a push cannot be handed over, what was being saved is still saved, and the failure is noted in [App Health](/settings/app-health).\n\n## The life of an email in `staff_mail`\n\n```mermaid\nstateDiagram-v2\n  state \"Waiting\" as w\n  state \"Sent\" as s\n  state \"Failed\" as f\n  [*] --> w: Written, and handed to the sender at once\n  w --> w: Tried again every five minutes for a day\n  w --> s: The email service took it\n  w --> f: The email service refused it\n  w --> [*]: No answer in a day, so not tried again. Deleted after 30 days\n  s --> [*]: Deleted after 30 days\n  f --> [*]: Deleted after 30 days\n```\n\nA failed email is written in the history of the claim or the purchase request, so the people working on it can see it.",
+ "tables": {
+  "notifications": {
+   "what": "One line in one person's bell. When ten people are told the same thing, there are ten rows.",
+   "made": "The database writes them by itself, from many functions, when something happens: a role on the rota, a reminder, an alert, a claim to approve and so on. Opening a line, or **Mark all as read**, marks it read. So does acting on a reminder or an alert at the top of a page.",
+   "read": "Only the person it is for. Not even the Owner sees another person's bell.",
+   "write": "The person may mark their own as read, and cannot delete them.",
+   "kept": "A short time. Each new line trims the bell: **read** lines past the newest 10 go (**Each person’s bell keeps**, 5 to 50). **Unread** lines stay longer, up to five times that number and never fewer than 50. A person has one line at most about the Message Board. It goes when that post is deleted, and when the board is emptied each week. A few other lines are replaced when there is newer word on the same thing, such as a call time. If **Bell notifications are also cleared after** is set, older ones go each night at 03:00 UTC. They also go with the person's account, and all of them go with **Clear activity** in [Erase Data](/settings/erase-data).",
+   "grows": "Steady, not growing. New lines arrive and old ones are trimmed. Together with its indexes it is about half a megabyte.",
+   "columns": {
+    "id": "The line's own number.",
+    "user_id": "Whose bell it is in.",
+    "type": "What kind of thing it is about, such as `rota_release_request` or `expense_claim`. It decides the words and where a tap leads. Every kind is listed on [Notifications](/messages/notifications).",
+    "reference_id": "What it is about: the number of the claim, the team, the poll and so on. Empty when a tap leads to a page and not to one thing.",
+    "read_boolean": "Yes once it has been read. It starts as No.",
+    "created_at": "When it was sent.",
+    "body": "The words to show. Empty for a few older kinds, whose words the app and the sender know."
+   }
+  },
+  "push_preferences": {
+   "what": "What one person has asked their phone to stay quiet about. No row means everything reaches the phone.",
+   "made": "The switches in [Settings › Notifications](/settings/notifications), the first time one is moved.",
+   "read": "Only the person. The sender reads it too, before it sends.",
+   "write": "Only the person, for themselves.",
+   "kept": "Until the account is deleted.",
+   "grows": "One tiny row at most for each person.",
+   "columns": {
+    "user_id": "Whose choice it is.",
+    "board": "Whether posts on the Message Board reach the phone. Yes to begin with. The bell gets them either way.",
+    "team_chat": "Whether Team Chat reaches the phone. Yes to begin with. The bell gets it either way.",
+    "updated_at": "When it was last changed."
+   }
+  },
+  "push_subscriptions": {
+   "what": "One phone, tablet or computer browser that has notifications turned on for one person. Somebody with two devices has two rows.",
+   "made": "**Turn on notifications** at the foot of the bell, or in [Settings › Notifications](/settings/notifications), adds the device (through `register_push_device`). The app registers it again when it opens, so it stays right. If somebody else signs in on the same device, the row moves to them.",
+   "read": "Only the person, their own devices. The sender reads it to send.",
+   "write": "Only the person, for their own devices. The address has to look like a real address on the internet. The sender deletes a device whose push service says it is gone.",
+   "kept": "Until the person presses **Turn off** on that device, until the push service says it no longer exists, or until the account is deleted.",
+   "grows": "One row for each device, well under 1 kB.",
+   "columns": {
+    "id": "The device's own number in the app.",
+    "user_id": "Who is signed in on it.",
+    "endpoint": "The address the phone maker's push service gave this device. No two rows have the same one.",
+    "p256dh": "The device's public key. The message is locked with it, so only that device can read it.",
+    "auth": "A second key from the device, used with the first.",
+    "created_at": "When notifications were first turned on for this device.",
+    "failed_at": "Would mark a device to be passed over. Nothing fills it in now: a device that is gone is deleted. Registering again empties it."
+   }
+  },
+  "staff_mail": {
+   "what": "One email to one address about a purchase request, or about an expense claim that has been paid or closed or been given proof of payment, with everything that is written in it.",
+   "made": "The database writes it when a claim is paid or closed, when proof of payment is added, and at the steps of a purchase request that send an email. Which steps those are is on [Emails](/messages/emails). The sender then marks it sent or failed.",
+   "read": "Nobody in the app. Only the server reads it.",
+   "write": "Nobody in the app. Only the database's own functions and the sender.",
+   "kept": "30 days. Rows older than that are deleted whenever another email is marked as done. It also goes with the account of the person it is to.",
+   "grows": "One row for each email and address. It holds words only; the files stay in the file store. Nothing is kept much past a month, so it stays small.",
+   "columns": {
+    "id": "The email's own number.",
+    "kind": "`claim_paid` for an expense claim, `purchase` for a purchase request.",
+    "to_user": "The person it is for.",
+    "email": "The address it goes to: the one on their account, or one they chose for claim emails.",
+    "claim_id": "The expense claim it is about. Empty for a purchase.",
+    "purchase_id": "The purchase request it is about. Empty for a claim.",
+    "facts": "What the email says, in pieces: the subject, the first line, the table of details, the button and why they are sent it. JSON, which is text that holds named pieces.",
+    "files": "The files to attach, as a list: where each is stored, its name and its size. Empty when there are none.",
+    "created_at": "When it was written.",
+    "sent_at": "When the email service took it. Empty means not yet, or failed.",
+    "failed": "Why it could not be sent, up to 300 characters. Empty when nothing went wrong, or while it is waiting."
+   }
+  }
+ },
+ "functions": {
+  "call_tell": "Used by the other functions: puts a line about a call request in one person's bell. Says nothing to the person who did it.",
+  "call_time_changed_notifies": "Runs by itself: tells everybody on a team, except whoever did it, when the team's call time for today or a later day is set, moved or taken off. It replaces an unread line about the same day, so the bell has only the newest time. When a time is taken off it says the usual 07:00 is back.",
+  "keep_newest_notifications": "Used by the other functions: trims bells. Read lines past the number in settings go. Unread lines stay up to five times that number, and never fewer than 50. Each person keeps only their newest line about the Message Board. With no names given it trims everybody's.",
+  "notification_to_its_owner": "Runs by itself: tells the person's open app that a line has arrived, on a channel only they can listen to. If that fails, the line is still saved.",
+  "notifications_collect_for_push": "Runs by itself: notes which lines were added during one save, so they are sent on together.",
+  "notifications_send_push": "Runs by itself when a save is finished: hands all its new lines to the sender in one go. If that fails, the save still stands and the failure is noted in App Health.",
+  "notifications_trim_after_insert": "Runs by itself: trims the bell of everybody who has just been told something.",
+  "notify_on_rota_release_decision": "Runs by itself: tells whoever asked for somebody from another team that the request was approved or denied.",
+  "notify_on_rota_release_request": "Runs by itself: tells the Head and Assisting Heads of the team that has the person, except whoever asked.",
+  "notify_people": "Used by many functions: puts the same line in several people's bells. Leaves out the person doing it, and anybody who already has an unread line of the same kind about the same thing from the last six hours. Answers with how many were told.",
+  "person_by_email": "Finds a person by the email address of their account, so they can be added to a team. Only for somebody with `team.members` for at least one team. The address must match in full, but capitals do not matter. Answers with nothing when there is no such account.",
+  "profiles_email_is_the_accounts": "Runs by itself: refuses a change to the email address on a profile made by hand (\"Your email address is your account's and changes with it.\").",
+  "push_batch": "Used by the sender: takes a list of lines and answers with those that should reach a phone, each with its devices. Leaves out people with no device, what they have muted, and blocked accounts.",
+  "push_endpoint_is_sane": "Answers whether a device's address looks like a real push service on the internet: it must start with `https` and have a public name, not a bare number and not a name from a private network.",
+  "push_note_failures": "Used by the sender and the database: writes in App Health that notifications could not be sent. Keeps at most 20 an hour.",
+  "push_send": "Used by the database: calls the sender for a list of lines, a hundred at a time, and answers with how many calls it made. If the sender's address or key is missing, it notes that in App Health and sends nothing.",
+  "push_subscription_endpoint_check": "Runs by itself: refuses a device whose address does not look like a push service.",
+  "register_push_device": "Turns on notifications for the device the person is using. If the device was somebody else's, it becomes theirs. Refuses somebody not signed in, or a device that gives no address or keys.",
+  "staff_mail_again": "The job that runs every five minutes: tries emails again that were never answered, up to 20 at a time. Only those between five minutes and a day old that have not been marked as sent or failed.",
+  "staff_mail_done": "Used by the sender: marks an email sent, or failed with the reason. A failure is written in the history of the claim or the purchase request. It also deletes emails older than 30 days.",
+  "staff_mail_for": "Used by the sender: gives it the emails in a list that are still waiting.",
+  "staff_mail_send": "Runs by itself: hands new emails to the sender as soon as they are written. If the sender's address or key is missing, it notes that in App Health.",
+  "sync_profile_email": "Runs by itself: when the email address of somebody's sign-in account changes, copies the new one to their profile."
+ }
+}

@@ -10,6 +10,7 @@ import { isTeamPreview } from '../lib/viewAs'
 import { fetchMyProfileGaps } from '../lib/gettingSetUp'
 import { noteSession } from '../lib/clientErrors'
 import { forgetRecent } from '../lib/searchRecent'
+import { forgetDocumentation } from '../lib/documentation'
 
 /**
  * Who an Admin is previewing the app as. The pages, the dock and the
@@ -350,6 +351,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // What was last chosen from the search is this person's, not the next
     // one's to sign in on this phone (lib/globalSearch).
     forgetRecent()
+    forgetDocumentation()
     await supabase.auth.signOut({ scope: SIGN_OUT_SCOPE })
   }
 

@@ -1,0 +1,137 @@
+{
+ "title": "Availability tables",
+ "description": "Who can serve at each service, how each answer changed, and what was asked for after answers closed.",
+ "intro": "This area holds one question and its answers: can you serve at this service? The page that asks it is [Availability](/screens/availability).\n\n## The parts\n\n- **The answer.** `availability` has one row for each person, team and service. Somebody on two teams answers twice.\n- **The log.** `availability_history` gets a line each time an answer is given, changed or removed. Only the database writes it.\n- **Late asks.** `availability_change_requests` holds what somebody asked for after answers had closed, and what was decided.\n- **Guests.** `guest_availability` and `guest_availability_history` are the same two things for people on the guest list, who have no account and cannot answer for themselves.\n\nA person who has not answered has no row. \"No answer\" is a missing row, not a value.\n\n```mermaid\nerDiagram\n  services ||--o{ availability : \"is asked about in\"\n  departments ||--o{ availability : \"asks\"\n  profiles ||--o{ availability : \"answers\"\n  profiles ||--o{ availability_history : \"has a log in\"\n  services ||--o{ availability_history : \"has a log in\"\n  profiles ||--o{ availability_change_requests : \"asks late in\"\n  services ||--o{ availability_change_requests : \"is asked about late in\"\n  guests ||--o{ guest_availability : \"is answered for in\"\n  services ||--o{ guest_availability : \"is asked about in\"\n  guests ||--o{ guest_availability_history : \"has a log in\"\n```\n\nThe answer and its log are not joined to each other. Both name the same person, team and service, so the log keeps its lines after an answer is removed.\n\n## When answers close\n\nEach service has a closing time. The first of these that applies is used:\n\n1. The service's own closing time, if somebody set one (`services.availability_closes_override`).\n2. If the church's rule is hours before the service, and the service has a running order: that many hours before the first session starts (12 until the church changes it).\n3. Otherwise, a time on the day before: 23:59 out of the box. This is the rule a new church starts with.\n\nAfter it, people cannot change their own answer. They can ask. Whoever has the right can still change an answer for them, until the service locks. It locks when its end is further back than **Editing stays open for** (60 minutes out of the box).\n\n## What one answer sets off\n\n```mermaid\nflowchart TD\n  A[\"An answer is given, changed or removed\"] --> H[\"A line in the log\"]\n  A --> F[\"A line in the Dashboard's activity list\"]\n  A --> B{\"Did it become No?\"}\n  B -->|\"Yes\"| C[\"They come off that team's rota at that service\"]\n  C --> D[\"If they were on it, the Head and Assisting Heads are told\"]\n  B -->|\"No\"| E[\"The rota stays as it is\"]\n  A --> G{\"Is it a first answer?\"}\n  G -->|\"Yes\"| R[\"The reminder names only the teams still waiting, or goes\"]\n```\n\nA guest's answer writes to its own log and frees the rota in the same way. It tells nobody and writes no line of its own in the activity list, though coming off the rota does.\n\n## A late ask\n\n```mermaid\nstateDiagram-v2\n  state \"Waiting\" as pending\n  state \"Approved\" as approved\n  state \"Rejected\" as rejected\n  [*] --> pending: Asked after answers close\n  pending --> approved: The answer changes\n  pending --> rejected: The answer stays\n  pending --> [*]: Taken back\n```\n\nThe rota that the answers feed is in [Team rota](/database/rota).",
+ "tables": {
+  "availability": {
+   "what": "One person's answer to one question: can you serve with this team at this service? It also holds their note and whether they turned up. There is one row for each person, team and service.",
+   "made": "The person, by pressing **Yes**, **Maybe** or **No** on [Availability](/screens/availability). Whoever may answer for others does it in **Team responses** there. Whoever may also mark who came presses **Present** or **No-show** beside a Yes. The database writes it by itself when a late ask is approved, when somebody clocks in (Yes, and present), and when a guest who had answers gets an account.",
+   "read": "Your own answers, and every answer of a team you are on or lead. The Owner, Admins and Overwatch read all of them. So do the members and the Head of the team that signs services off, and anybody on that team's rota for that service. The page itself shows names only to whoever may change answers or read their log.",
+   "write": "Your own, while you are a member of the team and answers have not closed. For somebody else: changing an answer needs `avail.edit_others` (out of the box the Owner, Admins, and the team's Head and Assisting Heads); adding or removing one needs `avail.add_others` (out of the box the Owner and Admins). Marking whether they came also needs `day.attendance` (out of the box the Owner, Admins, and the team's Head and Assisting Heads). Once the service has locked, no answer can be added, removed or moved to another choice. Nobody but the Owner or an Admin can move a row to another person, team or service.",
+   "kept": "As long as the service. The nightly job `apply_retention` (03:00 UTC) deletes a service, and everything joined to it, once its date is more than **Services are kept for** days ago (14 out of the box). It also goes with the team, with the person's account, and when somebody who may removes it. Leaving a team does not remove it. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "By up to one row for each team member at each service. A row takes about 1 kB with its indexes. It levels out, because old services are deleted.",
+   "columns": {
+    "id": "The row's own number, made by the database.",
+    "user_id": "Whose answer it is, from `profiles`.",
+    "service_id": "Which service, from `services`.",
+    "department_id": "Which team, from `departments`.",
+    "status": "The answer: `available` (**Yes**), `tentative` (**Maybe**) or `unavailable` (**No**).",
+    "note": "What they wanted said with it, such as when they can get there. Up to 200 characters, or empty. When a late ask is approved, its reason becomes the note.",
+    "created_at": "When the answer was first given.",
+    "updated_at": "When the row last changed. Set by the database.",
+    "attended": "Whether they turned up: Yes for **Present**, No for **No-show**, empty when nobody has marked it. Clocking in sets it to Yes."
+   }
+  },
+  "availability_change_requests": {
+   "what": "One ask to be marked differently after answers had closed, and what was decided. The answer itself does not move until the ask is approved.",
+   "made": "**Ask to change it** and **Send the request** on [Availability](/screens/availability) make it. **Take it back** deletes it while it waits. **Approve** or **Reject** decides it. Making one tells the team's Head and Assisting Heads. Deciding one tells whoever asked, and approving writes the answer.",
+   "read": "Whoever asked; whoever may decide for that team (`avail.late_decide`: out of the box the Owner, Admins, and the team's Head and Assisting Heads); the members and the Head of the team that signs services off, and anybody on that team's rota for that service; and Overwatch, while Availability is left open to them.",
+   "write": "Asking: only for yourself, for a team you are a member of, once answers have closed and before the service has locked. Deciding: `avail.late_decide` for that team, once only, and not after the service has locked. Who asked, what they asked for and why cannot be changed by whoever decides. Deleting: whoever asked, while it waits; the Owner or an Admin at any time.",
+   "kept": "As long as the service. The nightly job `apply_retention` (03:00 UTC) deletes a service, and everything joined to it, once its date is more than **Services are kept for** days ago (14 out of the box). It also goes with the team and with the account of whoever asked. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "Only when somebody asks late. Small rows. One person can have one ask waiting for each team at each service, and may ask again after a No.",
+   "columns": {
+    "id": "The row's own number, made by the database.",
+    "user_id": "Who asked, from `profiles`.",
+    "service_id": "Which service, from `services`.",
+    "department_id": "Which team, from `departments`.",
+    "requested_status": "What they ask to be marked: `available` (**Yes**), `tentative` (**Maybe**) or `unavailable` (**No**).",
+    "reason": "Why, in their words. May be empty. When the ask is approved it becomes the note on the answer, which holds 200 characters.",
+    "status": "Where it has got to: `pending` (waiting), `approved` or `rejected`.",
+    "decided_by": "Who decided. The database fills it in. Empty while it waits, or if their account is deleted.",
+    "decided_at": "When it was decided. Filled in by the database.",
+    "decision_note": "What whoever decided wrote back. The page offers it for a No, and it may be empty. Whoever asked reads it.",
+    "created_at": "When it was asked.",
+    "updated_at": "When the row last changed. Set by the database."
+   }
+  },
+  "availability_history": {
+   "what": "One line of the log: an answer that was given, changed or removed, what it said before and after, who did it and when.",
+   "made": "Only the database, each time a row of `availability` is added, removed, or has its answer or note changed. Marking somebody present or not adds no line by itself. Nobody can add, change or delete a line.",
+   "read": "Whoever has `avail.history` for that team: out of the box the Owner, Admins, and the team's Head and Assisting Heads. A team member can be given it for their own answers only. Overwatch reads all of it, while Availability is left open to them. The page shows it under **History** and **Your changes**.",
+   "write": "Nobody. Only the database writes it.",
+   "kept": "As long as the service. The nightly job `apply_retention` (03:00 UTC) deletes a service, and everything joined to it, once its date is more than **Services are kept for** days ago (14 out of the box). It also goes with the team and with the person's account. It stays when the answer it is about is removed. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "By one line for every change to an answer, so a little faster than the answers. A line takes a little over 1 kB with its indexes. It levels out, because old services are deleted.",
+   "columns": {
+    "id": "The row's own number, made by the database.",
+    "user_id": "Whose answer it is, from `profiles`.",
+    "service_id": "Which service, from `services`.",
+    "department_id": "Which team, from `departments`.",
+    "kind": "What happened: `answered` (a first answer), `changed` (another answer), `note` (only the note moved), `removed` (the answer was taken away), or `before_log` (the answer was already there when the log began; nothing writes this one now).",
+    "status": "The answer afterwards: `available` (**Yes**), `tentative` (**Maybe**) or `unavailable` (**No**). Empty only when it was removed.",
+    "previous_status": "The answer before. Empty for a first answer, and for `before_log`.",
+    "note": "The note as it stood afterwards. Empty if there was none, and when the answer was removed.",
+    "changed_by": "Who did it, from `profiles`. The same as the person when they did it themselves. Emptied if that account is deleted, and empty when no signed-in person did it.",
+    "by_request": "Yes if it came from approving a late ask.",
+    "after_close": "Yes if answers had already closed.",
+    "changed_at": "When it happened.",
+    "by_clock_in": "Yes if it came from a clock-in."
+   }
+  },
+  "guest_availability": {
+   "what": "The answer for one person on the guest list, for one team at one service. They have no account, so somebody else gives it for them.",
+   "made": "The menu beside a guest's name in **Team responses** on [Availability](/screens/availability). The database removes a guest's answers for a team when they leave it. When they get an account, their answers for services that have not locked move to `availability` (unless the account already has an answer there), and all their rows here are deleted.",
+   "read": "Anybody on that team or leading it, the Owner, Admins and Overwatch, the members and the Head of the team that signs services off, and anybody on that team's rota for that service.",
+   "write": "Adding or removing: `avail.add_others` for the team (out of the box the Owner and Admins), not once the service has locked, and an answer can be added only for a guest on that team's list. Changing: `avail.edit_others` (out of the box the Owner, Admins, and the team's Head and Assisting Heads). Once the service has locked the answer itself cannot be changed. A row can never be moved to another guest, team or service.",
+   "kept": "As long as the service. The nightly job `apply_retention` (03:00 UTC) deletes a service, and everything joined to it, once its date is more than **Services are kept for** days ago (14 out of the box). It also goes with the team, with the guest, when the guest leaves the team, and when they get an account. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "Only when somebody answers for a guest. Small rows.",
+   "columns": {
+    "id": "The row's own number, made by the database.",
+    "guest_id": "Whose answer it is, from `guests`.",
+    "service_id": "Which service, from `services`.",
+    "department_id": "Which team, from `departments`.",
+    "status": "The answer: `available` (**Yes**), `tentative` (**Maybe**) or `unavailable` (**No**).",
+    "note": "A note with the answer, up to 200 characters. The page has no box for writing one for a guest.",
+    "created_at": "When the answer was first given.",
+    "updated_at": "When the row last changed. Set by the database."
+   }
+  },
+  "guest_availability_history": {
+   "what": "One line of the log for a guest's answer: what happened, who did it and when.",
+   "made": "Only the database, each time a row of `guest_availability` is added, removed, or has its answer or note changed. Nobody can add, change or delete a line.",
+   "read": "Whoever has `avail.history` for that team: out of the box the Owner, Admins, and the team's Head and Assisting Heads. Overwatch reads all of it, while Availability is left open to them.",
+   "write": "Nobody. Only the database writes it.",
+   "kept": "As long as the service. The nightly job `apply_retention` (03:00 UTC) deletes a service, and everything joined to it, once its date is more than **Services are kept for** days ago (14 out of the box). It also goes with the team and with the guest. It does not move to their account when a guest gets one. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "By one small line for every change to a guest's answer.",
+   "columns": {
+    "id": "The row's own number, made by the database.",
+    "guest_id": "Whose answer it is, from `guests`.",
+    "service_id": "Which service, from `services`.",
+    "department_id": "Which team, from `departments`.",
+    "kind": "What happened: `answered` (a first answer), `changed` (another answer), `note` (only the note moved) or `removed` (the answer was taken away).",
+    "status": "The answer afterwards: `available` (**Yes**), `tentative` (**Maybe**) or `unavailable` (**No**). Empty only when it was removed.",
+    "previous_status": "The answer before. Empty for a first answer.",
+    "note": "The note as it stood afterwards. Empty if there was none, and when the answer was removed.",
+    "changed_by": "Who did it, from `profiles`. Emptied if that account is deleted.",
+    "after_close": "Yes if answers had already closed.",
+    "changed_at": "When it happened."
+   }
+  }
+ },
+ "functions": {
+  "activity_from_availability": "Runs when an answer is added, changed or removed, and writes lines for the Dashboard's activity list: the new answer, an answer removed, a note added, changed or removed, and whether they turned up. It says who it was for when somebody else did it. It never quotes the note.",
+  "activity_from_availability_request": "Runs when a late ask is made or decided, and writes a line for the Dashboard's activity list saying what was asked for, or that it was approved or turned down.",
+  "availability_closed_line": "One team's answers for one service in a sentence: how many said yes, maybe and no, and how many did not answer, with up to five names. Counts core members only. Empty for a team that does not serve at services or has no core members.",
+  "availability_closes_at": "When answers close for a service: its own closing time if it has one, else the church's rule, which is a time the night before or a number of hours before the first session. A service with no running order uses the night before.",
+  "availability_dropout_frees_the_rota": "Runs when an answer is added or changed. If it has just become No, takes the person off that team's rota at that service, and tells the team's Head and Assisting Heads that the role is empty again. Tells nobody if they were not on the rota, and never tells the person themselves.",
+  "availability_guard_own_answer": "Runs before an answer is changed. Refuses to move it to another person, team or service, except for the Owner or an Admin. Refuses a change to somebody else's answer or note from anybody without `avail.edit_others`, unless it comes from approving a late ask.",
+  "availability_history_from_answer": "Runs when an answer is added, changed or removed, and writes a line of the log: what happened, who did it, whether answers had closed, and whether it came from a late ask or a clock-in. Writes nothing when neither the answer nor the note moved.",
+  "availability_is_closed": "Whether answers have closed for a service: Yes once the time given by `availability_closes_at` has passed. The rules on answers and late asks use it.",
+  "availability_reminder_text": "The words of the reminder for one person and one service: \"Can you serve at the … on …?\", every team still waiting on them, and when answers close. Counts the serving teams they are a core member of. Empty when they have answered for all.",
+  "availability_request_applies_on_approval": "Runs when a late ask is decided. If it was approved, writes the answer asked for, with the reason as its note. If no reason was given, the note that was there stays.",
+  "availability_request_tells_the_asker": "Runs when a late ask is decided, and tells whoever asked what their answer now is, or that the ask was not approved, with what whoever decided wrote, if anything.",
+  "availability_request_tells_the_heads": "Runs when a late ask is made, and tells the team's Head and Assisting Heads who asks, and to be marked as what. Leaves out whoever asked.",
+  "availability_tidies_reminders": "Runs when an answer is first given, and has `tidy_availability_reminders` put that person's reminder for the service right.",
+  "availability_write_is_approval": "Whether the change being made to an answer comes from a late ask that has been approved. The guard on answers and the log use it.",
+  "awaiting_availability": "The core members of one team who have not answered for one service. Nobody, for a team that does not serve at services. Used by the reminder button.",
+  "guard_availability_change_request": "Runs before a late ask is changed. Puts back who asked, for what and why, so the decider cannot change them, and fills in who decided and when. Refuses one that is already decided, a decider without `avail.late_decide` for the team, and a service that has locked.",
+  "guard_finished_availability": "Runs before an answer is changed. Refuses another choice once the service has locked. The note, and whether they came, are not its business.",
+  "guard_guest_availability": "Runs before a guest's answer is changed. Refuses to move it to another guest, team or service, and refuses another choice once the service has locked.",
+  "guest_availability_dropout_frees_the_rota": "Runs when a guest's answer is added or changed. If it has just become No, takes the guest off that team's rota at that service. Sends no message.",
+  "guest_availability_history_from_answer": "Runs when a guest's answer is added, changed or removed, and writes a line of the guest log. Writes nothing when neither the answer nor the note moved.",
+  "notify_availability_closed": "Runs every hour with the job `rim-availability-reminder`. When a service's answers have closed in the last 24 hours, tells each Head and Assisting Head who can open Availability how their teams answered, in one message. Sends only between 08:00 and 21:00 church time, once for each closing time, and not at all if the church turned it off.",
+  "nudge_availability": "The button that reminds one team. Sends the reminder to its core members who have not answered, except whoever pressed it, and answers how many were sent. For whoever has `avail.nudge` for the team. Refused once the service has locked. Skips anybody with an unread reminder for that service, or one from the last 6 hours.",
+  "nudge_availability_all": "The button that reminds every team at once: the same as `nudge_availability`, for every team that serves. For whoever has `avail.nudge` for every team. Each person gets one reminder, naming all the teams waiting on them.",
+  "remind_unanswered_availability": "The reminder that goes by itself, run every hour by the job `rim-availability-reminder`. From 24 hours before answers close (a setting; 0 is never), reminds core members of serving teams who have not answered and can open Availability. Sends only between 08:00 and 21:00 church time: one due in the night goes from 20:00 the evening before. Skips anybody with an unread reminder for that service, or one from the last 6 days.",
+  "tidy_availability_reminders": "Puts one person's reminders for one service right: rewrites them to name only the teams still waiting, or deletes them when none is."
+ }
+}

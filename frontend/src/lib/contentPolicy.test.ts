@@ -37,6 +37,16 @@ describe('the page’s content policy', () => {
     expect(boot).toContain("addEventListener('click'")
   })
 
+  it('holds the documentation to the same, but for its search, which is made as the page runs', () => {
+    // Later rules win, so the documentation's has to come after the app's.
+    const at = (source: string) => vercel.headers.findIndex((h) => h.source === source)
+    const own = vercel.headers[at('/documentation/(.*)')].headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? ''
+    expect(at('/documentation/(.*)')).toBeGreaterThan(at('/(.*)'))
+    expect(own).toContain("script-src 'self' 'wasm-unsafe-eval';")
+    expect(own).toContain("connect-src 'self';")
+    for (const same of ['object-src', 'base-uri', 'form-action', 'frame-ancestors']) expect(own).toContain(rule(same))
+  })
+
   it('tells the church what it refuses, but not the two refusals that are expected', () => {
     const here = 'https://rim.example'
     // A script from elsewhere, or one typed into the page: said.
