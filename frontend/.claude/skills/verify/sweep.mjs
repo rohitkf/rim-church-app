@@ -396,7 +396,7 @@ T.call_requests = [
 ]
 
 // Waiting on the viewer, on the Dashboard: a call report to read (0385), who was called and who called.
-RPC.my_open_requests = [{ kind: 'call_report', ref_id: 'cr5', title: 'Grace Mensah', detail: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty called them and wrote a report', on_date: null, due_at: null, created_at: at(0, -1) },
+RPC.my_open_requests = [{ kind: 'card_offer', ref_id: 'cc1', title: `${LONG} is giving you the church card`, detail: 'Food and paper plates for the lunch after the anniversary service, from the cash and carry', on_date: null, due_at: null, created_at: at(0, 0) }, { kind: 'call_report', ref_id: 'cr5', title: 'Grace Mensah', detail: 'Bartholomew-Alexander Kunnumpurathu-Varghesekutty called them and wrote a report', on_date: null, due_at: null, created_at: at(0, -1) },
   // The yearly Gift Aid check (0390).
   { kind: 'gift_aid_check', ref_id: 'gd1', title: 'Your Gift Aid declaration', detail: 'Is it still right? You pay enough UK tax, and your name and address are the same', on_date: null, due_at: null, created_at: at(-35, 0) },
   // Claims and purchase requests (0422).

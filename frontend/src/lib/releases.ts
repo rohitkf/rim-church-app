@@ -61,7 +61,7 @@ export const RELEASES: Release[] = [
     lead: 'Asked each time it changes hands.',
     points: [
       'Giving it, taking it from the safe, or saying you have it now: write what it is for.',
-      'Whoever is asked reads it before they say yes, and it stays in the record.',
+      'Whoever is asked reads it before they say yes, on their Dashboard too, and it stays in the record.',
     ],
     link: { to: '/church-card', label: 'Church Card Tracker' },
     page: '/church-card',

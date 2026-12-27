@@ -84,6 +84,15 @@ describe('withoutAnswered', () => {
   })
 })
 
+describe('the church card, waiting for an answer (0449)', () => {
+  it('says what it is for, and only what to do when no reason came with it', () => {
+    const said = (over: Partial<OpenRequest>) => toReminders([row({ kind: 'card_offer', title: 'Grace is giving you the church card', ...over })], now)[0].detail
+    expect(said({ detail: 'Milk' })).toBe('For: Milk. Say yes once it is in your hand')
+    expect(said({ detail: null })).toBe('Say yes once it is in your hand')
+    expect(said({ kind: 'card_claim', detail: 'Milk' })).toBe('For: Milk. It is still in your name. Is that right?')
+  })
+})
+
 describe('a call report waiting to be read (0385)', () => {
   it('is a reminder for whoever oversees calls, naming who was called and who called', () => {
     const [r] = toReminders([row({ kind: 'call_report', ref_id: 'r1', title: 'Mia Member', detail: 'Kofi Helper called them and wrote a report' })], now)

@@ -102,6 +102,9 @@ const answerInventory = (later: boolean) => async (requestId: string) => {
   if (error) throw error
 }
 
+/** What the card is for (0449), before what to do about it. */
+const cardFor = (r: OpenRequest, then: string) => (r.detail ? `For: ${r.detail}. ${then}` : then)
+
 export const REMINDER_KINDS: Record<string, KindEntry> = {
   // Claims and purchase requests (0422), each for whoever has to take its next step, until it is taken.
   claim_question: claim('A question about your claim', 'Answer'),
@@ -125,8 +128,8 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
     ],
   },
   // The church card (0447), until it is answered: one being given to you, or one somebody says is with them.
-  card_offer: { eyebrow: 'The church card', action: 'Answer', takes: 'card.hold', href: () => '/church-card', detail: () => 'Say yes once it is in your hand' },
-  card_claim: { eyebrow: 'The church card', action: 'Answer', takes: 'card.hold', href: () => '/church-card', detail: () => 'It is still in your name. Is that right?' },
+  card_offer: { eyebrow: 'The church card', action: 'Answer', takes: 'card.hold', href: () => '/church-card', detail: (r) => cardFor(r, 'Say yes once it is in your hand') },
+  card_claim: { eyebrow: 'The church card', action: 'Answer', takes: 'card.hold', href: () => '/church-card', detail: (r) => cardFor(r, 'It is still in your name. Is that right?') },
   poll: {
     eyebrow: 'A poll for you',
     action: 'Answer',
