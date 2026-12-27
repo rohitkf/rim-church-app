@@ -123,7 +123,7 @@ flowchart TD
 | 02:45 | `delete-resolved-issues` | Issues marked resolved long enough ago |
 | 02:50 | `delete-old-clock-ins` | Old clock-ins, their history and requests, and the note of who was reminded once it is 2 days old |
 | 02:55 | `delete-old-prayer-requests` | Closed and answered prayer requests past their time |
-| 03:00 | `apply-retention` | Old services, team chat, church events, settled feedback and notifications. It also does the work of `expire-timed-posts` |
+| 03:00 | `apply-retention` | Old services, team chat, church events, settled feedback, notifications, and the church card's record if the Owner set a time for it. It also does the work of `expire-timed-posts` |
 | 03:15 | `wipe-paid-claim-bank-details` | The sort code and account number on claims paid or turned down 30 days ago, and on a deleted one still in Recently deleted. The claim stays |
 | 03:25 | `delete-unconfirmed-accounts` | Accounts people made for themselves and never confirmed, 7 days after the last link was sent. An invited person's account stays, and so does one that has signed in or been given anything |
 | 03:30 | `prune-platform-logs` | The platform's own log of timed jobs after a day, and of calls made by the database after 7 days |

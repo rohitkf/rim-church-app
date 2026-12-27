@@ -298,6 +298,7 @@ This is the biggest one. In order, it deletes:
 | Church Updates and polls whose time is up | The same as the hourly job | |
 | [Feedback](/screens/feedback) about the app | Settled as **Done** or **Won't do** this many days ago (14 to start with, or never) | **Settled feedback is kept for** |
 | Church events | Ended more than this many days ago (60 to start with, or never) | **Church events are kept for** |
+| Lines of the [church card's](/screens/church-card) record | Older than this many months. Never, to start with. Whoever had the card at that time stays | **How long the record is kept**, on the Church Card Tracker |
 
 The settings are in [Page by Page](/settings/page-by-page) and [General](/settings/general). For the whole picture see [How long things are kept](/data/how-long-things-are-kept).
 

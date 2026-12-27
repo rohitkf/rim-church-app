@@ -408,7 +408,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/church-card',
         target: 'page-title',
         title: 'Church Card Tracker',
-        body: 'Who has the church’s bank card. To hand it over, press Scan their code or Search by name: it is theirs once they say yes. Show my code is for being given it. Whoever keeps the tracker has the whole record, and adds people under Who can use the card. Nobody else sees this page.',
+        body: 'Who has the church’s bank card. To hand it over, press Scan their code or Search by name and say what it is for: it is theirs once they say yes. Show my code is for being given it. Whoever keeps the tracker has the record, how long it is kept, and who can use the card.',
       },
       {
         path: '/staff-rota',

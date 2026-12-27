@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { ActionButton, ActionLink, Overlay, Tile } from './Surface'
 import { CardNameSheet } from './CardNameSheet'
+import { CardReasonSheet } from './CardReasonSheet'
 import { CardScanSheet } from './CardScanSheet'
 import { Named } from './Named'
 import { Refused } from './PutRight'
 import { useConfirmAction } from './ConfirmAction'
-import { CHURCH_CARD_KEY, answerOffer, cancelOffer, cardLost, cardSafe, cardTime, claimCard, inSafeWords, offerCard, scanToGive, type CardOffer, type ChurchCard } from '../lib/churchCard'
+import { CHURCH_CARD_KEY, answerOffer, cancelOffer, cardLost, cardTime, claimCard, inSafeWords, offerCard, putInSafe, scanToGive, takeFromSafe, type CardOffer, type ChurchCard } from '../lib/churchCard'
 import { useAppSettings } from '../lib/appSettings'
 import { showToast } from '../lib/toast'
 import { useSaving } from '../lib/useSaving'
@@ -53,6 +54,9 @@ export function ChurchCardTile({
   const saving = useSaving('That did not go through. Check the signal and try again.')
   const { ask, dialog } = useConfirmAction()
   const [giving, setGiving] = useState<'scan' | 'name' | null>(null)
+  /** What it is for (0448), asked before the camera or the names and kept from one to the other. */
+  const [reason, setReason] = useState('')
+  const [taking, setTaking] = useState(false)
   /** A question put off with the close button: it stays on the tile, and is not opened over the page again. */
   const [putOff, setPutOff] = useState<string | null>(null)
 
@@ -85,17 +89,22 @@ export function ChurchCardTile({
     },
     [run, refresh],
   )
-  const open = (how: 'scan' | 'name' | null) => {
+  const open = useCallback((how: 'scan' | 'name' | null) => {
     setError(null)
+    if (!how) setReason('')
     setGiving(how)
+  }, [setError])
+  const take = (on: boolean) => {
+    setError(null)
+    setTaking(on)
   }
   const onCode = useCallback(
     (code: string) =>
-      press(() => scanToGive(card.id, code), (who) => `Asked ${String(who)}. The card is theirs once they say yes.`).then((done) => {
-        if (done) setGiving(null)
+      press(() => scanToGive(card.id, code, reason), (who) => `Asked ${String(who)}. The card is theirs once they say yes.`).then((done) => {
+        if (done) open(null)
         return done
       }),
-    [press, card.id],
+    [press, card.id, reason, open],
   )
 
   const answers = asked && (
@@ -135,6 +144,7 @@ export function ChurchCardTile({
         {asked && !lost && (
           <div className="flex flex-col gap-3 rounded-[var(--radius-row)] bg-raised p-4">
             <h3 className="text-body-lg font-semibold text-on-surface">{question(asked).title}</h3>
+            {asked.reason && <p className="break-words text-body-md text-on-surface">For: {asked.reason}</p>}
             <p className="text-body-sm text-on-surface-variant">{question(asked).body}</p>
             {answers}
           </div>
@@ -144,6 +154,7 @@ export function ChurchCardTile({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-row)] bg-raised p-4">
             <div className="min-w-0">
               <p className="text-body-md font-semibold text-on-surface">Waiting for {waiting.kind === 'claim' ? waiting.from_name : waiting.to_name}</p>
+              {waiting.reason && <p className="mt-0.5 break-words text-body-sm text-on-surface">For: {waiting.reason}</p>}
               <p className="mt-0.5 text-body-sm text-on-surface-variant">
                 {waiting.kind === 'claim'
                   ? `${waitingMine ? 'You say you have' : `${waiting.to_name} says they have`} the card. It stays in ${waiting.from_name}’s name until they agree.`
@@ -184,7 +195,7 @@ export function ChurchCardTile({
                 size="sm"
                 tone="quiet"
                 disabled={saving.busy}
-                onClick={() => ask({ title: `Is the card back in “${card.safe_name}”?`, body: 'Say so once it is there.', confirmLabel: 'It is back', onConfirm: () => void press(() => cardSafe(card.id, true), 'Back in the safe') })}
+                onClick={() => ask({ title: `Is the card back in “${card.safe_name}”?`, body: 'Say so once it is there.', confirmLabel: 'It is back', onConfirm: () => void press(() => putInSafe(card.id), 'Back in the safe') })}
               >
                 Put it back in the safe
               </ActionButton>
@@ -199,29 +210,9 @@ export function ChurchCardTile({
 
         {!mine && mayHold && !lost && !asked && (card.in_safe || !waiting) && (
           <div className="flex flex-wrap gap-2">
-            {card.in_safe ? (
-              <ActionButton
-                disabled={saving.busy}
-                onClick={() => ask({ title: 'Have you got the card in your hand?', body: 'From then on it is in your care: church spending only, and add every receipt.', confirmLabel: 'I have it', onConfirm: () => void press(() => cardSafe(card.id, false), 'You have the card now') })}
-              >
-                Take it from the safe
-              </ActionButton>
-            ) : (
-              <ActionButton
-                tone="quiet"
-                disabled={saving.busy}
-                onClick={() =>
-                  ask({
-                    title: 'Have you got the card in your hand?',
-                    body: `${card.holder_name} is asked whether that is right.`,
-                    confirmLabel: 'I have it',
-                    onConfirm: () => void press(() => claimCard(card.id), (how) => (how === 'moved' ? 'You have the card now' : `Asked ${card.holder_name}. It is in your name once they agree.`)),
-                  })
-                }
-              >
-                I have the card now
-              </ActionButton>
-            )}
+            <ActionButton tone={card.in_safe ? 'primary' : 'quiet'} disabled={saving.busy} onClick={() => take(true)}>
+              {card.in_safe ? 'Take it from the safe' : 'I have the card now'}
+            </ActionButton>
           </div>
         )}
 
@@ -243,23 +234,53 @@ export function ChurchCardTile({
             </ActionButton>
           </div>
         )}
-        {!giving && <Refused text={saving.error} />}
+        {!giving && !taking && <Refused text={saving.error} />}
       </div>
 
-      {giving === 'scan' && <CardScanSheet onCode={onCode} onByName={() => open('name')} onClose={() => open(null)} refused={saving.error} />}
-      {giving === 'name' && (
+      {giving && !reason && (
+        <CardReasonSheet
+          title="What do they need the card for?"
+          body="They read this before they say yes, and it is kept in the record."
+          label="What it is for"
+          submitLabel="Next"
+          busy={false}
+          refused={null}
+          onSubmit={setReason}
+          onClose={() => open(null)}
+        />
+      )}
+      {taking && (
+        <CardReasonSheet
+          title="Have you got the card in your hand?"
+          body={card.in_safe ? 'From then on it is in your care: church spending only, and add every receipt.' : `${card.holder_name} is asked whether that is right.`}
+          label="What you need it for"
+          submitLabel="I have it"
+          busy={saving.busy}
+          refused={saving.error}
+          onSubmit={(why) =>
+            void (card.in_safe
+              ? press(() => takeFromSafe(card.id, why), 'You have the card now')
+              : press(() => claimCard(card.id, why), (how) => (how === 'moved' ? 'You have the card now' : `Asked ${card.holder_name}. It is in your name once they agree.`))
+            ).then((done) => done && setTaking(false))
+          }
+          onClose={() => take(false)}
+        />
+      )}
+      {giving === 'scan' && reason && <CardScanSheet onCode={onCode} onByName={() => open('name')} onClose={() => open(null)} refused={saving.error} />}
+      {giving === 'name' && reason && (
         <CardNameSheet
           myId={myId}
           busy={saving.busy}
           refused={saving.error}
           onClose={() => open(null)}
-          onPick={(id) => void press(() => offerCard(card.id, id), 'Asked. The card is theirs once they say yes.').then((done) => done && setGiving(null))}
+          onPick={(id) => void press(() => offerCard(card.id, id, reason), 'Asked. The card is theirs once they say yes.').then((done) => done && open(null))}
         />
       )}
-      {asked && !lost && putOff !== asked.id && !giving && (
+      {asked && !lost && putOff !== asked.id && !giving && !taking && (
         <Overlay label={question(asked).title} onDismiss={() => setPutOff(asked.id)}>
           <div className="flex w-full max-w-sm flex-col gap-4 rounded-[var(--radius-shell)] bg-surface-lowest p-6 shadow-[var(--shadow-lifted)] ring-1 ring-black/10 dark:ring-white/12">
             <h2 className="break-words text-headline-sm text-on-surface">{question(asked).title}</h2>
+            {asked.reason && <p className="break-words text-body-md text-on-surface">For: {asked.reason}</p>}
             <p className="text-body-sm text-on-surface-variant">{question(asked).body}</p>
             <Refused text={saving.error} />
             {answers}

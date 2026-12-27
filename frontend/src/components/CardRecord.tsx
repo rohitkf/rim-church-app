@@ -7,7 +7,7 @@ import { useConfirmAction } from './ConfirmAction'
 import { ActionButton, FieldGroup, Pill, Row, SectionTile } from './Surface'
 import { useAppSettings } from '../lib/appSettings'
 import { churchToday } from '../lib/callSlots'
-import { cardTime, eventWords, inSafeWords, setCardInUse, whoHadIt, type CardEvent, type CardPurchase, type ChurchCard, type Stay } from '../lib/churchCard'
+import { cardTime, eventWords, inSafeWords, keptWords, noteWords, setCardInUse, whoHadIt, type CardEvent, type CardPurchase, type ChurchCard, type Stay } from '../lib/churchCard'
 import { churchInstant } from '../lib/clockIn'
 import { formatDateValue } from '../lib/dateTimeFormat'
 import { pounds } from '../lib/money'
@@ -46,7 +46,7 @@ function Bought({ purchases, mayOpen }: { purchases: CardPurchase[]; mayOpen: bo
  * A card's whole record (0447), for whoever keeps the tracker: every turn back to the first, what was claimed as bought
  * during it, and who had it at a moment on a bank statement. Lines are only ever added.
  */
-export function CardRecord({ card, events, stays, bought, mayOpenClaims, onSaved }: { card: ChurchCard; events: CardEvent[]; stays: Stay[]; bought: Map<string, CardPurchase[]>; mayOpenClaims: boolean; onSaved: (said: string) => void }) {
+export function CardRecord({ card, events, stays, bought, mayOpenClaims, keepMonths, onSaved }: { card: ChurchCard; events: CardEvent[]; stays: Stay[]; bought: Map<string, CardPurchase[]>; mayOpenClaims: boolean; keepMonths: number | null; onSaved: (said: string) => void }) {
   const timeZone = useAppSettings().timezone
   const today = churchToday(new Date(useNow()), timeZone)
   const [day, setDay] = useState('')
@@ -66,7 +66,7 @@ export function CardRecord({ card, events, stays, bought, mayOpenClaims, onSaved
   }
 
   return (
-    <SectionTile title={`The record: ${card.name}, ending ${card.last_four}`} hint={`${stays.length} ${stays.length === 1 ? 'turn' : 'turns'} with the card, back to the first. Nothing in it can be changed or deleted.`} collapsible defaultOpen={false}>
+    <SectionTile title={`The record: ${card.name}, ending ${card.last_four}`} hint={`${stays.length} ${stays.length === 1 ? 'turn' : 'turns'} with the card${keepMonths === null ? ', back to the first. Nothing in it can be changed or deleted.' : `. Nothing in it can be changed. Kept for ${keptWords(keepMonths)}.`}`} collapsible defaultOpen={false}>
       <div className="flex flex-col gap-6">
         {stays.length > 0 && (
           <div className="flex flex-col gap-3">
@@ -106,7 +106,7 @@ export function CardRecord({ card, events, stays, bought, mayOpenClaims, onSaved
               return (
                 <Row key={e.id} as="li" variant="inset" stack className="gap-0.5!">
                   <p className="break-words text-body-sm text-on-surface">{eventWords(e)}</p>
-                  {e.note && <p className="break-words text-body-sm text-on-surface-variant">{e.note}</p>}
+                  {e.note && <p className="break-words text-body-sm text-on-surface-variant">{noteWords(e)}</p>}
                   <p className="text-label-md text-on-surface-variant">{cardTime(e.at, timeZone)}</p>
                 </Row>
               )
@@ -121,7 +121,7 @@ export function CardRecord({ card, events, stays, bought, mayOpenClaims, onSaved
                   {cardTime(e.at, timeZone)} {left ? `to ${cardTime(left, timeZone)}` : 'to now'}
                 </p>
                 <p className="break-words text-body-sm text-on-surface-variant">{eventWords(e)}</p>
-                {e.note && <p className="break-words text-body-sm text-on-surface">“{e.note}”</p>}
+                {e.note && <p className="break-words text-body-sm text-on-surface">{noteWords(e)}</p>}
                 {!e.in_safe && (purchases.length > 0 ? <Bought purchases={purchases} mayOpen={mayOpenClaims} /> : <p className="text-body-sm text-on-surface-variant">No purchase recorded</p>)}
               </Row>
             )

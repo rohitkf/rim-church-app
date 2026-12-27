@@ -288,10 +288,10 @@ T.church_cards = [
   cardRow('cc3', { name: 'Hall card', last_four: '5510', in_safe: true, holder_id: null, holder_name: 'The office safe' }),
   cardRow('cc4', { name: 'Old card', last_four: '1108', holder_id: 'p-long', holder_name: LONG, lost_at: at(0, -4), lost_by_name: LONG }),
 ]
-T.church_card_offers = [{ id: 'co1', card_id: 'cc1', kind: 'scan', from_id: 'u9', from_name: LONG, to_id: 'u1', to_name: 'Rohit Test', created_at: at(0, 0) }]
+T.church_card_offers = [{ id: 'co1', card_id: 'cc1', kind: 'scan', from_id: 'u9', from_name: LONG, to_id: 'u1', to_name: 'Rohit Test', reason: 'Food and paper plates for the lunch after the anniversary service, from the cash and carry', created_at: at(0, 0) }]
 T.church_card_events = [
   cardLine('ce1', 1, -60, 'start', 'Paul Pastor', { person_id: 'u3' }), cardLine('ce2', 2, -40, 'safe_in', 'The office safe', { in_safe: true, from_name: 'Paul Pastor' }),
-  cardLine('ce3', 3, -20, 'safe_out', LONG, { person_id: 'p-long' }), cardLine('ce4', 4, -10, 'lost', LONG, { moves: false }), cardLine('ce5', 5, -9, 'found', LONG, { moves: false }),
+  cardLine('ce3', 3, -20, 'safe_out', LONG, { person_id: 'p-long', note: 'Flowers and three vases for the front of the hall' }), cardLine('ce4', 4, -10, 'lost', LONG, { moves: false }), cardLine('ce5', 5, -9, 'found', LONG, { moves: false }),
   cardLine('ce6', 6, -3, 'correct', 'Grace Mensah', { person_id: 'u9', from_name: LONG, note: 'Handed over after the service without scanning; both of them agreed on the phone.' }), cardLine('ce7', 7, -90, 'memory', 'The last treasurer'),
 ]
 RPC.church_card_people = [{ id: 'u1', name: 'Rohit Test' }, { id: 'u9', name: 'Grace Mensah' }, { id: 'p-long', name: LONG }, { id: 'u3', name: 'Paul Pastor' }]
