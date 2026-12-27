@@ -1,0 +1,221 @@
+{
+ "title": "Clock in and arrivals",
+ "description": "Who arrived at church and when, requests to be clocked in, where the church is, and who says they are on their way.",
+ "intro": "This area holds who arrived at church on a service day, and how it was decided: the clock-ins, the requests to be clocked in by somebody else, the church's place on the map, and what people said about being on their way. The pages are [Clock In](/screens/clock-in), [Arrivals](/screens/arrivals) and the [Dashboard](/screens/dashboard), where people press the button.\n\n## How a clock-in is made\n\n```mermaid\nflowchart TD\n  A[\"Clock in is pressed on the Dashboard\"] --> B[\"The phone gives its position once\"]\n  B --> C{\"Due in today, and open now?\"}\n  C -->|\"No\"| X[\"Refused, and told why\"]\n  C -->|\"Yes\"| D{\"Reading good enough, and near the church?\"}\n  D -->|\"Yes\"| E[\"A row in clock_ins\"]\n  D -->|\"No\"| F[\"They can ask to be clocked in\"]\n  F --> G[\"A row in clock_in_requests\"]\n  G --> H{\"Somebody who may approve\"}\n  H -->|\"Yes\"| E\n  H -->|\"No\"| I[\"Declined, and they are told\"]\n  J[\"The Owner or an Admin adds one by hand\"] --> E\n  E --> K[\"Attended is marked, and a line of history is written\"]\n```\n\n- **Who is due.** Somebody on that day's rota. With **People who said Yes clock in too** (`clock_in_include_yes`, off out of the box) on, also somebody who answered Yes for a team they are on. On a day with a service, anybody else on a team may clock in too, but nothing is marked as attended for them.\n- **When.** From 5 minutes before the person's first call time (`clock_in_lead_minutes`, 0 to 240) until the last service of the day has ended, or midnight when no service that day has times. A team with no call time set is called for 07:00, church time.\n- **Where.** Within 100 metres of the church's pin (`clock_in_radius_m`, 20 to 2000), on a reading no rougher than 50 metres (`clock_in_accuracy_m`, 5 to 1000).\n- **Late.** 30 minutes or more after the person's first call time (`clock_in_late_minutes`, 1 to 240). The Clock In page works it out from the row; nothing is saved for it.\n\nThe numbers are out of the box and are changed in [Settings › Clock in](/settings/clock-in). The database works out the distance itself.\n\n## A request to be clocked in\n\n```mermaid\nstateDiagram-v2\n  [*] --> pending: \"Asks, with or without a place\"\n  pending --> approved: \"An approver says yes, and a clock-in is made\"\n  pending --> declined: \"An approver says no\"\n  pending --> cancelled: \"Taken back, or clocked in another way\"\n  approved --> [*]\n  declined --> [*]\n  cancelled --> [*]\n```\n\nA person has one request a day. A cancelled one does not count, so they may ask again. After a declined one they cannot.\n\n## How the tables join\n\n```mermaid\nerDiagram\n  profiles ||--o{ clock_ins : \"one a day\"\n  profiles ||--o{ clock_in_requests : \"asks\"\n  profiles ||--o{ clock_in_history : \"lines about\"\n  profiles ||--o{ clock_in_reminded : \"was reminded\"\n  profiles ||--o{ on_my_way : \"one a day\"\n  services ||--o{ attendance : \"counted for\"\n  departments ||--o{ attendance : \"counted for\"\n```\n\nClock-ins belong to a **person and a day**, not to a service, so deleting a service leaves them. Which team and service somebody was down for is worked out from the [rota](/database/rota) when it is asked. Coming in also ticks **attended** on the person's answer in [Availability](/database/availability).\n\n`clock_in_place` has one row, for the church. `clock_in_geocode_calls` and `clock_in_geocoder` belong to the street address lookup.\n\n## How a position becomes a street address\n\n```mermaid\nflowchart TD\n  A[\"A clock-in or request with a position is saved\"] --> B[\"A job is started that runs every 3 seconds\"]\n  B --> C[\"It takes the oldest one waiting\"]\n  C --> D[\"It asks OpenStreetMap for the address\"]\n  D --> E{\"Answered?\"}\n  E -->|\"Yes\"| F[\"The address is written on the row\"]\n  E -->|\"No\"| G[\"Tried again after 2 minutes, 5 times at most\"]\n  F --> H[\"The job stops itself when nothing is waiting\"]\n```\n\nOnly the position is sent, never who it belongs to. One lookup is out at a time. A slower job, `clock-in-addresses`, looks every minute in case anything was missed.\n",
+ "tables": {
+  "clock_ins": {
+   "what": "One person's arrival on one day: when, how it was recorded, and where their phone was. A person has at most one a day.",
+   "made": "**Clock in** on the [Dashboard](/screens/dashboard), an approved request, or one added by hand on the [Clock In](/screens/clock-in) page. The Owner and Admins can change its time or remove it there. The street address is filled in by a job.",
+   "read": "The person sees their own. Whoever has `clockin.view` sees every one (the Owner and Admins out of the box), and so does Overwatch while its switch for the page is on.",
+   "write": "Nobody directly: only through functions. A person makes their own with `clock_in`, whoever has `clockin.approve` makes one by approving a request, and only the Owner and Admins add, change or remove one by hand, whatever the grid says.",
+   "kept": "28 days out of the box (**Clock-ins are kept for** in [Settings › Clock in](/settings/clock-in), 1 to 365), then deleted at 02:50 UTC by the job `delete-old-clock-ins`. It also goes with the person's account.",
+   "grows": "One row for each person who comes in on a service day, about 250 bytes. The whole table takes about 130 kB and stays level, because old days leave.",
+   "columns": {
+    "id": "The clock-in's own number, made by itself.",
+    "user_id": "Who arrived.",
+    "on_date": "The day, in church time.",
+    "clocked_at": "The time they are down as arriving. From the button it is the moment it was pressed. From a request it is the time they said they arrived, or else the time they asked.",
+    "method": "How it was made: `location` (the button), `request` (approved), `added` (by hand).",
+    "latitude": "Where the phone was, north or south, in degrees. Empty when it was added by hand or the phone gave no position.",
+    "longitude": "Where the phone was, east or west, in degrees.",
+    "accuracy_m": "How rough the phone said its reading was, in metres. Smaller is better.",
+    "distance_m": "How far that was from the church's pin, in metres, worked out by the database.",
+    "address": "The street address of that position, up to 500 characters. Empty until it is found. \"No street address here\" when there is none.",
+    "address_looked_up_at": "When the address was written.",
+    "created_at": "When the row was made.",
+    "created_by": "Who made it: the person themselves, whoever approved it, or whoever added it. Emptied if that person's account is deleted.",
+    "address_tried_at": "When the address was last asked for. It is asked for again after 2 minutes.",
+    "address_tries": "How many times the address has been asked for. It stops at 5.",
+    "call_at": "The person's first call time that day, as it stood when they came in. It is what early and late are counted from. If a team's call time for today or later is changed, it follows. Past days never change. Empty when it could not be known."
+   }
+  },
+  "clock_in_history": {
+   "what": "One line about something that happened to a clock-in: made, approved, added, its time changed, or removed. A line stays when the clock-in itself is removed.",
+   "made": "Written by itself whenever a clock-in is made, its time changes or it is removed. Nobody writes one by hand. It is read on the [Clock In](/screens/clock-in) page.",
+   "read": "Whoever has `clockin.view` (the Owner and Admins out of the box), and Overwatch while its switch for the page is on. The person it is about gets it only in the copy of their own data.",
+   "write": "Nobody. Only the database writes it.",
+   "kept": "28 days out of the box (**Clock-ins are kept for** in [Settings › Clock in](/settings/clock-in), 1 to 365), then deleted at 02:50 UTC by the job `delete-old-clock-ins`. It also goes with the person's account. The nightly deleting writes no lines of its own.",
+   "grows": "One line for each clock-in and one for each correction, about 150 bytes. Around 110 kB in all, and level.",
+   "columns": {
+    "id": "The line's own number, made by itself.",
+    "user_id": "Whose clock-in it is about.",
+    "on_date": "The day of that clock-in.",
+    "kind": "What happened: `clocked_in` (the button), `approved` (from a request), `added` (by hand), `changed` (a new time) or `removed`.",
+    "clocked_at": "The time it says after the change. Empty when it was removed.",
+    "previous_at": "The time it said before. Only on `changed` and `removed`.",
+    "note": "The reason typed with it, up to 500 characters. May be empty.",
+    "changed_by": "Who did it. Emptied if that person's account is deleted.",
+    "changed_at": "When it happened."
+   }
+  },
+  "clock_in_place": {
+   "what": "Where the church is: the pin that clock-ins are measured from. There is one row, or none until it has been set.",
+   "made": "Set and moved in **Where the church is** on the [Clock In](/screens/clock-in) page.",
+   "read": "The Owner, Admins, and whoever has `settings.clockin`. Everybody else signed in is told only how far from it their own phone is. When a phone gives no place of its own, the Dashboard's weather is given the church's, rounded to about ten kilometres.",
+   "write": "Whoever has `settings.clockin`: the Owner and Admins out of the box.",
+   "kept": "Until somebody changes it. No job deletes it. Without it nobody can clock in by location, and neither the reminder nor the \"when will you be there\" question is sent.",
+   "grows": "It does not. One small row.",
+   "columns": {
+    "id": "Always yes, which is what keeps it to a single row.",
+    "label": "The place in words, as it was found, up to 300 characters.",
+    "postcode": "Its postcode, up to 16 characters. May be empty.",
+    "latitude": "The pin, north or south, in degrees from -90 to 90.",
+    "longitude": "The pin, east or west, in degrees from -180 to 180.",
+    "updated_at": "When it was last set, stamped by itself.",
+    "updated_by": "Who last set it, stamped by itself. Emptied if that person's account is deleted."
+   }
+  },
+  "clock_in_reminded": {
+   "what": "A note that a person has been sent the day's \"Clock in when you arrive\" reminder, so they get it once.",
+   "made": "Written by `send_clock_in_reminders`, which runs every minute, at the moment it sends the reminder.",
+   "read": "Nobody through the app. Only the database reads it.",
+   "write": "Nobody. Only the database writes it.",
+   "kept": "Deleted once its day is more than 2 days old, at 02:50 UTC by the job `delete-old-clock-ins`. It also goes with the person's account.",
+   "grows": "One tiny row (about 60 bytes) for each person reminded on a service day, gone within days.",
+   "columns": {
+    "user_id": "Who was reminded.",
+    "on_date": "For which day.",
+    "sent_at": "When it was sent."
+   }
+  },
+  "clock_in_requests": {
+   "what": "One person asking to be clocked in, because the button would not do it: their phone placed them too far off or too roughly, or gave nothing. It holds what they said and what was answered.",
+   "made": "Sent from the [Dashboard](/screens/dashboard) with `clock_in_ask`, taken back with `clock_in_cancel_ask`, and answered on the [Clock In](/screens/clock-in) page with `clock_in_decide`. It is cancelled by itself if the person is clocked in another way.",
+   "read": "The person who asked, and whoever has `clockin.approve` (the Owner and Admins out of the box). Overwatch does not see them unless it is given that right.",
+   "write": "Nobody directly: only through those functions. Nobody answers their own but the Owner.",
+   "kept": "28 days out of the box (**Clock-ins are kept for** in [Settings › Clock in](/settings/clock-in), 1 to 365), then deleted at 02:50 UTC by the job `delete-old-clock-ins`. It also goes with the person's account.",
+   "grows": "At most a few a service day, about 300 bytes each. Old days leave.",
+   "columns": {
+    "id": "The request's own number, made by itself.",
+    "user_id": "Who asks.",
+    "on_date": "The day they ask for, always the day it was sent.",
+    "asked_at": "When they asked.",
+    "note": "What they wrote with it, up to 500 characters. May be empty.",
+    "latitude": "Where their phone was, in degrees, if it said. Empty together with `longitude`.",
+    "longitude": "Where their phone was, in degrees, if it said.",
+    "accuracy_m": "How rough that reading was, in metres.",
+    "distance_m": "How far that was from the church, in metres. Empty without a position, or when the church's place is not set.",
+    "read_at": "When the phone took that reading, or when they asked if the phone did not say. Empty without a position.",
+    "failed_because": "Why the button did not work: `too_rough`, `too_far`, `blocked` (location is not allowed) or `nothing` (no answer from the phone). May be empty.",
+    "address": "The street address of the position, once it is found.",
+    "address_looked_up_at": "When the address was written.",
+    "address_tried_at": "When the address was last asked for.",
+    "address_tries": "How many times it has been asked for. It stops at 5.",
+    "status": "Where it stands: `pending`, `approved`, `declined` or `cancelled`.",
+    "decided_by": "Who answered it, or who cancelled it. Emptied if that person's account is deleted.",
+    "decided_at": "When it was answered or cancelled.",
+    "decision_note": "What the approver wrote, up to 500 characters. The person sees it if they are declined.",
+    "created_at": "When the row was made.",
+    "arrived_at": "The time they say they arrived, if they gave one: earlier that day, not later than now. Approving clocks them in at it."
+   }
+  },
+  "clock_in_geocode_calls": {
+   "what": "One address lookup that has been sent out and not yet answered.",
+   "made": "Written by `clock_in_addresses_step` when it asks for an address, and removed when the answer is read.",
+   "read": "Nobody through the app. Only the database reads it.",
+   "write": "Nobody. Only the database writes it.",
+   "kept": "Seconds. One that is never answered is dropped after 2 minutes, and the lookup is tried again.",
+   "grows": "It does not. One is out at a time, so it is almost always empty.",
+   "columns": {
+    "request_id": "The number of the web request that was sent.",
+    "target": "The clock-in or request whose address is wanted.",
+    "sent_at": "When it was sent."
+   }
+  },
+  "clock_in_geocoder": {
+   "what": "A single time: when an address was last looked up. Nothing in the app or the database reads or writes it. `clock_in_geocode_calls` is what keeps the lookups one at a time.",
+   "made": "Nothing in the app or the database writes to it today.",
+   "read": "Nobody through the app.",
+   "write": "Nobody.",
+   "kept": "Left as it is. No job touches it.",
+   "grows": "It does not. It can hold one row at most.",
+   "columns": {
+    "id": "Always yes, which is what keeps it to a single row.",
+    "last_at": "When the last lookup was made. Nothing fills it in."
+   }
+  },
+  "on_my_way": {
+   "what": "What one person due in today has said about arriving: on the way, with a time, or not able to come. It never holds where they are.",
+   "made": "**On my way** and **Can’t make it** on the [Dashboard](/screens/dashboard), through `on_my_way_say`. The question sent at the call time also makes the row, with no word in it yet.",
+   "read": "The person reads their own row. The teams' lists on the Dashboard and the [Arrivals](/screens/arrivals) page come from `team_arrivals`, which shows a person's own teams, or every team to whoever may open Arrivals (`page.on_my_way`: the Owner, Admins and Pastors out of the box, and Overwatch while its switch for the page is on).",
+   "write": "Nobody directly. Each person says their own through the function, and nobody can say it for somebody else.",
+   "kept": "The day itself. Deleted at 02:40 UTC the next night by the job `delete-old-on-my-way`. It also goes with the person's account.",
+   "grows": "One small row (about 100 bytes) for each person who says something or is asked, emptied every night.",
+   "columns": {
+    "user_id": "Who it is about.",
+    "on_date": "The day, in church time. One row for each person and day.",
+    "word": "What they said: `coming` or `not_coming`. Empty when they were asked and have not answered.",
+    "eta_at": "About when they will arrive, to the minute. Only with `coming`.",
+    "how": "Where the time came from: `estimate` (worked out from their phone's distance) or `chosen` (picked by them). Only with `coming`.",
+    "said_at": "When they last said it.",
+    "asked_at": "When they were asked, at their call time. Empty if they were not.",
+    "heads_told": "How many times their Heads have been told that day of \"cannot make it\", or of coming after all. It stops at 3."
+   }
+  },
+  "attendance": {
+   "what": "A count of how many of a team were expected at a service and how many came. The app does not use it today: who came is kept person by person, as `attended` in [Availability](/database/availability).",
+   "made": "No page writes to it now.",
+   "read": "The Owner, Admins, Overwatch, anybody on the team, every Head and Assisting Head, and the sign-off team.",
+   "write": "Whoever has `day.attendance` for the team: the Owner, Admins, and the team's Head and Assisting Heads out of the box.",
+   "kept": "Goes with its service (14 days after its date out of the box) or its team. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "It does not, as nothing writes to it. It could hold one small row for each team at each service.",
+   "columns": {
+    "id": "The row's own number, made by itself.",
+    "department_id": "The team.",
+    "service_id": "The service.",
+    "expected_count": "How many were expected.",
+    "actual_count": "How many came. Empty until it is filled in.",
+    "logged_by": "Who filled it in. Emptied if that person's account is deleted.",
+    "logged_at": "When it was filled in.",
+    "created_at": "When the row was made.",
+    "updated_at": "When it last changed, stamped by itself."
+   }
+  }
+ },
+ "functions": {
+  "availability_guard_attendance": "Refuses to let anybody mark who came unless they have `day.attendance` for that team. A clock-in marks it by itself and is let through.",
+  "church_weather_spot": "Answers where the church is, rounded to about ten kilometres, for the Dashboard's weather when the phone gives no place of its own. Anybody signed in may ask. Nothing comes back until the place has been set.",
+  "clock_in": "The **Clock in** button. Takes one reading from the phone and records the arrival if the person is due in, it is the right time, the reading is good enough and they are near enough. Otherwise it answers why not: already in, not due, not open yet, closed, no place set, too rough, or too far. It then marks them as attended for each team they are down for that day.",
+  "clock_in_add": "Adds a clock-in by hand for somebody, with a time and a reason. If they are already in that day it changes their time instead. Only the Owner and Admins. Refuses a time that has not happened yet, and the time they already have.",
+  "clock_in_address_take": "Takes the oldest clock-in or request still waiting for a street address, clock-ins first, and counts the try. It leaves alone one tried in the last 2 minutes or already tried 5 times.",
+  "clock_in_address_wanted": "Starts the quick address job when a clock-in or request arrives with a position and no address.",
+  "clock_in_addresses_hurry": "Starts a job that looks up addresses every 3 seconds, unless it is already running.",
+  "clock_in_addresses_pending": "Answers whether any address is still to be found or on its way.",
+  "clock_in_addresses_step": "One step of the address lookup: reads any answer that has come back and writes the address, then sends the next question to OpenStreetMap if none is out. Only the position is sent.",
+  "clock_in_addresses_tick": "Does one step of the address lookup, then keeps the quick job going while anything is waiting and stops it when nothing is. The job `clock-in-addresses` also calls it every minute.",
+  "clock_in_admin": "Answers whether a person is the Owner or an Admin. It guards adding, changing and removing a clock-in by hand.",
+  "clock_in_approver_ids": "Lists everybody who may answer a clock-in request, so they can be told of a new one.",
+  "clock_in_ask": "Sends a request to be clocked in, with or without a position, a note and the time they arrived, and tells everybody else who may approve. Refuses somebody already in, not due in, too early, too late, or who has already asked that day, and an arrival time that is not today or is later than now.",
+  "clock_in_audience_is_valid": "Checks the shape of a list of teams and people: only those two kinds, only proper ids, and not too long. Today it is used when the list of who may see a prayer list is saved.",
+  "clock_in_cancel_ask": "Takes back the caller's own request while it is still waiting, and marks the approvers' notices as read.",
+  "clock_in_closes_its_request": "Cancels a person's waiting request when they are clocked in another way that day, and marks the approvers' notices as read.",
+  "clock_in_day_duties": "Lists everybody down for a day, with the service, the team and their call time: the rota, and also Yes answers when that setting is on. Used by the reminders, the still-to-come list and Arrivals.",
+  "clock_in_day_ends": "Answers when clocking in closes for a day: when its last service ended, or is planned to end, counting minutes added during it. With no times to go on, midnight at the end of the day.",
+  "clock_in_day_teams": "Lists which teams each person who clocked in that day belongs under: the teams they were down for or, with none, the teams they are on. Empty for anybody who may not see the clock-ins.",
+  "clock_in_decide": "Approves or declines a request. Approving clocks the person in at the time they said they arrived, or when they asked, and marks them as attended. They are told either way. Needs `clockin.approve`. Refuses a request that is no longer waiting, and the caller's own unless they are the Owner.",
+  "clock_in_duties": "Lists what one person is down for on a day, with each call time: their rota places, and also their Yes answers for teams they are on when that setting is on.",
+  "clock_in_first_call": "Answers a person's first call time on a day. Somebody on no rota is given the earliest of their teams' call times, if there is a service that day. No answer means they are not due in.",
+  "clock_in_history_from_row": "Writes a line of history when a clock-in is made, its time changes or it is removed, with who did it and why. It is silent about the nightly deleting and about a deleted account.",
+  "clock_in_mark_present": "Marks a person as attended for every service and team they are down for that day, setting their answer to Yes, and answers how many teams. For a service that has finished it only ticks answers that were already Yes.",
+  "clock_in_member_teams": "Lists the teams a person is on, or leads as Head or Assisting Head.",
+  "clock_in_place_stamp": "Writes who set the church's place and when, whatever was sent.",
+  "clock_in_remove": "Removes a clock-in, with a reason that goes into the history. Only the Owner and Admins. It leaves the attended mark as it is.",
+  "clock_in_restamp_calls": "When a team's call time for today or a later day changes, puts the new first call time on the clock-ins of that day. Past days are left as they were.",
+  "clock_in_set_time": "Changes the time of a clock-in, with a reason. Only the Owner and Admins. The new time has to be on the same day.",
+  "clock_in_short_address": "Turns a map answer into a short address: street, area, town and postcode, each once. Says \"No street address here\" when there is nothing to use.",
+  "clock_in_stamp_call": "Writes the person's first call time on a new clock-in, so early and late can be told later.",
+  "clock_in_still_out": "Lists who is down for a day and has not clocked in, by team, with their call time and whether they have a request waiting. Empty for anybody who may not see the clock-ins.",
+  "clock_in_where_am_i": "Answers whether a phone is at church: in, out, not sure, or no place set, with a rounded distance. It saves nothing. Anybody signed in may ask.",
+  "delete_old_clock_ins": "Deletes clock-ins, their history and requests once they are older than the church keeps them (28 days out of the box), and the notes of who was reminded after 2 days. Run by the job `delete-old-clock-ins` at 02:50 UTC each night.",
+  "delete_old_on_my_way": "Deletes what people said about arriving on any day before today. Run by the job `delete-old-on-my-way` at 02:40 UTC each night.",
+  "may_approve_clock_ins": "Answers whether a person has `clockin.approve`: the Owner and Admins out of the box.",
+  "may_see_clock_ins": "Answers whether a person sees every clock-in: `clockin.view`, or Overwatch with its switch for the page on.",
+  "my_clock_in_today": "Gives the Dashboard all it needs for the caller's own button: whether they are due, when it opens and closes, whether they are in, and how their request stands.",
+  "next_clock_in_address": "Always answers that nothing is waiting, because the database looks addresses up itself. Only the server function `clock-in-address` calls it.",
+  "on_my_way_say": "Saves that the caller is on the way, with how many minutes (0 to 240), or cannot make it. Their Heads are told of \"cannot make it\" and of coming after all, 3 times a day at most. Refuses somebody not due in or already in, a day whose services are over, and everybody when the church has switched it off.",
+  "on_my_way_tell_heads": "Sends a notice to the Heads and Assisting Heads of the teams a person is down for that day or, with none, the teams they are on. Never to the person themselves.",
+  "send_clock_in_reminders": "Runs every minute. Sends \"Clock in when you arrive\" once a day to each person on the rota (and each Yes, when that setting is on) who is not in yet, when their clock-in opens, for up to 30 minutes after that. Sends nothing until the church's place is set.",
+  "send_on_my_way_asks": "Runs every minute. Asks each person on the rota (and each Yes, when that setting is on) who has not clocked in, asked to be clocked in, or said anything when they will be there, from their call time until 20 minutes after it. Once a day each. Sends nothing when the church has switched it off or its place is not set.",
+  "set_clock_in_address": "Writes a found street address on the clock-in or request it was looked up for, and on the clock-in made from that request."
+ }
+}

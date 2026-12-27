@@ -47,6 +47,25 @@ updates:
         patterns: ['*']
         update-types: [minor, patch]
 
+  # The documentation's own packages (documentation/README.md).
+  - package-ecosystem: npm
+    directory: /documentation
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/London
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    groups:
+      documentation-minor-and-patch:
+        applies-to: version-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+
   # The AI assistant's backend: built and tested, not deployed.
   - package-ecosystem: pip
     directory: /backend

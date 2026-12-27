@@ -1,0 +1,234 @@
+{
+ "title": "Staff rota and guest pastors",
+ "description": "The church staff's rota and time sheets, and the directory of visiting pastors with their visits.",
+ "intro": "Two separate things are kept here. The first is the [Staff Rota](/screens/staff-rota): the church's staff, what each is down to work, and what they worked. The second is [Guest Pastors](/screens/guest-pastors): visiting pastors, their visits, and the form they fill in without an account.\n\nThey share no rows. Both are for a small group, each with its own right in [Access & Privileges](/settings/access-and-privileges):\n\n| Right | What it opens | Out of the box |\n| --- | --- | --- |\n| `staff.manage` | The staff list, the rota and the time sheets | Pastors. An Admin's cell starts with a saved No, which can be changed there |\n| `guests.pastors` | The guest pastors directory and everything on it | Pastors and Admins |\n\nThe Owner always has both. Staff do not see their own rows here, and a guest pastor has no account, so neither reads these tables directly.\n\n## The staff rota\n\n- `church_staff` is the list of who is staff.\n- `staff_shifts` has one row for each thing put down for a person on a day: work, a holiday, sickness or a day off. Work has a plan, and later what was really worked.\n- `staff_weeks` has one row for each week that has been signed off for a person. While it is there, nothing in that week can change.\n\n```mermaid\nflowchart TD\n  A[\"Somebody is put on the staff list\"] --> B[\"Their week is planned, day by day\"]\n  B --> C[\"What was worked is filled in\"]\n  C --> D{\"Every work day filled in?\"}\n  D -- \"No\" --> C\n  D -- \"Yes\" --> E[\"The week is signed off, a row in staff_weeks\"]\n  E --> F[\"Nothing in that week can change\"]\n  F -- \"Take the sign-off back\" --> C\n```\n\n## Guest pastors\n\n`guest_pastors` is the directory: one row for each pastor. `guest_pastor_visits` has a row for each time they come. The files, talks, money and emails hang from those.\n\n```mermaid\nerDiagram\n  guest_pastors ||--o{ guest_pastor_visits : \"comes on\"\n  guest_pastors ||--o{ guest_pastor_files : \"has files\"\n  guest_pastor_visits |o--o{ guest_pastor_files : \"files about one visit\"\n  guest_pastor_visits ||--o{ guest_pastor_talks : \"speaks at\"\n  guest_pastor_visits ||--o{ guest_pastor_money : \"paid outside a claim\"\n  guest_pastor_visits |o--o{ guest_pastor_mail : \"emails\"\n  services |o--o{ guest_pastor_talks : \"is on\"\n  guests |o--o{ guest_pastors : \"same person on the guest list\"\n```\n\nA visit has its own link, which ends in a `token`: 32 letters and numbers, chosen by chance. Whoever has the link can see that one visit and fill in its form until the end of the visit's last day. A visit with no days closes 180 days after it was added.\n\nThere are two ways in:\n\n- **The church adds the pastor**, adds a visit, and emails or copies them its link. The pastor fills in the [guest form](/screens/guest-form), or the church fills it in for them.\n- **The open link** (`guest_open_link`), when it is turned on. Anybody with it can write themselves in. They wait, marked `pending`, until somebody who keeps the directory presses **Approve**.\n\nPhotographs and files are in the private `guest-pastors` store, not in the tables. A signature is not a picture: it is the path of the pen, kept with the answers on the visit. A pastor or a visit that is removed goes whole to [Recently deleted](/data/recently-deleted) for 30 days. The emails about it stay, and are joined to it again if it is put back.",
+ "tables": {
+  "church_staff": {
+   "what": "One member of staff: their name, what they do and the hours they are contracted for. They may have an account or be written in by name.",
+   "made": "Made with **Add somebody** on the [Staff Rota](/screens/staff-rota), and changed there with **Details**, **Take off the list** and **Put back**.",
+   "read": "The Owner and whoever holds `staff.manage` (Pastors out of the box; an Admin's cell starts at No). The member of staff themselves cannot, unless they hold it.",
+   "write": "The same people, straight from the page: add, change and take off the list. The page has no button that deletes one. A row that has shifts or signed-off weeks cannot be deleted, so that the church's record of hours stays.",
+   "kept": "For good. The page never deletes one: it takes them off the list and keeps their hours.",
+   "grows": "One small row for each member of staff, about 100 to 200 bytes.",
+   "columns": {
+    "id": "The row's own number.",
+    "user_id": "Their account, if they have one. Each account can be on the list once. Emptied if the account is deleted.",
+    "name": "Their name, 1 to 120 characters. Copied from the account when it was chosen, and can be changed here.",
+    "job_title": "What they do. Up to 120 characters. May be empty.",
+    "weekly_hours": "The hours a week they are contracted for, 0 to 100, with up to two decimals. Empty means not set, and no balance is worked out.",
+    "active": "True while they are on the list. False puts them under \"No longer on the list\", with their hours kept.",
+    "created_at": "When they were added."
+   }
+  },
+  "staff_shifts": {
+   "what": "One thing down for one member of staff on one day: a shift, a holiday, sickness or a day off. A person may have more than one on a day, such as a morning and an evening.",
+   "made": "Made and changed by pressing a day on the [Staff Rota](/screens/staff-rota), and by **Copy last week's plan**. **Worked as planned** copies the plan into what was worked.",
+   "read": "The Owner and whoever holds `staff.manage` (Pastors out of the box; an Admin's cell starts at No). The member of staff themselves cannot, unless they hold it.",
+   "write": "The same people. The database refuses every change to a day in a week that has been signed off for that person, until the sign-off is taken back.",
+   "kept": "For good. No timed job removes any. **Take off** deletes one at once, and it does not go to Recently deleted.",
+   "grows": "One row for each thing put down, so about seven a week for somebody with every day filled in. A row is about 100 to 150 bytes, plus the note.",
+   "columns": {
+    "id": "The row's own number.",
+    "staff_id": "Whose day it is.",
+    "day": "The date.",
+    "kind": "What the day is: `work`, `holiday`, `sick` or `off` (a day off).",
+    "starts": "The planned start, church time. Needed for work.",
+    "ends": "The planned finish, church time. Later than the start, on the same day.",
+    "break_minutes": "The planned break in minutes, 0 to 480, and shorter than the shift.",
+    "note": "Anything to say about the day. Up to 300 characters.",
+    "worked_starts": "When they really started. Empty until it is filled in. Only for work.",
+    "worked_ends": "When they really finished. Filled in together with the start, and later than it.",
+    "worked_break": "The break they really took, in minutes, 0 to 480, and shorter than the time they worked. Empty until what was worked is filled in.",
+    "created_at": "When it was put down."
+   }
+  },
+  "staff_weeks": {
+   "what": "One week signed off for one member of staff. The row being there is what makes the week final.",
+   "made": "Made with **Sign off the week** on the [Staff Rota](/screens/staff-rota), and deleted with **Take the sign-off back**.",
+   "read": "The Owner and whoever holds `staff.manage` (Pastors out of the box; an Admin's cell starts at No). The member of staff themselves cannot, unless they hold it.",
+   "write": "The same people may add one or take it back. Nobody can change one. A week cannot be signed off while a work day in it does not say what was worked.",
+   "kept": "For good, unless the sign-off is taken back.",
+   "grows": "One small row a week for each member of staff, well under 200 bytes.",
+   "columns": {
+    "staff_id": "Whose week it is.",
+    "week": "The Monday the week starts on. No other day is accepted. There is one row for each person and week.",
+    "approved_by": "Who signed it off. Set by the database, not by the page. Emptied if their account is deleted.",
+    "approved_name": "Their name as it was then, so the sign-off still says who after an account goes.",
+    "approved_at": "When it was signed off."
+   }
+  },
+  "guest_pastors": {
+   "what": "One visiting pastor in the directory, with how to reach them and the church's own notes.",
+   "made": "Made with **Add a guest pastor** on [Guest Pastors](/screens/guest-pastors), or by somebody who wrote themselves in by the open link. Changed on [their page](/screens/guest-pastor), and by the contact details they send on their own form.",
+   "read": "The Owner and whoever holds `guests.pastors` (Pastors and Admins out of the box). A pastor filling in a form sees only their own contact details, never the notes.",
+   "write": "Nobody directly. Only through the functions, which ask for `guests.pastors`. While the open link is on, somebody with it can add themselves, waiting to be approved. Somebody with a form's link can change that pastor's own contact details and photo by sending the form.",
+   "kept": "Until somebody removes it. No timed job removes any by age. Removing the pastor moves it with everything on it to [Recently deleted](/data/recently-deleted) for 30 days, and it can be put back. Joining two entries into one deletes the spare for good. A photo or file in the store that nothing points to any more is cleared out after a day, the next time somebody opens Guest Pastors.",
+   "grows": "One row for each visiting pastor. Usually under 1 kB; the notes can add 4 kB. The photo is a file, not in the row.",
+   "columns": {
+    "id": "The row's own number.",
+    "number": "A running number, given in order, for the church to refer to.",
+    "title": "What goes before the name, such as Pastor or Dr. Up to 30 characters.",
+    "name": "Their name, 2 to 120 characters.",
+    "email": "Their email address, up to 254 characters. The visit's emails go here. May be empty.",
+    "phone": "Their main phone number, 5 to 30 characters. May be empty.",
+    "home_church": "The church they come from. Up to 160 characters.",
+    "place": "The town or country they come from. Up to 160 characters.",
+    "photo_path": "Where their photo is in the private `guest-pastors` store: under `pastor/` if the church added it, under `form/` if they sent it. Empty for none.",
+    "notes": "The church's own notes about them. Up to 4,000 characters. Never shown to the pastor.",
+    "guest_id": "The same person on the church's guest list, so that expense claims paid to them show on their page. Emptied if that entry is deleted.",
+    "created_by": "Who added them. For somebody who wrote themselves in, whoever approved them, and empty until then. Emptied if the account is deleted.",
+    "created_at": "When they were added.",
+    "updated_at": "When their details were last changed.",
+    "more_phones": "Up to two other numbers, each with a label: `mobile`, `whatsapp`, `office`, `home` or `other`. Not used to spot that two entries are the same person.",
+    "pending": "True for somebody who wrote themselves in by the open link and has not been approved yet."
+   }
+  },
+  "guest_pastor_visits": {
+   "what": "One visit by a guest pastor: the days, the form they sent back, and what the church has arranged for them.",
+   "made": "Made with **Add a visit** on [their page](/screens/guest-pastor), or when somebody writes themselves in by the open link. The pastor fills in the answers on the [guest form](/screens/guest-form), or the church does it with **Fill it in for them**. The arrangements are written under \"What they see of their visit\".",
+   "read": "The Owner and whoever holds `guests.pastors` (Pastors and Admins out of the box). Whoever has the visit's link sees its occasion, days, arrangements, talks and answers, through the form's own function. They never see the church's notes.",
+   "write": "Nobody directly. Only through the functions, which ask for `guests.pastors`. The pastor can send the form, and send it again to correct it, until the link closes. The church cannot write over answers the pastor sent themselves.",
+   "kept": "Until somebody removes it. No timed job removes any by age. Removing the visit or its pastor moves it with everything on it to [Recently deleted](/data/recently-deleted) for 30 days, and it can be put back.",
+   "grows": "One row for each visit. Usually 1 to 5 kB once the form is in. A drawn signature can add up to 12 kB and the arrangements up to about 6 kB.",
+   "columns": {
+    "id": "The row's own number.",
+    "pastor_id": "Whose visit it is.",
+    "occasion": "What they are coming for. Up to 120 characters.",
+    "from_date": "The first day. Empty while the pastor has been asked to say which days.",
+    "to_date": "The last day. On or after the first, and at most 120 days after it. Empty whenever the first day is.",
+    "token": "The 32 letters and numbers at the end of the visit's link. Each visit has its own.",
+    "answers": "What the form says, as one bundle: contact details, travel, where they will stay, access needs, food, anything else, and the name, the drawn signature and the date that confirm it. Only the questions the form asks are kept, each to its own length.",
+    "submitted_at": "When the form was first sent or filled in.",
+    "answered_at": "When it was last sent or changed.",
+    "answer_count": "How many times the pastor has sent it. Filling it in for them does not count. After 30 the form takes no more.",
+    "notes": "The church's own notes on the visit. Up to 4,000 characters. Never shown to the pastor.",
+    "maybe_same_as": "Another entry in the directory with the same email address or phone number, for somebody to look at. Set each time the pastor sends the form. Emptied when somebody says whether the two are the same, and if that entry goes.",
+    "created_by": "Who added the visit. Empty if it came by the open link, or the account is gone.",
+    "created_at": "When it was added. A visit with no days counts its 180 days from here.",
+    "updated_at": "When it was last changed.",
+    "answers_by": "Who at the church filled the form in for them. Empty when the pastor did it, or nobody has yet. Emptied if their account is deleted.",
+    "days_theirs": "True when the pastor says which days they are coming, on the form. It becomes false once the church sets the days itself, and the form no longer moves them.",
+    "plan": "What the church has arranged and the pastor sees: where they stay, who meets them and their phone number, travel, meals, the order of the days, and a note. Each part has its own limit, from 30 to 2,000 characters."
+   }
+  },
+  "guest_pastor_files": {
+   "what": "One file about a guest pastor, or about one of their visits. The file itself is in the private `guest-pastors` store.",
+   "made": "Added and removed on [their page](/screens/guest-pastor). The file goes up first and `guest_file_add` then writes the row.",
+   "read": "The Owner and whoever holds `guests.pastors` (Pastors and Admins out of the box).",
+   "write": "Nobody directly. Only through the functions, which ask for `guests.pastors`.",
+   "kept": "Until somebody removes the file, which is for good, or removes the visit or the pastor, which moves it to Recently deleted with them for 30 days.",
+   "grows": "At most 200 files for one pastor. The row is a few hundred bytes. The file is a PNG, JPG, WebP, PDF or Word document, up to 10 MB.",
+   "columns": {
+    "id": "The file's own number.",
+    "pastor_id": "Whose file it is.",
+    "visit_id": "The visit it is about. Empty when it is about the pastor in general.",
+    "path": "Where it is in the store, under `files/` and the pastor's number. No two are the same.",
+    "file_name": "The name it had when it was chosen. 1 to 120 characters.",
+    "mime": "What sort of file it is, such as `application/pdf`.",
+    "bytes": "Its size in bytes.",
+    "added_by": "Who added it. Emptied if their account is deleted.",
+    "created_at": "When it was added."
+   }
+  },
+  "guest_pastor_talks": {
+   "what": "One service a guest pastor speaks at on a visit, with the topic.",
+   "made": "Added, changed and removed on the visit, on [their page](/screens/guest-pastor).",
+   "read": "The Owner and whoever holds `guests.pastors` (Pastors and Admins out of the box). The pastor sees the service, date, time and topic on their link.",
+   "write": "Nobody directly. Only through the functions, which ask for `guests.pastors`.",
+   "kept": "As long as the visit, unless it is taken off, which is for good. If the service itself is deleted, this keeps its name and date.",
+   "grows": "A few small rows for each visit, a few hundred bytes each.",
+   "columns": {
+    "id": "The row's own number.",
+    "visit_id": "The visit it is part of.",
+    "service_id": "The [service](/database/services). Emptied if the service is deleted.",
+    "on_date": "The date, kept here so it stays when the service goes.",
+    "service_name": "What the service was called. 1 to 120 characters.",
+    "topic": "What they speak on. Up to 300 characters. May be empty.",
+    "created_by": "Who added it. Emptied if their account is deleted.",
+    "created_at": "When it was added."
+   }
+  },
+  "guest_pastor_money": {
+   "what": "One sum the church paid for a visit without an [expense claim](/screens/expense-claims), such as a gift. It is a note of what was paid; nothing is paid from here.",
+   "made": "Added, changed and removed on the visit, on [their page](/screens/guest-pastor).",
+   "read": "The Owner and whoever holds `guests.pastors` (Pastors and Admins out of the box). The pastor never sees it.",
+   "write": "Nobody directly. Only through the functions, which ask for `guests.pastors`.",
+   "kept": "As long as the visit. Removing one sum by itself is for good.",
+   "grows": "A few small rows for each visit, about 100 to 400 bytes each.",
+   "columns": {
+    "id": "The row's own number.",
+    "visit_id": "The visit it was for.",
+    "kind": "What it was for: `honorarium` (a thank-you payment for speaking), `travel`, `accommodation`, `meals`, `gift` or `other`.",
+    "amount_pence": "How much, in pence: £20 is 2000. More than nothing and at most £100,000.",
+    "note": "Anything to say about it. Up to 300 characters.",
+    "paid_on": "The day it was paid. May be empty.",
+    "created_by": "Who wrote it down. Emptied if their account is deleted.",
+    "created_at": "When it was written down."
+   }
+  },
+  "guest_pastor_mail": {
+   "what": "One email to a guest pastor, waiting, sent or failed.",
+   "made": "Written by **Email them the link**, **Email a reminder** and **Email them the details** on [their page](/screens/guest-pastor), and once by itself to say thank you the first time the pastor sends the form with an email address. Somebody still waiting to be approved gets none. A trigger then hands it to `push-notify`, the server function that sends it and marks how it went.",
+   "read": "The Owner and whoever holds `guests.pastors` (Pastors and Admins out of the box).",
+   "write": "Nobody directly. The functions add a row, and the server marks it sent or failed.",
+   "kept": "For good. No timed job removes any. When the visit is removed the row stays, no longer joined to it, and is joined again if the visit is put back.",
+   "grows": "One row for each email. For one visit the link can be emailed six times at most, reminders included, and the details six times. A row is about 1 kB, or up to about 7 kB with full arrangements in it.",
+   "columns": {
+    "id": "The email's own number.",
+    "visit_id": "The visit it is about. Emptied when the visit is removed.",
+    "kind": "Which email: `invite` (the link), `reminder` (the link again), `received` (thank you for the form) or `plan` (what is arranged).",
+    "email": "The address it went to, as it was then.",
+    "facts": "Everything the email says, copied in when it was written: the name, occasion, days, the link's token, who it is from, whether they have filled in a form before, and for `plan` the arrangements and talks.",
+    "created_at": "When it was written.",
+    "sent_at": "When the email service took it. Empty while it waits, or if it failed.",
+    "failed": "Why it could not be sent, up to 300 characters. Empty otherwise. A failed one is not sent again by itself."
+   }
+  },
+  "guest_open_link": {
+   "what": "The one link anybody can use to write themselves in as a guest pastor. There is one row while the link is on, and none while it is off.",
+   "made": "Made, replaced and deleted with **Turn it on**, **Replace it** and **Turn it off** on [Guest Pastors](/screens/guest-pastors).",
+   "read": "The Owner and whoever holds `guests.pastors` (Pastors and Admins out of the box).",
+   "write": "Nobody directly. Only through `guest_open_link_set`, which asks for `guests.pastors`.",
+   "kept": "Until the link is turned off or replaced. An old link stops working at once.",
+   "grows": "Never more than one small row.",
+   "columns": {
+    "only_one": "Always true. It is the table's key, which is what stops there being a second row.",
+    "token": "The 32 letters and numbers at the end of the link. Replacing the link makes new ones.",
+    "turned_on_by": "Who turned it on. Emptied if their account is deleted.",
+    "turned_on_at": "When it was turned on."
+   }
+  }
+ },
+ "functions": {
+  "guest_form_clean": "A helper: takes what a form sent and keeps only the answers the form asks for, with spare spaces taken off. Refuses an answer that is too long, and dates, choices, phone numbers or a signature that are not in the right form. Used by the server only.",
+  "guest_form_may_upload": "Answers whether a photo may be uploaded from a form's link. Works signed out. The visit's form must still be open, the name must be in that link's own folder and end in jpg, jpeg, png or webp, and there may be at most five for one link.",
+  "guest_form_submit": "Saves the form a guest pastor sends from their link. Works signed out. Refuses a link that is unknown or closed, a form sent 30 times already, and one with no name, no way to reach them, no confirmation or no signed name, or with impossible dates. Updates their contact details and photo, sets the days of the visit if they were asked for them, notes another entry that looks like the same person, tells everybody who keeps the directory, and thanks the pastor by email the first time, unless they are still waiting to be approved.",
+  "guest_form_view": "What a guest pastor sees when they open their link: the occasion, the days, what is arranged, when they speak, and the form with what is already known filled in, from the directory and from their last visit. Travel, needs for that visit, the confirmation and the signature are never carried over. Works signed out. A closed link says so, and an unknown one gives nothing. Never gives the church's notes.",
+  "guest_open_link_set": "Turns the open link on, or on again with a new address, or off. Replacing it stops the old address at once. For whoever holds `guests.pastors`.",
+  "guest_open_submit": "Saves what somebody sends by the open link: a new entry waiting to be approved, with a visit of its own, and gives them their own link to come back to. Works signed out. Refuses it when the link is off, when there is no name, and when too many are waiting or have just come in. Tells everybody who keeps the directory. Sends no email.",
+  "guest_open_view": "Answers whether an open link is the one that is on now. Works signed out, and says nothing else.",
+  "guest_pastor_alike": "A helper: finds other entries that look like the same person, by email address, by the last nine digits of the phone number, or by name. Used by the server only.",
+  "guest_pastor_approve": "Takes somebody off the waiting list and into the directory, and records who did it. For whoever holds `guests.pastors`. Refuses it if they are no longer waiting.",
+  "guest_pastor_link_guest": "Joins a guest pastor to the entry for the same person on the church's guest list, or takes the join off. For whoever holds `guests.pastors`. Refuses a guest or a pastor who is not there.",
+  "guest_pastor_mail_done": "Marks an email sent, or failed and why. Called only by the server function that sends them.",
+  "guest_pastor_mail_for": "Gives the emails it is asked for that have not been sent and have not failed. Called only by the server function that sends them.",
+  "guest_pastor_mail_send": "Runs when emails are written, and hands them to `push-notify` to send. If the address or key it needs is not set up, nothing is sent and it is noted in [App Health](/settings/app-health).",
+  "guest_pastor_merge": "Joins two entries for the same person: moves the visits and files to the one that is kept, fills in what it did not have, puts the notes together, and deletes the other for good. For whoever holds `guests.pastors`. Refuses the same entry twice, or one that is gone.",
+  "guest_pastor_remove": "Moves a guest pastor, with every visit, file, talk and sum, to Recently deleted for 30 days. For whoever holds `guests.pastors`. Does nothing if they are already gone.",
+  "guest_pastor_save": "Adds a guest pastor, or changes one. For whoever holds `guests.pastors`. Refuses a name under two characters or a bad email address. A new one with an email address or phone number already in the directory opens the entry that is there; one with the same name asks first. When a new one is added and exactly one person on the guest list has that name, with no other pastor joined to them, the two are joined.",
+  "guest_pastor_set_photo": "Puts a photo on a guest pastor or takes it off. For whoever holds `guests.pastors`. Refuses a file that was not uploaded for that pastor.",
+  "guest_visit_answers_save": "Saves a form the church fills in for a pastor, for example from paper. For whoever holds `guests.pastors`. Refuses it if the pastor has sent it themselves, or if nothing was filled in. Updates the contact details in the directory, and sets the days of the visit if the pastor was to say them. The confirmation and signature are left out, because only the pastor can give them.",
+  "guest_visit_facts": "A helper: gathers what an email about a visit says: the pastor's name, the occasion, the days, the link's token, who it is from, and whether they have filled in a form for another visit. Used by the server only.",
+  "guest_visit_is_different": "Says that two entries that looked alike are different people, so the visit stops asking. For whoever holds `guests.pastors`.",
+  "guest_visit_open": "A helper: answers whether a visit's link still takes a form. Yes until the end of its last day, or for 180 days from being added when it has no days.",
+  "guest_visit_plan_save": "Saves what is arranged for a visit, which the pastor sees on their link. For whoever holds `guests.pastors`. Each part is trimmed to its limit, and an empty one is dropped.",
+  "guest_visit_remove": "Moves one visit, with its files, talks and sums, to Recently deleted for 30 days. For whoever holds `guests.pastors`. Does nothing if it is already gone.",
+  "guest_visit_save": "Adds a visit or changes one. For whoever holds `guests.pastors`. Needs both days, unless the pastor is to say which days. Refuses a visit over 120 days, or one that ends before it starts. Once the church has set the days, the pastor cannot be asked for them on that visit.",
+  "guest_visit_send": "Emails a pastor the link to their visit: an invitation the first time, a reminder after that. For whoever holds `guests.pastors`. Refuses it when the link has closed, when there is no email address, within a minute of the last one, and after six.",
+  "guest_visit_send_plan": "Emails a pastor what is arranged for their visit. For whoever holds `guests.pastors`. Refuses it when nothing is arranged and no service is put down yet, when the link has closed, when there is no email address, within a minute of the last one, and after six.",
+  "guest_visit_talks": "A helper: lists the services a pastor speaks at on a visit, with the date, topic and first start time. Used by the server only.",
+  "staff_copy_week": "Copies one week's plan to another for everybody on the staff list, and says how many shifts it copied. For whoever holds `staff.manage`. Both dates must be Mondays, and not the same one. Copies work and days off, not holidays, sickness or what was worked. Leaves out anybody who already has something down that week or whose week is signed off.",
+  "staff_shift_week_open": "Runs before a day on the rota is added, changed or removed, and refuses it if that person's week is signed off. A day being moved is checked in both weeks.",
+  "staff_week_stamp": "Runs when a week is signed off. Writes who signed it and when, and refuses it while a work day in that week does not say what was worked."
+ }
+}

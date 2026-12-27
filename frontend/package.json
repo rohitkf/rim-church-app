@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node scripts/check-vercel-rewrite.mjs && tsc -b && vite build",
+    "documentation": "npm --prefix ../documentation ci --no-audit --no-fund && npm --prefix ../documentation run build -- --outDir ../frontend/dist/documentation",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",

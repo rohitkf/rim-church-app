@@ -1,0 +1,21 @@
+{
+  "screens/dashboard": ["home"], "screens/calendar": ["events"], "screens/service-planner": ["service-planner"], "screens/running-order": ["service-planner_n1"],
+  "screens/service-templates": ["service-planner_templates"], "screens/countdown": ["countdown"], "screens/set-lists": ["set-lists"], "screens/songs": ["songs"],
+  "screens/stage-layout": ["stage_n1"], "screens/availability": ["availability"], "screens/team-rota": ["rota"], "screens/checklists": ["checklists"],
+  "screens/team-preparation": ["checklists_d1_n1"], "screens/debriefs": ["debriefs"], "screens/issues": ["issues"], "screens/clock-in": ["clock-in", "location"],
+  "screens/arrivals": ["on-my-way"], "screens/teams": ["departments"], "screens/team-page": ["departments_d1"], "screens/inventory": ["inventory"],
+  "screens/inventory-team": ["inventory_d1"], "screens/messages": ["messages"], "screens/team-chat": ["team-chat"], "screens/polls": ["polls"],
+  "screens/church-updates": ["updates"], "screens/feedback": ["feedback"], "screens/volunteers": ["volunteers"], "screens/person": ["volunteers_u7"],
+  "screens/families": ["families"], "screens/dbs-checks": ["dbs"], "screens/registrations": ["registrations"], "screens/registration-editor": ["registrations_new"],
+  "screens/reception": ["door"], "screens/expense-claims": ["expenses"], "screens/claim-status": ["claim"], "screens/purchase-requests": ["purchases"],
+  "screens/staff-rota": ["staff-rota"], "screens/guest-pastors": ["guest-pastors"], "screens/guest-pastor": ["guest-pastors_gp1"], "screens/guest-form": ["guest-form", "guest-register"],
+  "screens/giving": ["giving"], "screens/giving-records": ["giving-records"], "screens/prayer-requests": ["prayer"], "screens/call-requests": ["calls"],
+  "screens/pastors-diary": ["diary"], "screens/sign-in": ["login"], "screens/sign-up": ["signup"], "screens/reset-password": ["forgot-password"], "screens/privacy-page": ["privacy"],
+  "settings/hall": ["settings"], "settings/profile": ["settings_profile"], "settings/your-account": ["settings_account"], "settings/appearance": ["settings_appearance"],
+  "settings/notifications": ["settings_notifications"], "settings/access-and-privileges": ["settings_access"], "settings/overwatch": ["settings_overwatch"], "settings/general": ["settings_general"],
+  "settings/menu": ["settings_menu"], "settings/page-by-page": ["settings_pages"], "settings/team-rota": ["settings_rota"], "settings/giving": ["settings_giving"],
+  "settings/stage-layout": ["settings_stage"], "settings/clock-in": ["settings_clock-in"], "settings/reception": ["settings_reception"], "settings/prayer": ["settings_prayer"],
+  "settings/call-requests": ["settings_calls"], "settings/send-an-alert": ["settings_alerts"], "settings/app-notices": ["settings_notices"], "settings/onboarding": ["settings_onboarding"],
+  "settings/app-look": ["settings_look"], "settings/app-logo": ["settings_logo"], "settings/video-tutorial": ["settings_video"], "settings/feedback": ["settings_feedback"],
+  "settings/app-health": ["settings_health"], "settings/erase-data": ["settings_data"]
+}

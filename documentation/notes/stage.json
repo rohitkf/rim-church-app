@@ -1,0 +1,185 @@
+{
+ "title": "Stage layouts",
+ "description": "The drawing of where everything and everybody stands for each service, with its notes, its history, its templates and the requests to change it.",
+ "intro": "This area holds the [Stage Layout](/screens/stage-layout) page. Each service has at most one **layout**. A layout holds **blocks**: a named box, a row of seats, or a picture of an item, each of which may carry a person. Every block stands in an **area**, such as the stage or the hall. The areas belong to the whole church and are named in [Settings › Stage Layout](/settings/stage-layout), so every layout has the same ones.\n\n## How the tables join\n\n```mermaid\nerDiagram\n  services ||--o| stage_layouts : \"has at most one\"\n  stage_layouts ||--o{ stage_blocks : \"holds\"\n  stage_areas ||--o{ stage_blocks : \"is where they stand\"\n  stage_layouts ||--o{ stage_comments : \"is talked about in\"\n  stage_blocks ||--o{ stage_comments : \"has notes pinned\"\n  stage_layouts ||--o{ stage_layout_log : \"has a history\"\n  stage_blocks ||--o{ stage_move_requests : \"is asked to move\"\n  stage_template_requests ||--o| stage_templates : \"becomes, when approved\"\n```\n\nA template is not tied to any service. It is a copy of the blocks of one layout, kept as a list inside a single row. It leaves out the people, the locks and the notes. It remembers each block's area by the area's name, not by its id.\n\n## How a layout lives\n\n```mermaid\nflowchart TD\n  A[\"First block added, or a template applied\"] --> B[\"Layout made for the service\"]\n  B --> C[\"Blocks added, moved, coloured, given people\"]\n  C --> D[\"Each change writes a history line\"]\n  D --> C\n  C --> E{\"Service finished?\"}\n  E -->|\"No\"| C\n  E -->|\"Yes\"| F[\"Locked: a record nobody can draw on\"]\n  F --> G[\"Deleted on the weekly clear, or with the service\"]\n```\n\n- \"Finished\" is worked out by `service_has_finished`: the end of the service, plus the church's editing time after it. See [Services](/database/services).\n- The weekly clear is the timed job `clear-stage-layouts`. Out of the box that is Tuesday at 03:00 in the church's own time. Another day and hour, or never, can be chosen in Settings › Stage Layout, under **When layouts clear**. The job looks at ten past each hour, so the layouts go at ten past the chosen one. See [How long things are kept](/data/how-long-things-are-kept).\n- Deleting a layout takes its blocks, comments, history and move requests with it. Areas and templates stay.\n\n## A locked block\n\nAn Admin or the Owner can lock a block. Then nobody can move, change or remove it, the Admins included, until it is unlocked. Somebody who may edit the layout can ask for a move instead.\n\n```mermaid\nflowchart TD\n  A[\"Block is locked\"] --> B[\"Somebody who may edit proposes a new place\"]\n  B --> C[\"Request waits as pending\"]\n  C --> D[\"The Owner and every Admin are told\"]\n  D --> E{\"Answer\"}\n  E -->|\"Approve\"| F[\"The block moves and stays locked\"]\n  E -->|\"Decline\"| G[\"The block stays where it is\"]\n  C -->|\"Withdraw\"| H[\"The request is deleted\"]\n  F --> I[\"Whoever asked is told\"]\n  G --> I\n```\n\n## Who may do what\n\nLooking goes with the page. Drawing is five rights in the grid: `stage.add`, `stage.edit`, `stage.delete`, `stage.comment` and `stage.templates`. Out of the box only the Owner and Admins have them. They can also be given to a whole team in Settings › Stage Layout, under **Who may draw**, and then hold for every layout. Each is all or nothing: there is no \"own team\" answer, because a layout belongs to a service. Areas belong to whoever holds `settings.stage`.\n\nPositions and sizes are in **canvas units**, the drawing's own measure. They are not metres or centimetres. An area is 1200 units wide and 700 deep to begin with, and an ordinary block is 160 by 100.",
+ "tables": {
+  "stage_areas": {
+   "what": "One part of the building that every layout has a panel for, such as the stage or the hall. The app starts with two: Stage and Audience.",
+   "made": "Settings › Stage Layout, under **Areas**: **Add area**, **Save** and **Delete**.",
+   "read": "Anybody signed in.",
+   "write": "The Owner, and whoever holds `settings.stage` (out of the box, Admins).",
+   "kept": "Until somebody deletes it. No job removes it. Deleting an area also deletes every block standing in it, on every layout. Templates keep their blocks: those drawn for that area go in the first area when the template is next applied.",
+   "grows": "Hardly at all: a handful of rows of about 150 bytes each.",
+   "columns": {
+    "id": "The area's own id. Blocks point at it.",
+    "name": "What it is called, 1 to 40 letters. No two areas can have the same name. Templates find their areas by this name.",
+    "width": "How wide its panel is, in canvas units: 400 to 4,000. A new area starts at 1,200.",
+    "height": "How deep its panel is, in canvas units: 300 to 4,000. A new area starts at 700.",
+    "top_label": "The words along the far edge, up to 40 letters, such as \"Back of stage\". A new area starts with \"Back\". The settings page calls it **Far edge says**.",
+    "bottom_label": "The words along the near edge, up to 40 letters. A new area starts with \"Front\". The settings page calls it **Near edge says**.",
+    "position": "Its place in the order, from the top of the picture down, counted from 0. Two with the same number go by name. A new area gets the number of areas there already are.",
+    "created_at": "When it was added."
+   }
+  },
+  "stage_layouts": {
+   "what": "The layout of one service. The row itself holds almost nothing: it is what the blocks, comments and history hang on.",
+   "made": "Made by the first stroke on the [Stage Layout](/screens/stage-layout) page: adding the first block, or applying a template.",
+   "read": "Anybody who may open the Stage Layout page (`page.stage`). Out of the box that is everybody signed in. Nobody signed out.",
+   "write": "Starting one needs `stage.add` or `stage.edit`; changing it needs `stage.edit`; deleting it needs `stage.delete` and no locked block on it. None of it is possible once the service has finished. The page itself never deletes the row: **Clear** takes the blocks off and leaves it.",
+   "kept": "Until the weekly clear (`clear-stage-layouts`) after the service's date, or until the service is deleted, whichever comes first.",
+   "grows": "One row for each service that has been drawn, about 100 bytes. It stays level, because the weekly clear removes old ones.",
+   "columns": {
+    "id": "The layout's own id.",
+    "service_id": "The service it is for. A service can have only one layout. Deleting the service deletes it.",
+    "created_by": "Who started it, when it was started by applying a template. It is left empty when the layout began with a block: who placed that is on the block.",
+    "created_at": "When it was started.",
+    "updated_at": "When a block on it was last changed, or a template last applied. Adding, removing or clearing blocks does not move it. The list of services shows it as \"changed 2 hours ago\"."
+   }
+  },
+  "stage_blocks": {
+   "what": "One thing on one layout: a named box, a row of seats, or a picture of an item, with where it stands, how it looks and who is on it.",
+   "made": "The Stage Layout page: **+ Add block**, **Duplicate**, dragging, and the panel under the drawing. Applying a template makes all of its blocks at once. **Undo** puts removed blocks back as new rows.",
+   "read": "Anybody who may open the Stage Layout page (`page.stage`). Out of the box that is everybody signed in. Nobody signed out.",
+   "write": "Adding needs `stage.add`, changing needs `stage.edit`, removing needs `stage.delete`. All three stop when the service has finished. A locked block cannot be changed or removed by anybody until an Admin or the Owner unlocks it; approving a move request is the only thing that moves it.",
+   "kept": "As long as its layout and its area.",
+   "grows": "Some tens of rows for a full stage, about 250 bytes each. It stays level, because layouts are cleared every week.",
+   "columns": {
+    "id": "The block's own id. A block put back by **Undo** gets a new one.",
+    "layout_id": "The layout it is on. It goes when the layout goes.",
+    "label": "Its name, 1 to 40 letters, such as \"Drums\".",
+    "person_id": "The person standing there, or empty. Emptied if their account is deleted; the block stays.",
+    "color": "Its colour, written as `#` and six digits or letters. It starts blue (`#0A84FF`). The page offers eleven colours.",
+    "x": "How far it is from the left edge of its area, in canvas units. Never below 0.",
+    "y": "How far it is from the top edge of its area, in canvas units. Never below 0.",
+    "w": "Its width in canvas units, 40 to 4,000.",
+    "h": "Its height in canvas units, 40 to 4,000.",
+    "rotation": "How far it is turned, in degrees, from -180 to 180. The page turns it a quarter at a time.",
+    "z": "Which is in front where two overlap: the higher number. **Bring to front** gives it the highest.",
+    "placed_by": "Who added it. The database fills it in, and it never changes. Empty if the account is gone.",
+    "placed_at": "When it was added. The database fills it in, and it never changes.",
+    "updated_by": "Who last changed it. The database fills it in.",
+    "updated_at": "When it was last changed. The database fills it in.",
+    "kind": "What it is: `block` (a named box), `seats` (a row of chairs) or `item` (a picture with a name under it).",
+    "seats": "For a row of seats, how many chairs, 1 to 60 on the page. It is 0 for anything else.",
+    "locked_by": "Who locked it. Empty when it is not locked, or when their account is gone.",
+    "locked_at": "When it was locked. Filled means locked; empty means not.",
+    "area_id": "The area it stands in. Deleting the area deletes the block.",
+    "corners": "How its corners are drawn: `sharp`, which is how it starts, or `rounded`.",
+    "icon": "For an item, which picture, as a short word such as `camera`, `drums` or `pulpit`. An item must have one. Small letters, digits and dashes, up to 32."
+   }
+  },
+  "stage_comments": {
+   "what": "One comment on a layout, or one note pinned to a block.",
+   "made": "**Comments** under the drawing, and **Notes on this block** in the block's panel. A comment is never edited, only deleted.",
+   "read": "Anybody who may open the Stage Layout page (`page.stage`). Out of the box that is everybody signed in. Nobody signed out.",
+   "write": "Writing one needs `stage.comment`, and it is always in the writer's own name. The writer can delete their own; somebody with `stage.delete` can delete anybody's. Nobody can change one. All of it stops when the service has finished.",
+   "kept": "As long as the layout. A note pinned to a block goes when the block goes, which includes clearing the stage and applying a template over it.",
+   "grows": "A few rows a layout, from about 100 to 600 bytes each. It stays level, with the weekly clear.",
+   "columns": {
+    "id": "The comment's own id.",
+    "layout_id": "The layout it is about.",
+    "block_id": "The block it is pinned to. Empty for a comment on the layout as a whole.",
+    "body": "What was written, 1 to 500 letters.",
+    "author": "Who wrote it. Emptied if their account is deleted; the words stay.",
+    "created_at": "When it was written."
+   }
+  },
+  "stage_layout_log": {
+   "what": "One line of a layout's history: what was done, to which block, by whom and when.",
+   "made": "Only the database writes it, through triggers and functions, while somebody works on the layout. A block changed in two ways at once, such as moved and resized, gets one line for each. Changing its corners, its picture, its number of seats or which block is in front writes no line.",
+   "read": "Anybody who may open the Stage Layout page (`page.stage`). Out of the box that is everybody signed in. Nobody signed out. The page shows the newest 200 lines.",
+   "write": "Nobody. There is no way to add, change or delete a line by hand.",
+   "kept": "As long as the layout. A line about a block stays after the block is removed.",
+   "grows": "The fastest of these tables while a stage is being drawn: a line for every drag. A line is about 200 bytes. It stays level, with the weekly clear.",
+   "columns": {
+    "id": "The line's own id.",
+    "layout_id": "The layout whose history it is.",
+    "block_id": "The block it was about. Empty for a line about the whole layout. It is a plain note of the id, so it stays when the block is gone.",
+    "block_label": "What the block was called at that moment.",
+    "kind": "What happened: `added`, `moved`, `resized`, `rotated`, `renamed`, `recoloured`, `assigned` (a person put on or taken off), `deleted`, `commented`, `template_applied`, `cleared`, `locked`, `unlocked`, `move_requested`, `move_approved` or `move_declined`.",
+    "detail": "The particulars, which differ by kind: where from and where to, the old and new size, the old name, the new colour, the person, the template's name and how many blocks it brought and replaced, or the first 120 letters of a comment.",
+    "by": "Who did it. Emptied if their account is deleted.",
+    "at": "When."
+   }
+  },
+  "stage_move_requests": {
+   "what": "Somebody asking for a locked block to go somewhere else, with the place they chose, and the answer.",
+   "made": "**Propose a move** in a locked block's panel, then **Approve**, **Decline** or **Withdraw**. Asking again about the same block replaces that person's waiting request.",
+   "read": "Anybody who may open the Stage Layout page (`page.stage`). Out of the box that is everybody signed in. Nobody signed out.",
+   "write": "Only through functions. Asking needs `stage.edit`; answering is for the Owner and Admins, by who they are and not by a cell in the grid; only whoever asked can withdraw it, and only while it waits.",
+   "kept": "As long as the block, so at longest until the layout is cleared. It also goes if the account of whoever asked is deleted.",
+   "grows": "Very few rows, about 200 bytes each. It stays level, with the weekly clear.",
+   "columns": {
+    "id": "The request's own id. The notifications about it point here.",
+    "block_id": "The locked block.",
+    "layout_id": "The layout the block is on.",
+    "x": "How far from the left edge of its area it should go, in canvas units.",
+    "y": "How far from the top edge of its area it should go, in canvas units.",
+    "w": "The width it should have, 40 to 4,000 units.",
+    "h": "The height it should have, 40 to 4,000 units.",
+    "note": "Why, in the asker's words. Not needed. Up to 300 letters.",
+    "requested_by": "Who asked.",
+    "requested_at": "When they asked.",
+    "status": "`pending` (waiting), `approved` or `declined`.",
+    "decided_by": "Who answered. Empty while it waits.",
+    "decided_at": "When it was answered. Empty while it waits."
+   }
+  },
+  "stage_templates": {
+   "what": "A layout kept to be used again, such as a full band. The whole drawing is in the one row.",
+   "made": "**Templates** on a layout, by somebody who may keep one, or by an Admin saying yes to a request in Settings › Stage Layout. Saving under a name that is already there replaces that template's drawing.",
+   "read": "Anybody signed in.",
+   "write": "Only through functions. Keeping, renaming and deleting need `stage.templates`. Approving somebody's request needs `settings.stage`, or being an Admin or the Owner.",
+   "kept": "Until somebody deletes it. No job removes it, and it is not in Recently deleted.",
+   "grows": "Slowly: only when somebody keeps one. A row is about 250 bytes for each block in it, so a stage of twenty blocks is about 5 kB.",
+   "columns": {
+    "id": "The template's own id.",
+    "name": "What it is called, 1 to 60 letters. No two can have the same name.",
+    "blocks": "The drawing: a list with one entry for each block, saying its area's name, label, colour, place, size, turn, kind, seats, corners and picture. It holds no people, locks or notes.",
+    "created_by": "Who first kept it, or whoever asked for it if it came from a request. Emptied if their account is deleted.",
+    "created_at": "When it was first kept.",
+    "updated_at": "When it was last renamed or replaced."
+   }
+  },
+  "stage_template_requests": {
+   "what": "Somebody asking for a layout to be kept as a template, with a copy of the drawing as it was when they asked, and the answer.",
+   "made": "**Templates** on a layout, by somebody who may edit but may not keep templates themselves. It is answered in Settings › Stage Layout, under **Template requests**. Asking again under the same name, in capitals or not, replaces that person's waiting request.",
+   "read": "Whoever asked sees their own. The Owner, Admins and whoever holds `settings.stage` see them all.",
+   "write": "Only through functions. Asking needs the page and `stage.edit`. Answering needs `settings.stage`, or being an Admin or the Owner.",
+   "kept": "No date and no job removes an answered one. It goes only with the account of whoever asked.",
+   "grows": "Slowly: one row for each request, about 250 bytes for each block in the drawing.",
+   "columns": {
+    "id": "The request's own id. The notifications about it point here.",
+    "name": "The name they would like, 1 to 60 letters.",
+    "blocks": "The drawing as it was when they asked, in the same form as a template's.",
+    "requested_by": "Who asked.",
+    "requested_at": "When they asked.",
+    "status": "`pending` (waiting), `approved` or `declined`.",
+    "decided_by": "Who answered. Empty while it waits.",
+    "decided_at": "When it was answered. Empty while it waits."
+   }
+  }
+ },
+ "functions": {
+  "apply_stage_template": "Puts a template on a service's layout, starting the layout if there is none. Whatever was drawn is taken off first, with the notes pinned to it, and the history gets one line, `template_applied`. It needs `stage.edit`, and `stage.delete` as well if there are blocks to replace. It refuses if the template or service is gone, the service has finished, there are no areas, or a block is locked (it names which). A block whose area no longer has that name goes in the first area.",
+  "checklist_stage_rank": "Nothing to do with the stage: it turns how far a [checklist](/database/checklists) tick has got into a number, so that two can be compared. Waiting is 0, done by a Team Member 1, checked by a Head 2, checked by a Coordinator 3. The function that writes the activity list uses it. It reads nothing.",
+  "clear_stage_layout": "Takes every block off a service's layout, keeps the layout and its history, and writes one line, `cleared`, with how many went. It needs `stage.delete`. It refuses once the service has finished, or while any block is locked (it names which). If there is no layout it does nothing.",
+  "clear_stage_layouts_if_due": "Run by the timed job `clear-stage-layouts` at ten past every hour. When it is the church's chosen day and hour, in the church's own time, it deletes the layouts of services dated before today. If the church has chosen never, it does nothing.",
+  "decide_stage_move": "Answers a request to move a locked block. Yes moves and resizes the block, which stays locked. Either answer goes in the history, a yes together with the usual line for the move itself, and is told to whoever asked, unless they answered it themselves. Only an Admin or the Owner may call it. It refuses if the request is already answered or the block is gone.",
+  "decide_stage_template_request": "Answers a request to keep a layout. Yes adds it to the templates in the asker's name; if the name is taken, the day is added to it, such as \"Full band (03 Sep)\". If that name is taken too, its drawing is replaced. Whoever asked is told either way, unless they answered it themselves. It is for Admins, the Owner and whoever holds `settings.stage`. It refuses a request that is already answered.",
+  "delete_stage_template": "Deletes a template for everybody. Layouts already drawn from it are not touched. It needs `stage.templates`.",
+  "lock_stage_block": "Locks or unlocks one block, and writes it in the history. Only an Admin or the Owner may call it. It refuses if the block is gone or the service has finished, and does nothing if the block is already that way.",
+  "rename_stage_template": "Gives a template another name. It needs `stage.templates`. The database refuses an empty name, one over 60 letters, and one another template has.",
+  "request_stage_move": "Asks for a locked block to be moved, or made another size, with an optional reason. It writes the request and a history line, and tells the Owner and every Admin except whoever asked. Asking again about the same block replaces the waiting request without telling them twice. It needs `stage.edit`. It refuses if the block is gone or not locked, or the service has finished.",
+  "save_stage_template": "Keeps a service's layout as a template. Somebody with `stage.templates` gets it saved at once, replacing any template of the same name, and the answer is `saved`. Somebody with only `stage.edit` sends a request instead, the Owner and the Admins are told, and the answer is `requested`. It refuses a name that is empty or over 60 letters, a service with no layout, anybody who cannot open the page, and anybody with neither right.",
+  "stage_block_lock_guard": "Runs before a block is added or changed. It refuses a lock put on or taken off in any way but through `lock_stage_block`.",
+  "stage_block_log": "Runs after a block is added, changed or removed, and writes the history. It has a line for being added, moved, resized, turned, renamed, recoloured, given a person, and removed. It keeps quiet while a template is applied, the stage is cleared or a lock is changed, because those write a line of their own. A change of corners, picture, number of seats or which block is in front writes nothing.",
+  "stage_block_stamp": "Runs before a block is added or changed. It fills in who placed it and who last changed it, and when, whatever the app sent. A change also moves on the layout's own time of last change.",
+  "stage_comment_log": "Runs after a comment is written, and puts a line in the history with its first 120 letters.",
+  "stage_layout_service": "A helper: says which service a layout belongs to, so the row rules can ask whether that service has finished. Anybody signed in may call it.",
+  "stage_layout_shape": "A helper for the server: turns a layout's blocks into the list a template keeps, area by area and back to front. It leaves out people, locks and notes.",
+  "stage_locked_labels": "A helper for the server: gives the names of the locked blocks on a layout, separated by commas, for the message that refuses to clear it. It gives nothing when none is locked.",
+  "stage_may": "Answers whether a person may do one thing on the stage. For add, edit, delete, comment and templates it asks the grid for `stage.` and that word. For anything else it says yes only to an Admin or the Owner. Anybody signed in may call it.",
+  "withdraw_stage_move": "Deletes a request to move a block. It works only on the caller's own request while it is waiting; on any other it does nothing and says nothing."
+ }
+}

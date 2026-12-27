@@ -97,6 +97,16 @@ describe('the worker and the manifest', () => {
   })
 })
 
+describe('the worker and the documentation', () => {
+  it('leaves every page of it to the network, so none is kept as the app’s own', async () => {
+    const worker = boot(async () => new Response('a page', { status: 200 }))
+    for (const page of ['/documentation', '/documentation/', '/documentation/screens/calendar.html', '/documentation/shots/rota-phone.webp']) {
+      await expect(worker.ask(`${ORIGIN}${page}`), page).rejects.toThrow('to the network')
+    }
+    expect(worker.kept.size).toBe(0)
+  })
+})
+
 describe('the picture beside a notification', () => {
   it('is the church’s icon when the manifest last read names one', async () => {
     const worker = boot(async () => manifestNaming('/app-icon/mabc-logo1/icon-192.png'))

@@ -1,0 +1,176 @@
+{
+ "title": "Teams and guests",
+ "description": "The church's teams, who is on them, the roles they fill, requests to join, and the guest list of people without an account.",
+ "intro": "This area holds the church's teams: what teams there are, who is on them, the roles they fill at a service, and who has asked to join. It also holds the guest list, for people the church knows who have no account.\n\nThe screens that use it are [Teams](/screens/teams), [a team's page](/screens/team-page) and [Volunteers](/screens/volunteers).\n\n## How the tables join\n\nA team is one row in `departments`. In the database a team is called a *department*; on every screen it is a team. Everything else here points at that row.\n\n```mermaid\nerDiagram\n  departments ||--o{ department_members : \"has members\"\n  departments ||--o{ department_guests : \"has guests without an account\"\n  departments ||--o{ department_roles : \"fills roles\"\n  departments ||--o{ department_role_groups : \"groups its roles\"\n  department_role_groups |o--o{ department_roles : \"stands over\"\n  departments ||--o{ team_join_requests : \"is asked to join\"\n  guests ||--o{ department_guests : \"is on\"\n  profiles ||--o{ department_members : \"is on\"\n  profiles ||--o{ team_join_requests : \"asks\"\n  profiles |o--o{ guests : \"a guest who joined\"\n```\n\nTwo words are easy to mix up:\n\n| Word | Meaning | Where it is kept |\n| --- | --- | --- |\n| Guest member | Somebody **on a team** who helps now and then. They are not asked for availability and not counted. | `member_type` is `guest` |\n| A guest on the guest list | Somebody **without an account**. On a team they can be core or guest. | `guests` |\n\nWho **leads** a team is not here. That is in `user_roles`, in [People](/database/people), so a Team Head does not have to be on the team's list of members as well.\n\n## How somebody gets onto a team\n\n```mermaid\nflowchart TD\n  A[\"Added on the team page or Volunteers page\"] --> M[\"On the team\"]\n  B[\"Asks to join a team\"] --> P[\"Request waiting\"]\n  P --> C{\"Head or Admin answers\"}\n  C -->|\"Core or guest\"| M\n  C -->|\"Declined\"| N[\"Told no, may ask again after a day\"]\n  P -->|\"Changes their mind\"| W[\"Withdrawn\"]\n  I[\"Invited with a team named\"] --> S[\"Confirms their account\"] --> M\n  G[\"On the guest list, put on a team by name\"] --> L[\"Linked to their new account\"] --> M\n```\n\nWhen a guest is linked to an account, the database moves everything in one step: their teams, their availability answers and rota places for services still to come, and the running order sessions they were on.\n\nA rota place is not moved for a service the person is already on the rota for, and only teams whose members the person doing the linking may change are carried over.\n\n## Clearing it all\n\n**Clear everything** in [Erase data](/settings/erase-data) deletes every team and what goes with it. The guest list stays. **Clear activity** there deletes nothing in this area; it only adds a role called `Coordinator` to any team that has none by that name.\n\n## What the functions page also holds\n\nSome helpers for [guest pastors](/database/staff-guests), claims, calendar events and arrivals are listed with this area's functions, because their names or their questions are about teams and guests. Their tables are in their own areas.",
+ "tables": {
+  "departments": {
+   "what": "One row is one team: its name, colour, kind and handbook. A **service team** is on the rota, is asked who can serve and has a call time; a **church team** (the office, food, missions) has members, Heads and rights like any other but none of those three.",
+   "made": "Made on the Teams page, in the **Team setup** card (**New team**, then **Create**). The name, colour, kind and removal are on each team's own card there; the sign-off team is chosen in **Team setup**; the handbook is added on the team's own page. Making a service team, or turning a church team into one, also gives it a `Team Coordinator` role by itself.",
+   "read": "Everybody who is signed in sees every team's row, because the rota, the calendar and many lists need the names. The Teams page itself then shows a person only the teams that concern them.",
+   "write": "Add or delete a team: whoever has the right `team.create`, out of the box an Admin (and always the Owner). Change a team: whoever has `team.edit`, out of the box an Admin for every team and a Team Head or Assisting Head for their own. Deleting a team is refused to everybody but the Owner while one of its purchase requests is waiting for its second approval, being bought or bought.",
+   "kept": "For ever, until somebody deletes the team. There is no Recently deleted for a team. Deleting it takes with it its members, guests, roles, role groups, role checklists, permanent people, join requests, Heads' standing for that team, rota places, availability answers, attendance, call times, ready lights, checklists, debriefs, issues, team chat, polls, events that belong to it alone, inventory, purchase requests and the rights given to it. Expense claims, board posts, activity lines, running order sessions and invitations stay, with the team left empty. Its handbook file is not deleted with it: to delete the file too, remove the handbook on the team's page first.",
+   "grows": "Hardly at all: one small row (about 200 bytes) for each team, however long the church uses the app.",
+   "columns": {
+    "id": "The team's own number, used by every table that belongs to a team.",
+    "name": "The team's name. No two teams may have the same one, letter for letter.",
+    "handbook_url": "Where the team's handbook file is in the private `handbooks` store, for example the team's id followed by `/handbook.pdf` or `/handbook.docx`. Empty: no handbook.",
+    "created_at": "When the team was made.",
+    "updated_at": "When the row last changed. Set by the database on every change.",
+    "color": "The team's colour as a web colour code. Empty: the app's standard team colour is used.",
+    "is_service_flow": "Yes on the one team that gives checklists their last signature (**Team that signs checklists off**). At most one team in the church can have it, and only a service team.",
+    "is_worship": "Yes on the one team that keeps the set lists. At most one team, and only a service team. No page changes it.",
+    "kind": "`service` (serves at services: rota, availability, call times) or `church` (the rest of church life). A new team starts as `service`."
+   }
+  },
+  "department_members": {
+   "what": "One row says that one person with an account is on one team, as a core member or as a guest. This is what makes somebody a Team Member. A Team Head's or Assisting Head's standing is kept in `user_roles`, so a Head may lead a team without a row here.",
+   "made": "Added on the team's page (by name or email), on the Volunteers page (**Not on a team yet**), by accepting a request to join, by an invitation that named a team, and when a guest without an account gets one. Core or guest is changed, and people are removed, on the team's page.",
+   "read": "A person sees their own memberships. A team's whole list is seen by its members, its Head and Assisting Heads, Admins and Overwatch. Whoever can open the Volunteers page (`page.volunteers`, out of the box the Admins) sees every team's.",
+   "write": "Whoever has the right `team.members` for that team: out of the box an Admin for every team, a Team Head and an Assisting Head for their own. Accepting a request to join is a separate right, `team.join`.",
+   "kept": "Until the person is taken off the team, or the team or the account is deleted. Taking somebody off ends any role they were permanently in on that team, and with it the upcoming rota places that came from that; rota places given by hand are not touched by this table.",
+   "grows": "One row for each person on each team, under 100 bytes. It follows the size of the teams and does not pile up over time.",
+   "columns": {
+    "id": "The row's own number.",
+    "department_id": "Which team.",
+    "user_id": "Which person (their account). A person is on a team once only.",
+    "member_type": "`core`: expected to serve, asked whether they can, and counted. `guest`: belongs to the team and sees it, but is not asked for availability and not counted. Starts as `core`.",
+    "created_at": "When they were put on the team."
+   }
+  },
+  "department_guests": {
+   "what": "One row says that somebody on the church's guest list, who has no account, is on a team. It is the same thing as `department_members`, for people who cannot sign in.",
+   "made": "Added on the team's page: type a name nobody with an account has, and the page offers to add it (`add_guest_to_team`). Core or guest is changed, and the person removed, in the same place. When the guest is linked to an account on the Volunteers page, the database moves the row to `department_members` by itself.",
+   "read": "The team's members, its Head and Assisting Heads, Admins and Overwatch.",
+   "write": "Whoever has `team.members` for that team: out of the box an Admin for every team, a Team Head and an Assisting Head for their own.",
+   "kept": "Until they are removed, linked to an account, or the team or the guest is deleted. When the row goes, their availability answers and rota places for that team go with it.",
+   "grows": "One row for each guest on each team, about 100 bytes. It gets smaller when guests join the app.",
+   "columns": {
+    "id": "The row's own number.",
+    "department_id": "Which team.",
+    "guest_id": "Which person on the guest list. Each is on a team once only.",
+    "member_type": "`core` or `guest`, meaning the same as for a member. Starts as `core`.",
+    "created_at": "When they were put on the team.",
+    "created_by": "Who put them there. Emptied if that person's account is deleted."
+   }
+  },
+  "department_roles": {
+   "what": "One row is one job that a team fills on its rota, such as camera or drums. The rota's role lists, the checklists for a role and permanent places all start from these rows.",
+   "made": "In the roles card on the team's page: add, rename, move to a group, put in order, delete. Every service team is given a role called `Team Coordinator` by the database.",
+   "read": "Everybody who is signed in.",
+   "write": "Whoever has `team.roles` for that team: out of the box an Admin for every team, a Team Head and an Assisting Head for their own. Giving a role the name Coordinator or Team Coordinator takes more: only an Admin, the Owner, or that team's Head or Assisting Head, because whoever is on the rota in it gets the Team Coordinator's rights for that service.",
+   "kept": "Until somebody deletes it or the team. Deleting a role deletes its checklist items, its permanent people and its place in service templates. Upcoming rota places that came from somebody being permanent in it go too. Rota places given by hand stay, and keep the role's name as words.",
+   "grows": "A handful for each team, about 120 bytes each. It does not grow with time.",
+   "columns": {
+    "id": "The role's own number.",
+    "department_id": "Which team the role belongs to.",
+    "name": "What the role is called. No two in one team may be the same.",
+    "created_at": "When it was added.",
+    "sort_order": "Its place in the team's list: 1 is first. New roles start at 0 until the list is put in order, and roles with the same number go by name.",
+    "group_id": "The group it stands under. Empty: under no group. Emptied when the group is deleted."
+   }
+  },
+  "department_role_groups": {
+   "what": "One row is a heading that a team puts some of its roles under, so that a long list reads in families. It changes how roles are shown, not what anybody may do.",
+   "made": "In the roles card on the team's page: add, rename, delete a group, and move roles into it.",
+   "read": "Everybody who is signed in.",
+   "write": "Whoever has `team.groups` for that team: out of the box an Admin for every team, a Team Head and an Assisting Head for their own.",
+   "kept": "Until somebody deletes it or the team. The roles under it stay, under no group.",
+   "grows": "A few for each team at most, about 100 bytes each.",
+   "columns": {
+    "id": "The group's own number.",
+    "department_id": "Which team.",
+    "name": "The heading: 1 to 60 characters, and different from the team's other groups.",
+    "sort_order": "Its place among the team's groups, lowest first. A group made on the team's page is 0, and groups with the same number go by name.",
+    "created_at": "When it was added."
+   }
+  },
+  "team_join_requests": {
+   "what": "One row is one person asking to join one team, and what was answered.",
+   "made": "Made by the **Join a team** panel on the Teams page, and answered in **Requests to join** on the same page. Both go through functions, which do the checks and send the notifications.",
+   "read": "The person who asked sees their own. Whoever may answer for that team (`team.join`: out of the box an Admin for every team, a Team Head and an Assisting Head for their own) sees that team's. Overwatch sees them all while its Teams page is left on.",
+   "write": "Nobody writes a row directly. Asking takes `team.request_join` (out of the box everybody on a team and the Admins; not a Church Member, a Pastor or Overwatch); answering takes `team.join`; only the person who asked can withdraw. Answered requests can be deleted by whoever has `people.clear_records` (out of the box an Admin). A request still waiting cannot be deleted.",
+   "kept": "For ever, as a record, until somebody with `people.clear_records` presses **Clear them** on the Teams page, which deletes every answered one. Also goes when the team or the person's account is deleted. No timed job touches it.",
+   "grows": "One row each time somebody asks, about 150 bytes. It only shrinks when it is cleared by hand.",
+   "columns": {
+    "id": "The request's own number.",
+    "user_id": "Who asked.",
+    "department_id": "Which team they asked to join. A person can have only one waiting request for a team.",
+    "status": "`pending` (waiting), `approved`, `declined` or `withdrawn`. Starts as `pending`.",
+    "note": "A few words from the person. The app's button does not ask for any, so it is normally empty.",
+    "created_at": "When they asked.",
+    "responded_at": "When it was answered or withdrawn. Empty while it waits.",
+    "responded_by": "Who approved or declined it. Empty when it was withdrawn, or when that account has been deleted.",
+    "granted_type": "For an approved request, how they were let in: `core` or `guest`. Empty otherwise."
+   }
+  },
+  "guests": {
+   "what": "One row is somebody the church knows who has no account: a visiting preacher, or a helper who does not use the app. This is the guest list. It is not the same as a *guest member* of a team, which is only a kind of membership.",
+   "made": "On the guest list at the foot of the Volunteers page; from the service planner, where a name nobody has can be added while choosing who takes a session; and from a team's page. **Now a member** links the guest to the account they have since made.",
+   "read": "Everybody who is signed in, including the title and the note.",
+   "write": "Whoever has `svc.guests`: out of the box an Admin. Somebody with `team.members` can also add a name by putting it on their team, through `add_guest_to_team`.",
+   "kept": "Until somebody removes them. Removing a guest removes them from teams, rotas, availability and running order sessions, past and to come. Expense claims and the guest pastors directory keep their own records and only lose the link. A guest who becomes a member stays on the list, marked as joined.",
+   "grows": "One row for each person, about 150 bytes. It grows slowly, with new names.",
+   "columns": {
+    "id": "The guest's own number.",
+    "name": "Their name. It must be written like a name: letters, spaces, hyphens, apostrophes and full stops, with no numbers or symbols. The database tidies and checks it.",
+    "title": "A word before the name, such as Pastor or Rev. May be empty.",
+    "note": "A few words about who they are. May be empty.",
+    "became_member": "The account they now have. Filling it in is what moves their teams, answers and rota places across. Emptied if that account is deleted.",
+    "created_at": "When they were added.",
+    "created_by": "Who added them, for a guest added on a team's page. Empty for one added on the guest list or in the service planner, and emptied if that account is deleted.",
+    "updated_at": "When the row last changed. Set by the database."
+   }
+  }
+ },
+ "functions": {
+  "add_coordinator_role_to_new_department": "Runs when a team is made, and when a church team becomes a service team. If the team is a service team, it gives it a `Team Coordinator` role.",
+  "add_guest_to_team": "Puts somebody without an account on a team by name. If the guest list already has that name (capitals do not matter) and that guest has not joined, it uses that entry; otherwise it adds one. Needs `team.members` for the team. Refuses an empty name, anything with an `@` in it, and somebody already on the team. The form with a key carries out one press of the button once, even if it is sent twice.",
+  "alert_team": "Sends an alert to one team, or only to the people of one service: it writes the alert into the team's chat, which sets off the notifications, and answers with how many people were told. Needs `msg.alert_team`. Refuses an empty message or one over 500 characters. The form with a key sends once for one press.",
+  "asked_names": "Works out the words for who a claim or a purchase request goes to: team names first, then \"the Pastors\", people named one by one, \"the Owner\", \"the Admins\". Used only by the claims and purchases functions.",
+  "can_view_department_content": "Answers whether a person may see inside a team: yes for its members, its Head and Assisting Heads, Admins, the Owner and Overwatch. The row rules for team members, guests on a team, availability, inventory categories and handbook files rest on it.",
+  "department_guest_gone_takes_answers": "Runs when a guest is taken off a team. Deletes that guest's availability answers and rota places for that team.",
+  "ensure_coordinator_role": "Gives a team a role called `Team Coordinator` if it has none. Used by `add_coordinator_role_to_new_department`.",
+  "event_teams_drop_team": "Runs just before a team is deleted. Takes the team off events and repeating events it shares with other teams, so that those stay. An event that belongs to that team alone is left, and goes with the team.",
+  "event_teams_in_step": "Runs when a calendar event or a repeating event is saved. Tidies its list of teams (no doubles, no blanks) and keeps the event's single-team column (`department_id`) equal to the first team in the list.",
+  "guest_bin_of": "Packs up a guest pastor's visits, talks, money and files, with a note of which emails belonged to which visit, as one bundle for Recently deleted. Used when a guest pastor or a visit is removed.",
+  "guest_bin_put_back": "The other way round: puts that bundle back. Where something it pointed to has gone since, such as a service or the account of whoever wrote it, that link is left empty.",
+  "guest_file_add": "Records a file that has just been uploaded for a guest pastor, or for one of their visits. Needs `guests.pastors`. Refuses a file in the wrong place, one that was not uploaded, a visit that belongs to another pastor, and more than 200 files for one pastor.",
+  "guest_file_orphans": "Lists up to 200 stored files, more than a day old, that no guest pastor, visit, open form or Recently deleted entry uses, so that the app can remove them. Gives nothing to anybody without `guests.pastors`.",
+  "guest_file_remove": "Takes a file off a guest pastor's record and answers with where it was stored, so that the app can delete the file itself. Needs `guests.pastors`.",
+  "guest_joined_moves_teams": "Runs when a guest is linked to an account. Moves their teams across (only teams whose members the person doing it may change), then their availability answers and rota places for services that have not finished, and the running order sessions they were on. A rota place is left behind when they are already on that service's rota under their account. The guest's own rows on teams, rotas and availability are then deleted. Undoing the link later does not move anything back.",
+  "guest_keeper": "The check at the start of the guest pastors functions: stops with \"Only whoever keeps the guest pastors directory can do that.\" unless the person has `guests.pastors` (out of the box Admins and Pastors, and always the Owner).",
+  "guest_money_remove": "Deletes one money line from a guest pastor's visit. Needs `guests.pastors`.",
+  "guest_money_save": "Adds or changes a money line on a guest pastor's visit: what kind, how much in pence, a note, and the day it was paid. Needs `guests.pastors`. Refuses an amount that is missing, nought or less, and a line that is no longer there.",
+  "guest_plan_clean": "Tidies what the church has arranged for a guest pastor's visit (where they stay, a contact, travel, meals, the day's plan, a note): trims it, cuts each part to its limit and drops the empty parts. Used when the plan is saved.",
+  "guest_talk_remove": "Deletes one service from the list of those a guest pastor speaks at on a visit. Needs `guests.pastors`.",
+  "guest_talk_save": "Adds or changes a service a guest pastor speaks at: one from the calendar, or just a day and a name, with a topic. The day and name are kept on the row, so it still reads properly after the service itself has been cleared away. Needs `guests.pastors`. Refuses a line with no day or no name, a service that is no longer on the calendar, and a change to a line that is no longer on the visit.",
+  "guest_today": "Today's date by the church's own clock.",
+  "guest_when": "Reads a day, or a day and a time, from a guest pastor's form. A day alone counts from its first minute, or to its last minute when it is an end.",
+  "is_any_coordinator": "Answers whether a person belongs to the team that signs checklists off, or is its Head or Assisting Head.",
+  "is_any_department_head": "Answers whether a person is a Team Head or an Assisting Head of any team.",
+  "is_dept_member": "Answers whether a person with an account is on a team's list, as core or as guest.",
+  "is_on_a_team": "Answers whether a person is on any team, is a Team Head or Assisting Head of one, or is an Admin or the Owner. The rota, call times and Live activity ask it before showing anything.",
+  "is_service_team": "Answers whether a team is a service team. The availability reminders and the lists of who has not answered use it, so that church teams are never asked.",
+  "is_team_assistant": "Answers whether a person is an Assisting Head of a team. Nothing in the database or the app uses it at present.",
+  "is_team_head": "Answers whether a person is the Team Head of a team. Nothing in the database or the app uses it at present.",
+  "joining_form": "The number of the joining form now in use: 5. The checks on whose details are finished compare against it.",
+  "may_alert_department": "Answers whether a person is an Admin, the Owner, or a team's Head or Assisting Head. Nothing in the database or the app uses it at present: `alert_team` asks the right `msg.alert_team` instead.",
+  "may_for_every_team": "Answers whether a person has a right for every team in a list. With an empty list it asks whether they have it church-wide. Calendar events shared by several teams use it.",
+  "may_mark_team_ready": "Answers whether a person may say a team is ready for a service: the right `day.ready`. Out of the box that is an Admin, the team's Head and Assisting Heads, and its Team Coordinator for that service.",
+  "may_read_team": "Answers whether the person signed in may read a team's things: its members, its Head and Assisting Heads, Admins, the Owner and Overwatch. Calendar events and polls use it.",
+  "my_team_sessions": "Lists upcoming running order sessions that follow a role or group of a team, for services where the person signed in is on that team's rota and is not already on the session. It answers only about yourself. Nothing in the app sets a session to follow a team, and no page asks for this list at present.",
+  "my_viewable_department_ids": "Lists the teams the person signed in may see inside. Row rules use it, so that the question is asked once for a whole list and not once for every row.",
+  "next_asset_tag": "Suggests the next free tag for an inventory item: three letters of the team, three of the category and a four-figure number, such as `SOU-CAB-0007`. It saves nothing.",
+  "reorder_department_roles": "Saves the order of a team's roles. It must be given every role of the team, once each, and it works with the person's own rights, so it takes `team.roles` for that team.",
+  "reorder_role_groups": "Saves the order of a team's role groups in the same way. It takes `team.groups` for that team. No page uses it at present.",
+  "request_team_join": "Asks to join a team and tells that team's Head and Assisting Heads and the Admins. Needs `team.request_join`. Refuses somebody already on the team, somebody already waiting for an answer, Overwatch (unless also an Admin), and anybody whose request to that team was declined or withdrawn less than a day ago.",
+  "respond_team_join": "Approves or declines a request to join. Approving puts the person on the team as core or guest. Either way they get a notification. Needs `team.join` for that team, and refuses a request that is no longer waiting.",
+  "role_named_coordinator_guard": "Runs when a role is added or renamed. Refuses the names Coordinator and Team Coordinator unless the person is an Admin, the Owner, or that team's Head or Assisting Head.",
+  "service_follow_teams": "Lists who is on the rota, for one service, in the teams that its sessions follow. Answers only somebody who can open the service planner. Nothing in the app sets a session to follow a team, and no page asks for this list at present.",
+  "set_team_ready": "Turns a team's ready light on or off for a service, and records who did it and when. Needs `day.ready`. Refuses a service that has finished and, for everybody but the Owner, any time before the team's call time on the day.",
+  "team_arrivals": "Gives the On my way list for today: for each team, who is here, who is coming and when, who is not coming, and who has not said. A person sees teams they are on, lead or are down for today; whoever can open the On my way page (out of the box Admins and Pastors, and Overwatch while that page is left on) sees every team. Only teams with somebody down for today are listed. Gives no teams when the feature is switched off or there is no service today.",
+  "team_has_head": "Answers whether a team has a Head or an Assisting Head whose account is not blocked. The claims functions use it to decide whether a claim goes to the Head or to the whole team.",
+  "team_people": "Lists everybody on a team with an account: its members together with its Head and Assisting Heads, each once. The call time messages use it.",
+  "withdraw_team_join": "Takes back a request to join while it is still waiting. Only the person who asked can do it."
+ }
+}

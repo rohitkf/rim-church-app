@@ -612,6 +612,12 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         body: 'Put a link to a video walkthrough here, and everybody gets Video tutorial in their account menu. Without one, the menu does not show it.',
       },
       {
+        path: '/settings',
+        target: 'settings:/settings/documentation',
+        title: 'Documentation',
+        body: 'Everything about the app written down, with a search: every page and who may do what, every email, what is kept and what clears itself, and the database. Only you can open it.',
+      },
+      {
         path: '/checklists',
         target: 'page-title',
         title: 'Check all',

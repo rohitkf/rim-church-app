@@ -715,7 +715,7 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
   '/volunteers', '/families', '/dbs', '/expenses', '/purchases', '/staff-rota', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/guest-register/cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
-  '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/look', '/settings/logo',
+  '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/look', '/settings/documentation', '/settings/logo',
   '/settings/data',
   // Every other page and room App.tsx has, so none of them goes unlooked-at.
   '/service-planner/templates', '/service-planner/n1', '/checklists/d1/n1', '/inventory/d1', '/stage/n1',

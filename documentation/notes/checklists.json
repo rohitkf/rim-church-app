@@ -1,0 +1,218 @@
+{
+ "title": "Checklists, debriefs and issues",
+ "description": "The jobs to tick off at a service, each team's ready light, what teams wrote down afterwards, and the issues raised for a team to put right.",
+ "intro": "This area holds what happens around a service besides the rota itself: the jobs each role has to tick off, each team's ready light, what a team wrote down afterwards, and the issues raised for a team to put right. The pages are [Checklists](/screens/checklists), [Team preparation](/screens/team-preparation), [Debriefs](/screens/debriefs) and [Issues](/screens/issues). The lists themselves are written on each [Team page](/screens/team-page).\n\n## Two kinds of checklist\n\n**The checklist of a role** is the main one. A line in `department_role_checklist_items` belongs to a role and is used again at every service. When the [Team Rota](/screens/team-rota) puts somebody on that role, the app shows them the role's lines. How far each line has got at that service is a row in `rota_checklist_progress`. A line nobody has touched has no row at all, and counts as not done.\n\n**The task list of a team at one service** is the smaller one, on the Team preparation page. `checklists` is the list and `checklist_items` are its tasks, written for that one service and given to a person by name.\n\nBoth kinds go through the same stages. **The sign-off team** is the one team chosen on the [Teams](/screens/teams) page to give the last signature on every list: its members, its Head and Assisting Heads, and anybody the rota puts on it at that service. Somebody named for the final approval signs only the checklists of roles, not a team's task list.\n\n```mermaid\nstateDiagram-v2\n  state \"Not done (pending)\" as P\n  state \"Done (member_complete)\" as D\n  state \"Checked by the team (head_verified)\" as H\n  state \"Signed off (coordinator_verified)\" as S\n  [*] --> P\n  P --> D: \"The person on the role ticks it\"\n  D --> H: \"Whoever may verify for the team\"\n  H --> S: \"The sign-off team, or somebody named\"\n  S --> H: \"Final approval taken back\"\n  H --> D: \"Check taken back\"\n  D --> P: \"Unticked\"\n```\n\nA stage cannot be skipped, up or down. Two exceptions: the Owner and an Admin may move a line straight to any stage, and on a role's checklist **Check all** takes every open line of one part to the furthest stage the person may sign.\n\n## When a line can be ticked\n\nEvery role line belongs to one of three parts, and each part has its own time. Nobody but the Owner and Admins can tick anything before the team's call time that day (07:00 church time when none is set).\n\n| Part | `phase` | Opens | Closes |\n| --- | --- | --- | --- |\n| Before the service | `pre` | The team's call time | 60 minutes after the service ends (`edit_grace_minutes`, **Editing stays open for**) |\n| During the service | `during` | The start of the first session | The same |\n| After the service | `post` | 20 minutes before the end | 120 minutes after the end |\n\nThe numbers are out of the box. They are the settings `edit_grace_minutes` (0 to 10080), `after_service_checklist_opens_minutes` (0 to 240) and `after_service_checklist_minutes` (0 to 1440). The end is when **End service** was pressed or, if nobody pressed it, the planned end of the last session. On the Checklists page the boxes for the first two parts shut as soon as the service ends. Apart from the call time, these times hold for the Owner and Admins too. A service with no running order has no start to wait for, so its **During** lines open at the call time, and no end to count from, so its **After** lines never open.\n\n## How the tables join\n\n```mermaid\nerDiagram\n  services ||--o{ rota_assignments : \"has\"\n  department_roles ||--o{ department_role_checklist_items : \"has lines\"\n  department_roles ||--o{ rota_assignments : \"is filled by\"\n  rota_assignments ||--o{ rota_checklist_progress : \"ticks\"\n  department_role_checklist_items ||--o{ rota_checklist_progress : \"is ticked in\"\n  services ||--o{ checklists : \"one a team\"\n  checklists ||--o{ checklist_items : \"tasks\"\n  profiles ||--o| checklist_final_approvers : \"may be named\"\n```\n\n```mermaid\nerDiagram\n  services ||--o{ service_team_readiness : \"one light a team\"\n  services ||--o{ service_debriefs : \"one a team\"\n  service_debriefs ||--o{ service_debrief_items : \"points\"\n  services ||--o{ service_issues : \"raised at\"\n  departments ||--o{ service_issues : \"raised for\"\n```\n\n`rota_assignments` is in [Team Rota](/database/rota), `services` in [Services](/database/services), and `department_roles` in [Teams](/database/teams). Almost everything here belongs to a service and goes when the service goes. What stays is the lines of each role and the people named for the final approval.\n\n## From a service to a debrief or an issue\n\n```mermaid\nflowchart TD\n  A[\"A service ends\"] --> B[\"Each team can write its debrief for 12 hours\"]\n  B --> C[\"Heads and Admins can still add and tick afterwards\"]\n  C --> D[\"Deleted 14 days after the service's date\"]\n  E[\"60 minutes before a service starts\"] --> F[\"Issues can be raised, until 120 minutes after its end\"]\n  F --> G[\"The team it is for is told\"]\n  G --> H{\"What does its Head say?\"}\n  H -->|\"Resolved\"| I[\"Deleted 14 days after the mark\"]\n  H -->|\"Not resolved, or persistent\"| J[\"Stays until the service is deleted\"]\n```\n\nThese times are out of the box and can be changed in [Page by Page](/settings/page-by-page): `debrief_open_minutes_after` (0 to 10080 minutes), `issue_open_minutes_before` (0 to 720), `issue_close_minutes_after` (0 to 1440), `debrief_retention_days` and `issue_retention_days` (1 to 365 days each). A service is itself deleted after 14 days (`service_retention_days`, 7 to 365), and takes its debriefs and issues with it, so a longer time for either changes nothing unless services are kept longer too.\n",
+ "tables": {
+  "checklists": {
+   "what": "One team's own task list for one service, on the [Team preparation](/screens/team-preparation) page. It is only the cover: the tasks are in `checklist_items`. A team has at most one for each service.",
+   "made": "**Create the checklist** on the Team preparation page adds the row. The app never changes it afterwards and has no button to delete it. Making or deleting one writes a line in the activity feed.",
+   "read": "The Owner, Admins, Overwatch, anybody on the team, every Head and Assisting Head of any team, and the sign-off team.",
+   "write": "The Owner, Admins, and the team's Head and Assisting Heads.",
+   "kept": "Goes with its service, which is deleted at 03:00 UTC in the night after its days are up (14 days after its date out of the box, **Services are kept for** in [Page by Page](/settings/page-by-page)). It also goes if the team is deleted. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "At most one small row (about 100 bytes) for each team at each service, and only when somebody makes one. Old rows leave with their service, so it stays level.",
+   "columns": {
+    "id": "The list's own number, made by itself.",
+    "department_id": "The team the list belongs to.",
+    "service_id": "The service it is for.",
+    "created_at": "When the list was made."
+   }
+  },
+  "checklist_items": {
+   "what": "One task on a team's own list for one service: what is to be done, who has it, and how far it has got.",
+   "made": "Added with the **Task** form on the [Team preparation](/screens/team-preparation) page, moved on with **Mark it done**, **Verify as head** and **Verify as coordinator**, and removed with **Delete**.",
+   "read": "The same people as the list it is on: the Owner, Admins, Overwatch, the team, every Head and Assisting Head, and the sign-off team.",
+   "write": "Adding and deleting: the Owner, Admins, and the team's Head and Assisting Heads. Moving a task on: the person it was given to marks it done, the team's Head or Assisting Head checks it (they need `day.verify`, which they have out of the box), and the sign-off team signs it off. Each may take their own step back, and whoever checks may also untick. A Team Coordinator cannot add, delete or check tasks on this list by that standing alone. The Owner and Admins may do all of it. Nobody but the Owner and Admins can move one before the team's call time, or after the service has finished. A new task always starts at `pending`.",
+   "kept": "Goes with its list, and so with the service. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "One row for each task, about 200 bytes. Old rows leave with their service.",
+   "columns": {
+    "id": "The task's own number, made by itself.",
+    "checklist_id": "The list it is on. A task stays on its list.",
+    "role_label": "What is to be done, as typed in **Task**.",
+    "status": "How far it has got: `pending` (not done), `member_complete` (done), `head_verified` (checked by the team), `coordinator_verified` (signed off).",
+    "assigned_to": "The person it was given to. Only the team's Head, an Assisting Head, an Admin or the Owner can hand it to somebody else. Emptied if that person's account is deleted.",
+    "completed_by": "Who marked it done. Empty while it is `pending`. Emptied if that person's account is deleted.",
+    "completed_at": "When it was marked done.",
+    "verified_by_head": "Who checked it for the team. Emptied if that person's account is deleted.",
+    "verified_by_head_at": "When it was checked.",
+    "verified_by_coordinator": "Who gave the final sign-off. Emptied if that person's account is deleted.",
+    "verified_by_coordinator_at": "When it was signed off.",
+    "created_at": "When the task was added. The list is shown in this order.",
+    "updated_at": "When the row last changed, stamped by itself."
+   }
+  },
+  "checklist_final_approvers": {
+   "what": "One person named to give the final approval on checklists, beside the sign-off team, and which parts they may sign. A person is on the list once.",
+   "made": "Named, changed and taken off on the [Teams](/screens/teams) page, through `checklist_final_approver_save` and `checklist_final_approver_remove`.",
+   "read": "Whoever may change every team (`team.edit` everywhere: the Owner and Admins out of the box) sees the whole list. Everybody else sees only their own row.",
+   "write": "Whoever has `team.edit` everywhere, and only through the two functions. The table takes nothing directly.",
+   "kept": "Until somebody takes the person off, or their account is deleted. No timed job touches it.",
+   "grows": "One small row (about 100 bytes) for each person named. It stays very small.",
+   "columns": {
+    "user_id": "The person named.",
+    "signs_pre": "Yes when they may sign off the lines for before the service.",
+    "signs_during": "Yes when they may sign off the lines for during the service.",
+    "signs_post": "Yes when they may sign off the lines for after the service. At least one of the three has to be yes.",
+    "may_undo": "Yes when they may also take a final approval back, for the parts they sign.",
+    "added_by": "Who named them first. Emptied if that person's account is deleted.",
+    "created_at": "When they were named.",
+    "updated_at": "When what they may do last changed."
+   }
+  },
+  "rota_checklist_progress": {
+   "what": "How far one line of a role's checklist has got, for one person's place on the rota at one service. A line nobody has touched has no row, and counts as `pending`.",
+   "made": "Ticking a box on the [Checklists](/screens/checklists) page makes the row, and later ticks change it. **Check all** writes many at once through `checklist_check_all`. Unticking puts the row back to `pending` and does not delete it. Each move up or down writes a line in the activity feed.",
+   "read": "The person on the role, anybody on the team, its Head and Assisting Heads, the Team Coordinator of that team at that service, the Owner, Admins, Overwatch, the sign-off team, and everybody named for the final approval.",
+   "write": "The person on the role ticks and unticks their own lines. Whoever has `day.verify` for the team (out of the box the Owner, Admins, its Head, Assisting Heads and Team Coordinator) checks them, takes a check back, and may untick. The sign-off team, or somebody named for that part, gives the final approval and may take it back (somebody named only if they were also given that). All of it only while that part is open and, but for the Owner and an Admin with `day.verify`, only from the team's call time.",
+   "kept": "Goes when the person is taken off that role on the rota, when the line is deleted from the role, or with the service (14 days after its date out of the box). **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) empty it too.",
+   "grows": "One row for each line ticked, for each person on the rota, at each service: about 200 bytes. The whole table takes about 210 kB and stays level, because old services leave.",
+   "columns": {
+    "id": "The row's own number, made by itself.",
+    "assignment_id": "The place on the rota: which person, which role, which service.",
+    "item_id": "The line of the role's checklist. There is one row for each line and place on the rota.",
+    "status": "How far it has got: `pending` (not done), `member_complete` (done), `head_verified` (checked by the team), `coordinator_verified` (signed off).",
+    "completed_by": "Whose press brought the line to **Done** or past it. A single tick writes the name of whoever pressed last. **Check all** keeps a name that is already there. Empty while `pending`. Emptied if that person's account is deleted.",
+    "completed_at": "When that press was made.",
+    "verified_by_head": "Whose press brought it to checked, or past it. Empty before that. Emptied if that person's account is deleted.",
+    "verified_by_head_at": "When that was.",
+    "verified_by_coordinator": "Who gave the final approval. Empty before that, and emptied when it is taken back. Emptied if that person's account is deleted.",
+    "verified_by_coordinator_at": "When that was.",
+    "updated_at": "When the row last changed, stamped by itself."
+   }
+  },
+  "department_role_checklist_items": {
+   "what": "One line of a role's standing checklist, such as \"check the batteries\". It is written once and shown to whoever has that role at every service.",
+   "made": "Written, reworded, made optional or required, put in order, copied from another role and removed on the [Team page](/screens/team-page), under the role.",
+   "read": "Anybody signed in.",
+   "write": "Whoever has `team.checklists` for that team: out of the box the Owner, Admins, and the team's Head and Assisting Heads.",
+   "kept": "Until somebody removes it. It also goes with its role or its team, and takes every tick made on it. **Clear everything** in [Erase Data](/settings/erase-data) deletes it, **Clear activity** does not.",
+   "grows": "One row for each line written, about 150 bytes. It grows only when a team writes more, not with each service.",
+   "columns": {
+    "id": "The line's own number, made by itself.",
+    "role_id": "The role it belongs to.",
+    "department_id": "The team. It is always filled from the role, whatever was sent.",
+    "label": "The words of the line.",
+    "sort_order": "Its place within its part, smallest first.",
+    "created_at": "When the line was written.",
+    "phase": "Which part it is for: `pre` (before the service), `during`, or `post` (after).",
+    "optional": "Yes when the line may be left. An optional line that is not ticked does not bring a reminder, and **Check all** passes over it."
+   }
+  },
+  "service_team_readiness": {
+   "what": "One team's ready light for one service. No row means the light is still red.",
+   "made": "Turning the light on the [Checklists](/screens/checklists) page or the [Dashboard](/screens/dashboard), through `set_team_ready`.",
+   "read": "Anybody on a team, anybody who may open the Team Rota page (`page.rota`, or Overwatch with its switch for that page on), and everybody named for the final approval.",
+   "write": "Whoever has `day.ready` for that team at that service: out of the box the Owner, Admins, the team's Head, Assisting Heads and Team Coordinator. Only from the team's call time (the Owner need not wait), and not once the service has finished (60 minutes after its end, out of the box). Only through the function.",
+   "kept": "Goes with its service, which is deleted at 03:00 UTC in the night after its days are up (14 days after its date out of the box, **Services are kept for** in [Page by Page](/settings/page-by-page)). It also goes with its team. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) delete it too, with its service.",
+   "grows": "At most one row for each team at each service, about 100 bytes. Old rows leave with their service.",
+   "columns": {
+    "service_id": "The service.",
+    "department_id": "The team. A team has one light for each service.",
+    "ready": "Yes for green, no for red.",
+    "marked_by": "Who turned it last. Emptied if that person's account is deleted.",
+    "marked_at": "When it was last turned."
+   }
+  },
+  "service_debriefs": {
+   "what": "One team's debrief of one service. It is the cover for its points, which are in `service_debrief_items`. A row with no team is Overwatch's own write-up. There is one for each team and service.",
+   "made": "Made by itself when somebody adds the first point on the [Debriefs](/screens/debriefs) page. Whoever has `debrief.manage` for the team (or Overwatch, for its own) can remove the whole debrief, and it also goes when they remove its last point. When a Team Member removes the last point, the empty cover stays. Making, changing and removing one writes a line in the activity feed.",
+   "read": "Whoever may open the Debriefs page (`page.debriefs`, out of the box the Owner, Admins, Heads, Assisting Heads and Team Members, or Overwatch with its switch for the page on). They see every team's.",
+   "write": "At any time: whoever has `debrief.manage` for the team (the Owner, Admins, its Head and Assisting Heads out of the box). Starting one while the team's window is open: whoever has `debrief.contribute` (out of the box Admins, and anybody who is a member of the team). Overwatch may make, change and delete its own, in the window, while `debrief.as_overwatch` and its switch for the page are on.",
+   "kept": "14 days after the service's date out of the box (**Debrief minutes are kept for**, 1 to 365), then deleted at 02:30 UTC by the job `delete-expired-debriefs`. It never outlives its service or its team. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) delete it too, with its service.",
+   "grows": "At most one small row for each team at each service, about 100 bytes, and one for Overwatch. Old rows leave.",
+   "columns": {
+    "id": "The debrief's own number, made by itself.",
+    "service_id": "The service it is about.",
+    "department_id": "The team whose debrief it is. Empty for Overwatch's write-up.",
+    "minutes": "The words of a debrief as one text, 1 to 8000 characters. Nothing writes it: the words are kept as points in `service_debrief_items`. The page shows a text that is there.",
+    "written_by": "Who added the first point. Emptied if that person's account is deleted.",
+    "created_at": "When it was started.",
+    "updated_at": "When the row last changed, stamped by itself. Adding a point does not change it."
+   }
+  },
+  "service_debrief_items": {
+   "what": "One point in a debrief: a line somebody wrote, which can be ticked off once it is dealt with.",
+   "made": "Added, reworded, ticked and removed on the [Debriefs](/screens/debriefs) page. All of these but a change of order write a line in the activity feed.",
+   "read": "Whoever may open the Debriefs page, as for `service_debriefs`. They see every team's points.",
+   "write": "Whoever has `debrief.manage` for the team may add, change, tick and remove any point at any time. Whoever has `debrief.contribute` may add points, change their own until it is ticked, and remove their own, while the team's window is open (12 hours after the service ends, out of the box). Overwatch does all of it in its own list, in the window.",
+   "kept": "Goes with its debrief: 14 days after the service's date out of the box. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) delete it too.",
+   "grows": "One row for each point, about 200 bytes plus its words (up to 1000 characters). Old rows leave with their debrief.",
+   "columns": {
+    "id": "The point's own number, made by itself.",
+    "debrief_id": "The debrief it is in.",
+    "body": "What was said, from 1 to 1000 characters.",
+    "assigned_to": "A person the point was given to. The page has no way to choose one, so it is empty on new points. A Team Member cannot change a point that has one. Emptied if that person's account is deleted.",
+    "done_at": "When it was ticked off. Empty while it is still to be dealt with.",
+    "done_by": "Who ticked it off. Emptied if that person's account is deleted.",
+    "sort_order": "Its place in the list, smallest first. A new point goes last. The page shows ticked points below the rest.",
+    "created_at": "When it was added.",
+    "created_by": "Who wrote it. Emptied if that person's account is deleted.",
+    "updated_at": "When it last changed, stamped by itself."
+   }
+  },
+  "service_issues": {
+   "what": "Something that went wrong at one service, raised for one team to put right, and what was decided about it.",
+   "made": "Raised on the [Issues](/screens/issues) page through `raise_issue`, which also tells the team. Marked, changed and reopened through `mark_issue`. Deleted there too. The words cannot be changed once it is raised.",
+   "read": "Anybody on a team, anybody who may raise one, and Overwatch while its switch for the page is on. They see every team's issues.",
+   "write": "Raising: whoever the setting **Who can raise one** allows (anybody on a team out of the box), and Overwatch while `issue.as_overwatch` and its switch for the page are on, within the service's window. The Owner, Admins, and Heads and Assisting Heads of any team are not held to the window. Marking: `issue.mark` for the team it is for (out of the box the Owner, Admins, and that team's Head and Assisting Heads). Deleting: `issue.delete` (the Owner and Admins out of the box), or whoever raised it until it is marked.",
+   "kept": "One marked resolved goes 14 days after the mark out of the box (**Resolved issues are kept for**, 1 to 365), at 02:45 UTC by the job `delete-resolved-issues`. Every issue, whatever its mark, goes when its service is deleted, or the team it is for. **Clear activity** and **Clear everything** in [Erase Data](/settings/erase-data) delete it too, with its service.",
+   "grows": "One row for each issue, about 200 bytes plus its words: a title of up to 200 characters, details of up to 2000 and a remark of up to 1000. Old rows leave with their service.",
+   "columns": {
+    "id": "The issue's own number, made by itself.",
+    "service_id": "The service it happened at.",
+    "department_id": "The team it is for, which has to put it right.",
+    "title": "What is wrong, in one line of 1 to 200 characters.",
+    "details": "More about it, up to 2000 characters. May be empty.",
+    "raised_by": "Who raised it. Emptied if that person's account is deleted.",
+    "raised_by_department_id": "The team they raised it as. It has to be one they are on or lead. Empty when they raised it as themselves or as Overwatch, and emptied if that team is deleted.",
+    "created_at": "When it was raised.",
+    "marked_at": "When it was marked. Empty while it is open.",
+    "marked_by": "Who marked it. Emptied if that person's account is deleted.",
+    "outcome": "What was decided: `resolved`, `not_resolved` or `persistent` (it keeps coming back). Empty while nobody has decided. It is always filled together with `marked_at`.",
+    "remarks": "What was written with the mark, up to 1000 characters. Emptied if the issue is reopened.",
+    "raised_as_overwatch": "Yes when somebody raised it as Overwatch and not as a team."
+   }
+  }
+ },
+ "functions": {
+  "activity_from_checklist": "Writes a line in the activity feed when a line of a role's checklist moves up or down a stage: ticked, verified, signed off, or the same taken back. Says nothing when the stage did not change.",
+  "activity_from_checklist_started": "Writes a line in the activity feed when a team's own task list for a service is made or deleted.",
+  "activity_from_debrief": "Writes a line in the activity feed when a debrief is started, changed or removed, under the team's name or \"Overwatch\".",
+  "activity_from_debrief_item": "Writes a line in the activity feed when a point is added, reworded, ticked off, put back or removed. It is silent about a change of order, and when the whole debrief is going.",
+  "admin_reset_data": "Empties the app for a fresh start, from [Erase Data](/settings/erase-data). **Clear activity** deletes every service and all that hangs on it (running order, rota, availability answers, checklists and ticks, ready lights, debriefs, issues, attendance), the call times, the message board and everybody's notifications. **Clear everything** also deletes teams, their members and roles, role checklists, service templates, inventory, and every account but the caller's and the Owner's. Then it makes sure every team left has a Coordinator role. Refuses anybody without `settings.erase`. There is no undo.",
+  "assignment_checklist_is_open": "Answers whether the checklist of one place on the rota has reached its team's call time. Used by the row rules and by `checklist_check_all`.",
+  "awaiting_checklist": "Lists the people on a service's rota, for one team or all, who still have a line not ticked. Optional lines, and parts the rota did not give them (before, during or after), do not count. Only other functions use it, to choose who gets a reminder.",
+  "checklist_check_all": "The **Check all** button. Takes every open line of one part of one person's checklist to the furthest stage the caller may sign: signed off for the Owner, Admins, the sign-off team and people named for that part, checked for whoever has `day.verify`, otherwise done. Optional lines nobody has ticked are passed over, and lines that are not open yet are counted as skipped. Needs `day.check_all`. Answers how many were ticked and skipped, and which stage they were taken to.",
+  "checklist_department": "Answers which team a team's own task list belongs to. A helper for the row rules and guards.",
+  "checklist_final_approver_remove": "Takes a person off the list of those named for the final approval. Refuses anybody who may not change every team (`team.edit` everywhere).",
+  "checklist_final_approver_save": "Names a person for the final approval, or changes which parts they sign and whether they may take one back. Needs `team.edit` everywhere. Refuses somebody who does not exist, and a naming with no part ticked.",
+  "checklist_is_open": "Answers whether a team's call time for a service has come. A service that cannot be found counts as open. Used by the row rules and by the ready light.",
+  "checklist_item_guard": "Checks every change to a task on a team's own list. The task stays on its list, only the team's Head or Assisting Head hands it to somebody else, and stages go one at a time. Done is for the person it was given to, checked is for whoever has `day.verify` for the team, and the final sign-off, or taking it back, is for the sign-off team. Refuses a change of stage once the service has finished. It stamps who and when by itself. The Owner and Admins pass without these checks.",
+  "checklist_item_guard_insert": "Makes sure a new task on a team's own list starts at not done, with no names or times already filled in.",
+  "checklist_item_writable": "Answers whether a role's checklist line can be ticked now, by its part. Before: until the service has finished (60 minutes after its end, out of the box). During: from the start of the first session until the same moment. After: from 20 minutes before the end until 120 minutes after it, out of the box. No, for an After line when the service has no end to count from. The call time is asked separately.",
+  "checklist_nudge_opens_at": "Answers the earliest moment a checklist reminder can be sent for a service: the first call time among the teams on its rota, or the one team's own.",
+  "checklist_opens_at": "Answers when a team's checklist opens for a service: the team's call time on the day, in church time, or 07:00 when none is set.",
+  "checklist_service": "Answers which service a team's own task list is for. A helper for the row rules and guards.",
+  "debrief_expires_at": "Answers the moment a service's debriefs are due to be deleted: midnight, church time, at the end of the last day they are kept. It counts from the service's date.",
+  "debrief_window_open": "Answers whether a team can write its debrief now: from the end of the service until 12 hours after, out of the box (`debrief_open_minutes_after`, up to 7 days). No, when the service has no end to count from.",
+  "delete_expired_debriefs": "Deletes every debrief whose time is up, with its points. Run by the job `delete-expired-debriefs` at 02:30 UTC each night.",
+  "delete_old_resolved_issues": "Deletes issues marked resolved longer ago than the church keeps them (14 days out of the box). Issues marked otherwise, or not marked, are left. Run by the job `delete-resolved-issues` at 02:45 UTC each night.",
+  "final_approver_signs": "Answers whether a person is named for the final approval of one part of a checklist: before, during or after. Only other functions use it.",
+  "final_approver_signs_item": "The same question for one line of a checklist, by the part that line is in. Used by the row rules.",
+  "guard_checklist_item_window": "Refuses to move a task on a team's own list before the team's call time, and says when it opens. The Owner and Admins may.",
+  "guard_checklist_window": "Refuses to tick a line of a role's checklist before the team's call time, and says when it opens. The Owner and Admins may.",
+  "is_final_approver": "Answers whether a person is named for the final approval at all. It is what opens the Checklists page to them and lets them see every team's lists.",
+  "issue_window": "Answers when issues can be raised for a service: from 60 minutes before its first session until 120 minutes after its end, out of the box. No opening time comes back for a service with no running order.",
+  "mark_issue": "Marks an issue `resolved`, `not_resolved` or `persistent`, with a remark, or reopens it when given no outcome, which also clears the remark. Needs `issue.mark` for the team it is for. Refuses an issue that has gone, and any other word for the outcome.",
+  "may_raise_issue": "Answers whether a person may raise issues, by the setting **Who can raise one**: everybody signed in, anybody on a team (out of the box), or only Admins, Heads and Assisting Heads.",
+  "may_undo_sign_off": "Answers whether a person may take a final approval back: the sign-off team, or somebody named for that part who was also given that. Only other functions use it.",
+  "may_write_debrief": "Answers whether the caller has `debrief.manage` for the team of a debrief, which lets them change it at any time. Used by the row rules.",
+  "member_may_write_debrief": "Answers whether the caller has `debrief.contribute` for the team of a debrief and its window is still open. Used by the row rules.",
+  "nudge_checklist": "Sends a reminder to everybody on the rota who still has a line to tick, for one team or, with no team given, all of them. Needs `day.nudge` for the team, or for every team when all are reminded at once. Whoever presses is not reminded themselves. Refuses once the service has finished, and before the call time unless the Owner asks. Somebody with the same reminder unread from the last 6 hours is not sent another. Answers how many were reminded.",
+  "overwatch_may_write_debrief": "Answers whether the caller may write in this debrief as Overwatch: it is Overwatch's own, `debrief.as_overwatch` and the page switch are on, and the window is open. Used by the row rules.",
+  "raise_issue": "Raises an issue at a service for a team, and tells everybody on that team, its Head and Assisting Heads, but not whoever raised it. Refuses somebody who may not raise one, a press outside the service's window (the Owner, Admins, and Heads and Assisting Heads of any team are not held to it), an empty title, a team the person is not on, and raising as Overwatch without that standing. The second form takes a request key, so the same press sent twice makes one issue.",
+  "raises_issues_any_time": "Answers whether a person is free of the issue window: the Owner, an Admin, or a Head or Assisting Head of any team.",
+  "reorder_role_checklist_items": "Saves a new order for the lines of one part of a role's checklist. Refuses a list that is not every line of that part, once each. It works with the caller's own rights, so only somebody with `team.checklists` for the team gets it through.",
+  "role_checklist_item_takes_roles_team": "Fills the team of a checklist line from its role, so the two always agree. Refuses a role that does not exist.",
+  "rota_checklist_guard": "Checks every change of stage on a role's checklist. Stages go one at a time. Done is for the person on the role, checked is for whoever has `day.verify`, the final approval is for the sign-off team or somebody named for that part, and taking a check or a final approval back is for the same people (somebody named also needs to have been given that). Unticking is for the person on the role or whoever has `day.verify`. The Owner and Admins pass, and so does **Check all**, which has made its own checks."
+ }
+}

@@ -1,0 +1,236 @@
+{
+ "title": "Messages, updates and polls",
+ "description": "The Message Board, Team Chat, Church Updates, alerts, polls and the Dashboard's Live activity.",
+ "intro": "This area holds what people say to each other in the app: the board, team chat, church news, alerts and polls. It also holds **Live activity**, the running list on the Dashboard of who did what.\n\nThe screens that use it are [Message Board](/screens/messages), [Team Chat](/screens/team-chat), [Church Updates](/screens/church-updates), [Polls](/screens/polls), the [Dashboard](/screens/dashboard) and [Send an alert](/settings/send-an-alert).\n\n## Which one is for what\n\n| | Who it reaches | Table | How long it stays, out of the box |\n| --- | --- | --- | --- |\n| Message Board | Everybody who can open the board | `messages` | Up to a week |\n| Team Chat | One team | `team_messages` | 30 days |\n| Church Updates | Everybody signed in | `church_updates` | 30 days, or until the day chosen |\n| Send an alert | Whoever is chosen | `announcements` | Up to a week |\n| Polls | Whoever is asked | `team_polls` and four more | 7 days after closing |\n| Live activity | Everybody on a team | `activity` | Up to a week |\n\nNearly everything here empties itself. The days are set in the app's settings, and [How long things are kept](/data/how-long-things-are-kept) has them all together. The jobs that do the clearing are on [Timed jobs](/database/timed-jobs). Both buttons in [Erase data](/settings/erase-data) also empty the Message Board, and delete the Live activity and the polls that belong to a service.\n\n## From words to phones\n\nWriting a row is what sends the notification. The database does it, so it does not depend on the writer's phone staying open.\n\n```mermaid\nflowchart LR\n  A[\"Board post\"] --> N[\"Notifications\"]\n  B[\"Team chat message or team alert\"] --> N\n  C[\"Church update\"] --> N\n  D[\"Alert from Settings\"] --> N\n  E[\"New poll\"] --> N\n  N --> P[\"Phones, if the person allows it\"]\n  A --> L[\"Live activity\"]\n  R[\"Rota, checklists, running order and more\"] --> L\n```\n\nAn alert from **Settings** is only a notification, and the row here is the record of it. A team alert is also a line in that team's chat. What happens after a notification is made is in [Notifications](/database/notifications).\n\n## How a poll is kept\n\nA poll is spread over five tables. Which ones it uses depends on whether people pick an option or answer in words.\n\n```mermaid\nerDiagram\n  team_polls ||--o{ team_poll_options : \"offers\"\n  team_poll_options ||--o{ team_poll_votes : \"is picked\"\n  team_poll_options ||--o{ team_poll_option_notes : \"has a few words added\"\n  team_polls ||--o{ team_poll_answers : \"is answered in words\"\n```\n\nA person's own pick, note and answer are always readable to them. Counts, notes and written answers from other people come through functions, which decide what may be read and whether names are shown. Once somebody has answered, a poll can no longer be changed between named and anonymous.",
+ "tables": {
+  "messages": {
+   "what": "One row is one post on the Message Board, which is for the whole church. A post can speak for a team, for the Admins or for Overwatch.",
+   "made": "Written on the Message Board page. A post cannot be edited afterwards, only deleted.",
+   "read": "Whoever can open the Message Board page. Out of the box that is Admins, Team Heads, Assisting Heads and Team Members, and Overwatch while its page is left on.",
+   "write": "Posting takes the right `msg.board_post`: out of the box an Admin for any team or for the church, and a Team Head, Assisting Head or Team Member for their own team. Overwatch may post in its own name, for no team, while its Message Board page is left on. Deleting: whoever wrote it, or whoever has `msg.board_moderate` (out of the box an Admin).",
+   "kept": "About a week. The whole board is emptied once a week, out of the box at the start of Tuesday (midnight UTC), on the day chosen in `board_clear_dow` in the settings. Whoever has `msg.board_moderate` can clear it at any time. A post also goes when its writer's account is deleted.",
+   "grows": "One row for each post, up to 4,000 characters. It never gets large, because it is emptied every week.",
+   "columns": {
+    "id": "The post's own number.",
+    "author_id": "Who wrote it.",
+    "body": "The words: 1 to 4,000 characters.",
+    "visibility": "Always `all`. Nothing decides by it.",
+    "created_at": "When it was posted.",
+    "department_id": "The team it speaks for. Empty: it speaks for no team (a post by an Admin or Overwatch), or its team has since been deleted.",
+    "mentions": "The people named in it with an `@`, at most 20.",
+    "posted_as": "For a post with no team: `admin` or `overwatch`, the standing the writer had at the time. Filled in by the database. Empty for a team's post, and for one by somebody who was neither."
+   }
+  },
+  "team_messages": {
+   "what": "One row is one line in a team's own chat: something somebody wrote, or an alert sent to the team.",
+   "made": "Written on the Team Chat page. Alerts come from the alert panel on the same page, through `alert_team`.",
+   "read": "Whoever has `msg.chat` for that team: out of the box an Admin for every team, and a Team Head, Assisting Head or Team Member for their own. Overwatch reads every team's while its Team Chat page is left on.",
+   "write": "Writing takes `msg.chat` for the team, in your own name; Overwatch may write in any team's chat while its Team Chat page is left on. Only the writer can change the words. The writer, or whoever has `msg.chat_moderate` (out of the box an Admin), can remove a message. An alert takes `msg.alert_team` (out of the box an Admin for any team, a Head or Assisting Head for their own).",
+   "kept": "30 days out of the box (`team_chat_retention_days` in the settings; empty means for ever). The nightly tidy at 03:00 UTC deletes older ones. A message that somebody removes loses its words at once, and an empty marker stays until then. Goes with the team, or with the writer's account.",
+   "grows": "One row for each message, up to 2,000 characters. With the 30 days in force it stays level.",
+   "columns": {
+    "id": "The message's own number.",
+    "department_id": "Whose chat it is in.",
+    "author_id": "Who wrote it.",
+    "body": "The words: up to 2,000 characters (an alert, up to 500). Blank only for a message that has been removed.",
+    "kind": "`post` (an ordinary message) or `alert` (sent to people's phones and shown in the chat).",
+    "service_id": "For an alert about one service, that service. Empty otherwise, or once that service has been deleted.",
+    "mentions": "The people named in it with an `@`, at most 20, each once.",
+    "created_at": "When it was written, by the database's own clock.",
+    "edited_at": "When the words were last changed. Empty: never.",
+    "deleted_at": "When it was removed. Empty: it is still there."
+   }
+  },
+  "church_updates": {
+   "what": "One row is one piece of church news on the Church Updates page: a title, the words, and the day it comes down.",
+   "made": "Posted on the Church Updates page through `post_church_update`, which also notifies everybody. Editing, pinning, changing the end and deleting are done on the same page, and send nothing.",
+   "read": "Whoever can open the Church Updates page (out of the box everybody who is signed in), until the update's end time passes.",
+   "write": "Whoever has the right `msg.updates`: out of the box an Admin.",
+   "kept": "Until its end time. If none is chosen it is 30 days from posting (`church_update_retention_days` in the settings). A job at five past every hour deletes updates that have ended, and the nightly tidy does the same.",
+   "grows": "One row for each update, up to 5,000 characters. It empties itself.",
+   "columns": {
+    "id": "The update's own number.",
+    "title": "The heading: 1 to 120 characters. It is also the text of the notification.",
+    "body": "The news itself: 1 to 5,000 characters.",
+    "pinned": "Yes keeps it at the top of the page.",
+    "created_by": "Who posted it. Emptied if that account is deleted.",
+    "created_at": "When it was posted.",
+    "updated_at": "When it was last edited.",
+    "ends_at": "When it comes down. It must be after it was posted; when posting, at most 366 days ahead."
+   }
+  },
+  "announcements": {
+   "what": "One row is the record of one alert sent from **Settings**, **Send an alert**: the words, who it was for and how many people it reached. The alert itself reaches people as a notification.",
+   "made": "Written by `send_announcement` at the moment an alert is sent. Nothing changes it afterwards.",
+   "read": "Whoever has the right `msg.alert`: out of the box an Admin. The page shows the last five.",
+   "write": "Nobody writes, changes or deletes a row directly. Sending takes `msg.alert`.",
+   "kept": "About a week. The list is emptied once a week, out of the box at the start of Tuesday (midnight UTC), on the day in `alert_clear_dow` in the settings; an empty setting means never. A row also goes when the sender's account is deleted.",
+   "grows": "One row for each alert, up to 500 characters and a list of who was chosen. It empties itself.",
+   "columns": {
+    "id": "The alert's own number.",
+    "author_id": "Who sent it.",
+    "body": "The words: 1 to 500 characters.",
+    "audience": "Who was chosen: `everyone`, `teams` or `people`.",
+    "department_ids": "The teams, when teams were chosen. Empty otherwise.",
+    "user_ids": "The people, when people were chosen. Empty otherwise.",
+    "recipient_count": "How many people were told.",
+    "created_at": "When it was sent."
+   }
+  },
+  "activity": {
+   "what": "One row is one line of **Live activity** on the Dashboard: who did what for one service, such as putting somebody on the rota or ticking a checklist item.",
+   "made": "Written only by the database itself, by triggers on the rota, availability and late changes to it, checklists, running order, set list, call times, debriefs, services and board posts. The app turns the row into a sentence.",
+   "read": "Everybody on a team, Team Heads and Assisting Heads, Admins, the Owner and Overwatch. The Dashboard shows the newest 50 for one service.",
+   "write": "Nobody writes to it by hand. An Admin or the Owner can clear it; the button on the Dashboard clears one service.",
+   "kept": "About a week. It is emptied in the same weekly clear as the Message Board, out of the box at the start of Tuesday (midnight UTC), or whenever an Admin presses **Clear**. It also goes when its service is deleted.",
+   "grows": "The busiest table of this area, and busier around a service. Each row is only a few words, so a week stays under about half a megabyte.",
+   "columns": {
+    "id": "The line's own number.",
+    "service_id": "Which service it is about.",
+    "department_id": "Which team it is about. Empty for things that belong to no team, such as the set list, or when the team has been deleted.",
+    "actor_id": "Who did it. Empty when the app did it by itself or the account has gone; the page then says \"Someone\".",
+    "kind": "What sort of thing: `rota`, `availability`, `availability_request`, `attendance`, `checklist`, `service`, `planner`, `set_list`, `call_time`, `debrief` or `message`.",
+    "subject": "What it was done to, in words: a role, a team, a song, a session.",
+    "detail": "What was done, in a few plain words such as \"added\" or \"called in at 09:00\".",
+    "created_at": "When it happened."
+   }
+  },
+  "team_polls": {
+   "what": "One row is one poll: the question, who it is asked of, how it is answered and when it closes and is cleared.",
+   "made": "Asked on the Polls page, where it can also be edited, closed early and deleted.",
+   "read": "It takes being able to open the Polls page (out of the box everybody who is signed in). Then: the people it is asked of, whoever asked it, Admins, and the Head and Assisting Heads of its team. Overwatch sees every poll while its Polls page is left on. Nobody sees a poll after its clearing time.",
+   "write": "Asking takes `msg.polls`: out of the box an Admin for anybody; a Team Head or Assisting Head for their own team or for its people at one service. Overwatch may ask too, while its Polls page is left on. Changing or deleting: whoever asked it (to change it they must still have the right to ask), an Admin, and, while `poll_managed_by` in the settings is `leads` (as it is out of the box), the Head and Assisting Heads of its team.",
+   "kept": "Until its clearing time, out of the box 7 days after it closes, or 7 days after it was asked if it has no closing time (`poll_retention_days`). A job at five past every hour then deletes it with all its answers. It also goes with its team, its service or the account of whoever asked it.",
+   "grows": "One small row for each poll, with its options and answers beside it. It empties itself.",
+   "columns": {
+    "id": "The poll's own number.",
+    "department_id": "The team it belongs to, for a team's poll or for a service's poll kept to one team. Empty otherwise.",
+    "created_by": "Who asked it.",
+    "question": "The question: 1 to 300 characters.",
+    "choice_mode": "`single` (pick one) or `multiple` (pick several). Starts as `single`.",
+    "closes_at": "When answering stops. Empty: it stays open until it is cleared.",
+    "created_at": "When it was asked.",
+    "audience": "Who it is asked of: `team`, `service` (everybody on the rota at one service, or only one team's), `people` (chosen by name) or `everyone`.",
+    "service_id": "For a service's poll, which service.",
+    "recipient_ids": "For a poll of chosen people, who they are.",
+    "clears_at": "When the poll and its answers are deleted. Filled in by the database if nobody chose, and never before the closing time.",
+    "anonymous": "Yes (the usual) hides who gave which answer from most people. It cannot be changed once somebody has answered.",
+    "include_guests": "Whether people who are only guests on their team are asked. It makes no difference to a poll of chosen people. Yes unless switched off.",
+    "guest_ids": "When only some of the guests are asked, which ones. Empty: all of them.",
+    "answer_kind": "`choice` (pick from options) or `written` (answer in your own words). It cannot be changed once somebody has answered.",
+    "answers_seen_by": "Who reads what people wrote, both written answers and notes on an option: `asker` (whoever asked it, the Owner, and the Admins or Heads that `poll_voters_seen_by` lets in) or `everyone` who can see the poll. Starts as `asker`. Once somebody has answered it cannot be opened up to everyone."
+   }
+  },
+  "team_poll_options": {
+   "what": "One row is one of the answers a poll offers.",
+   "made": "Written with the poll on the Polls page, and changed when the poll is edited.",
+   "read": "Whoever can see the poll.",
+   "write": "Whoever can change the poll.",
+   "kept": "As long as the poll. Deleting an option deletes the picks and notes on it.",
+   "grows": "A few for each poll, about 100 bytes each.",
+   "columns": {
+    "id": "The option's own number.",
+    "poll_id": "Which poll.",
+    "label": "The answer, in 1 to 120 characters.",
+    "sort_order": "Its place in the list, lowest first.",
+    "asks_note": "Yes lets whoever picks it add a few words.",
+    "note_prompt": "What the note box asks, up to 120 characters. Empty: the app's own wording."
+   }
+  },
+  "team_poll_votes": {
+   "what": "One row says that one person picked one option of a poll.",
+   "made": "Made and removed by the person, by tapping an option on the Polls page. In a pick-one poll, a new pick replaces the old one.",
+   "read": "A person sees their own picks. Others' picks are seen by whoever may see the names: for a named poll, everybody who can see the poll; for an anonymous one, the Owner, and also Admins, or Admins and the team's Heads, if `poll_voters_seen_by` in the settings says so (out of the box it is `owner`, the Owner alone). Counts without names come from `poll_tallies`.",
+   "write": "Only the person themselves, only in a poll they can see, and only while it is open. A pick is added or taken back, never changed.",
+   "kept": "As long as the poll and the option. Also goes with the person's account.",
+   "grows": "One row for each pick, about 100 bytes. It empties with the polls.",
+   "columns": {
+    "id": "The pick's own number.",
+    "poll_id": "Which poll.",
+    "option_id": "Which option. A person can pick an option once.",
+    "user_id": "Who picked it.",
+    "created_at": "When."
+   }
+  },
+  "team_poll_answers": {
+   "what": "One row is one person's written answer to a poll that is answered in words.",
+   "made": "Written on the Polls page, through `poll_answer_set`. Writing again replaces the words; clearing them removes the row.",
+   "read": "A person reads their own row. Everybody else gets answers only through `poll_written`, which decides who may read them and whether names are shown.",
+   "write": "Only the person themselves, through `poll_answer_set`, while the poll is open.",
+   "kept": "As long as the poll. Also goes with the person's account.",
+   "grows": "At most one row for each person for each poll, up to 2,000 characters. It empties with the polls.",
+   "columns": {
+    "id": "The answer's own number.",
+    "poll_id": "Which poll.",
+    "user_id": "Whose answer. One for each person for each poll.",
+    "answer": "The words: 1 to 2,000 characters.",
+    "created_at": "When it was first written.",
+    "updated_at": "When it was last changed."
+   }
+  },
+  "team_poll_option_notes": {
+   "what": "One row is the few words a person added to the option they picked.",
+   "made": "Written on the Polls page beside the option, through `poll_option_note_set`. Clearing the words removes the row.",
+   "read": "A person reads their own. Everybody else gets notes only through `poll_option_notes`, which decides who may read them and whether names are shown.",
+   "write": "Only the person themselves, through `poll_option_note_set`, while the poll is open and the option is still picked.",
+   "kept": "Until the pick is taken back, or the option, the poll or the account goes.",
+   "grows": "At most one row for each person for each option, up to 200 characters. It empties with the polls.",
+   "columns": {
+    "poll_id": "Which poll.",
+    "option_id": "Which option the note is on.",
+    "user_id": "Whose note. One for each person for each option.",
+    "note": "The words: 1 to 200 characters.",
+    "created_at": "When it was first written.",
+    "updated_at": "When it was last changed."
+   }
+  }
+ },
+ "functions": {
+  "activity_from_call_time": "Runs by itself: writes to Live activity when a team's call time is set, moved or removed, once for each service on that day.",
+  "activity_from_guest_rota": "Runs by itself: writes to Live activity when somebody without an account is put on a rota or taken off it, by name.",
+  "activity_from_message": "Runs by itself: writes to Live activity that somebody posted on the Message Board, under the next service to come, or the latest one if none is coming. It does not copy the words.",
+  "activity_from_rota": "Runs by itself: writes to Live activity when somebody is put on a rota, has their place changed or is taken off, and says when it was because they hold the role permanently or said they cannot serve.",
+  "activity_from_service": "Runs by itself: writes to Live activity when a service is added, moved to another day, renamed, ended or reopened.",
+  "activity_from_session": "Runs by itself: writes to Live activity when a session of the running order is added, changed or removed.",
+  "activity_from_session_assignee": "Runs by itself: writes to Live activity when somebody is put on a session or taken off, and says when it is as translator. Says nothing when a guest is only being moved to their new account.",
+  "activity_from_set_list": "Runs by itself: writes to Live activity when a song is added to the set list or taken off, or when its title or who leads it changes. Any other change, such as its place in the order, says nothing.",
+  "church_update_default_end": "Runs by itself: gives a church update with no end time the number of days in the settings, 30 out of the box.",
+  "clear_activity": "Deletes Live activity, for one service or for all, and answers with how many lines went. Admins and the Owner only.",
+  "clear_message_board": "Deletes every post on the Message Board, and the notifications that a post had arrived. Live activity is left. Needs `msg.board_moderate`.",
+  "clear_message_board_if_due": "The weekly clear, run by a timed job at midnight UTC. On the chosen day (`board_clear_dow`) it empties the Message Board, its new post notifications and Live activity. On other days it does nothing.",
+  "delete_message": "Deletes one board post and the notifications that it had arrived. Only for whoever wrote it, or whoever has `msg.board_moderate`. Refuses a post that is not there.",
+  "enforce_single_choice_vote": "Runs by itself: in a pick-one poll, takes away the person's earlier pick when they pick another.",
+  "expire_timed_posts": "Deletes church updates whose end has passed and polls whose clearing time has passed. Run by a timed job at five past every hour, and again by the nightly tidy.",
+  "guard_team_message_edit": "Runs by itself: when a team chat message is changed, only the writer may change its words, a removed message stays removed, and who wrote it, when, and in which team cannot change. It marks the time of an edit, and wipes the words when a message is removed.",
+  "may_onboard": "Answers whether one person may send another the tour, or ask them to finish their setup: the right `people.onboard`, church-wide or for a team the other person is on. Out of the box an Admin.",
+  "may_see_poll": "Answers whether a person may see a poll: they can open the Polls page, and the poll is one of theirs (see `poll_is_for_me`).",
+  "may_see_poll_voters": "Answers whether a person may see who gave which answer. For a named poll, everybody who can see it. For an anonymous one, the Owner, and also Admins or the team's Heads if the settings say so.",
+  "messages_set_posted_as": "Runs by itself: stamps a board post that has no team with the writer's standing, `admin` or `overwatch`, and keeps that stamp from being changed.",
+  "notify_mentions_on_message": "Runs by itself: notifies the people named in a board post, if they can open the Message Board, with its first 140 characters.",
+  "notify_on_new_message": "Runs by itself: notifies everybody who can open the Message Board of a new post, except its writer and the people named in it. It takes the place of an older unread notification of the same kind, so they do not pile up.",
+  "notify_on_team_message": "Runs by itself: notifies people of a team chat message. A named person is told they were named, if they are on the team, lead it or are an Admin. The team's other members and its Heads who may use the chat are told of a new message, in one notification for each team that takes the place of an older unread one. An alert goes to everybody on the team's list of members, or, for one service, to the team's people on its rota and its members who said they can or might serve. The writer is never told.",
+  "notify_on_team_poll": "Runs by itself: notifies everybody a new poll is asked of, with the question. Whoever asked it is not told.",
+  "onboarding_mark_seen": "Records which parts of the tour the person signed in has seen, so that they are not shown again. Only for yourself.",
+  "poll_admits": "Applies a poll's rule about guests: whether somebody who is only a guest is asked: all of them, only the ones ticked, or none. People chosen by name are always asked.",
+  "poll_anonymity_is_settled_by_the_first_answer": "Runs by itself: once a poll has an answer, refuses to change whether it is anonymous or how it is answered, and refuses to open written answers to more people.",
+  "poll_answer_set": "Saves your own written answer to a poll; empty words remove it. Refuses a poll that is not yours to answer, one answered by picking, one that has closed, and more than 2,000 characters.",
+  "poll_answers_readable": "Answers whether a person may read what everybody wrote in a poll answered in words: whoever asked it, everybody who can see the poll if the poll says so, the Owner, and Admins or the team's Heads if the settings say so.",
+  "poll_default_clear": "Runs by itself: fills in when a poll is to be deleted, if nobody chose: the number of days in the settings (7 out of the box) after it closes, or after it was asked.",
+  "poll_department": "Answers which team a poll belongs to. Nothing uses it at present.",
+  "poll_is_for_me": "Answers whether a poll is one a person may see: they asked it, they are an Admin or lead its team, or they are among the people it is asked of.",
+  "poll_is_open": "Answers whether a poll can still be answered: it has no closing time, or the time has not come.",
+  "poll_option_note_set": "Saves the few words you add to an option you picked; empty words remove them. Refuses a poll that is not yours or has closed, an option that takes no note or that you did not pick, and more than 200 characters.",
+  "poll_option_notes": "Gives the notes on a poll's options: your own always, everybody's if you may read them, and names only if you may see who answered.",
+  "poll_person_is_guest": "Answers whether a person is only a guest for a poll: for a team's poll, a guest of that team who does not lead it; for a service's poll, on its rota only for teams where they are a guest; for a poll of everyone, a guest on every team they are on, with no role such as Head or Admin. In a poll of chosen people nobody counts as a guest.",
+  "poll_recipients": "Lists who a poll is asked of. Used to send the notifications and to list, for the person signed in, the open polls they have not answered (`my_open_requests`).",
+  "poll_tallies": "Gives the count for each option and how many people answered, for the polls the person signed in can see. It never gives names.",
+  "poll_vote_gone_takes_its_note": "Runs by itself: when a pick is taken back, deletes the note that went with it.",
+  "poll_words_readable": "Answers whether a person may read the notes everybody added to a poll's options. That is whoever asked it, everybody who can see the poll if the poll says so, the Owner, and Admins or the team's Heads if the settings say so.",
+  "poll_written": "Gives the written answers to a poll: your own always, everybody's if you may read them, and names only if you may see who answered.",
+  "post_church_update": "Posts a church update and notifies every account but the one that posted it. Needs `msg.updates`. Refuses a missing title or words, an end that has passed, and one more than 366 days ahead. There are four forms: with or without an end time, and with or without a key. With a key, one press posts once.",
+  "push_onboarding": "Sends the tour to chosen people, or to everybody: it opens the next time they open the app, and they get a notification. Needs `people.onboard` for each person chosen, and answers with how many were sent it. The form with a key sends once for one press.",
+  "record_activity": "Writes one line of Live activity. Used by all the functions that write to Live activity; no person can call it. Writes nothing if the thing belongs to no service, or the service has gone.",
+  "send_announcement": "Sends an alert to everybody, to chosen teams (with their Heads) or to chosen people, keeps a record of it, and answers with how many were told. The sender is not told. Needs `msg.alert`. Refuses empty words and more than 500 characters. The form with a key sends once for one press.",
+  "team_message_stamp_insert": "Runs by itself: gives a new team chat message the database's own time, and lists each person named in it once."
+ }
+}

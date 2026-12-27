@@ -100,6 +100,24 @@ jobs:
       - run: npm ci
       - run: npx vitest run --shard=${{ matrix.shard }}/4
 
+  # The documentation (documentation/README.md): built as Vercel builds it.
+  # Every time, because it is held to the code: a page, a right or a
+  # notification it does not name fails here.
+  documentation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: documentation
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: documentation/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
   # Known vulnerabilities in what the app is built from, high and worse.
   # Only when the packages themselves change (or CI does): a change to the
   # packages has to come in clean, but an advisory published on a Saturday

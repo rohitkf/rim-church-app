@@ -238,6 +238,10 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
 
+  // The documentation is a site of its own, for the Owner. Kept as the app's
+  // shell, a page of it is what the app would open as with no signal.
+  if (url.origin === self.location.origin && /^\/documentation(\/|$)/.test(url.pathname)) return
+
   if (request.mode === 'navigate') {
     event.respondWith(handleNavigation(event))
     return

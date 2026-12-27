@@ -1,0 +1,68 @@
+{
+ "title": "Dashboard and getting started",
+ "description": "Today's birthday and anniversary wishes, what each person has seen of the tour and the news, and whether their phone allows location.",
+ "intro": "These three small tables sit behind the [Dashboard](/screens/dashboard), the [tour and what's new](/screens/tour-and-news) and [Settings › Onboarding](/settings/onboarding). Most of what the Dashboard shows is read from other areas: services, rotas, checklists and messages.\n\n- `celebration_wishes` holds who wished whom today, and is emptied each night.\n- `onboarding` has one row a person: which parts of the tour and the news they have seen, and when they were last asked to take the tour or to finish setting up.\n- `location_access` has one row a person: the last answer their phone gave about location. It holds a yes or no, never a place.\n\nAll three hang on the person's profile and are deleted with it. The app cannot write to any of them directly. Every change goes through a function that checks who is asking.\n\n## How they join\n\n```mermaid\nerDiagram\n  profiles ||--o| onboarding : \"has seen\"\n  profiles ||--o| location_access : \"phone answers\"\n  profiles ||--o{ celebration_wishes : \"is wished\"\n  profiles ||--o{ celebration_wishes : \"wishes\"\n```\n\n## Asking somebody to finish setting up\n\n```mermaid\nflowchart TD\n  A[\"Somebody with people.onboard asks\"] --> B[\"onboarding: setup_asked_at is set\"]\n  B --> C[\"The person gets a notification\"]\n  C --> D[\"A card shows when they open the app\"]\n  D --> E{\"Done, or Not now?\"}\n  E --> F[\"setup_closed_at is set and the card goes\"]\n  F --> G[\"Asked again later\"]\n  G --> B\n```\n\nThe card shows while `setup_asked_at` is later than `setup_closed_at`, so a new ask brings it back.",
+ "tables": {
+  "celebration_wishes": {
+   "what": "One person's wish to somebody else on their birthday or anniversary, today. A couple's anniversary is one wish for the two of them.",
+   "made": "Pressing the wish button beside a name on the [Dashboard](/screens/dashboard) calls `celebration_wish`, which adds the row and sends the notification. Rows are never changed.",
+   "read": "Nobody directly. The Dashboard asks `celebration_wishes_today`, which gives how many have wished and whether you did, never who. Only the person wished learns who, from the notification.",
+   "write": "Nobody directly. Anybody signed in and not blocked can add one through `celebration_wish`: only on the day itself, once each, and never to themselves or to the couple they are half of.",
+   "kept": "The same day only. The timed job `delete-old-celebration-wishes` (02:45 UTC each night) removes every row dated before today. A row also goes if either person's account is deleted.",
+   "grows": "It does not build up, because it is emptied each night. A row is about 100 bytes.",
+   "columns": {
+    "kind": "`birthday` or `anniversary`.",
+    "person_id": "Whose day it is. For a couple, one of the two (always the same one), so the wish is counted once for both.",
+    "on_date": "The day of the wish, in the church's own time zone. Filled in by itself.",
+    "wisher": "Who sent the wish. The four main columns together are the key, so a second press by the same person adds nothing.",
+    "created_at": "When it was sent."
+   }
+  },
+  "location_access": {
+   "what": "What one person's phone or computer last said about location: allowed, blocked or not known yet. It never holds where they are.",
+   "made": "The app reports it whenever it is opened and whenever the answer changes, on any page (`report_location_access`). Asking people from [Settings › Onboarding](/settings/onboarding) fills in the \"asked\" columns (`prompt_location`).",
+   "read": "The person themselves, and whoever may send them the tour (`people.onboard`: the Owner and Admins out of the box).",
+   "write": "Nobody directly. A person's own app writes their own answer through the function. Somebody with `people.onboard` can record that they were asked, and cannot change the answer.",
+   "kept": "One row for as long as the account exists. It is deleted with the account. No timed job removes it.",
+   "grows": "One row a person, rewritten when the app opens and never added to. A row is about 150 bytes.",
+   "columns": {
+    "user_id": "The person. One row each, so somebody with two phones shows the one that reported last.",
+    "state": "`granted` (allowed), `denied` (blocked) or `unknown` (not known yet).",
+    "platform": "`ios`, `android`, `desktop` or `other`. Shown as iPhone, Android, Computer or Phone.",
+    "installed": "True when the app was opened from its icon on the home screen, not in a browser tab. Used for the **App installed** tick.",
+    "reported_at": "When the app last reported. Empty when they were asked but have never opened a version that reports.",
+    "asked_at": "When somebody last asked them to allow location.",
+    "asked_by": "Who asked. Emptied if that person's account is deleted.",
+    "browser": "Which browser: `safari`, `chrome`, `edge`, `firefox`, `samsung`, `opera`, `brave`, `inapp` (a browser inside another app) or `unknown`. Anything else is stored as empty."
+   }
+  },
+  "onboarding": {
+   "what": "What one person has seen of the tour and of the what's-new notes, and when they were last asked to take the tour or finish setting up.",
+   "made": "The [tour](/screens/tour-and-news) and the what's-new note write it as the person goes through them. **Settings › Onboarding** writes it when the tour is sent or somebody is asked to finish setting up. The setting-up card writes it when it is closed.",
+   "read": "The person themselves, and whoever may send them the tour (`people.onboard`: the Owner and Admins out of the box).",
+   "write": "Nobody directly, only through functions. A person can mark their own chapters and releases as seen and close their own card. Somebody with `people.onboard` can send the tour or ask again.",
+   "kept": "One row for as long as the account exists. It is deleted with the account. No timed job removes it.",
+   "grows": "One row a person of about 0.6 kB, a little longer with each release announced. The table takes about 4 MB on disk because the rows are rewritten many times a day. Nearly all of that is empty space the database uses again, not information.",
+   "columns": {
+    "user_id": "The person. One row each.",
+    "seen": "The chapters of the tour they have seen, each with when: a list of `chapter: time`. Always a list of this shape, `{}` when empty.",
+    "pushed_at": "When the tour was last sent to them. If this is later than everything in `seen`, the tour is waiting for them.",
+    "pushed_by": "Who sent it. Emptied if that person's account is deleted.",
+    "updated_at": "When anything in the row last changed.",
+    "releases_seen": "The what's-new notes they have been shown, each by its short key with when. The words of the notes are in the app, not here.",
+    "setup_asked_at": "When somebody last asked them to finish setting up.",
+    "setup_asked_by": "Who asked. Emptied if that person's account is deleted.",
+    "setup_closed_at": "When they closed the setting-up card, or finished what was on it. The card shows only while `setup_asked_at` is later than this."
+   }
+  }
+ },
+ "functions": {
+  "celebration_wishes_today": "Gives today's wishes for each birthday or anniversary: who it is for (both people for a couple), how many have wished, and whether you did. It never says who wished. Anybody signed in may call it.",
+  "close_setup_prompt": "Closes your own setting-up card and marks its notification as read. Anybody signed in may call it, for themselves only.",
+  "delete_old_celebration_wishes": "Deletes every wish dated before today, in the church's time zone. Run by the timed job at 02:45 UTC each night.",
+  "prompt_location": "Asks people to allow location: it stamps `asked_at`, marks an older unread request as read, and sends one new notification to each. Given no names, it asks everybody the caller may ask who has not allowed it yet. It refuses the whole list if one of the people is outside the caller's reach (`people.onboard`), and answers how many were asked. The second version takes a request key, so the same press sent twice is carried out once.",
+  "release_mark_seen": "Records that you have been shown one what's-new note. It refuses a key that is not 1 to 60 small letters, digits, dashes or underscores.",
+  "report_location_access": "Saves what your own phone says about location, which kind of device and browser it is, and whether the app is installed. When location is allowed, it also marks the request for it as read. It refuses an answer other than `granted`, `denied` or `unknown`. A device kind it does not know becomes `other`.",
+  "tour_taken": "Answers whether somebody has taken the tour: they have seen at least one chapter, and at a time no earlier than when the tour was last sent to them. Used inside the database to work out who still has something left to set up."
+ }
+}
