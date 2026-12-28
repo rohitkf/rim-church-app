@@ -77,7 +77,9 @@ When nothing fits it says **Nothing matches** and the words typed.
 
 The open tab is kept in the address, and so are the person or the team chosen in it, so a link can lead straight to them. A link can also open one page or one role, as the search box does. Unfolding a page or pressing a role by hand does not change the address.
 
-Choices that are not saved yet are shared by **By page** and **By role**, and are still there after a look at another tab. Press **Save permissions** before leaving the room, because the draft does not come along.
+Choices that are not saved yet are shared by **By page** and **By role**, and are still there after a look at another tab. Leaving the room with a choice not saved asks **Leave this page?** first. **Cancel** keeps you there, and **Discard changes** lets the choices go.
+
+Only the cells you changed are sent, for the church and for a team's own rules. If somebody else has changed another cell while your page was open, theirs stays.
 
 ### By page
 

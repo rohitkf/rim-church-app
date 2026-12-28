@@ -158,6 +158,7 @@ flowchart TD
 ```
 
 - The app waits until it has read somebody's rights before it turns them away, so a room given to one person by name still opens from a link. The room is blank for that moment.
+- A room with something changed and not saved asks **Leave this page?** when you go to another room or another page. **Cancel** keeps you there with your changes, and **Discard changes** lets them go. Closing the tab brings up the browser's own question.
 - When the Owner or an Admin [previews the app](/access/previews) as somebody else, the list of rooms is that person's list.
 
 ### Older addresses

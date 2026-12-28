@@ -186,7 +186,7 @@ What the person inviting may be told:
 |---|---|
 | **That doesn't look like an email address.** | There is no @ in it |
 | **Inviting people to that team is not open to you.** | They hold `people.invite` for their own team and asked for another |
-| **That address already has an account.** | Nothing is sent. An invitation nobody has answered yet can be sent again |
+| **That address already has an account.** | Nothing is sent. An invitation nobody has answered yet can be sent again. So can one that was removed, as long as nobody ever signed in with it |
 | **First name can only have letters in it.** and what to take out | A name was given that cannot be one. The last name is held to the same rule |
 | **Too many invitations have gone out in the last hour — that is a limit on the account, not on this address. Try again shortly.** | The sign-in service limits how many emails go out |
 | **Could not send that invitation.** | It failed and gave no reason of its own |

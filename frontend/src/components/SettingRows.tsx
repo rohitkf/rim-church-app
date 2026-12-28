@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { ActionButton, Pill } from './Surface'
 import { Chevron } from './Collapsible'
+import { useUnsaved } from '../lib/unsaved'
 
 /**
  * The rows every Settings room is built from.
@@ -267,6 +268,8 @@ export function SaveBar({
   onRestore?: () => void
   label?: string
 }) {
+  // Leaving the room with this showing asks first (lib/unsaved).
+  useUnsaved(changed)
   return (
     <>
       {error && (

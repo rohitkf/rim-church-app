@@ -617,7 +617,7 @@ The database cannot delete a file. So a file goes in one of two ways. Either the
 |---|---|---|---|
 | `expense-receipts` | Receipts on claims | 5 MB | Stays with the claim, and while the claim is in Recently deleted. After that it goes when somebody with `claims.decide` next opens [Expense Claims](/screens/expense-claims). It has to be an hour old |
 | `registration-proofs` | Proofs of payment | 5 MB | With the event. Or in the night, after the personal details are taken off. It has to be a day old |
-| `registration-images` | The picture of an event | 2 MB | With the event, or in the same sweep once it is replaced |
+| `registration-images` | The picture of an event | 2 MB | With the event, or in the same sweep once it is replaced or was never used. It has to be 7 days old |
 | `guest-pastors` | Photos and files of guest pastors | 10 MB | A file removed on its own goes at once. The rest goes when somebody with `guests.pastors` next opens [Guest Pastors](/screens/guest-pastors), once nothing points to it, it is not in Recently deleted, and it is a day old. A file sent with a form waits until the visit is over |
 | `purchase-files` | Pictures, price checks and receipts on purchase requests | 5 MB | When the request itself is deleted by hand. After its team is deleted, when [Inventory](/screens/inventory) is next opened by somebody who may create teams. It has to be a day old |
 | `inventory-docs` | Invoices, warranties and other papers on equipment | 5 MB | When the document itself is removed by hand. After its item or team is deleted, when Inventory is next opened by somebody who may remove it. It has to be a day old |

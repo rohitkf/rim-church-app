@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { isTeamPreview } from '../lib/viewAs'
 import { fetchMyProfileGaps } from '../lib/gettingSetUp'
 import { noteSession } from '../lib/clientErrors'
+import { holdsASignIn } from '../lib/heldSignIn'
 import { forgetRecent } from '../lib/searchRecent'
 import { forgetDocumentation } from '../lib/documentation'
 import { releasePushDevice } from '../lib/pushDevice'
@@ -144,9 +145,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return done
   }
 
+  /** Whose profile and roles are being shown, once they have been read. */
+  const readFor = useRef<string | null>(null)
+
   /** Whether the person's own row came back. */
   async function loadProfileAndRoles(userId: string): Promise<boolean> {
-    const [{ data: profileData }, { data: roleData }, { data: ownerData }, gaps] = await Promise.all([
+    const [{ data: profileData, error: profileError }, { data: roleData, error: rolesError }, { data: ownerData, error: ownerError }, gaps] = await Promise.all([
       // Your own row, every column, through my_profile() (0126): email,
       // phone and marital status are closed on `profiles` to everybody
       // but the Owner's function (0127), so `select('*')` would be refused.
@@ -158,24 +162,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ])
     setProfileGaps(gaps)
 
-    setOwnerId(
-      ownerData && typeof (ownerData as { user_id?: unknown }).user_id === 'string'
-        ? (ownerData as { user_id: string }).user_id
-        : null,
-    )
+    // A read that failed says nothing about who they are: what was read of this same person stands.
+    const known = readFor.current === userId
+    if (!ownerError || !known) {
+      setOwnerId(
+        ownerData && typeof (ownerData as { user_id?: unknown }).user_id === 'string'
+          ? (ownerData as { user_id: string }).user_id
+          : null,
+      )
+    }
 
     const profileResult = profileData ? profileSchema.safeParse(profileData) : null
     if (profileResult && !profileResult.success) {
       console.error('Profile response did not match expected shape:', profileResult.error)
     }
-    setProfile(profileResult?.success ? profileResult.data : null)
+    if (!profileError || !known) setProfile(profileResult?.success ? profileResult.data : null)
 
     const rolesResult = z.array(userRoleSchema).safeParse(roleData ?? [])
     if (!rolesResult.success) {
       console.error('Roles response did not match expected shape:', rolesResult.error)
     }
-    setRoles(rolesResult.success ? rolesResult.data : [])
-    return !!profileData && !!roleData
+    if (!rolesError || !known) setRoles(rolesResult.success ? rolesResult.data : [])
+    const found = !!profileData && !!roleData
+    if (found) readFor.current = userId
+    return found
   }
 
   useEffect(() => {
@@ -205,7 +215,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     supabase.auth
       .getSession()
-      .then(async ({ data: { session } }) => {
+      .then(async ({ data: { session }, error }) => {
+        // Still held here, and the renewal got no answer: not signed out, so not the sign-in page.
+        if (!session && error && holdsASignIn()) throw error
         // A device nobody has used for a month does not open as its owner
         // (lib/idleSignOut): signed out here, before anything is read.
         if (session && stoodIdle) {
@@ -259,6 +271,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }, 0)
       } else {
         lastRead.current = null
+        readFor.current = null
         setProfile(null)
         setProfileGaps(null)
         setRoles([])

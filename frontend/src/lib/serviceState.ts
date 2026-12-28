@@ -49,6 +49,14 @@ export interface ServiceStanding {
   to: number | null
 }
 
+/**
+ * When its running order starts and ends. With every session skipped none
+ * of them says, so it is when they would have: such a service had no end
+ * at all, and never finished. The database's lock goes by the same (0450).
+ */
+const plannedBounds = (sessions: SessionTiming[]) =>
+  serviceBounds(sessions) ?? serviceBounds(sessions.map((s) => ({ ...s, skipped_at: null })))
+
 /** How long past the planned end a hold is believed: "Not started" on a session, "Not ended" on the service. */
 export const HOLD_BELIEVED_MS = 6 * 60 * 60 * 1000
 
@@ -64,7 +72,7 @@ export function heldOpen(
   /** services.end_held_at: when "Not ended" was pressed, if it is on. */
   endHeldAt?: string | null,
 ): boolean {
-  const bounds = serviceBounds(sessions)
+  const bounds = plannedBounds(sessions)
   if (!bounds || now >= bounds.to + HOLD_BELIEVED_MS) return false
   return !!endHeldAt || sessions.some((s) => !s.skipped_at && !!s.held_at)
 }
@@ -77,12 +85,13 @@ export function serviceStanding(
   /** services.end_held_at: "Not ended" is on. */
   endHeldAt?: string | null,
 ): ServiceStanding {
-  const bounds = serviceBounds(sessions)
+  const bounds = plannedBounds(sessions)
   const called = endedAt ? new Date(endedAt).getTime() : NaN
   if (!Number.isNaN(called) && now >= called) {
     return { state: 'done', from: bounds?.from ?? called, to: called }
   }
-  if (!bounds) return { state: 'unplanned', from: null, to: null }
+  // Every session skipped and its time not up: nothing in it is running, or to come.
+  if (!bounds || (now < bounds.to && !serviceBounds(sessions))) return { state: 'unplanned', from: null, to: null }
   if (now >= bounds.to) {
     // The plan has run out. It is over unless somebody says it is not.
     return { state: heldOpen(sessions, now, endHeldAt) ? 'running' : 'done', from: bounds.from, to: bounds.to }
@@ -118,7 +127,7 @@ export function editingLocksAt(
 ): number | null {
   const called = endedAt ? new Date(endedAt).getTime() : NaN
   if (!Number.isNaN(called)) return called + graceMs
-  const bounds = serviceBounds(sessions)
+  const bounds = plannedBounds(sessions)
   if (!bounds) return null
   // Held open, the plan's end is not the end: nothing locks until the
   // hold is no longer believed (and the grace has long gone by then).

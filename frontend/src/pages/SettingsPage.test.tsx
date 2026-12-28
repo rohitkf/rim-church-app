@@ -1,10 +1,12 @@
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { MemoryRouter, Outlet, Route, RouterProvider, createMemoryRouter, createRoutesFromElements, useLocation } from 'react-router-dom'
 import { AppearanceSettingsPane, SettingsPage } from './SettingsPage'
 import { ChurchSettingsRedirect } from './ChurchSettingsRedirect'
 import { SETTINGS_SECTIONS } from '../lib/settingsSections'
+import { SaveBar } from '../components/SettingRows'
 
 let standing = { isAdmin: false, isSuperAdmin: false }
 /** Rights given to this person by name (permission_grants), for the tests that give one. */
@@ -39,6 +41,18 @@ vi.mock('../lib/usePermissions', async () => {
 vi.mock('../components/PermissionsCard', () => ({ PermissionsCard: () => <p>permissions</p> }))
 vi.mock('../components/AdminResetCard', () => ({ AdminResetCard: () => <p>erase</p> }))
 
+/** A room with a Save bar, changed and not saved. */
+function Changed() {
+  const [changed, setChanged] = useState(false)
+  return (
+    <>
+      <p>Giving pane</p>
+      <button onClick={() => setChanged(true)}>Change something</button>
+      <SaveBar changed={changed} saving={false} saved={false} error={null} onSave={() => setChanged(false)} />
+    </>
+  )
+}
+
 function Where() {
   return <p data-testid="where">{useLocation().pathname + useLocation().hash}</p>
 }
@@ -46,20 +60,22 @@ function Where() {
 function show(at: string, as: Partial<typeof standing> = {}, closed: Record<string, Record<string, string>> = {}) {
   standing = { isAdmin: false, isSuperAdmin: false, ...as }
   grid = closed
-  render(
-    <MemoryRouter initialEntries={[at]}>
-      <Routes>
+  // A data router, as the app has: leaving a room with something unsaved asks first.
+  const router = createMemoryRouter(
+    createRoutesFromElements(
+      <Route element={<><Outlet /><Where /></>}>
         <Route path="/settings" element={<SettingsPage />}>
           <Route index element={null} />
           {SETTINGS_SECTIONS.map((s) => (
-            <Route key={s.to} path={s.to.replace('/settings/', '')} element={<p>{s.label} pane</p>} />
+            <Route key={s.to} path={s.to.replace('/settings/', '')} element={s.to === '/settings/giving' ? <Changed /> : <p>{s.label} pane</p>} />
           ))}
           <Route path="church" element={<ChurchSettingsRedirect />} />
         </Route>
-      </Routes>
-      <Where />
-    </MemoryRouter>,
+      </Route>,
+    ),
+    { initialEntries: [at] },
   )
+  render(<RouterProvider router={router} />)
   return userEvent.setup()
 }
 
@@ -173,6 +189,27 @@ describe('a Settings room', () => {
       'href',
       '/settings/notifications',
     )
+  })
+
+  it('asks before leaving with something unsaved, and not once it is saved', async () => {
+    const user = show('/settings/giving', { isAdmin: true })
+    await user.click(screen.getByRole('button', { name: 'Change something' }))
+    await user.click(screen.getByRole('link', { name: 'All settings' }))
+    expect(screen.getByRole('heading', { name: 'Leave this page?' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings/giving')
+    // Still there, and now saved: the way out is open.
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+    await user.click(screen.getByRole('link', { name: 'All settings' }))
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings$/)
+  })
+
+  it('lets go of what was not saved when told to', async () => {
+    const user = show('/settings/giving', { isAdmin: true })
+    await user.click(screen.getByRole('button', { name: 'Change something' }))
+    await user.click(screen.getByRole('link', { name: 'All settings' }))
+    await user.click(screen.getByRole('button', { name: 'Discard changes' }))
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings$/)
   })
 
   it('carries a way back to the hall', async () => {

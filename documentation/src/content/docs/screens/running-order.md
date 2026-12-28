@@ -366,7 +366,7 @@ stateDiagram-v2
 ```
 
 1. The service counts as running from the start of its first session that is not skipped.
-2. It is finished when somebody presses **End service**. If nobody does, it is finished when the last session's time is up. Minutes added count, and skipped sessions do not.
+2. It is finished when somebody presses **End service**. If nobody does, it is finished when the last session's time is up. Minutes added count, and skipped sessions do not. With every session skipped, it is finished when the last of them would have ended.
 3. A session marked **Not started**, or **Not ended** on the last one, holds the service open past that time, for 6 hours at most. Calling the end takes **Not ended** off. A service left held closes for corrections 6 hours after its planned end, or when the correction time is up if that is later.
 4. After the end, the running order can be corrected for a set time. A new church starts with 60 minutes. It is 720 minutes (12 hours) now. The **Finished** bar shows when it closes.
 5. After that the database itself refuses changes to sessions, the people on them and descriptions. Comments can still be written, and the service can still be deleted or reopened.
@@ -447,7 +447,7 @@ The tables are described in [Services](/database/services) and [Rota](/database/
 - A service and everything on it is deleted by itself once its date is more than 14 days ago. That takes its running order, rota, availability answers, checklist ticks, set list, team readiness, debrief, issues and polls with it. The church can choose from 7 to 365 days. The job runs each night at 03:00 UTC.
 - Guests, templates and the church's list of sessions stay until somebody removes them.
 - A session, a plan or a service deleted here is gone at once. It does not go to Recently deleted.
-- **Undo** lasts as long as the page is open in that tab. Changes to names, lengths, people, order and the service itself are not in it.
+- **Undo** lasts as long as the page is open in that tab. Changes to names, lengths, people, order and the service itself are not in it. What a button changes, and what **Undo** puts back, is saved whole or not at all, so a running order that closes for corrections at that moment is never left half changed.
 - Exported files are made in the browser and are not stored by the app.
 - See [How long things are kept](/data/how-long-things-are-kept).
 
@@ -522,4 +522,4 @@ A refusal while saving a comment is shown in the comment's box, and the words ty
 - `frontend/src/lib/plannerControls.ts`
 - `frontend/src/lib/availabilityDeadline.ts`
 - `frontend/src/lib/serviceSheet.ts`
-- Database functions: `service_has_finished`, `reorder_service_sessions`, `recalculate_session_chain`, `planner_control`, `planner_controls_guard_session`, `planner_controls_guard_service`, `set_service_rota_teams`, `session_assignee_is_told`, `may_write_session_person`
+- Database functions: `service_has_finished`, `service_sessions_apply`, `reorder_service_sessions`, `recalculate_session_chain`, `planner_control`, `planner_controls_guard_session`, `planner_controls_guard_service`, `set_service_rota_teams`, `session_assignee_is_told`, `may_write_session_person`

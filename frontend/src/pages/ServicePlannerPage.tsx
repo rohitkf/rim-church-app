@@ -403,13 +403,9 @@ export function ServicePlannerPage() {
    * that is about to run, and what makes it testable without a database.
    */
   const applyWrites = async (writes: RunWrite[]) => {
-    for (const write of writes) {
-      const { error } = await supabase
-        .from('service_sessions')
-        .update(write.patch)
-        .eq('id', write.id)
-      if (error) throw error
-    }
+    // Whole or not at all (0450): a service that locks on the way used to keep half.
+    const { error } = await supabase.rpc('service_sessions_apply', { p_service: serviceId, p_writes: writes })
+    if (error) throw error
   }
 
   const runPlan = useMutation({

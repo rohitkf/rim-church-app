@@ -1,4 +1,6 @@
 import { usePageTitle } from '../lib/pageTitle'
+import { useAnythingUnsaved, useUnsaved } from '../lib/unsaved'
+import { UnsavedChangesDialog, useUnsavedChangesGuard } from '../components/UnsavedChangesGuard'
 import { Link, NavLink, Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
@@ -79,6 +81,7 @@ export function SettingsPage() {
   const { isAdmin, isSuperAdmin } = useAuth()
   const { can, query } = usePermissions()
   const { pathname } = useLocation()
+  const { blocker } = useUnsavedChangesGuard(useAnythingUnsaved())
   const standing = { isAdmin, isSuperAdmin, can }
   const groups = visibleGroups(standing)
   const current = sectionFor(pathname)
@@ -111,6 +114,7 @@ export function SettingsPage() {
 
   return (
     <div>
+      <UnsavedChangesDialog blocker={blocker} />
       {/* On a phone the hall is a page away, so the room carries the way
           back. On a wide screen the sidebar is the way back. */}
       <Link
@@ -336,6 +340,8 @@ export function AccessSettingsPane() {
   const levels = usePageLevels()
   // Held here, so what is not saved yet outlives a switch of tab.
   const draft = usePermissionDraft()
+  // …and is asked about before leaving the room, from a tab with no Save bar too.
+  useUnsaved(draft.pending.length > 0)
   const areas = withPageAccess(levels, settings.issues_raise_scope, settings.overwatch_pages)
   const go = (target: AccessTarget) => {
     if (target.kind === 'page') open('page', { page: target.path })

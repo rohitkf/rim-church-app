@@ -136,6 +136,15 @@ describe('a service somebody is holding open past its plan', () => {
     })
   })
 
+  it('finishes when it was to have ended, with every session skipped', () => {
+    const all = plain.map((s) => ({ ...s, skipped_at: '2026-08-30T09:31:00.000Z' }))
+    // Before then nothing in it is running or to come; it had no end at all, and never locked.
+    expect(serviceStanding(all, clock('10:30')).state).toBe('unplanned')
+    expect(serviceStanding(all, clock('11:00')).state).toBe('done')
+    expect(editingLocksAt(all)).toBe(editingLocksAt(plain))
+    expect(editingLocked(all, clock('12:01'))).toBe(true)
+  })
+
   it('takes no notice of a hold on a session that was dropped', () => {
     const dropped = [at('09:00'), { ...at('09:30'), held_at: '2026-08-30T09:30:00.000Z', skipped_at: '2026-08-30T09:31:00.000Z' }]
     expect(serviceStanding(dropped, clock('10:30')).state).toBe('done')

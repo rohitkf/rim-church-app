@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 interface Saved {
   p_id: string
   p_new: boolean
-  p_draft: { event: Record<string, unknown>; dates: Record<string, unknown>[]; agenda: Record<string, unknown>[]; types: Record<string, unknown>[]; promos: Record<string, unknown>[]; gone: string[] }
+  p_draft: { event: Record<string, unknown>; dates: Record<string, unknown>[]; agenda: Record<string, unknown>[]; types: Record<string, unknown>[]; promos: Record<string, unknown>[]; gone: string[]; had: string[] }
 }
 const db = vi.hoisted(() => ({ saved: [] as { name: string; args: unknown }[] }))
 
@@ -374,6 +374,9 @@ describe('a saved agenda back in the editor', () => {
       await saveRegistrationEvent(draft, existing)
 
       expect(written().p_draft.gone).toEqual(['d2', 'a2'])
+      // And says what it was opened with and keeps, so one somebody else has taken out is not put back.
+      expect(written().p_draft.had).toEqual(expect.arrayContaining(['d1', 'a1', 'a3']))
+      expect(written().p_draft.had).not.toContain('d2')
       expect(written().p_draft.dates.map((d) => d.id)).toEqual(['d1'])
       expect(written().p_draft.agenda.map((a) => a.id)).toEqual(['a1', 'a3'])
     })

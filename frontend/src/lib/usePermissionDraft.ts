@@ -26,6 +26,31 @@ import {
  * only what was touched, laid over what is stored: a save from another
  * Admin then redraws the page rather than hiding under a stale copy.
  */
+/** The team cells touched: a reach of the team's own, or null to follow the church again. */
+type TeamDraft = Record<string, Partial<Record<CapabilityKey, Partial<Record<GrantRole, Reach | null>>>>>
+
+/** What is stored, with the touched cells laid over it, one at a time. */
+function withTeamCells(stored: TeamOverrides, draft: TeamDraft): TeamOverrides {
+  const teams: TeamOverrides = { ...stored }
+  for (const [dept, caps] of Object.entries(draft)) {
+    const rules = { ...teams[dept] }
+    for (const [cap, cells] of Object.entries(caps) as [CapabilityKey, Partial<Record<GrantRole, Reach | null>>][]) {
+      const row = { ...rules[cap] }
+      for (const [who, reach] of Object.entries(cells) as [GrantRole, Reach | null][]) {
+        if (reach) row[who] = reach
+        else delete row[who]
+      }
+      rules[cap] = row
+    }
+    teams[dept] = rules
+  }
+  return teams
+}
+
+/** Every cell this team has set, to follow the church again. */
+const cleared = (rules: TeamOverrides[string] = {}): TeamDraft[string] =>
+  Object.fromEntries(Object.entries(rules).map(([cap, cells]) => [cap, Object.fromEntries(Object.keys(cells ?? {}).map((who) => [who, null]))]))
+
 export type PermissionDraft = ReturnType<typeof usePermissionDraft>
 export function usePermissionDraft() {
   // A caller without the teams' rules (a test double, an older reader) reads as no team having any.
@@ -36,7 +61,7 @@ export function usePermissionDraft() {
   const errorText = useErrorText()
 
   const [draft, setDraft] = useState<Overrides | null>(null)
-  const [teamDraft, setTeamDraft] = useState<TeamOverrides | null>(null)
+  const [teamDraft, setTeamDraft] = useState<TeamDraft | null>(null)
   const [error, setError] = useState<string | null>(null)
   const working = useMemo(
     () =>
@@ -45,7 +70,7 @@ export function usePermissionDraft() {
         : stored,
     [draft, stored],
   )
-  const workingTeams = useMemo(() => (teamDraft ? { ...storedTeams, ...teamDraft } : storedTeams), [teamDraft, storedTeams])
+  const workingTeams = useMemo(() => (teamDraft ? withTeamCells(storedTeams, teamDraft) : storedTeams), [teamDraft, storedTeams])
   const pending = useMemo(
     () => [...changesBetween(stored, working), ...teamChangesBetween(storedTeams, workingTeams)],
     [stored, working, storedTeams, workingTeams],
@@ -71,18 +96,19 @@ export function usePermissionDraft() {
 
   /** One team's cell: a reach of its own, or null to follow the church again. */
   const chooseTeam = (dept: string, capability: CapabilityKey, who: GrantRole, reach: Reach | null) =>
-    setTeamDraft((d) => {
-      const mine = { ...(d?.[dept] ?? storedTeams[dept] ?? {}) }
-      const cell = { ...(mine[capability] ?? {}) }
-      if (reach) cell[who] = reach
-      else delete cell[who]
-      mine[capability] = cell
-      return { ...d, [dept]: mine }
-    })
+    setTeamDraft((d) => ({
+      ...d,
+      [dept]: { ...d?.[dept], [capability]: { ...d?.[dept]?.[capability], [who]: reach } },
+    }))
 
   /** One team's own rules made another's, all of them, in the draft until saved. */
   const copyTeam = (from: string, to: string) =>
-    setTeamDraft((d) => ({ ...d, [to]: { ...(d?.[from] ?? storedTeams[from] ?? {}) } }))
+    setTeamDraft((d) => {
+      const next: TeamDraft[string] = {}
+      for (const rules of [cleared(storedTeams[to]), withTeamCells(storedTeams, d ?? {})[from] ?? {}])
+        for (const [cap, cells] of Object.entries(rules) as [CapabilityKey, TeamDraft[string][CapabilityKey]][]) next[cap] = { ...next[cap], ...cells }
+      return { ...d, [to]: next }
+    })
 
   /** A preset (lib/presets) in the draft, until saved: only the cells it would move, or a cell it leaves alone would be held at what it is now. */
   const draftChurch = (next: Overrides) =>
@@ -98,7 +124,7 @@ export function usePermissionDraft() {
   /** Every cell back to the app's default, every team back to the church's — in the draft, until saved. */
   const restoreDefaults = () => {
     setDraft(Object.fromEntries(Object.entries(defaultsOver(stored)).filter(([cap]) => mayGive(cap as CapabilityKey, owner))))
-    setTeamDraft(Object.fromEntries(Object.keys(storedTeams).map((id) => [id, {}])))
+    setTeamDraft(Object.fromEntries(Object.entries(storedTeams).map(([id, rules]) => [id, cleared(rules)])))
   }
 
   return {

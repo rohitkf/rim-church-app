@@ -25,7 +25,7 @@ const mockProfile = {
 // Lets one test make the session lookup fail the way a sleeping project or
 // a dropped connection would.
 const control = vi.hoisted(() => ({
-  getSession: () => Promise.resolve({ data: { session: null as unknown } }),
+  getSession: () => Promise.resolve({ data: { session: null as unknown }, error: null as unknown }),
   // Captures the callback the provider hands to onAuthStateChange, so a
   // test can fire it the way supabase-js does — from inside its auth lock.
   authCallback: null as null | ((event: string, session: unknown) => void),
@@ -36,17 +36,21 @@ const control = vi.hoisted(() => ({
   release: () => Promise.resolve(),
   ownerId: null as string | null,
   profileMissing: false,
+  /** Every read of who somebody is fails, as one with no answer does. */
+  readsFail: false,
 }))
 
 vi.mock('../lib/supabaseClient', () => {
-  function chain(result: unknown) {
+  function chain(found: unknown) {
+    const error = control.readsFail ? { message: 'TypeError: Failed to fetch' } : null
+    const result = error ? null : found
     const builder: Record<string, unknown> = {}
     const self = () => builder
     builder.select = self
     builder.eq = self
-    builder.single = () => Promise.resolve({ data: result, error: null })
-    builder.maybeSingle = () => Promise.resolve({ data: result, error: null })
-    builder.then = (resolve: (v: unknown) => void) => resolve({ data: result, error: null })
+    builder.single = () => Promise.resolve({ data: result, error })
+    builder.maybeSingle = () => Promise.resolve({ data: result, error })
+    builder.then = (resolve: (v: unknown) => void) => resolve({ data: result, error })
     return builder
   }
 
@@ -102,12 +106,14 @@ function Probe() {
 }
 
 beforeEach(() => {
-  control.getSession = () => Promise.resolve({ data: { session: mockSession } })
+  control.getSession = () => Promise.resolve({ data: { session: mockSession }, error: null })
   control.authCallback = null
   control.queriedTables = []
   control.signOuts = []
   control.leaving = []
   control.profileMissing = false
+  control.readsFail = false
+  localStorage.clear()
 })
 
 describe('AuthContext role checks', () => {
@@ -134,6 +140,29 @@ describe('AuthContext role checks', () => {
 })
 
 describe('when the session cannot be read at all', () => {
+  it('is not signed out when the sign-in is still held here and only its renewal got no answer', async () => {
+    const noAnswer = { name: 'AuthRetryableFetchError', message: 'Failed to fetch' }
+    control.getSession = () => Promise.resolve({ data: { session: null }, error: noAnswer })
+    function ErrorProbe() {
+      const { loading, authError } = useAuth()
+      return <div data-testid="said">{loading ? 'loading' : (authError ?? 'signed out')}</div>
+    }
+    const show = () =>
+      render(
+        <AuthProvider>
+          <ErrorProbe />
+        </AuthProvider>,
+      )
+    localStorage.setItem('sb-example-auth-token', '{}')
+    const { unmount } = show()
+    await waitFor(() => expect(screen.getByTestId('said')).toHaveTextContent('Could not reach the server.'))
+    unmount()
+    // Nothing held: they are signed out, and the sign-in page is right.
+    localStorage.clear()
+    show()
+    await waitFor(() => expect(screen.getByTestId('said')).toHaveTextContent('signed out'))
+  })
+
   it('stops loading and reports why, instead of spinning for ever', async () => {
     // A sleeping Supabase project, dead DNS, a phone that lost signal
     // between the tap and the request. Whatever the cause, the app has to
@@ -279,6 +308,18 @@ describe('reading who the person is', () => {
     await told('SIGNED_IN', mockSession)
     expect(reads()).toBe(4)
     expect(screen.getByTestId('name')).toHaveTextContent('Sarah')
+  })
+
+  it('keeps who they are when a later read gets no answer, and never carries it over to somebody else', async () => {
+    await open()
+    expect(screen.getByTestId('head-of-media')).toHaveTextContent('true')
+    control.readsFail = true
+    await told('TOKEN_REFRESHED', { ...mockSession, access_token: 'renewed' })
+    expect(screen.getByTestId('name')).toHaveTextContent('Sarah')
+    expect(screen.getByTestId('head-of-media')).toHaveTextContent('true')
+    await told('SIGNED_IN', { user: { id: 'user-2' }, access_token: 'theirs' })
+    expect(screen.getByTestId('name')).toBeEmptyDOMElement()
+    expect(screen.getByTestId('head-of-media')).toHaveTextContent('false')
   })
 
   it('happens again when the last one brought nothing back', async () => {

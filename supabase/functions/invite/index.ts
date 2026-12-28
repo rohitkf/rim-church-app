@@ -106,27 +106,30 @@ Deno.serve(async (req) => {
 
   // The first invitation makes the account and its profile, so one sent again finds them there.
   // It goes only while the invitation is unanswered and nobody has ever signed in with it, and
-  // only for somebody who may invite to the team it was for.
+  // only for somebody who may invite to the team it was for. An invitation that was removed leaves
+  // the account it made: nobody has used it, so the address is as good as new, and the team asked
+  // for now (checked above) is the only one there is.
   let again: { id: string; department_id: string | null; member_type: string } | null = null
   if (existing) {
     const { data: earlier, error: earlierError } = await admin
       .from('invitations')
-      .select('id, department_id, member_type')
+      .select('id, department_id, member_type, accepted_at')
       .eq('email', email)
-      .is('accepted_at', null)
       .maybeSingle()
     const { data: account, error: accountError } = await admin.auth.admin.getUserById(existing.id)
     if (earlierError || accountError) return json({ error: 'Could not check that address.' }, 500)
-    let theirs = false
-    if (earlier && account.user?.email?.toLowerCase() === email && !account.user.last_sign_in_at) {
+    const user = account.user
+    const unused = user?.email?.toLowerCase() === email && !user.last_sign_in_at
+    let theirs = unused && !earlier && !!user.invited_at
+    if (unused && earlier && !earlier.accepted_at) {
       const { data, error } = await admin.rpc('may_invite', { uid: caller.id, dept: earlier.department_id })
       if (error) return json({ error: 'Could not check your permissions.' }, 500)
       theirs = data === true
     }
-    if (!earlier || !theirs) return json({ error: 'That address already has an account.' }, 409)
+    if (!theirs) return json({ error: 'That address already has an account.' }, 409)
     again = earlier
     // Not said this time: as it was, so a guest is not made core by asking again.
-    if (!payload.member_type) memberType = earlier.member_type === 'guest' ? 'guest' : 'core'
+    if (earlier && !payload.member_type) memberType = earlier.member_type === 'guest' ? 'guest' : 'core'
   }
 
   const redirectTo = signupRedirect(req)
