@@ -142,12 +142,13 @@ These are the same grants as in [Access & Privileges](/settings/access-and-privi
 | --- | --- |
 | Who sent it | |
 | An amount | What was paid. Before that, the checked price. Before that, the expected price |
+| What is asked for | The item, how many when it is more than one, the team, the date it was sent, "self sponsored" if it is, and up to two lines of why |
 | A coloured bar | One piece for each step. Green for steps done, the main colour for the step it is on, orange for a question, red for sent back, grey for steps to come |
 | One line of words | Where the request is now |
 
 The line is one of: "Waiting for the team’s price check", "Waiting for secondary approval", "Approved, waiting to be bought", "Bought", "Sent back", "Waiting for an answer", or "Waiting for your answer".
 
-The name of the item is inside. Pressing the line opens the request, and pressing it again shuts it. Shutting it keeps what was half typed in it.
+Pressing the line opens the request, and pressing it again shuts it. Shutting it keeps what was half typed in it.
 
 ### A request while it is open
 
@@ -160,7 +161,7 @@ The name of the item is inside. Pressing the line opens the request, and pressin
 | **Why it was sent back** | A red box with the reason |
 | Messages | Every question, answer and message, and each time it was sent back a step, with who wrote it and when. A question or a message also says to whom. A question still waiting is orange |
 | The amount | Marked "paid", "in all, price checked" or "expected in all" |
-| Facts | Specification, why it is needed, who will be responsible, where it will be kept, insurance or protection, expected price, who is paying, and where to buy it |
+| Facts | Specification, why it is needed, who will be responsible, where it will be kept, insurance or protection, expected price, who is paying, where to buy it, and the other links to look at. Each of those says its shop and the page of the shop it leads to |
 | Facts added later | The best and cheapest place and who checked it, who approved it, who bought it, and the expense claim if there is one |
 | **Pictures and quotes**, **Proof of the price**, **Receipt** | The files. A picture shows small, and a PDF shows its name. Each opens in a new tab. Once there is new proof of the price, proof from before the request was sent again is not shown |
 | Buttons | Only those this person may use. See below |
@@ -214,6 +215,7 @@ The same form is used for a new request, a correction, and one being sent again.
 | **Why it is needed** | Yes | 1,000 letters | "Say why it is needed." |
 | **Link to it** | This or the shop | A web address | "A link starts with https://" |
 | **Shop or supplier** | This or the link | 200 letters | "Give a link to it, or the name of the shop." |
+| **Other links to look at** | No | 10 at most, a [setting](/settings/page-by-page). **Add a link** adds a box and **Remove** takes one out. The same link twice is kept once | "Other link 2 has to start with https://" |
 | **Who will be responsible for it** | Yes | One person with an account, found by typing two letters or more. Six names at most are offered. **Change** beside the name chooses somebody else | "Choose who will be responsible for it." |
 | **Where it will be kept** | Yes | 160 letters | "Say where it will be kept." |
 | **Insurance or protection** | Yes | 1,000 letters. "Say none if it needs none." | "Say what insurance or protection it needs, or that it needs none." |
@@ -375,7 +377,7 @@ In [a preview](/access/previews), the list, the buttons and **Waiting on you** s
 
 ### The spreadsheet
 
-**Export to Excel** makes `purchase-requests.xlsx`, with one row for each request on the page. If a search is on, only what it found goes in. The 25 columns cover the request, the price check, the approval, the buying, how many receipts there are, and why it was sent back.
+**Export to Excel** makes `purchase-requests.xlsx`, with one row for each request on the page. If a search is on, only what it found goes in. The 27 columns cover the request with its links, the price check, the approval, the buying, how many receipts there are, and why it was sent back.
 
 ## What it tells people
 

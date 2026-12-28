@@ -248,7 +248,7 @@ const checkedEvent = (id) => buyEvent(`${id}-e2`, 'head_approved', 'Hana Head', 
 const approved = { second_at: at(-1, 0), second_note: 'Yes, before Easter please', decided_at: at(-1, 0), decider: { first_name: 'Paul', last_name: 'Pastor' } }
 const approvedEvent = (id) => buyEvent(`${id}-e3`, 'approved', 'Paul Pastor', approved.second_note, -24)
 T.purchase_requests = [
-  buy('pr1'),
+  buy('pr1', { other_links: ['https://www.thomann.de/gb/shure_blx24_sm58_s8.htm', 'https://www.thomann.de/gb/sennheiser_xsw_1_835_gb_band_with_a_name_long_enough_to_be_cut_short.htm?ref=search', 'https://www.amazon.co.uk/dp/B00F3HYPMW'] }),
   // Asked and answered before, and one more question waiting on whoever sent it.
   buy('pr2', { number: 2, item_name: 'Projector lamp', quantity: 1, step: 'second', question_at: at(0, -2), ...checked, files: [checkedFile('pr2')], events: [...buy('pr2').events,
     buyEvent('pr2-q1', 'asked', 'Hana Head', 'Which projector is it for, the hall or the youth room?', -60), buyEvent('pr2-q2', 'answered', 'Grace Mensah', 'The hall. The youth room has a new one.', -55), buyEvent('pr2-q3', 'emailed', null, `Hana Head, ${LONG}`, -55),
@@ -701,6 +701,14 @@ const served = (id, service, label, shadow = false) => ({ id, service_id: servic
   is_shadow: shadow, include_pre: true, include_post: true, assignment_tags: [], profile: { id: 'u7', first_name: whole.first_name, last_name: whole.last_name },
   department: { id: 'd1', name: 'Media', color: '#a855f7' }, service: T.services.find((v) => v.id === service) })
 T.rota_assignments.push(served('a7', 'p1', 'Vision mixing and the live stream'), served('a8', 'p2', 'Camera 2'), served('a9', 't1', 'Camera 1'), served('a10', 'n2', 'Director'), served('a11', 'f1', 'Sound desk', true))
+// After-the-service lists (0452): last Sunday's, one waiting for its final approval and one closed by it.
+const line = (id, phase, label, sort_order) => ({ id, department_id: 'd1', role_id: 'rc1', phase, label, sort_order, optional: false, created_at: at(-60, 0) })
+T.department_role_checklist_items = [...(T.department_role_checklist_items ?? []), line('ci1', 'pre', 'Check the batteries in every camera and transmitter', 1), line('ci2', 'post', 'Pack the camera away', 2), line('ci3', 'post', 'Take the memory cards to the edit desk and sign them in with whoever is there', 3)]
+T.service_sessions.push(session('xp1', 'p1', -7, -8, 90), session('xp2', 'p2', -7, -6, 90))
+const camera = (id, service) => ({ ...T.rota_assignments.find((a) => a.id === 'a1'), id, service_id: service, role_id: 'rc1', service: T.services.find((v) => v.id === service) })
+T.rota_assignments.push(camera('ap1', 'p1'), camera('ap2', 'p2'))
+T.rota_checklist_progress = [...(T.rota_checklist_progress ?? []), { id: 'cp1', assignment_id: 'ap1', item_id: 'ci2', status: 'coordinator_verified' }, { id: 'cp2', assignment_id: 'ap1', item_id: 'ci3', status: 'head_verified' },
+  { id: 'cp3', assignment_id: 'ap2', item_id: 'ci2', status: 'coordinator_verified' }, { id: 'cp4', assignment_id: 'ap2', item_id: 'ci3', status: 'coordinator_verified' }]
 T.households = [{ id: 'h7', address_line1: 'Flat 14, Wilberforce House', address_line2: '221 Stretford Road', town: 'Manchester', postcode: 'M15 5TQ', has_children: true }]
 T.household_members = [{ id: 'hm7', household_id: 'h7', kind: 'adult', user_id: 'u7', first_name: null, last_name: null, dob: null, gender: 'male', school: null, year_group: null }]
 T.profile_sensitive = [{ user_id: 'u7', visa_type: 'skilled_worker', has_dbs: true, visa_has_expiry: true, visa_expiry: day(400), visa_note: 'Applied to extend; waiting on a decision.' }]

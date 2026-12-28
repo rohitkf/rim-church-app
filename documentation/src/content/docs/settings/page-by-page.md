@@ -175,7 +175,8 @@ They go once a week, even if the time is changed after they went. A call time ch
 | Setting | What it does | Starts at | Choices |
 | --- | --- | --- | --- |
 | **After-the-service checklist opens** | How long before the end the "After the service" half can be ticked | 20 minutes | 0 to 120 minutes, in steps of 5 |
-| **After-the-service checklist stays open for** | How long after the end it can still be ticked | 2 hours | 0 to 6 hours, in steps of 15 minutes |
+| **After-the-service checklist waits for its final approval** | Whether each person's list stays open until every line on it is signed off, however long ago the service ended | On | On or off |
+| **After-the-service checklist stays open for** | How long after the end it can still be ticked. While the switch above is on, only for a list with nothing on it to sign off | 2 hours | 0 to 6 hours, in steps of 15 minutes |
 
 The database keeps both, for Admins too. A service with no running order, where nobody has pressed End service, has no end to count from, so that half stays shut. See [Checklists](/screens/checklists).
 
@@ -287,6 +288,14 @@ The starting rates are HMRC's approved ones. A claim already sent keeps the amou
 :::caution
 **Full details** puts the sort code and account number in every email about a claim. The app wipes them from itself 30 days after a claim is paid or turned down. It cannot wipe them from an inbox.
 :::
+
+### Purchase Requests
+
+| Setting | What it does | Starts at | Choices |
+| --- | --- | --- | --- |
+| **Other links on a purchase request** | How many may be added beside the link to buy it from | 10 links | 1 to 30 |
+
+A request that already has more keeps them. See [Purchase Requests](/screens/purchase-requests).
 
 ### Clock In
 

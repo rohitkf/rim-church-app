@@ -28,6 +28,7 @@ type Settings = Pick<
   | 'edit_grace_minutes'
   | 'after_service_checklist_minutes'
   | 'after_service_checklist_opens_minutes'
+  | 'after_service_checklist_until_approved'
   | 'availability_closes_time'
   | 'availability_closes_mode'
   | 'availability_closes_hours'
@@ -64,6 +65,7 @@ const FALLBACK: Settings = {
   edit_grace_minutes: 60,
   after_service_checklist_minutes: 120,
   after_service_checklist_opens_minutes: 20,
+  after_service_checklist_until_approved: true,
   availability_closes_time: '23:59:00',
   availability_closes_mode: 'clock',
   availability_closes_hours: 12,
@@ -144,7 +146,7 @@ export function lifespanOf(page: LifespanPage, given: Partial<Settings>, now = n
     case 'debriefs':
       return `A team can write its debrief for ${formatMinutes(s.debrief_open_minutes_after)} after the service ends (Heads and Admins, any time). Minutes are deleted ${span(Math.min(s.debrief_retention_days, kept))} after their service.`
     case 'checklists':
-      return `“Before the service” closes when the service ends; “After the service” opens ${formatMinutes(s.after_service_checklist_opens_minutes)} before the end and stays open ${formatMinutes(s.after_service_checklist_minutes)} after it. Ticks are ${afterService}.`
+      return `“Before the service” closes when the service ends; “After the service” opens ${formatMinutes(s.after_service_checklist_opens_minutes)} before the end and stays open ${s.after_service_checklist_until_approved ? 'until every line is signed off' : `${formatMinutes(s.after_service_checklist_minutes)} after it`}. Ticks are ${afterService}.`
     case 'availability':
       return `${s.availability_closes_mode === 'hours' ? (s.availability_closes_hours === 0 ? 'Answers close when each service begins' : `Answers close ${hoursWords(s.availability_closes_hours)} before each service begins`) : `Answers close at ${s.availability_closes_time.slice(0, 5)} the night before each service`}. They, and the log of every change to them, are ${afterService}.`
     case 'rota':

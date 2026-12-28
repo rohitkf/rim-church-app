@@ -101,9 +101,9 @@ The database lets these people read ticks: the person on the role, the members, 
 | **Today's services** | Today's, until each ends | Open |
 | **Next service** | The next day that has one | Open |
 | **Upcoming services** | The rest of the days ahead, with a count | Folded, unless the church chose otherwise |
-| **Finished services** | Today's, once each has ended, with a count and a note of when the oldest will be deleted. When nothing at all is ahead, the most recent day that had a service. Earlier days are not listed on this page | Folded, unless the church chose otherwise |
+| **Finished services** | Today's, once each has ended, with a count and a note of when the oldest will be deleted. When nothing at all is ahead, the most recent day that had a service. Also any service of the last 31 days that you see a list on with an **After the service** part to sign off, until the service is deleted | Folded, unless the church chose otherwise |
 
-**Finished services** opens by itself while an **After the service** list in it can still be ticked. Either folded section also opens when a link points at a service inside it.
+**Finished services** opens by itself while an **After the service** list in it is still open. Either folded section also opens when a link points at a service inside it.
 
 Each day has its own heading: "Today" and the date, or the date alone, with the number of services on the right.
 
@@ -113,10 +113,12 @@ Each day has its own heading: "Today" and the date, or the date alone, with the 
 |---|---|---|
 | The service's name, the number of roles, and an arrow | Folds and unfolds the card | Always |
 | A green **Finished · closed** label | Nothing here can be ticked any more | Once the last part has closed |
+| An orange label such as **After the service · 1 of 3 approved** | How many of the lists you see here have every line signed off | After the end, until all of them have |
 | **Remind whoever hasn't finished** | Sends a reminder. It reads **Sending…** while it works, and the answer appears beside it. Grey until the call time, except for the Owner. See [The reminder](#the-reminder) | To somebody with `day.nudge`, until **Editing stays open for** has passed after the service. With the right for every team it reminds every team. With the right for teams of your own there is one button for each of them at the service. When there is more than one, each names its team and waits for that team's own call time |
 | A line such as **The reminder and the teams' ready lights open at the call time: 07:00 on** and the day, with a countdown | Says when those two begin to work. It names only the one you could use, and says "the first call time" when the teams' times differ | Until the call time, to people who could use them |
 | **Open to you now, as the Owner. Everybody else waits for the call time:** then the time and the day, with a countdown | The same, for the Owner | Until the call time |
-| **The service has ended. The After the service checklist stays open until** and a time | Says how long is left to finish packing away | From the end until that part closes |
+| **The service has ended. Each After the service checklist stays open until every line on it is signed off.** | Says what the lists wait for | After the end, while one of them waits |
+| **The service has ended. The After the service checklist stays open until** and a time | Says how long is left to finish packing away | From the end until that part closes, where the lists go by the clock |
 | **Ready for service?** | The teams' lights. See [Ready for service](#ready-for-service) | When the card is open |
 | A small floating label with the service's name and day | Reminds you which service you are in | When the card's heading has scrolled off the screen |
 
@@ -169,13 +171,14 @@ A list has up to three parts. A part with no jobs is not drawn. The rota can als
 |---|---|---|---|
 | **Before the service** | Blue | Done before the doors open. | From the call time until the service ends |
 | **During the service** | Teal | Done while the service runs. | From the start of the first session until the service ends |
-| **After the service** | Indigo | Done once everyone has gone. | From 20 minutes before the end until 2 hours after it. Both numbers are settings |
+| **After the service** | Indigo | Done once everyone has gone. | From 20 minutes before the end until every line on that person's list has its **Sign-off**. See [When a list opens and closes](#when-a-list-opens-and-closes) |
 
 | What you see | What it does | When it shows |
 |---|---|---|
 | **Check all** and a number | Ticks every job in this part in one go. The number is how many still lack the final signature. It says **Ticking…** while it works | To whoever holds `day.check_all`, while the part is open and something is left |
 | **Opens when the service starts, at** a time, with a countdown | The part is not open yet | On **During the service**, before the start |
 | **Opens at** a time, **20 minutes before the service ends.** and a countdown | The part is not open yet | On **After the service**, before it opens |
+| **Closed: every line is signed off.** | That person's list is finished. A sign-off can still be taken back, and that opens it again | On **After the service**, after the end |
 | **Opens 20 minutes before the service ends — once it has an end time, or when End service is pressed.** | The app cannot tell when the service ends | On **After the service**, when the running order has no times |
 
 ### The three boxes
@@ -244,13 +247,15 @@ flowchart TD
   F --> G["After the service opens"]
   G --> H["The service ends"]
   H --> I["Before and During close"]
-  I --> J["2 hours later"]
-  J --> K["After the service closes"]
+  I --> J["Every line of a person's list is signed off"]
+  J --> K["Their After the service closes"]
 ```
 
 - **The call time** is the time a team is due in, set for each team and day on the [Team Rota](/screens/team-rota). A team with none is taken to be called at **07:00**. That fallback is fixed and is not a setting.
 - Nobody can tick before the call time except Admins and the Owner, who may put a list right early.
 - **After the service** keeps its hours for everybody, Admins and the Owner included.
+- Each person's **After the service** list closes by itself, once every line that counts has its third box. An optional line counts once somebody has ticked it, and a line added to the role after the service ended does not count. Taking a sign-off back opens the list again.
+- A list with nothing on it to sign off closes 2 hours after the end instead. So does every list when the church turns off **After-the-service checklist waits for its final approval** in [Page by Page](/settings/page-by-page).
 - **The end of a service** is the moment **End service** is pressed on the [running order](/screens/running-order). If nobody presses it, it is the planned end of the last session. If the last session is marked as not started, or the service as not ended, the page keeps the service open for up to 6 hours past its planned end.
 - A service with no times at all has no start to wait for, so **During the service** opens with the rest. It also has no end, so **After the service** stays shut until somebody presses **End service**.
 - The page looks at the clock again every 30 seconds, so a list opens while you are watching it.
@@ -260,6 +265,7 @@ flowchart TD
 1. Every service from today up to the number of days in **Days ahead**, which starts at 7.
 2. If there is none in that time, every service on the next day that has one.
 3. If nothing is ahead at all, the most recent day that had one.
+4. Any service of the last 31 days that you see a list on with an **After the service** part to sign off, under **Finished services**. It goes when the service itself is deleted.
 
 ### Check all
 

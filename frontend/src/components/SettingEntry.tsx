@@ -73,7 +73,7 @@ export function SettingEntryRow({
         ? entry.zeroText
         : entry.unit === 'notifications'
           ? `${n} newest`
-          : entry.unit === 'entries'
+          : entry.unit === 'entries' || entry.unit === 'links'
             ? `${n}`
             : entry.unit === 'metres'
               ? `${n} m`

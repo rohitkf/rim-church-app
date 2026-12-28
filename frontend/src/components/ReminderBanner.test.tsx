@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DashboardReminders, ReminderBanner } from './ReminderBanner'
 import { FoldGrid } from './DashboardFold'
+import { readWaitingOpen } from '../lib/reminders'
 import { subscribeToasts, type Toast } from '../lib/toast'
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, viewAs: state.viewAs, ledDepartmentIds: state.leads }) }))
@@ -69,6 +70,7 @@ beforeEach(() => {
   state.viewAs = null
   state.leads = []
   state.caps = []
+  localStorage.clear()
 })
 
 describe('the reminder banner', () => {
@@ -150,7 +152,26 @@ describe('what is waiting on me, on the dashboard', () => {
     expect(screen.getByText('Hana asked: Which day was it?')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Answer' })).toHaveAttribute('href', '/expenses?claim=c1')
     expect(screen.getAllByRole('link', { name: 'Open' }).map((a) => a.getAttribute('href'))).toEqual(['/expenses?claim=c2', '/purchases?request=p1'])
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    // Its one button is the heading's own.
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Waiting on you'])
+  })
+
+  it('shuts to a bar that says how many and the first of them, and stays shut on this device', async () => {
+    state.rows = [
+      { kind: 'poll', ref_id: 'p1', title: 'Picnic?', detail: null, on_date: null, due_at: later, created_at: null },
+      { kind: 'availability', ref_id: 's1', title: 'English Service', detail: 'Media', on_date: '2026-10-25', due_at: soon, created_at: null },
+    ]
+    const user = show()
+    const bar = await screen.findByRole('button', { name: 'Waiting on you' })
+    expect(bar).toHaveAttribute('aria-expanded', 'true')
+    await user.click(bar)
+    expect(bar).toHaveAttribute('aria-expanded', 'false')
+    expect(bar).toHaveAccessibleDescription(/^2 things, first: .*English Service/)
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    expect(readWaitingOpen()).toBe(false)
+    await user.click(bar)
+    expect(screen.getAllByRole('note')).toHaveLength(2)
+    expect(readWaitingOpen()).toBe(true)
   })
 
   describe('something bought and not in the inventory', () => {

@@ -17,6 +17,7 @@ export function RequestTile({
   steps,
   status,
   alert,
+  brief,
   tone = 'plain',
   defaultOpen = false,
   children,
@@ -30,6 +31,8 @@ export function RequestTile({
   status: string
   /** The step it is on wants somebody (a question), or ended it (not approved). */
   alert?: 'question' | 'stopped'
+  /** What it is about, while it is shut: opened, the card says it in full. */
+  brief?: ReactNode
   tone?: TileTone
   /** Opened to start with, and again whenever it becomes the one a link names. */
   defaultOpen?: boolean
@@ -69,6 +72,7 @@ export function RequestTile({
         </span>
         {!open && (
           <>
+            {brief}
             {/* The steps as a bar; the line under it says the same in words. */}
             <span aria-hidden="true" className="flex w-full gap-1">
               {steps.map((s) => (

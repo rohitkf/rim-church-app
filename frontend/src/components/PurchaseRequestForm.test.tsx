@@ -9,6 +9,8 @@ import type { PurchaseRequest } from '../lib/purchaseRequest'
 /* Asking for something to be bought (0417): what it insists on, and that trying again never asks twice. */
 
 const db = vi.hoisted(() => ({ log: [] as string[], inserted: [] as Record<string, unknown>[], sent: [] as Record<string, unknown>[], refuse: null as null | { code: string; message: string } }))
+const church = vi.hoisted(() => ({ purchase_links_max: 3 }))
+vi.mock('../lib/appSettings', () => ({ useAppSettings: () => church }))
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
 vi.mock('./PersonPicker', () => ({ PersonPicker: ({ label, onPick }: { label: string; onPick: (p: unknown) => void }) => <button type="button" onClick={() => onPick({ id: 'ben', first_name: 'Ben', last_name: 'Thomas' })}>{`Pick for ${label}`}</button> }))
 vi.mock('../lib/supabaseClient', () => ({
@@ -131,6 +133,24 @@ describe('a purchase request', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(onDone).toHaveBeenCalledWith('w1', false))
     expect(db.log).toEqual(['update details'])
+  })
+
+  it('takes other links up to the most the church allows, and sends each once (0451)', async () => {
+    const { user } = show(wish({ insurance: 'None', specs: 'Handheld', responsible_id: 'ben', responsible_name: 'Ben', other_links: ['https://a.example/1'] }))
+    await user.click(screen.getByRole('button', { name: 'Add another link' }))
+    expect(screen.getByRole('textbox', { name: 'Other link 2' })).toHaveFocus()
+    await user.keyboard('ftp://b.example')
+    await user.click(screen.getByRole('button', { name: 'Add another link' }))
+    await user.keyboard(' https://a.example/1 ')
+    expect(screen.queryByRole('button', { name: 'Add another link' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Send request' }))
+    expect(toPutRight()).toEqual(['Other link 2 has to start with https://'])
+    expect(screen.getByRole('textbox', { name: 'Other link 2' })).toHaveAttribute('aria-invalid', 'true')
+    expect(db.sent).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Remove other link 2' }))
+    await user.click(screen.getByRole('button', { name: 'Add another link' }))
+    await user.click(screen.getByRole('button', { name: 'Send request' }))
+    await waitFor(() => expect(db.sent[0]).toMatchObject({ p_details: { other_links: ['https://a.example/1'] } }))
   })
 
   it('refuses a link that is not one', async () => {

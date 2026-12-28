@@ -99,6 +99,13 @@ function ShopLink({ url }: { url: string }) {
   )
 }
 
+/** The page a link goes to, after its shop: what tells two from one shop apart. */
+const pageOf = (url: string) => {
+  if (!URL.canParse(url)) return ''
+  const { pathname, search } = new URL(url)
+  return pathname === '/' ? search : pathname
+}
+
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
@@ -178,6 +185,18 @@ export function PurchaseRequestCard({
       steps={progress.steps}
       status={answering ? 'Waiting for your answer' : progress.status}
       alert={request.step === 'declined' ? 'stopped' : question ? 'question' : undefined}
+      brief={
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-body-md font-medium text-on-surface [overflow-wrap:anywhere]">
+            {request.item_name}
+            {request.quantity > 1 && <span className="font-mono text-label-md text-on-surface-variant"> × {request.quantity}</span>}
+          </span>
+          <span className="text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
+            {[request.department?.name, request.submitted_at && date(request.submitted_at), request.self_sponsored && 'self sponsored'].filter(Boolean).join(' · ')}
+          </span>
+          {request.reason && <span className="line-clamp-2 text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">{request.reason}</span>}
+        </span>
+      }
       defaultOpen={open}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
@@ -244,6 +263,21 @@ export function PurchaseRequestCard({
             {request.supplier && request.product_url && ', '}
             {request.product_url && <ShopLink url={request.product_url} />}
           </Fact>
+          {!!request.other_links?.length && (
+            <div className="min-w-0 sm:col-span-2">
+              <dt className="text-label-md text-on-surface-variant">Other links to look at</dt>
+              <dd>
+                <ul className="mt-1 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                  {request.other_links.map((l) => (
+                    <li key={l} className="min-w-0 text-body-md">
+                      <ShopLink url={l} />
+                      <span className="block truncate text-label-sm text-on-surface-variant">{pageOf(l)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
           {request.head_at && (
             <Fact label="Best and cheapest place">
               {request.head_url ? <ShopLink url={request.head_url} /> : request.supplier}

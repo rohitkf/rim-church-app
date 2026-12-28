@@ -86,7 +86,7 @@ interface Base {
 
 interface Dial extends Base {
   kind: 'dial'
-  unit: 'minutes' | 'hours' | 'days' | 'weeks' | 'seconds' | 'notifications' | 'entries' | 'metres' | 'pence' | 'miles'
+  unit: 'minutes' | 'hours' | 'days' | 'weeks' | 'seconds' | 'notifications' | 'entries' | 'metres' | 'pence' | 'miles' | 'links'
   /** What 0 reads as, when 0 means something of its own ("Today only"). */
   zeroText?: string
   min: number
@@ -307,11 +307,19 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
     unit: 'minutes',
   },
   {
+    ...column('after_service_checklist_until_approved'),
+    kind: 'switch',
+    label: 'After-the-service checklist waits for its final approval',
+    summary: 'It stays open after the service until every line is signed off.',
+    help: 'On, each person’s “After the service” list stays open however long ago the service ended, and closes by itself once every line on it has its third box, the sign-off. Whoever may take a sign-off back still can, and that opens it again. The service stays on the Checklists page, under Finished services, until it is deleted, for a month at most. Off, the list closes after the time set below, signed off or not. The database enforces it.',
+    affects: ['/checklists'],
+  },
+  {
     ...column('after_service_checklist_minutes'),
     kind: 'dial',
     label: 'After-the-service checklist stays open for',
     summary: 'Time to pack away and lock up, then the list closes.',
-    help: 'The “After the service” half of every checklist is work done once the service is over — packing away, locking up — so it stays open this long after the service ends, then closes. The clock starts when End service was pressed, or, if nobody pressed it, at the planned end of the last session. The halves before and during the service close when editing does: see “Editing stays open for”. The database enforces it, so it is a real lock.',
+    help: 'The “After the service” half of every checklist is work done once the service is over — packing away, locking up — so it stays open this long after the service ends, then closes. While the switch above is on, this is only for a list with nothing on it that has to be signed off. The clock starts when End service was pressed, or, if nobody pressed it, at the planned end of the last session. The halves before and during the service close when editing does: see “Editing stays open for”. The database enforces it, so it is a real lock.',
     affects: ['/checklists'],
     min: 0,
     max: 1440,
@@ -1320,6 +1328,19 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
     dialMax: 100,
     majorEvery: 10,
     unit: 'pence',
+  },
+  // The Owner, 28 December 2026: "Max 10 links allowed for now. Can change it later in settings" (0451).
+  {
+    ...column('purchase_links_max'),
+    kind: 'dial',
+    label: 'Other links on a purchase request',
+    summary: 'How many may be added beside the link to buy it from.',
+    help: 'Whoever asks for something can add other shops or models for the person checking the price to look at. This is the most one request can carry. Made smaller, a request that already has more keeps them, and can only lose some.',
+    affects: ['/purchases'],
+    min: 1,
+    max: 30,
+    majorEvery: 5,
+    unit: 'links',
   },
   {
     ...column('clock_in_on_my_way'),

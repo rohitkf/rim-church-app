@@ -238,6 +238,7 @@ export interface PurchaseDetails {
   insurance: string
   responsible_id: string
   self_sponsored: boolean
+  other_links: string[]
 }
 
 /** The row a purchase request starts as: a wish that says everything already. */
@@ -407,6 +408,8 @@ export function purchasesSheet(requests: Purchase[]): ExportSheet {
       { label: 'Responsible', width: 20 },
       { label: 'Kept at', width: 18 },
       { label: 'Insurance or protection', width: 24 },
+      { label: 'Link', width: 30 },
+      { label: 'Other links', width: 40 },
       { label: 'Expected (£)', width: 12 },
       { label: 'Who is paying', width: 16 },
       { label: 'Stage', width: 18 },
@@ -434,6 +437,8 @@ export function purchasesSheet(requests: Purchase[]): ExportSheet {
       r.responsible_name ?? '',
       r.location ?? '',
       r.insurance ?? '',
+      r.product_url ?? '',
+      (r.other_links ?? []).join('\n'),
       purchaseTotal(r),
       r.self_sponsored ? 'Self sponsored' : 'The church',
       r.step ? STEP_LABEL[r.step] : '',

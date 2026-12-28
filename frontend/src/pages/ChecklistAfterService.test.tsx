@@ -28,8 +28,7 @@ vi.mock('../auth/AuthContext', () => ({
 vi.mock('../lib/queries', () => ({
   fetchDepartments: () =>
     Promise.resolve([{ id: MEDIA, name: 'Media', color: '#fff', is_service_flow: false }]),
-  fetchServices: () =>
-    Promise.resolve([{ id: 'svc', date: SUNDAY, service_type: 'English', created_at: '' }]),
+  fetchServices: () => Promise.resolve([{ id: 'svc', date: SUNDAY, service_type: 'English', created_at: '' }, ...clock.later]),
   fetchRotaAssignments: () =>
     Promise.resolve([
       {
@@ -62,7 +61,7 @@ vi.mock('../lib/queries', () => ({
         phase: 'post',
       },
     ]),
-  fetchRotaProgress: () => Promise.resolve([]),
+  fetchRotaProgress: () => Promise.resolve(clock.progress),
   fetchOwnMemberships: () =>
     Promise.resolve(([MEDIA]).map((department_id: string) => ({ department_id, member_type: 'core' }))),
 }))
@@ -87,6 +86,9 @@ const clock = vi.hoisted(() => ({
   ended: true,
   openUntil: null as number | null,
   opensAt: null as number | null,
+  later: [] as { id: string; date: string; service_type: string; created_at: string }[],
+  progress: [] as { id: string; assignment_id: string; item_id: string; status: string }[],
+  untilApproved: undefined as boolean | undefined,
 }))
 vi.mock('../lib/useFinishedServices', () => ({
   useFinishedServices: () => ({
@@ -94,6 +96,7 @@ vi.mock('../lib/useFinishedServices', () => ({
     afterServiceOpenUntil: () => clock.openUntil,
     afterServiceOpensAt: () => clock.opensAt,
     startsAt: () => null,
+    endsAt: () => new Date(`${SUNDAY}T13:00:00`).getTime(),
     now: Date.now(),
   }),
 }))
@@ -103,7 +106,7 @@ vi.mock('../lib/appSettings', async () => {
   const { DISPLAY_DEFAULTS } = await import('../lib/display')
   return {
     useDisplay: () => DISPLAY_DEFAULTS,
-    useAppSettings: () => ({ rota_window_days: 14, after_service_checklist_minutes: 120, after_service_checklist_opens_minutes: 20 }),
+    useAppSettings: () => ({ rota_window_days: 14, after_service_checklist_minutes: 120, after_service_checklist_opens_minutes: 20, after_service_checklist_until_approved: clock.untilApproved }),
   }
 })
 
@@ -125,6 +128,7 @@ describe('the after-the-service checklist', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.setSystemTime(new Date(`${SUNDAY}T13:30:00`))
     clock.ended = true
+    Object.assign(clock, { later: [], progress: [], untilApproved: undefined })
     // Twenty minutes before a 13:00 end.
     clock.opensAt = new Date(`${SUNDAY}T12:40:00`).getTime()
   })
@@ -145,7 +149,7 @@ describe('the after-the-service checklist', () => {
     clock.openUntil = null
     show()
     await waitFor(() => expect(screen.getByText(/Finished · closed/)).toBeInTheDocument())
-    expect(screen.queryByText(/stays\s+open until/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/The service has ended/)).not.toBeInTheDocument()
   })
 
   /*
@@ -184,5 +188,42 @@ describe('the after-the-service checklist', () => {
     const pack = (await screen.findByText('Pack the camera away')).closest('li')!
     expect(within(pack).getByRole('checkbox', { name: /Done/ })).toBeDisabled()
     expect(screen.getByText(/when End service is pressed/)).toBeInTheDocument()
+  })
+
+  /* 0452: it waits for its final approval, not for the clock. */
+  describe('kept open until its final approval', () => {
+    const signed = (status: string) => [{ id: 'p2', assignment_id: 'a1', item_id: 'i2', status }]
+    beforeEach(() => {
+      vi.setSystemTime(new Date('2026-09-10T09:00:00'))
+      clock.untilApproved = true
+      clock.openUntil = null
+      clock.later = [{ id: 'next', date: '2026-09-13', service_type: 'Malayalam', created_at: '' }]
+    })
+
+    it('is still there, and can be ticked, days after the service', async () => {
+      show()
+      expect(await screen.findByText('After the service · 0 of 1 approved')).toBeInTheDocument()
+      expect(screen.getByText(/stays open until every line on it is signed off/)).toBeInTheDocument()
+      const row = (label: string) => within(screen.getByText(label).closest('li')!).getByRole('checkbox', { name: /Done/, hidden: true })
+      expect(row('Pack the camera away')).toBeEnabled()
+      expect(row('Check batteries')).toBeDisabled()
+    })
+
+    it('closes with its last sign-off', async () => {
+      clock.progress = signed('coordinator_verified')
+      show()
+      // Nothing is open there, so Finished arrives shut.
+      const finished = await screen.findByRole('button', { name: /Finished services/ })
+      expect(finished).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.queryByText(/of 1 approved/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/The service has ended/)).not.toBeInTheDocument()
+    })
+
+    it('goes by the clock when the church says so: a day gone by is not on the page', async () => {
+      clock.untilApproved = false
+      show()
+      await waitFor(() => expect(screen.getByText(/Your checklist appears here|no role on the rota/)).toBeInTheDocument())
+      expect(screen.queryByText('Pack the camera away')).not.toBeInTheDocument()
+    })
   })
 })

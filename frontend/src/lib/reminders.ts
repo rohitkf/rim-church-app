@@ -255,3 +255,23 @@ export function toReminders(rows: OpenRequest[], now: number): Reminder[] {
   }
   return out.sort((a, b) => a.dueMs - b.dueMs)
 }
+
+const WAITING_SHUT = 'rim.waiting.shut'
+
+/** Whether the Dashboard's "Waiting on you" is open on this device: it is, until somebody shuts it. */
+export function readWaitingOpen(): boolean {
+  try {
+    return window.localStorage.getItem(WAITING_SHUT) === null
+  } catch {
+    return true
+  }
+}
+
+export function writeWaitingOpen(open: boolean): void {
+  try {
+    if (open) window.localStorage.removeItem(WAITING_SHUT)
+    else window.localStorage.setItem(WAITING_SHUT, '1')
+  } catch {
+    // It still holds for this visit.
+  }
+}

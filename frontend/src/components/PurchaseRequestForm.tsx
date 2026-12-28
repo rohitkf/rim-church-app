@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { ActionButton, Field, FieldGroup, RequiredKey, SegmentedControl, inputClasses } from './Surface'
 import { NumberDial } from './NumberDial'
 import { PersonPicker } from './PersonPicker'
@@ -8,13 +8,16 @@ import { Select } from './Select'
 import { parsePounds } from '../lib/expenses'
 import { MOST_POUNDS, addWish, pounds, reopenWish, savePurchase, sendPurchase, type PurchaseDetails } from '../lib/purchases'
 import type { PurchaseRequest } from '../lib/purchaseRequest'
+import { useAppSettings } from '../lib/appSettings'
 import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
 import { usePurchaseFiles } from '../lib/usePurchaseFiles'
 import { usePutRight, type Fault } from '../lib/usePutRight'
 import { Named } from './Named'
 
-type Spot = 'team' | 'item' | 'cost' | 'specs' | 'reason' | 'url' | 'location' | 'insurance' | 'responsible'
+type Spot = 'team' | 'item' | 'cost' | 'specs' | 'reason' | 'url' | 'links' | 'location' | 'insurance' | 'responsible'
+
+const isLink = (text: string) => /^https?:\/\//i.test(text)
 
 /**
  * Asking for something to be bought (0417). With no `request` it is a new one: written as a wish, then sent. A wish, or
@@ -45,11 +48,15 @@ export function PurchaseRequestForm({
   const [specs, setSpecs] = useState(request?.specs ?? [request?.brand, request?.model].filter(Boolean).join(' '))
   const [reason, setReason] = useState(request?.reason ?? '')
   const [url, setUrl] = useState(request?.product_url ?? '')
+  const most = useAppSettings().purchase_links_max ?? 10
+  const [links, setLinks] = useState<string[]>(request?.other_links ?? [])
   const [supplier, setSupplier] = useState(request?.supplier ?? '')
   const [location, setLocation] = useState(request?.location ?? '')
   const [insurance, setInsurance] = useState(request?.insurance ?? '')
   const [responsible, setResponsible] = useState(request?.responsible_id ? { id: request.responsible_id, name: request.responsible_name ?? 'Chosen' } : null)
   const [selfSponsored, setSelfSponsored] = useState(request?.self_sponsored ?? false)
+  const [added, setAdded] = useState(-1)
+  const afterLinks = useRef<HTMLDivElement>(null)
   const paper = usePurchaseFiles()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -65,8 +72,10 @@ export function PurchaseRequestForm({
   else if (all !== null && all > MOST_POUNDS) faults.push({ spot: 'cost', text: 'That comes to more than £1,000,000. Check the price and how many.' })
   if (!specs.trim()) faults.push({ spot: 'specs', text: 'Describe exactly what is needed.' })
   if (!reason.trim()) faults.push({ spot: 'reason', text: 'Say why it is needed.' })
-  if (url.trim() && !/^https?:\/\//i.test(url.trim())) faults.push({ spot: 'url', text: 'A link starts with https://' })
+  if (url.trim() && !isLink(url.trim())) faults.push({ spot: 'url', text: 'A link starts with https://' })
   else if (!url.trim() && !supplier.trim()) faults.push({ spot: 'url', text: 'Give a link to it, or the name of the shop.' })
+  const wrongLink = links.findIndex((l) => l.trim() && !isLink(l.trim()))
+  if (wrongLink >= 0) faults.push({ spot: 'links', text: `Other link ${wrongLink + 1} has to start with https://` })
   if (!responsible) faults.push({ spot: 'responsible', text: 'Choose who will be responsible for it.' })
   if (!location.trim()) faults.push({ spot: 'location', text: 'Say where it will be kept.' })
   if (!insurance.trim()) faults.push({ spot: 'insurance', text: 'Say what insurance or protection it needs, or that it needs none.' })
@@ -90,6 +99,7 @@ export function PurchaseRequestForm({
       insurance: insurance.trim(),
       responsible_id: responsible.id,
       self_sponsored: selfSponsored,
+      other_links: [...new Set(links.map((l) => l.trim()))].filter((l) => l && l !== url.trim()),
     }
     try {
       let id = request?.id ?? written
@@ -191,6 +201,54 @@ export function PurchaseRequestForm({
         </div>
         <Reason id={form.reasonId('url')} text={form.of('url')} />
       </div>
+      <FieldGroup label="Other links to look at">
+        <p className="text-body-sm text-on-surface-variant">Other shops or models worth a look, for whoever checks the price. {most} at most.</p>
+        {links.map((link, i) => (
+          <div key={i} ref={i === wrongLink ? form.at('links') : undefined} className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <input
+                type="url"
+                value={link}
+                maxLength={2000}
+                aria-label={`Other link ${i + 1}`}
+                placeholder="https://"
+                // One just added is where the typing goes next.
+                autoFocus={i === added}
+                onChange={(e) => setLinks(links.map((l, at) => (at === i ? e.target.value : l)))}
+                {...(i === wrongLink ? box('links', 'min-w-0 flex-1') : { className: `${inputClasses} min-w-0 flex-1` })}
+              />
+              <ActionButton
+                tone="quiet"
+                size="sm"
+                aria-label={`Remove other link ${i + 1}`}
+                onClick={() => {
+                  setLinks(links.filter((_, at) => at !== i))
+                  setAdded(-1)
+                  afterLinks.current?.focus()
+                }}
+              >
+                Remove
+              </ActionButton>
+            </div>
+            {i === wrongLink && <Reason id={form.reasonId('links')} text={form.of('links')} />}
+          </div>
+        ))}
+        {/* Where the keyboard goes when a link is taken out: its button went with it. */}
+        <div ref={afterLinks} tabIndex={-1} className="outline-none">
+          {links.length < most && (
+            <ActionButton
+              tone="quiet"
+              size="sm"
+              onClick={() => {
+                setAdded(links.length)
+                setLinks([...links, ''])
+              }}
+            >
+              {links.length ? 'Add another link' : 'Add a link'}
+            </ActionButton>
+          )}
+        </div>
+      </FieldGroup>
       <div ref={form.at('responsible')} className="flex flex-col gap-2">
         <FieldGroup required label="Who will be responsible for it">
           {responsible ? (

@@ -536,8 +536,8 @@ export function DashboardPage() {
         birthdays and anniversaries where the church put them above, and
         the weather where they are (0415).
         A card with nothing to say is not there at all.
-        What is waiting on you (0178, 0422) is above them and never folded
-        (the Owner, 26 December 2026).
+        What is waiting on you (0178, 0422) is above them, open until
+        somebody shuts it to its red bar (the Owner, 28 December 2026).
       */}
       <DashboardReminders className="mb-6" />
       <FoldGrid className="mb-6">

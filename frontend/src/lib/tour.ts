@@ -153,7 +153,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/',
         target: 'page-title',
         title: 'The dashboard',
-        body: 'First, anything waiting on you: a question, or a claim to approve. Then small tiles: your sessions, call time, who is here, birthdays, the weather. Tap one to open it. Below, Next service with its countdown, then Upcoming services. While one runs, its card says what is on now and how long is left.',
+        body: 'First, anything waiting on you; shut it and a red bar says how many. Then small tiles: your sessions, call time, who is here, the weather. Tap one to open it. Below, Next service with its countdown, then Upcoming services. While one runs, its card says what is on now and how long is left.',
       },
       {
         path: '/',
@@ -283,7 +283,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/checklists',
         target: 'page-title',
         title: 'Checklists',
-        body: 'Your role’s list for the day, grouped by team. It opens at your call time, and a packing-up list opens near the end of the service. Done is yours to tick; your Head or Team Coordinator checks it, and Service Flow or somebody the church named signs it off.',
+        body: 'Your role’s list for the day, grouped by team. It opens at your call time, and a packing-up list opens near the end and stays until it is signed off. Done is yours to tick; your Head or Team Coordinator checks it, and Service Flow or somebody the church named signs it off.',
       },
     ],
   },
@@ -402,7 +402,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/purchases',
         target: 'page-title',
         title: 'Purchase Requests',
-        body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Say if it is self sponsored. Your Team Head checks the price, a Secondary Approver approves it, and the Purchasing Team buys it. Choose who a message goes to. Paid with your own money? Claim it back from the request.',
+        body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Add other links worth a look. Your Team Head checks the price, a Secondary Approver approves it, and the Purchasing Team buys it. Choose who a message goes to. Paid with your own money? Claim it back from the request.',
       },
       {
         path: '/church-card',

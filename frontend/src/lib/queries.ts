@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
+import { everyRow } from './everyRow'
 import {
   availabilityRowSchema,
   departmentMemberRowSchema,
@@ -113,7 +114,7 @@ export async function fetchRoleChecklistItems(departmentIds: string[]): Promise<
   if (departmentIds.length === 0) return []
   const { data, error } = await supabase
     .from('department_role_checklist_items')
-    .select('id, role_id, department_id, label, sort_order, phase, optional')
+    .select('id, role_id, department_id, label, sort_order, phase, optional, created_at')
     .in('department_id', departmentIds)
     // Ordered within a phase here; the two phases are separated where they
     // are shown, because "post" sorts before "pre" alphabetically and the
@@ -140,12 +141,10 @@ export async function fetchRotaAssignments(serviceIds: string[]): Promise<RotaAs
 /** Progress on those items for a set of rota assignments. */
 export async function fetchRotaProgress(assignmentIds: string[]): Promise<RotaProgress[]> {
   if (assignmentIds.length === 0) return []
-  const { data, error } = await supabase
-    .from('rota_checklist_progress')
-    .select('id, assignment_id, item_id, status')
-    .in('assignment_id', assignmentIds)
-  if (error) throw error
-  return z.array(rotaProgressSchema).parse(data)
+  const rows = await everyRow((first, last) =>
+    supabase.from('rota_checklist_progress').select('id, assignment_id, item_id, status').in('assignment_id', assignmentIds).order('id').range(first, last),
+  )
+  return z.array(rotaProgressSchema).parse(rows)
 }
 
 /** Availability answers for several services at once. */
