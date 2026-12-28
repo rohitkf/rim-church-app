@@ -1125,7 +1125,8 @@ for (const route of routes) {
   // does that. BELL=0 skips it.
   if (process.env.BELL !== '0') {
     const bell = p.getByRole('button', { name: 'Notifications', exact: true })
-    if (await bell.count()) {
+    // A question that opened with the page covers the bell, as it should: the church card being handed over.
+    if (await bell.count() && !(await p.locator('[aria-modal=true]').count())) {
       const tall = await p.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
       const over = new Set()
       for (const y of [0, 300, 600, 900].filter((top) => top === 0 || top <= tall)) {
