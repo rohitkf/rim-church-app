@@ -271,34 +271,33 @@ export function SaveBar({
   // Leaving the room with this showing asks first (lib/unsaved).
   useUnsaved(changed)
   return (
-    <>
+    <div
+      className={`z-10 flex flex-wrap items-center gap-3 px-4 py-3 ${
+        changed
+          ? 'sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] rounded-[var(--radius-card)] bg-surface-lowest/95 shadow-[inset_0_0_0_1px_var(--color-outline-variant)] backdrop-blur sm:bottom-[calc(5.75rem+env(safe-area-inset-bottom))]'
+          : ''
+      }`}
+    >
+      {/* In the bar and not above it: above it is the foot of the room, out of sight. */}
       {error && (
-        <p className="rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
+        <p role="alert" className="w-full rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">
           {error}
         </p>
       )}
-      <div
-        className={`z-10 flex flex-wrap items-center gap-3 px-4 py-3 ${
-          changed
-            ? 'sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] rounded-[var(--radius-card)] bg-surface-lowest/95 shadow-[inset_0_0_0_1px_var(--color-outline-variant)] backdrop-blur sm:bottom-[calc(5.75rem+env(safe-area-inset-bottom))]'
-            : ''
-        }`}
-      >
-        <ActionButton onClick={onSave} disabled={!changed || saving}>
-          {saving ? 'Saving…' : label}
+      <ActionButton onClick={onSave} disabled={!changed || saving}>
+        {saving ? 'Saving…' : label}
+      </ActionButton>
+      {onRestore && (
+        <ActionButton tone="quiet" onClick={onRestore}>
+          Restore defaults
         </ActionButton>
-        {onRestore && (
-          <ActionButton tone="quiet" onClick={onRestore}>
-            Restore defaults
-          </ActionButton>
-        )}
-        {changed && (
-          <span className="text-body-sm text-accent-orange-soft">
-            Not saved yet — nothing changes for anybody until you press Save.
-          </span>
-        )}
-        {saved && !changed && <span className="text-body-sm text-accent-green-soft">Saved.</span>}
-      </div>
-    </>
+      )}
+      {changed && (
+        <span className="text-body-sm text-accent-orange-soft">
+          Not saved yet — nothing changes for anybody until you press Save.
+        </span>
+      )}
+      {saved && !changed && <span className="text-body-sm text-accent-green-soft">Saved.</span>}
+    </div>
   )
 }
