@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabaseClient'
@@ -7,8 +7,9 @@ import { usePermissions } from '../lib/usePermissions'
 import { useErrorText } from '../lib/useErrorText'
 import { showToast } from '../lib/toast'
 import { ActionButton, IconBadge, Pill } from './Surface'
+import { Chevron } from './Collapsible'
 import { BellIcon } from './icons'
-import { REMINDERS_KEY, fetchOpenRequests, toReminders, type Reminder } from '../lib/reminders'
+import { REMINDERS_KEY, fetchOpenRequests, readWaitingOpen, toReminders, writeWaitingOpen, type Reminder } from '../lib/reminders'
 import { Named } from './Named'
 
 export type ReminderTone = 'accent' | 'warning' | 'neutral'
@@ -99,9 +100,11 @@ export function ReminderBanner({
 
 /**
  * The dashboard's reminders: everything waiting on the signed-in person,
- * soonest due first. Nothing at all when nothing is waiting. Never folded
- * into a tile (the Owner, 26 December 2026: "not collapsed at all but
- * properly visible").
+ * soonest due first. Nothing at all when nothing is waiting. Not one of the
+ * tiles (the Owner, 26 December 2026: "properly visible"): it starts open,
+ * and shut it is a red bar saying how many and the first of them (28
+ * December 2026: "when collapsed, have it with a red accent suggesting
+ * urgency"). Shut stays shut on this device until it is opened.
  */
 export function DashboardReminders({ className = '' }: { className?: string }) {
   const { session, viewAs, ledDepartmentIds } = useAuth()
@@ -111,6 +114,8 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
   const errorText = useErrorText()
   /** The reminder being answered from here, until it has been. */
   const [answering, setAnswering] = useState<string | null>(null)
+  const [open, setOpen] = useState(readWaitingOpen)
+  const listId = useId()
   const query = useQuery({
     queryKey: [...REMINDERS_KEY, myId],
     queryFn: fetchOpenRequests,
@@ -157,11 +162,44 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
 
   return (
     <section aria-labelledby="waiting-on-you" className={className}>
-      <h2 id="waiting-on-you" tabIndex={-1} className="mb-3 outline-none flex items-center gap-2 text-headline-sm text-on-surface">
-        <IconBadge icon={BellIcon} tone="blue" size="sm" />
-        Waiting on you
-      </h2>
-      <ul className="flex flex-col gap-2">
+      <div
+        className={`relative flex items-center gap-3 rounded-[var(--radius-row)] ${
+          open
+            ? 'mb-3'
+            : 'bg-[color-mix(in_oklab,var(--color-accent-red)_10%,var(--color-surface-lowest))] px-4 py-3 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-accent-red)_38%,transparent)]'
+        }`}
+      >
+        <IconBadge icon={BellIcon} tone={open ? 'blue' : 'red'} size="sm" />
+        <div className="min-w-0 flex-1">
+          <h2 id="waiting-on-you" tabIndex={-1} className="outline-none text-headline-sm text-on-surface">
+            {/* The whole bar is the button's. */}
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={open ? listId : undefined}
+              aria-describedby={open ? undefined : `${listId}-first`}
+              onClick={() => {
+                writeWaitingOpen(!open)
+                setOpen(!open)
+              }}
+              className="tap text-left after:absolute after:inset-0 after:rounded-[var(--radius-row)] after:content-['']"
+            >
+              Waiting on you
+            </button>
+          </h2>
+          {!open && (
+            <p id={`${listId}-first`} className="line-clamp-2 text-body-sm text-on-surface [overflow-wrap:anywhere]">
+              <span className="font-semibold text-accent-red-soft">{reminders.length === 1 ? '1 thing' : `${reminders.length} things`}</span>
+              {reminders.length === 1 ? ': ' : ', first: '}
+              {reminders[0].title}
+            </p>
+          )}
+        </div>
+        <span className="text-body-lg">
+          <Chevron open={open} />
+        </span>
+      </div>
+      {open && <ul id={listId} className="flex flex-col gap-2">
         {reminders.map((r) => (
           <li key={r.key}>
             <ReminderBanner
@@ -183,7 +221,7 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
             </ReminderBanner>
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   )
 }

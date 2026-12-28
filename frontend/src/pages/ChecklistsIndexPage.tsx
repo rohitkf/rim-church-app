@@ -21,7 +21,7 @@ import {
 } from '../lib/queries'
 import { useOwnMemberships } from '../lib/useOwnMemberships'
 import { todayIso } from '../lib/monthGrid'
-import { servicesToShow } from '../lib/rotaWindow'
+import { servicesToShow, shiftIsoDays } from '../lib/rotaWindow'
 import { useAppSettings } from '../lib/appSettings'
 import { formatServiceDay, shortServiceDay } from '../lib/sunday'
 import { nearestServiceDate } from '../lib/nearestService'
@@ -47,6 +47,7 @@ import type { ChecklistItemStatus, RotaAssignment, RotaProgress } from '../lib/t
 import { useErrorText } from '../lib/useErrorText'
 import { useNow } from '../lib/useNow'
 import { checklistWindow, firstWindow, holdWords, whenItOpens } from '../lib/checklistWindow'
+import { AFTER_LIST_DAYS, afterListWaits } from '../lib/afterList'
 import { ServiceCountdown } from '../components/ServiceCountdown'
 import { ActionButton, Pill, Tile } from '../components/Surface'
 import { showToast } from '../lib/toast'
@@ -84,13 +85,21 @@ export function ChecklistsIndexPage() {
     () => nearestServiceDate((servicesQuery.data ?? []).map((s) => s.date), today),
     [servicesQuery.data, today],
   )
-  const dayServices = useMemo(() => {
+  const comingServices = useMemo(() => {
     const all = servicesQuery.data ?? []
     const ahead = servicesToShow(all, today, { days: settings.rota_window_days })
     // Nothing ahead: the page still has a day to show, and it is the most
     // recent one — a checklist is worked on the day and signed off after.
     return ahead.length > 0 ? ahead : all.filter((s) => s.date === dayIso)
   }, [servicesQuery.data, today, settings.rota_window_days, dayIso])
+  // The days already gone whose after-service lists may still wait for their final approval (0452).
+  const untilApproved = settings.after_service_checklist_until_approved === true
+  const dayServices = useMemo(() => {
+    if (!untilApproved) return comingServices
+    const from = shiftIsoDays(today, -AFTER_LIST_DAYS)
+    const gone = (servicesQuery.data ?? []).filter((s) => s.date < today && s.date >= from && !comingServices.includes(s))
+    return [...gone, ...comingServices]
+  }, [untilApproved, comingServices, servicesQuery.data, today])
   const dayServiceIds = useMemo(() => dayServices.map((s) => s.id), [dayServices])
 
   const assignmentsQuery = useQuery({
@@ -334,6 +343,7 @@ export function ChecklistsIndexPage() {
     afterServiceOpenUntil,
     afterServiceOpensAt,
     startsAt,
+    endsAt,
     now: clockNow,
   } = useFinishedServices(dayServices.map((s) => s.id))
   // And it only opens near the end (0147): packing away cannot be ticked
@@ -349,10 +359,19 @@ export function ChecklistsIndexPage() {
     (id: string) => afterServiceOpenUntil(id, settings.after_service_checklist_minutes),
     [afterServiceOpenUntil, settings.after_service_checklist_minutes],
   )
-  const isFinished = useCallback(
-    (id: string) => hasEnded(id) && afterOpenUntil(id) === null,
-    [hasEnded, afterOpenUntil],
-  )
+  /**
+   * Whether this after-service list waits for its final approval (lib/afterList). Null until it can be told, before the
+   * service has ended, and where the church closes them by the clock instead.
+   */
+  const waits = (a: RotaAssignment): boolean | null =>
+    !untilApproved || !itemsQuery.data || !progressQuery.data || !hasEnded(a.service_id)
+      ? null
+      : afterListWaits(
+          a,
+          itemsQuery.data,
+          (itemId) => progressQuery.data.find((p) => p.assignment_id === a.id && p.item_id === itemId)?.status ?? 'pending',
+          endsAt(a.service_id),
+        )
   // Nothing in a finished service can be ticked or chased, so it folds
   // away and opens on a touch when somebody wants the record.
   const { isExpanded, toggle: toggleService } = useExpanded()
@@ -381,8 +400,10 @@ export function ChecklistsIndexPage() {
   // Only the services this person has something on: a card that would be
   // empty is not drawn, so it must not be counted either — or the page
   // says nothing while believing it has shown something.
+  // A day gone by is there for its after-service lists alone.
+  const coming = new Set(comingServices.map((s) => s.id))
   const hasMine = (serviceId: string) =>
-    mineFirst.some((m) => m.assignment.service_id === serviceId)
+    mineFirst.some((m) => m.assignment.service_id === serviceId && (coming.has(serviceId) || waits(m.assignment) !== null))
   // The four sections, keeping only the services I have something on.
   const mine = {
     today: sections.today.filter((s) => hasMine(s.id)),
@@ -391,16 +412,30 @@ export function ChecklistsIndexPage() {
     finished: sections.finished.filter((s) => hasMine(s.id)),
   }
 
-  const daysShown = new Set(dayServices.map((s) => s.date)).size
+  const daysShown = new Set(comingServices.map((s) => s.date)).size
+  // Finished arrives open while something down there can still be ticked, and is not shut under the finger that signs the
+  // last line off.
+  const stillOpen = mine.finished.some(
+    (s) => afterOpenUntil(s.id) !== null || mineFirst.some((m) => m.assignment.service_id === s.id && waits(m.assignment)),
+  )
+  const [sawOpen, setSawOpen] = useState(false)
+  if (stillOpen && !sawOpen) setSawOpen(true)
 
   /* One service, with my roles on it and the teams I oversee. */
   const renderService = (service: (typeof orderedServices)[number]) => {
                   // A service that has been and gone is a record now: it
                   // sinks below the ones still to prepare for, and nothing
                   // in it can be ticked, un-ticked or chased.
-                  const finished = isFinished(service.id)
+                  const forService = mineFirst.filter((m) => m.assignment.service_id === service.id)
+                  if (forService.length === 0) return null
+                  // Its after-service lists: some wait for their final approval, the rest have closed with theirs.
+                  const lists = forService.map((m) => waits(m.assignment)).filter((w) => w !== null)
+                  const waiting = lists.filter(Boolean).length
+                  // What is left keeps the minutes.
+                  const minutesRun = afterOpenUntil(service.id) !== null && lists.length < forService.length
+                  const finished = hasEnded(service.id) && waiting === 0 && !minutesRun
                   // Ended, with only the "After the service" half still open.
-                  const packingUpUntil = afterOpenUntil(service.id)
+                  const packingUpUntil = waiting === 0 && minutesRun ? afterOpenUntil(service.id) : null
                   const ended = hasEnded(service.id)
                   const packingOpensAt = afterOpensAt(service.id)
                   const packingNotYet =
@@ -411,10 +446,10 @@ export function ChecklistsIndexPage() {
                   const duringNotYet =
                     !ended && serviceStartsAt !== null && clockNow < new Date(serviceStartsAt).getTime()
                   /** Whether nothing more can be ticked in this part of a list, by the clock. */
-                  const partShut = (part: string) =>
-                    part === 'post' ? finished || packingNotYet : part === 'during' ? ended || duringNotYet : ended
-                  const forService = mineFirst.filter((m) => m.assignment.service_id === service.id)
-                  if (forService.length === 0) return null
+                  const partShut = (part: string, a: RotaAssignment) =>
+                    part === 'post'
+                      ? packingNotYet || (ended && !(waits(a) ?? afterOpenUntil(service.id) !== null))
+                      : part === 'during' ? ended || duringNotYet : ended
 
                   // The teams on this service that the viewer runs — an
                   // Admin can chase the lot in one press, a head only their
@@ -440,6 +475,11 @@ export function ChecklistsIndexPage() {
                       {finished && (
                         <span className="rounded-full bg-[color-mix(in_oklab,var(--color-accent-green)_16%,transparent)] px-2.5 py-1 font-mono text-label-sm text-accent-green-soft">
                           Finished · closed
+                        </span>
+                      )}
+                      {waiting > 0 && (
+                        <span className="rounded-full bg-accent-orange/15 px-2.5 py-1 font-mono text-label-sm text-accent-orange-soft">
+                          After the service · {lists.length - waiting} of {lists.length} approved
                         </span>
                       )}
                       <span className="font-mono text-label-sm text-on-surface-faint">
@@ -523,6 +563,13 @@ export function ChecklistsIndexPage() {
                             label="until then"
                             fallback={<span className="font-mono text-label-sm text-on-surface-faint">opens at {hold.clock}</span>}
                           />
+                        </p>
+                      )}
+
+                      {waiting > 0 && (
+                        <p className="mt-3 rounded-[var(--radius-chip)] bg-[color-mix(in_oklab,var(--color-accent-indigo)_10%,transparent)] py-2 pl-4 pr-3 text-body-sm text-on-surface shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-accent-indigo)_28%,transparent)]">
+                          The service has ended. Each{' '}
+                          <span className="font-medium">After the service</span> checklist stays open until every line on it is signed off.
                         </p>
                       )}
 
@@ -729,7 +776,7 @@ export function ChecklistsIndexPage() {
                                     <span className="text-label-sm text-on-surface-faint">{phase.blurb}</span>
                                   </div>
                                   {(() => {
-                                    const phaseShut = partShut(phase.value)
+                                    const phaseShut = partShut(phase.value, assignment)
                                     const inPhase = byPhase(items, phase.value)
                                     // Check all leaves an optional line nobody has taken on alone (0259).
                                     const left = inPhase.filter(
@@ -766,6 +813,9 @@ export function ChecklistsIndexPage() {
                                       </span>
                                       <ServiceCountdown startsAt={serviceStartsAt} label="until it opens" />
                                     </div>
+                                  )}
+                                  {phase.value === 'post' && waits(assignment) === false && (
+                                    <p className="mt-1 text-body-sm text-accent-green-soft">Closed: every line is signed off.</p>
                                   )}
                                   {phase.value === 'post' && packingNotYet && (
                                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-chip)] bg-surface-container px-3 py-2">
@@ -811,7 +861,9 @@ export function ChecklistsIndexPage() {
                                           // before the service; the packing-up
                                           // half stays open a while longer.
                                           may={
-                                            partShut(phase.value)
+                                            // Closed by its approval, a list still lets that be taken back.
+                                            partShut(phase.value, assignment) &&
+                                            !(phase.value === 'post' && waits(assignment) === false && status === 'coordinator_verified')
                                               ? { member: false, head: false, sign: false }
                                               : // Somebody named signs the parts they were named
                                                 // for, once the team is called in; taking one
@@ -848,6 +900,9 @@ export function ChecklistsIndexPage() {
                     </Tile>
                   )
   }
+
+  // A day gone by with nothing of theirs open on it is not a role coming up.
+  const nothingMine = !mineFirst.some((m) => hasMine(m.assignment.service_id))
 
   const isLoading = notRead(servicesQuery, assignmentsQuery, departmentsQuery)
   const loadError = servicesQuery.error || assignmentsQuery.error || departmentsQuery.error
@@ -897,13 +952,13 @@ export function ChecklistsIndexPage() {
         ) : (
           <>
 
-            {mineFirst.length === 0 && ownTeamIds.length === 0 && (isOverwatch || (roles ?? []).some((r) => r.role_type === 'pastor')) ? (
+            {nothingMine && ownTeamIds.length === 0 && (isOverwatch || (roles ?? []).some((r) => r.role_type === 'pastor')) ? (
               // They are on no team, so "your team head puts you on a role" is not their answer.
               <p className="mt-6 text-body-sm text-on-surface-variant">
                 This page holds the checklists of your own roles, and of teams you verify or sign off. You have none of
                 those, so it is empty for you. It does not mean the teams have nothing to do.
               </p>
-            ) : mineFirst.length === 0 ? (
+            ) : nothingMine ? (
               <p className="mt-6 text-body-sm text-on-surface-variant">
                 Your checklist appears here once the rota puts you on a role for this service. Your
                 team head assigns roles under{' '}
@@ -916,9 +971,7 @@ export function ChecklistsIndexPage() {
               <ServiceSections
                 sections={mine}
                 finishedId="finished-checklists"
-                // Open while something down there can still be ticked: the
-                // packing-up half of a service that has just ended.
-                finishedOpen={mine.finished.some((s) => afterOpenUntil(s.id) !== null)}
+                finishedOpen={sawOpen}
                 empty={
                   liveServices.length > 0
                     ? `You have no role on the rota for ${liveServices.length === 1 ? 'the service' : 'the services'} coming up (${[

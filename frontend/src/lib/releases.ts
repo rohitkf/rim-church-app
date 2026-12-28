@@ -55,6 +55,38 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'after-list-until-signed',
+    date: '2026-12-28',
+    title: 'After-the-service checklists stay open',
+    lead: 'They close by themselves once every line is signed off.',
+    points: [
+      'Find them on Checklists, under Finished services, for a month at most.',
+      'Each service says how many lists still wait.',
+    ],
+    link: { to: '/checklists', label: 'Checklists' },
+    page: '/checklists',
+  },
+  {
+    key: 'purchase-other-links',
+    date: '2026-12-28',
+    title: 'Purchase requests: other links, and more at a glance',
+    lead: 'Give whoever checks the price something to compare.',
+    points: [
+      'Add up to ten other links on the form, beside the one to buy from.',
+      'A shut request now shows the item, how many, the team, the date and why.',
+    ],
+    link: { to: '/purchases', label: 'Purchase Requests' },
+    page: '/purchases',
+  },
+  {
+    key: 'waiting-on-you-shuts',
+    date: '2026-12-28',
+    title: 'Shut Waiting on you on the Dashboard',
+    lead: 'Press its heading to shut it or open it.',
+    points: ['Shut, it is a red bar that says how many things wait and the first of them.', 'It stays as you left it on this device.'],
+    link: { to: '/', label: 'Dashboard' },
+  },
+  {
     key: 'church-card-what-for',
     date: '2026-12-27',
     title: 'Say what the church card is for',

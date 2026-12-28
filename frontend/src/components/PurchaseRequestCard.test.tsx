@@ -70,6 +70,9 @@ describe('a purchase request', () => {
     const tile = screen.getByRole('button')
     expect(tile).toHaveTextContent('Hana Head')
     expect(tile).toHaveTextContent('Waiting for the team’s price check')
+    expect(tile).toHaveTextContent('Radio mic × 2')
+    expect(tile).toHaveTextContent(/Media · .*2026/)
+    expect(tile).toHaveTextContent('The old one drops out')
     expect(screen.queryByText('Handheld')).not.toBeInTheDocument()
     await userEvent.setup().click(tile)
     expect(screen.getByText('Handheld')).toBeVisible()
@@ -84,6 +87,14 @@ describe('a purchase request', () => {
     expect(screen.getByText('Handheld')).toBeInTheDocument()
     // Nothing for them to do: the one button is the tile's own, which shuts it.
     expect(screen.getAllByRole('button')).toHaveLength(1)
+  })
+
+  it('lists the other links to look at, each saying which page of its shop', () => {
+    show(request({ other_links: ['https://www.gear.example/sm58', 'https://gear.example/b87', 'javascript:alert(1)'] }))
+    expect(screen.getAllByRole('link', { name: /gear\.example/ }).map((a) => a.getAttribute('href'))).toEqual(['https://www.gear.example/sm58', 'https://gear.example/b87'])
+    expect(screen.getByText('/sm58')).toBeInTheDocument()
+    expect(screen.getByText('/b87')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /javascript/ })).not.toBeInTheDocument()
   })
 
   it('never makes a link of something that is not a web address', () => {

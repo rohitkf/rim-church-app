@@ -92,7 +92,7 @@ Tap it for the detail: how far away the phone is, how exact the reading was, how
 
 ### Waiting on you
 
-A list of things only you can move on. It is never folded away, and it is not there when nothing is waiting. The one due soonest is on top, and one due within 24 hours is orange. The list is read again every minute.
+A list of things only you can move on. It is not there when nothing is waiting. It starts open. Pressing its heading shuts it to one red bar that says how many things wait and what the first is, and pressing the bar opens it again. It stays shut on that device until it is opened. The one due soonest is on top, and one due within 24 hours is orange. The list is read again every minute.
 
 | Line | For whom | Button |
 |---|---|---|

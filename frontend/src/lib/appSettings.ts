@@ -27,6 +27,8 @@ export const appSettingsSchema = z.object({
   edit_grace_minutes: z.number().int().min(0).max(10080),
   /** How long the "After the service" checklist stays open once it has ended (0115). */
   after_service_checklist_minutes: z.number().int().min(0).max(1440).default(120),
+  /** Each person's stays open until its final approval, whatever the minutes (0452). */
+  after_service_checklist_until_approved: z.boolean().default(true),
   after_service_checklist_opens_minutes: z.number().int().min(0).max(240).default(20),
   /** Who may raise an issue (0117): anybody on a team, everybody signed in, or Heads and Admins. */
   issues_raise_scope: z.enum(['everyone', 'team', 'leads']).default('team'),
@@ -149,6 +151,8 @@ export const appSettingsSchema = z.object({
   recycle_bin_days: z.number().int().min(1).max(365).default(30),
   /** Months a church card's record is kept (0448); null is for ever. Only the Owner changes it, on the card's own page. */
   church_card_keep_months: z.number().int().min(1).max(240).nullable().default(null),
+  /** Other links a purchase request may carry, beside the one to buy from (0451). */
+  purchase_links_max: z.number().int().min(1).max(30).default(10),
   /** Seconds a message at the bottom of the screen stays, at the least (0399). */
   toast_seconds: z.number().int().min(2).max(20).default(3),
   /** The day and hour stage layouts for held services clear, church time (0155). Null day never. */
@@ -166,6 +170,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   run_out_minutes: 15,
   edit_grace_minutes: 60,
   after_service_checklist_minutes: 120,
+  after_service_checklist_until_approved: true,
   after_service_checklist_opens_minutes: 20,
   issues_raise_scope: 'team',
   issue_retention_days: 14,
@@ -219,6 +224,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   service_retention_days: 14,
   recycle_bin_days: 30,
   church_card_keep_months: null,
+  purchase_links_max: 10,
   toast_seconds: 3,
   stage_clear_dow: 2,
   stage_clear_hour: 3,

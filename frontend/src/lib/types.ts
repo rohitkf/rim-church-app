@@ -268,6 +268,7 @@ export const roleChecklistItemSchema = z.object({
   phase: checklistPhaseSchema,
   /** Counts only once the person holding the role ticks it (0259). */
   optional: z.boolean().default(false),
+  created_at: z.string().optional(),
 })
 export type RoleChecklistItem = z.infer<typeof roleChecklistItemSchema>
 

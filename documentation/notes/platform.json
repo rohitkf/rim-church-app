@@ -68,6 +68,8 @@
     "availability_closes_time": "**Closes the night before, at**: the time answers close when `availability_closes_mode` is `clock`. It is also used in the other mode for a service with no running order yet. At church, not UTC.",
     "debrief_retention_days": "**Debrief minutes are kept for**: days after the service's date. 1 to 365.",
     "coordinator_color": "The colour of the coordinator on the rota, written `#RRGGBB`. Empty uses the app's own. Changed in [Team Rota](/settings/team-rota).",
+    "after_service_checklist_until_approved": "**After-the-service checklist waits for its final approval**: yes while each person's list stays open until every line on it is signed off, instead of the minutes.",
+    "purchase_links_max": "**Other links on a purchase request**: how many one request may carry beside the link to buy from. 1 to 30.",
     "after_service_checklist_minutes": "**After-the-service checklist stays open for**: minutes after the service ends. 0 to 1,440, which is a day.",
     "issues_raise_scope": "**Who can raise one**, about an issue: `everyone` (**Everyone signed in**), `team` (**Anyone on a team**) or `leads` (**Heads and Admins only**).",
     "issue_retention_days": "**Resolved issues are kept for**: days after an issue is marked resolved. 1 to 365.",

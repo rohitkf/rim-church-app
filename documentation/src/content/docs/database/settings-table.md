@@ -93,6 +93,7 @@ Changed in [Page by Page](/settings/page-by-page).
 | Column | On screen | Starts as | Limits | What it means |
 | --- | --- | --- | --- | --- |
 | `after_service_checklist_opens_minutes` | **After-the-service checklist opens** | 20 | 0 to 240. On screen up to 120 | Minutes before the service ends |
+| `after_service_checklist_until_approved` | **After-the-service checklist waits for its final approval** | Yes | Yes or no | Whether each person's list stays open until every line has its sign-off, instead of the minutes below |
 | `after_service_checklist_minutes` | **After-the-service checklist stays open for** | 120 | 0 to 1,440, a day. On screen up to 360 | Minutes after the service ends |
 | `debrief_open_minutes_after` | **Teams can write their debrief for** | 720 | 0 to 10,080. On screen up to 1,440 | Minutes after the service. 720 is twelve hours |
 | `debrief_retention_days` | **Debrief minutes are kept for** | 14 | 1 to 365 | Days after the service |
@@ -159,6 +160,7 @@ Changed in [Page by Page](/settings/page-by-page).
 | --- | --- | --- | --- | --- |
 | `registration_retention_days` | **Registration details are kept for** | 90 | 1 to 3,650, or empty for ever. On screen up to 365 | Days after an event's last date before names, email addresses and phone numbers are removed |
 | `expense_claim_email_bank` | **Bank details in claim emails** | `last4` | `none`, `last4`, `full` | **Nothing**, **Name and last four digits**, or **Full details**. Only whoever deals with claims is ever sent them |
+| `purchase_links_max` | **Other links on a purchase request** | 10 | 1 to 30 | How many links one [purchase request](/screens/purchase-requests) may carry beside the one to buy from |
 | `mileage_car_pence` | **Mileage by car or van** | 45 | 1 to 200. On screen up to 100 | Pence a mile |
 | `mileage_car_after_miles` | **Car miles a year at that rate** | 10,000 | 100 to 100,000. On screen 500 to 20,000 | Miles in a tax year before the lower rate begins |
 | `mileage_car_after_pence` | **Mileage after that** | 25 | 1 to 200. On screen up to 100 | Pence a mile |
