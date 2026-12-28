@@ -239,7 +239,7 @@ A service is finished at the first of these that applies:
 
 1. **End service** was pressed: it is finished from that moment.
 2. A session is marked as not started, or the service as not ended: it is not finished, for up to 6 hours after its planned end.
-3. Otherwise it is finished when its last session's time runs out. Minutes added on the day count, and skipped sessions do not.
+3. Otherwise it is finished when its last session's time runs out. Minutes added on the day count, and skipped sessions do not. With every session skipped, it is finished when the last of them would have ended.
 
 A service with no sessions is never finished by the clock. Once its day has gone by it leaves the lists, and shows only on the month, to an Admin.
 

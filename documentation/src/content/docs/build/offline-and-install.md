@@ -132,6 +132,7 @@ The app can be opened without a connection, but it cannot read anything new. Wha
 | Going to a page not yet read | "This has not been read yet, and there is no signal. It loads as soon as there is some." A list with nothing in it says "Nothing to show here: not everything on this page has been read", and the same after it. It reads by itself when the signal is back |
 | Going to a page whose files the phone has never had | **This page couldn't be loaded** |
 | The app is opened with no signal | The app's own files open from the copies on the phone. Nothing can be read from the database, so there are no rotas or lists to see, and each part says "Could not reach the server. Check your connection and try again." If the kept sign-in is due for renewal, which it is after some time away, the whole app says **Can't reach the server** instead |
+| The app is open and the sign-in cannot be renewed | Pages say they could not reach the server. They read again by themselves once the renewal goes through |
 | The app has no copies on the phone | The browser's own message, or the plain page headed **You're offline** with **Try again** |
 
 The first time somebody ever opens the app, the service worker is only being set up. It keeps the first page and the plain page straight away, and the app's program files from the second visit on. So the app opens without a signal once it has been opened twice with one.

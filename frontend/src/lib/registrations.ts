@@ -818,12 +818,9 @@ export async function saveRegistrationEvent(draft: EventDraft, existing: Registr
   const agenda = agendaToSave(draft)
   const keptAgenda = new Set(agenda.map((a) => a.id))
   const keptPromos = new Set(draft.promoCodes.map((p) => p.id))
-  const gone = [
-    ...(existing?.dates ?? []).filter((d) => !keptDates.has(d.id)),
-    ...(existing?.agenda ?? []).filter((a) => !keptAgenda.has(a.id)),
-    ...(existing?.ticketTypes ?? []).filter((t) => !keptTypes.has(t.id)),
-    ...(existing?.promoCodes ?? []).filter((p) => !keptPromos.has(p.id)),
-  ].map((row) => row.id)
+  const kept = new Set([...keptDates, ...keptAgenda, ...keptTypes, ...keptPromos])
+  const openedWith = existing ? [...existing.dates, ...(existing.agenda ?? []), ...existing.ticketTypes, ...existing.promoCodes].map((row) => row.id) : []
+  const gone = openedWith.filter((id) => !kept.has(id))
 
   const { data, error } = await supabase.rpc('registration_event_save', {
     p_id: existing?.event.id ?? newId,
@@ -865,6 +862,8 @@ export async function saveRegistrationEvent(draft: EventDraft, existing: Registr
         }
       }),
       gone,
+      // One of these that somebody else has taken out since is not put back (0450).
+      had: openedWith.filter((id) => kept.has(id)),
     },
   })
   if (error) throw error

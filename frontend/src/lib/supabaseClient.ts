@@ -1,6 +1,7 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { fetchWithTimeout } from './fetchTimeout'
 import { saveOnce } from './saveOnce'
+import { signedInFetch } from './signedInFetch'
 import { currentRoute, viaProxy } from './supabaseRoute'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
@@ -33,7 +34,7 @@ function routedFetch(baseFetch: typeof fetch): typeof fetch {
 // `isSupabaseConfigured` is false and `App` renders a configuration-error
 // screen before anything tries to actually use this client — see
 // ConfigErrorPage / App.tsx.
-export const supabase = createClient(
+export const supabase: SupabaseClient = createClient(
   supabaseUrl || 'https://placeholder.invalid',
   supabaseAnonKey || 'placeholder',
   {
@@ -46,6 +47,17 @@ export const supabase = createClient(
     // a save that got no answer is the one it must be able to send again
     // without saving twice — and it has to see the address as the app
     // wrote it, before the request is sent down another road.
-    global: { fetch: saveOnce(fetchWithTimeout(routedFetch(globalThis.fetch.bind(globalThis)))) },
+    //
+    // signedInFetch is between the two: the wait for a sign-in to renew is
+    // not the request's own time, and a request it stops is one with no answer.
+    global: {
+      fetch: saveOnce(
+        signedInFetch(
+          fetchWithTimeout(routedFetch(globalThis.fetch.bind(globalThis))),
+          supabaseAnonKey || 'placeholder',
+          () => supabase.auth,
+        ),
+      ),
+    },
   },
 )

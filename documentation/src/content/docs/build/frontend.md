@@ -254,7 +254,7 @@ Every form behaves the same way.
 | Each field says its own reason | Under the field, and read out by a screen reader |
 | A field that has to be filled in has a red `*` | A long form, or one a visitor fills in, opens with **Anything marked * has to be filled in.** |
 | If the database refuses | The reason is said by the button, not at the top of the page |
-| Unsaved changes are guarded | On the form for a new service and on service templates, leaving asks **Leave this page?** "Your changes here haven't been saved yet. Leaving now discards them." with **Cancel** and **Discard changes** |
+| Unsaved changes are guarded | On the form for a new service, on service templates and in every Settings room with a Save bar, leaving asks **Leave this page?** "Your changes here haven't been saved yet. Leaving now discards them." with **Cancel** and **Discard changes** |
 
 A name is tidied as somebody leaves the box, so `JOHN` becomes `John`, and something that is not a name is refused with a reason. The database does the same tidying, so it holds however the name arrives. Phone numbers carry their country code.
 
@@ -387,6 +387,7 @@ Tests fail if the steps about the rule, the tour, or the live list are forgotten
 - `frontend/src/lib/saveOnce.ts` and `frontend/src/lib/heldSaves.ts`
 - `frontend/src/lib/usePutRight.ts` and `frontend/src/components/PutRight.tsx`
 - `frontend/src/components/UnsavedChangesGuard.tsx`
+- `frontend/src/lib/unsaved.ts`
 - `frontend/src/lib/personName.ts`
 - `frontend/src/lib/toast.ts` and `frontend/src/components/Toaster.tsx`
 - `frontend/src/components/QueryState.tsx`

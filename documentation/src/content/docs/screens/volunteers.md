@@ -346,7 +346,7 @@ At the foot of the page. It starts shut. Its counts show even then, once there i
 | **No reply**, in orange | Not answered, and 14 days or more have passed. The church can change the 14 |
 | The team, **Invited by** a name and how long ago, and when they **joined** | The facts of the invitation. The name reads "somebody since removed" when that account has gone |
 | **Send again** | Asks for the same address and team to be invited again (**Sending…**) |
-| **Remove** | Takes an unanswered one off the list, after asking. **Remove it** does it (**Removing…**), and **Cancel** does not. It clears the line from this list and does not take back the email. Needs `people.invite` for that team, or `people.clear_records` |
+| **Remove** | Takes an unanswered one off the list, after asking. **Remove it** does it (**Removing…**), and **Cancel** does not. It clears the line from this list and does not take back the email. The address can be invited again. Needs `people.invite` for that team, or `people.clear_records` |
 | **Remove record** | The same for an accepted one. Their account is not touched. Needs `people.clear_records` |
 
 Unanswered invitations come first, then the newest. With nothing to list it says **Nobody has been invited yet.**, **Nobody has accepted an invitation yet.**, or **No invitations are outstanding — everybody who was asked has arrived.**

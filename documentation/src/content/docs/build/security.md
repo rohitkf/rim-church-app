@@ -57,7 +57,7 @@ There is one kind of account: an email and a password.
 
 **Sign out** signs out the one device it is pressed on. [Sign in](/screens/sign-in) and [Sign up](/screens/sign-up) describe the pages.
 
-Signing in gives the device a **token**, a pass signed by the sign-in service. It says who the person is and runs out after a while. The app renews it quietly. Nobody can change what is in it without breaking the signature.
+Signing in gives the device a **token**, a pass signed by the sign-in service. It says who the person is and runs out after a while. The app renews it quietly. If a renewal gets no answer, the app does not ask for anything as a stranger meanwhile: each request waits for the renewal to be tried again, and if there is still no answer the page says it could not reach the server. Nobody is signed out for want of a signal. Nobody can change what is in it without breaking the signature.
 
 ### The second step
 

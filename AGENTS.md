@@ -822,6 +822,14 @@ frontend/api/                Vercel functions. register-preview.js answers
                              create, both reused only when no answer came.
                              Its two table lists are held to the migrations
                              by its test
+  lib/signedInFetch.ts       under every request: while the sign-in cannot be
+                             renewed nothing is asked for as a stranger; the
+                             request waits for another try, or fails as one
+                             with no answer. Its test runs the real library
+  lib/unsaved.ts             what on this page is changed and not saved.
+                             SaveBar says it by itself, so a Settings room
+                             asks before it is left; a draft with no Save bar
+                             in sight calls useUnsaved()
   lib/networkFailure.ts      a request that got no answer: how it is known
                              (each browser's own words) and the one
                              sentence everybody is shown for it

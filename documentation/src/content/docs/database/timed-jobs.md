@@ -333,7 +333,7 @@ It takes [events](/screens/registrations) whose last date is more than the set n
 
 Function: `registration_files_sweep()`
 
-- **Deletes:** proofs of payment and event pictures that no registration or event uses, once they are a day old. The database cannot remove a file itself, so it asks [`registration-email`](/build/server-functions#registration-email) to.
+- **Deletes:** proofs of payment that no registration uses, once they are a day old, and event pictures that no event uses, once they are 7 days old. The database cannot remove a file itself, so it asks [`registration-email`](/build/server-functions#registration-email) to.
 
 ### delete-old-health-records
 

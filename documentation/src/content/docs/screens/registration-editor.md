@@ -340,9 +340,11 @@ Saving tells nobody. No email, notification or phone alert goes out when an even
 | Its ticket types | `registration_ticket_types` | Until the type or the event is removed |
 | Its promo codes | `registration_promo_codes` | Until the code or the event is removed |
 | Its diary entries | `church_events` | While the event is published with the tick on |
-| Its picture | The file store `registration-images`, which is public because the event's page is | Until the event is deleted. A picture that was replaced or never used is removed in the night, once it is more than a day old |
+| Its picture | The file store `registration-images`, which is public because the event's page is | Until the event is deleted. A picture that was replaced or never used is removed in the night, once it is more than 7 days old |
 
 The tables are described in [Registrations in the database](/database/registrations) and [Calendar in the database](/database/calendar).
+
+If two people have the form open, the last to save wins on whatever both changed. A date, agenda item, ticket type or promo code that one of them has taken out stays out when the other saves.
 
 There is no undo for a saved change, and no history of what an event used to say.
 
@@ -362,6 +364,8 @@ There is no undo for a saved change, and no history of what an event used to say
 | **“Early ticket” has registrations on it, so it cannot be removed. Set how many there are to what is sold instead.** | Somebody has registered with that ticket type, even if they cancelled | Put it back and set its **Quantity** to the number that have gone |
 | A date **has registrations on it, so it cannot be removed.** | The same, for a date people chose | Leave the date in. Set the quantities so no more are taken |
 | **A date or ticket type that has registrations on it — cancelled ones too — cannot be removed. Set its quantity to what has been sold instead, so no more are taken.** | Somebody registered while you were editing | Open the form again. Keep the date or ticket type, and set its quantity |
+| **Somebody else has taken out one of the days you gave something to in the agenda. Open the event again to see its days as they are now.** | A new agenda item is on a day that has been removed since you opened the form | Open the event again and put the item on a day that is there |
+| **Somebody else has changed this event since you opened it, and this would leave it with no date or no ticket. Open it again to see it as it is now.** | You each took out what the other kept | Open the event again and choose what stays |
 | **Could not save this event.** | The database or the connection refused | Try again. If it still fails, note what you changed last and tell whoever looks after the app |
 | **Nothing on the map matches that. Try the postcode or a nearby street, then drag the pin to the spot.** | The map service does not know that address | Search for the postcode alone, then move the pin |
 | **Could not reach the map service just now.** | The map service or the connection is down | The event can be saved without a pin and one added later |

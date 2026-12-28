@@ -8,8 +8,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const world = vi.hoisted(() => ({
   profile: null as { id: string } | null,
-  invitation: null as { id: string; department_id: string | null; member_type: string } | null,
+  invitation: null as { id: string; department_id: string | null; member_type: string; accepted_at?: string } | null,
   signedIn: null as string | null,
+  /** When an invitation made the account; null for one that signed itself up. */
+  invitedAt: null as string | null,
   accountEmail: 'new@x.test',
   /** The teams the caller may invite to. */
   mayInvite: ['worship'] as (string | null)[],
@@ -22,7 +24,7 @@ vi.mock('@supabase/supabase-js', () => ({
     auth: {
       getUser: () => Promise.resolve({ data: { user: { id: 'head' } }, error: null }),
       admin: {
-        getUserById: (id: string) => Promise.resolve({ data: { user: { id, email: world.accountEmail, last_sign_in_at: world.signedIn } }, error: null }),
+        getUserById: (id: string) => Promise.resolve({ data: { user: { id, email: world.accountEmail, last_sign_in_at: world.signedIn, invited_at: world.invitedAt } }, error: null }),
         inviteUserByEmail: (email: string) => {
           world.sent.push(email)
           return Promise.resolve({ error: null })
@@ -61,7 +63,7 @@ const invite = async (body: Record<string, unknown>) => {
 }
 
 beforeEach(() => {
-  Object.assign(world, { profile: { id: 'p1' }, invitation: { id: 'i1', department_id: 'worship', member_type: 'guest' }, signedIn: null, accountEmail: 'new@x.test', mayInvite: ['worship'], sent: [], wrote: [] })
+  Object.assign(world, { profile: { id: 'p1' }, invitation: { id: 'i1', department_id: 'worship', member_type: 'guest' }, signedIn: null, invitedAt: '2026-12-01T09:00:00Z', accountEmail: 'new@x.test', mayInvite: ['worship'], sent: [], wrote: [] })
 })
 
 describe('an address already asked', () => {
@@ -98,8 +100,27 @@ describe('an address already asked', () => {
     await refused()
   })
 
-  it('is refused with no unanswered invitation', async () => {
+  it('is refused once the invitation has been answered', async () => {
+    world.invitation = { id: 'i1', department_id: 'worship', member_type: 'core', accepted_at: '2026-12-02T09:00:00Z' }
+    await refused()
+  })
+
+  it('is refused for an account nobody invited: it signed itself up', async () => {
     world.invitation = null
+    world.invitedAt = null
+    await refused()
+  })
+
+  it('can be asked again after its invitation was removed, as a new one', async () => {
+    world.invitation = null
+    expect(await invite({})).toMatchObject({ status: 200, ok: true })
+    expect(world.sent).toEqual(['new@x.test'])
+    expect(world.wrote).toEqual([{ op: 'upsert', row: expect.objectContaining({ email: 'new@x.test', department_id: 'worship', accepted_at: null }), where: [] }])
+  })
+
+  it('is refused after its invitation was removed, once somebody has signed in with it', async () => {
+    world.invitation = null
+    world.signedIn = '2026-12-03T10:00:00Z'
     await refused()
   })
 

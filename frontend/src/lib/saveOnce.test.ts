@@ -493,6 +493,7 @@ describe('the lists', () => {
 
 describe('where it sits', () => {
   it('is outermost: it has to see the deadline pass, and the address before it is rerouted', () => {
-    expect(clientSource).toContain('fetch: saveOnce(fetchWithTimeout(routedFetch(globalThis.fetch.bind(globalThis))))')
+    // The wait for a sign-in to renew is inside it and outside the deadline (lib/signedInFetch).
+    expect(clientSource.replace(/\s+/g, '')).toContain('fetch:saveOnce(signedInFetch(fetchWithTimeout(routedFetch(globalThis.fetch.bind(globalThis))),')
   })
 })

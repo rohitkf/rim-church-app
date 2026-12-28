@@ -13,7 +13,7 @@ import { PageGate } from './components/PageGate'
 import { OldServingLink } from './components/OldServingLink'
 import { AppShell } from './components/AppShell'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { isSupabaseConfigured } from './lib/supabaseClient'
+import { isSupabaseConfigured, supabase } from './lib/supabaseClient'
 import { handleAccountRemoved, isAccountRemoved } from './lib/accountRemoved'
 import { STANDING_KEY, isTurnedAway } from './lib/standing'
 import { SECOND_STEP_KEY, isSecondStepNeeded, noteSecondStepRefusal } from './lib/secondStep'
@@ -123,6 +123,13 @@ const queryClient: QueryClient = new QueryClient({
 
 // A save made with no signal is held until it is back: said, for every save there is (lib/heldSaves).
 watchHeldSaves(queryClient.getMutationCache())
+
+// The sign-in could not be renewed for a while (lib/signedInFetch) and now it has been: what failed meanwhile is
+// asked again. In a fresh task, because nothing may be asked from inside this callback (auth/AuthContext).
+supabase.auth.onAuthStateChange((event) => {
+  if (event !== 'TOKEN_REFRESHED') return
+  setTimeout(() => void queryClient.refetchQueries({ type: 'active', predicate: (query) => query.state.status === 'error' }), 0)
+})
 
 // Mobile browsers restore pages from the back/forward cache with their JS
 // state frozen mid-flight: a fetch that was pending when the user

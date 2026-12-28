@@ -5,6 +5,7 @@ import { isAccountRemoved } from './accountRemoved'
 import { isTurnedAway } from './standing'
 import { isSecondStepNeeded } from './secondStep'
 import { isNetworkFailure, nameOf, saidBy } from './networkFailure'
+import { holdsASignIn } from './heldSignIn'
 
 export { isNetworkFailure }
 
@@ -121,23 +122,6 @@ function isNotOurs(error: unknown, filename?: string | null): boolean {
  * can happen: an app opened on a session that died overnight was signed
  * in as far as anybody using it knows.
  */
-/**
- * Whether this device holds a sign-in at this moment: yes, no, or null
- * when the storage will not say (a private window that refuses it).
- */
-function holdsASignIn(): boolean | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    for (let i = 0; i < localStorage.length; i += 1) {
-      if (/^sb-.+-auth-token$/.test(localStorage.key(i) ?? '')) return true
-    }
-    return false
-  } catch {
-    // Storage refused: nothing is held that we can know of.
-    return null
-  }
-}
-
 const heldASignInAtLoad = (): boolean => holdsASignIn() === true
 
 let hadSession = heldASignInAtLoad()

@@ -16,6 +16,8 @@ const SUNDAY = '2026-09-06'
 const db = vi.hoisted(() => ({
   rows: {} as Record<string, unknown[]>,
   updates: [] as { table: string; patch: Record<string, unknown> }[],
+  /** Each press on the running order, as the one call it is (0450). */
+  presses: [] as unknown[],
 }))
 
 // Every read: a chain that ends in the table's rows, whatever it was asked.
@@ -46,7 +48,14 @@ vi.mock('../lib/supabaseClient', () => {
   return {
     supabase: {
       from: (table: string) => chain(table),
-      rpc: () => Promise.resolve({ data: null, error: null }),
+      rpc: (name: string, args: { p_writes: { id: string; patch: Record<string, unknown> }[] }) => {
+        if (name === 'service_sessions_apply') {
+          db.presses.push(args)
+          for (const { id, patch } of args.p_writes)
+            db.rows.service_sessions = (db.rows.service_sessions as { id: string }[]).map((r) => (r.id === id ? { ...r, ...patch } : r))
+        }
+        return Promise.resolve({ data: null, error: null })
+      },
       channel: () => ({ on: () => ({ subscribe: () => ({}) }), subscribe: () => ({}) }),
       removeChannel: () => undefined,
     },
@@ -108,6 +117,7 @@ function show() {
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   db.updates = []
+  db.presses = []
   // Worship 10:00–10:30, Sermon 10:30–11:00.
   db.rows = {
     services: [service()],
@@ -224,12 +234,15 @@ describe('a session marked Not started', () => {
     await screen.findByDisplayValue('Sermon')
     await user.click(screen.getByRole('button', { name: 'Actions for Sermon' }))
     await user.click(await screen.findByRole('menuitem', { name: /Clear “Not started”/ }))
-    await waitFor(() => expect(db.updates).toHaveLength(1))
-    expect(db.updates[0]).toEqual({ table: 'service_sessions', patch: { held_at: null } })
+    await waitFor(() => expect(db.presses).toHaveLength(1))
+    expect(db.presses[0]).toMatchObject({ p_writes: [{ patch: { held_at: null } }] })
     await user.click(screen.getByRole('button', { name: 'Actions for Notices' }))
     await user.click(await screen.findByRole('menuitem', { name: /Clear “Not started”/ }))
-    await waitFor(() => expect(db.updates).toHaveLength(2))
-    expect(db.updates[1]).toEqual({ table: 'service_sessions', patch: { held_at: null } })
+    await waitFor(() => expect(db.presses).toHaveLength(2))
+    expect(db.presses[1]).toMatchObject({ p_writes: [{ patch: { held_at: null } }] })
+    // The patches are the hold and nothing else: no start moved.
+    expect(db.presses.flatMap((p) => (p as { p_writes: { patch: object }[] }).p_writes.map((w) => Object.keys(w.patch)))).toEqual([['held_at'], ['held_at']])
+    expect(db.updates).toEqual([])
   })
 
   it('a session that is not held still offers Not started', async () => {
