@@ -162,6 +162,16 @@ describe('the pages that had one level and no choice (0277)', () => {
     // Closed to send, but given the reading of it: still opens.
     expect(who('/feedback', { 'feedback.send': { admin: 'none' }, 'feedback.manage': { admin: 'all' } })).toContain('admin')
   })
+
+  it('opens Church Feedback to everybody, on a team or not, until sending it is taken from them (0459)', () => {
+    expect(who('/church-feedback', {})).toEqual([...everyone])
+    expect(opens('pastor', '/church-feedback', {})).toBe(true)
+    expect(opens('overwatch', '/church-feedback', {})).toBe(true)
+    expect(who('/church-feedback', { 'voice.send': { newcomer: 'none' } })).toEqual(['owner', 'admin', 'head', 'member'])
+    // Closed to send, but given the reading of it: still opens. An Admin reads it out of the box.
+    expect(who('/church-feedback', { 'voice.send': { newcomer: 'none', member: 'none', head: 'none', assistant: 'none', admin: 'none' } })).toEqual(['owner', 'admin'])
+    expect(who('/church-feedback', { 'voice.send': { member: 'none' }, 'voice.manage': { member: 'all' } })).toContain('member')
+  })
 })
 
 /*

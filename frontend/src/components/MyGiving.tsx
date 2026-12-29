@@ -27,7 +27,6 @@ import {
   confirmMine,
   dayWords,
   declareMine,
-  fetchMyGiving,
   fetchWording,
   giftAidOn,
   inForce,
@@ -38,26 +37,42 @@ import {
   type MyGiving as Mine,
   type Residence,
 } from '../lib/givingRecords'
+import { useMyGiving } from '../lib/useMyGiving'
 
 /**
- * Your own giving (0364), on the Giving page for everybody signed in: the
- * reference to put on a bank transfer so the church knows the gift is
- * yours, your Gift Aid declaration, and what the church has recorded from
- * you each tax year, to download. Nobody is put on the records for
- * opening the page: only by asking for a reference or making a declaration.
+ * Your giving reference, first on the Giving page (the Owner, 29 December
+ * 2026: "move the reference code to very top and make it explicit to use
+ * that as reference when sending tithe and offerings").
+ */
+export function MyGivingReference() {
+  const qc = useQueryClient()
+  const { me, mine } = useMyGiving()
+  if (!me) return null
+  return (
+    <div className="mb-6">
+      <QueryState isLoading={notRead(mine)} error={mine.error}>
+        {mine.data && <Reference mine={mine.data} onChanged={() => void qc.invalidateQueries({ queryKey: GIVING_RECORDS_KEY })} />}
+      </QueryState>
+    </div>
+  )
+}
+
+/**
+ * Your own giving (0364), on the Giving page for everybody signed in, under
+ * the ways to give: your Gift Aid declaration, and what the church has
+ * recorded from you each tax year, to download. Nobody is put on the
+ * records for opening the page: only by asking for a reference or making a
+ * declaration.
  */
 export function MyGiving() {
-  const { session } = useAuth()
-  const me = session?.user.id ?? null
   const qc = useQueryClient()
-  const mine = useQuery({ queryKey: [...GIVING_RECORDS_KEY, 'mine', me], queryFn: () => fetchMyGiving(me as string), enabled: !!me })
+  const { me, mine } = useMyGiving()
   const refresh = () => void qc.invalidateQueries({ queryKey: GIVING_RECORDS_KEY })
   if (!me) return null
   return (
     <QueryState isLoading={notRead(mine)} error={mine.error}>
       {mine.data && (
         <div className="mt-6 flex flex-col gap-6">
-          <Reference mine={mine.data} onChanged={refresh} />
           <GiftAid mine={mine.data} onChanged={refresh} />
           {/* 0395. Always there, for somebody on the records or not: telling the church about a gift puts them on. */}
           <MyGiftReports giverId={mine.data.giver?.id ?? null} />
@@ -72,19 +87,21 @@ function Reference({ mine, onChanged }: { mine: Mine; onChanged: () => void }) {
   const errorText = useErrorText()
   const [busy, setBusy] = useState(false)
   return (
-    <Panel title="Your giving reference">
+    <Panel title={mine.giver ? 'Use this reference for your tithes and offerings' : 'Get your reference before you give'}>
       {mine.giver ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-mono text-headline-md text-on-surface">{mine.giver.reference}</p>
-            <p className="mt-1 text-body-sm text-on-surface-variant">Put it as the reference on a bank transfer or standing order, so the church knows the gift is yours.</p>
+          <div className="min-w-0">
+            <p className="font-mono text-headline-md text-on-surface [overflow-wrap:anywhere]">{mine.giver.reference}</p>
+            <p className="mt-1 text-body-sm text-on-surface-variant">
+              Every time you send a tithe or an offering by bank transfer or standing order, type this as the payment reference. It is how the church knows the gift is yours.
+            </p>
           </div>
           <CopyButton value={mine.giver.reference} what="Reference" />
         </div>
       ) : (
         <div className="flex flex-col items-start gap-3">
           <p className="text-body-sm text-on-surface-variant">
-            A reference of your own to put on a bank transfer lets the church record your gifts as yours, and claim Gift Aid on them if you make a declaration.
+            Type it as the payment reference every time you send a tithe or an offering by bank transfer or standing order. It is how the church knows the gift is yours, and can claim Gift Aid on it if you make a declaration.
           </p>
           <ActionButton
             tone="accent-quiet"

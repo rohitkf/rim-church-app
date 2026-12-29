@@ -92,30 +92,27 @@ export function firstWindow(windows: readonly ChecklistWindow[]): ChecklistWindo
 }
 
 /**
- * What a service's card says while its reminder and its teams' lights are
- * waiting for the call time (0374), and what it says to the one person
- * they do not wait for. The Owner, 4 December 2026: "the remind everyone
- * button as well as the toggles are inactive or disabled for everyone else
- * except owner right ? (Until call time). Show even a countdown timer".
+ * What a service's card says while its teams' lights and its reminder are
+ * waiting for the call time (0374), and what it says to the Owner, whom
+ * the lights do not wait for. The reminder waits for everybody, the Owner
+ * too, and its button is not drawn until then (0454).
  */
 export function holdWords(opts: {
   window: ChecklistWindow
   /** "Sunday, 6 December 2026". */
   dayLabel: string
-  /** The viewer has the reminder button. */
+  /** The viewer will have the reminder button, and has not yet. */
   remind: boolean
-  /** The viewer may turn a team's light. */
+  /** The viewer may turn a team's light, and one is still to open. */
   lights: boolean
-  /** More than one team is waiting, at different times: this is the first of them. */
-  first?: boolean
+  /** The first of several different times, or the next one when some teams have been called already. */
+  which?: 'first' | 'next'
 }): string {
-  const what = [opts.remind ? 'the reminder' : '', opts.lights ? 'the teams’ ready lights' : ''].filter(Boolean).join(' and ') || 'this'
-  const when = `${opts.first ? 'the first call time' : 'the call time'}: ${opts.window.clock} on ${opts.dayLabel}`
-  // "The reminder opens"; "the teams’ ready lights open".
-  const plural = opts.lights ? 'open' : 'opens'
+  const when = `the ${opts.which ? `${opts.which} ` : ''}call time: ${opts.window.clock} on ${opts.dayLabel}`
+  if (!opts.lights) return `The reminder appears at ${when}.`
   return opts.window.early
-    ? `Open to you now, as the Owner. Everybody else waits for ${when}.`
-    : `${what.charAt(0).toUpperCase()}${what.slice(1)} ${plural} at ${when}.`
+    ? `The teams’ ready lights are open to you now, as the Owner. For everybody else they open at ${when}.${opts.remind ? ' The reminder appears then too.' : ''}`
+    : `The teams’ ready lights open${opts.remind ? ' and the reminder appears' : ''} at ${when}.`
 }
 
 /**

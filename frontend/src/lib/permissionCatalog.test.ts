@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATALOG, CAPABILITY_KEYS, GRANT_ROLES, GRID_ROLES, OVERWATCH_OWN, PASTOR_LOCKED, defaultsOver, hasCell, ruleFor, type CapabilityKey, type Reach } from './permissions'
+import { CATALOG, CAPABILITY_KEYS, GRANT_ROLES, GRID_ROLES, OVERWATCH_OWN, PASTOR_LOCKED, defaultsOver, hasCell, mayGive, ruleFor, type CapabilityKey, type Reach } from './permissions'
 import { PERMISSIONS } from './permissionMatrix'
 
 /*
@@ -59,10 +59,29 @@ describe('the permission catalog', () => {
     expect(Object.fromEntries(inApp)).toEqual(Object.fromEntries(inSql))
   })
 
-  it('starts an Admin at Yes on everything they can be given but the Staff Rota and keeping the church card tracker, and keeps it so when defaults are put back', () => {
+  it('starts an Admin at Yes on everything they can be given but the Staff Rota, keeping the church card tracker and each page’s controls, and keeps it so when defaults are put back', () => {
     const no = CAPABILITY_KEYS.filter((cap) => ruleFor(cap, 'admin').reaches.includes('all') && ruleFor(cap, 'admin').byDefault !== 'all')
-    expect(no.sort()).toEqual(['card.manage', 'staff.manage'])
+    expect(no.sort()).toEqual(['app.page_controls', 'card.manage', 'staff.manage'])
     expect(defaultsOver({ 'staff.manage': { admin: 'all' } })['staff.manage']?.admin).toBe('none')
+    expect(defaultsOver({ 'app.page_controls': { admin: 'all' } })['app.page_controls']?.admin).toBe('none')
+  })
+
+  it('starts each page’s controls with the Owner alone, and an emailed export with the Owner and an Admin (0457, 0458)', () => {
+    for (const role of GRID_ROLES) {
+      expect(ruleFor('app.page_controls', role), role).toEqual({ reaches: ['none', 'all'], byDefault: 'none' })
+      expect(ruleFor('app.email_exports', role), role).toEqual({ reaches: ['none', 'all'], byDefault: role === 'admin' ? 'all' : 'none' })
+    }
+    // Who sees the controls is the Owner's to give, whoever else holds Permissions; an emailed export is not.
+    expect(mayGive('app.page_controls', false)).toBe(false)
+    expect(mayGive('app.page_controls', true)).toBe(true)
+    expect(mayGive('app.email_exports', false)).toBe(true)
+  })
+
+  it('lets everybody send church feedback, and starts reading it with the Owner and an Admin (0459)', () => {
+    for (const role of GRID_ROLES) {
+      expect(ruleFor('voice.send', role), role).toEqual({ reaches: ['none', 'all'], byDefault: 'all' })
+      expect(ruleFor('voice.manage', role), role).toEqual({ reaches: ['none', 'all'], byDefault: role === 'admin' ? 'all' : 'none' })
+    }
   })
 
   it('offers its reaches narrowest first, and only reaches that exist', () => {
@@ -83,13 +102,15 @@ describe('the permission catalog', () => {
     expect(without.filter((c) => c.startsWith('page.')).length).toBe(CAPABILITY_KEYS.filter((c) => c.startsWith('page.')).length)
     // One row is fixed at No (0272): request_team_join() refuses Overwatch whatever a cell says.
     expect(ruleFor('team.request_join', 'overwatch')).toEqual({ reaches: ['none'], byDefault: 'none' })
-    for (const cap of CAPABILITY_KEYS.filter((c) => hasCell(c, 'overwatch') && !OVERWATCH_OWN.includes(c) && c !== 'team.request_join' && c !== 'calls.ask' && c !== 'diary.book')) {
+    for (const cap of CAPABILITY_KEYS.filter((c) => hasCell(c, 'overwatch') && !OVERWATCH_OWN.includes(c) && c !== 'team.request_join' && !['calls.ask', 'diary.book', 'voice.send'].includes(c))) {
       expect(ruleFor(cap, 'overwatch'), cap).toEqual({ reaches: ['none', 'all'], byDefault: 'none' })
     }
     // Asking the Pastor to call is everybody's in every column (0356, the Owner's word): Overwatch too.
     expect(ruleFor('calls.ask', 'overwatch')).toEqual({ reaches: ['none', 'all'], byDefault: 'all' })
     // And asking for time in a diary (0362), the same way.
     expect(ruleFor('diary.book', 'overwatch')).toEqual({ reaches: ['none', 'all'], byDefault: 'all' })
+    // And saying what they think of the church (0459).
+    expect(ruleFor('voice.send', 'overwatch')).toEqual({ reaches: ['none', 'all'], byDefault: 'all' })
     // A thing done as Overwatch is nobody else's to be given.
     for (const cap of ['issue.as_overwatch', 'debrief.as_overwatch'] as const) {
       for (const role of GRANT_ROLES) expect(CATALOG[cap][role].reaches, `${cap} / ${role}`).toEqual(['none'])
@@ -109,9 +130,9 @@ describe('the permission catalog', () => {
     // and deciding on expense claims (0343: "goes to pastor to review and then approve or reject"),
     // and raising one (0352: "Pastor and admin and owner can raise claim too"); asking for a call and
     // taking the requests (0353), overseeing them and being handed one (0383), keeping a diary (0354), asking for time in one (0362), keeping the giving records (0364), keeping the guest pastors directory (0366),
-    // giving purchase requests their second approval (0417), keeping the church staff's rota (0418), and the church card and its tracker (0447).
+    // giving purchase requests their second approval (0417), keeping the church staff's rota (0418), the church card and its tracker (0447), and sending church feedback (0459).
     const yes = CAPABILITY_KEYS.filter((cap) => hasCell(cap, 'pastor') && ruleFor(cap, 'pastor').byDefault !== 'none').sort()
-    expect(yes).toEqual(['buy.approve', 'calls.ask', 'calls.help', 'calls.oversee', 'calls.take', 'card.hold', 'card.manage', 'claims.decide', 'claims.raise', 'diary.book', 'diary.keep', 'giving.records', 'guests.pastors', 'page.on_my_way', 'people.compliance', 'people.family', 'prayer.assign', 'prayer.lists', 'prayer.pastoral', 'reg.door_view', 'reg.verify', 'reg.view', 'staff.manage', 'svc.comment'])
+    expect(yes).toEqual(['buy.approve', 'calls.ask', 'calls.help', 'calls.oversee', 'calls.take', 'card.hold', 'card.manage', 'claims.decide', 'claims.raise', 'diary.book', 'diary.keep', 'giving.records', 'guests.pastors', 'page.on_my_way', 'people.compliance', 'people.family', 'prayer.assign', 'prayer.lists', 'prayer.pastoral', 'reg.door_view', 'reg.verify', 'reg.view', 'staff.manage', 'svc.comment', 'voice.send'])
     // Every other cell is a choice, and starts at No.
     for (const cap of CAPABILITY_KEYS.filter((c) => hasCell(c, 'pastor') && !yes.includes(c))) {
       expect(ruleFor(cap, 'pastor'), cap).toEqual({ reaches: ['none', 'all'], byDefault: 'none' })

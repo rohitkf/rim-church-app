@@ -156,6 +156,10 @@ export const CATALOG = {
   // nobody else's; the Owner always passes, which is how a wrong setting —
   // this one included — gets put right.
   'app.permissions': given('all'),
+  // Each page's access and settings on the page itself (0457): the Owner's until they give it.
+  'app.page_controls': given('none'),
+  // An export sent to any address, from the church's own (0458).
+  'app.email_exports': given('all'),
   // Who is given a role (0277): an Admin's row, and every other role's.
   'people.roles': given('all'),
   'people.admins': given('all'),
@@ -188,6 +192,19 @@ export const CATALOG = {
   // answering everybody's was the Owner's.
   'feedback.send': given('all', { head: 'all', assistant: 'all', member: 'all' }),
   'feedback.manage': given('none'),
+  // Feedback about the church (0459): everybody's to send, the Owner's and an Admin's to read.
+  // Who sent an anonymous one is the Owner's alone and has no row.
+  'voice.send': {
+    admin: offer('none all', 'all'),
+    head: offer('none all', 'all'),
+    assistant: offer('none all', 'all'),
+    coordinator: offer('none all', 'all'),
+    member: offer('none all', 'all'),
+    newcomer: offer('none all', 'all'),
+    pastor: offer('none all', 'all'),
+    overwatch: offer('none all', 'all'),
+  },
+  'voice.manage': given('none'),
   // Everybody's contact details and households, and everybody's visa and
   // DBS details (0277): the Owner's alone until the Owner says otherwise.
   'people.contacts': given('none'),
@@ -1043,14 +1060,14 @@ export function overwatchLocked(cap: string): boolean {
  * Admin should not have. Only a cell fixed at No — a thing only Overwatch
  * does, as Overwatch — stays No, and the few the Owner kept back by name.
  */
-const ADMIN_STARTS_AT_NO: readonly string[] = ['staff.manage', 'card.manage']
+const ADMIN_STARTS_AT_NO: readonly string[] = ['staff.manage', 'card.manage', 'app.page_controls']
 
 /**
  * What only the Owner gives, by role or by name, whoever else holds Permissions (0447, in set_permissions() and
- * set_permission_grants()): "only pastor or owner can add people to this list". A Pastor adds to the card list on its
+ * set_permission_grants()): "only pastor or owner can add people to this list". Who sees each page's controls on the page (0457) is the same. A Pastor adds to the card list on its
  * own page, as whoever keeps the tracker.
  */
-const OWNER_GIVES: readonly string[] = ['card.hold', 'card.manage']
+const OWNER_GIVES: readonly string[] = ['card.hold', 'card.manage', 'app.page_controls']
 export function mayGive(cap: string, owner: boolean): boolean {
   return owner || !OWNER_GIVES.includes(cap)
 }

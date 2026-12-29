@@ -208,6 +208,7 @@ Changed in [General](/settings/general), except where another room is named.
 | `serviceDays` | **Service days to list** | 1 | 1 to 4 | How many days of services the [Dashboard](/screens/dashboard) lists |
 | `openNext` | **The next service's card** | `auto` | `auto`, `always`, `never` | **On the day**, **Open** or **Folded** |
 | `show` | **Today's events**, **Weather**, **Teams ready**, **Checklist readiness**, **Who can serve**, **Turnout by team**, **Activity** | all on | on or off, each | Whether each part is drawn |
+| `counts` (`during`, `after`) | **Count “During the service”**, **Count “After the service”** | off, both | on or off, each | Whether the Dashboard's checklist percentages count that part. **Before the service** always counts |
 | **Call times** (`callTimes`) | | | | |
 | `show` | **Your call time** | on | on or off | Whether a person's own call times are on their Dashboard |
 | `days` | **Appears** | 7 | 0 to 30. On screen up to 14 | How many days before a service day. 0 is **On the day only** |

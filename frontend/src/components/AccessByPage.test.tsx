@@ -27,6 +27,7 @@ vi.mock('../lib/usePermissions', () => ({
     overrides: stored,
     teams: storedTeams,
     grants: storedGrants,
+    holder: viewer,
   }),
 }))
 vi.mock('../auth/AuthContext', () => ({
@@ -200,5 +201,67 @@ describe('access, page by page', () => {
     expect(screen.queryByRole('radiogroup', { name: /Who can open/ })).toBeNull()
     await user.click(await teamCard('Media'))
     expect(screen.queryAllByRole('combobox', { name: /—/ })).toHaveLength(0)
+  })
+})
+
+describe('one page’s rules alone, at the foot of that page', () => {
+  const showOnly = async (only: string) => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={[`${only}?page=/expenses&cap=claims.decide`]}>
+          <AccessByPage only={only} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await screen.findByRole('heading', { name: 'What each role may do' })
+    return userEvent.setup()
+  }
+
+  it('draws that page open, with none of the list around it', async () => {
+    await showOnly('/rota')
+    expect(screen.getByRole('radiogroup', { name: 'Who can open Team Rota' })).toBeInTheDocument()
+    expect(screen.getAllByRole('table')).toHaveLength(1)
+    expect(screen.getByRole('rowheader', { name: /Assign somebody to a role/ })).toBeInTheDocument()
+    // No other page, no menu heading, no role to narrow to and no page to unfold.
+    expect(screen.queryByText('Expense Claims')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Teams & Rota' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Teams & Rota' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Show which role' })).toBeNull()
+    // What is about every page at once stays in Settings.
+    expect(screen.queryByRole('button', { name: 'Restore defaults' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Copy the rules of' })).toBeNull()
+    // Its settings are the card's other half, so no link away to them.
+    expect(screen.queryByRole('link', { name: /settings$/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Give one person more' })).toHaveAttribute('href', '/settings/access?tab=person')
+  })
+
+  it('says what All, Team, Own and No mean there too', async () => {
+    await showOnly('/rota')
+    expect(screen.getByText('Anywhere in the church')).toBeInTheDocument()
+  })
+
+  it('sends only what was changed', async () => {
+    const user = await showOnly('/rota')
+    const row = screen.getByRole('rowheader', { name: /Assign somebody to a role/ }).closest('tr')!
+    await chooseOption(user, within(row).getByRole('combobox', { name: /Team Member$/ }), 'Team')
+    await user.click(screen.getByRole('button', { name: 'Save permissions' }))
+    await waitFor(() => expect(db.rpc).toEqual([{ fn: 'set_permissions', args: { p_changes: [{ role: 'member', capability: 'rota.assign', reach: 'team' }] } }]))
+  })
+})
+
+describe('who sees each page’s controls (0457)', () => {
+  const pickers = async () => {
+    await show('/settings/access?tab=page&page=app')
+    const row = screen.getByRole('rowheader', { name: /See each page’s access and settings at the foot of the page/ }).closest('tr')!
+    return within(row).queryAllByRole('combobox')
+  }
+
+  it('is the Owner’s to give and nobody else’s, whoever else changes the rules', async () => {
+    expect(await pickers()).toHaveLength(0)
+  })
+
+  it('is a choice for every role, for the Owner', async () => {
+    viewer = { ...viewer, owner: true }
+    expect((await pickers()).length).toBe(8)
   })
 })

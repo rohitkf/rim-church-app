@@ -6,7 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PagesCard } from './PagesCard'
 import { NavNamesContext } from '../lib/navNames'
 import { DEFAULT_SETTINGS } from '../lib/appSettings'
-import { SETTINGS_PAGES } from '../lib/pageSettings'
+import { PAGE_ROOMS, SETTINGS_PAGES } from '../lib/pageSettings'
+import { settingsForPage } from '../lib/settingsCatalog'
 import { decide, type Holder, type Overrides, type PermissionGrant, type TeamOverrides } from '../lib/permissions'
 import { chooseOption } from '../test/select'
 
@@ -360,5 +361,54 @@ describe('a setting’s row on its page', () => {
     await show()
     expect(screen.getByText(/deletes them when it runs out — it does not hide them/)).toBeInTheDocument()
     expect(screen.getByText(/changes only what is drawn, never who may see it/)).toBeInTheDocument()
+  })
+})
+
+describe('one page’s settings alone, at the foot of that page', () => {
+  const showOnly = async (only: string) => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={[`${only}#expenses`]}>
+          <PagesCard only={only} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await screen.findByRole('heading', { name: 'Settings' })
+    return userEvent.setup()
+  }
+
+  it('draws that page’s settings open, and nothing of the list or of who may open it', async () => {
+    await showOnly('/rota')
+    expect(screen.getAllByRole('switch').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /^Team Rota/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^(Open|Fold) all$/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Teams & Rota' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Teams & Rota' })).toBeNull()
+    // Its rules are the card's other half.
+    expect(screen.queryByRole('link', { name: /Access & Privileges/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Settings › Team Rota/ })).toHaveAttribute('href', '/settings/rota')
+  })
+
+  it('sends only the setting that was changed', async () => {
+    const user = await showOnly('/rota')
+    await user.click(screen.getAllByRole('switch')[0])
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+    await waitFor(() => expect(db.writes).toHaveLength(1))
+    expect(Object.keys(db.writes[0])).toHaveLength(1)
+    expect(db.rpc).toEqual([])
+  })
+
+  it('has no Save where the page’s settings are all in a room of their own', async () => {
+    const roomsOnly = SETTINGS_PAGES.filter((p) => p.to.startsWith('/') && settingsForPage(p.to).length === 0 && PAGE_ROOMS[p.to])
+    expect(roomsOnly.length).toBeGreaterThan(0)
+    await showOnly(roomsOnly[0].to)
+    expect(screen.getByRole('list', { name: 'Also in Settings' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull()
+  })
+
+  it('keeps the Service Planner’s buttons with its settings, and saves who has them', async () => {
+    await showOnly('/service-planner')
+    expect(screen.getByRole('region', { name: 'Planner buttons' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save settings' })).toBeInTheDocument()
   })
 })

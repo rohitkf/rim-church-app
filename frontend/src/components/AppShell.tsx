@@ -22,6 +22,7 @@ import { AppIdentityNotice } from './AppIdentityNotice'
 import { DockNav } from './DockNav'
 import { NAV_ITEMS as navItems, menuItems } from '../lib/navItems'
 import { PageTabs } from './PageTabs'
+import { PageControls } from './PageControls'
 import { usePageAccess } from '../lib/usePageAccess'
 import { NAV_LAYOUT_KEY, applyNavLayout, fetchNavLayout, navLabels } from '../lib/navLayout'
 import { NavNamesContext } from '../lib/navNames'
@@ -32,6 +33,7 @@ import { PhoneCheckDialog } from './PhoneCheckDialog'
 import { WhatsNew } from './WhatsNew'
 import { SetupPrompt } from './SetupPrompt'
 import { ViewAsBanner } from './ViewAsBanner'
+import { FileOffer } from './FileOffer'
 import { Toaster } from './Toaster'
 import { useReportLocationAccess } from '../lib/locationAccess'
 
@@ -72,6 +74,7 @@ const WASH: Record<string, string> = {
   '/polls': 'var(--color-accent-indigo)',
   '/issues': 'var(--color-accent-orange)',
   '/settings': 'var(--color-accent-indigo)',
+  '/church-feedback': 'var(--color-accent-green)',
   '/feedback': 'var(--color-accent-indigo)',
   '/calls': 'var(--color-accent-green)',
   '/diary': 'var(--color-accent-blue)',
@@ -214,6 +217,8 @@ export function AppShell() {
         {/* Pages that are one entry in the menu, as tabs (lib/navItems). */}
         <PageTabs />
         <Outlet />
+        {/* The page's own access and settings, for the Owner and whoever they choose (0457). */}
+        <PageControls />
       </main>
 
       <DockNav
@@ -290,6 +295,7 @@ export function AppShell() {
         <AiAssistantPanel open={assistantOpen} onClose={() => setAssistantOpen(false)} />
       )}
 
+      <FileOffer />
       <Toaster />
     </div>
     </NavNamesContext.Provider>

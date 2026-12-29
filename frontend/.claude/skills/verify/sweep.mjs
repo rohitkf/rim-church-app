@@ -68,13 +68,13 @@ const at = (n, hoursFromNow) => new Date(Date.now() + n * 86400e3 + hoursFromNow
 
 const user = { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'sweep@example.test',
   app_metadata: { provider: 'email' }, user_metadata: {}, created_at: now }
-const media = { id: 'd1', name: 'Media', handbook_url: null, color: '#a855f7', is_service_flow: false,
+const media = { id: 'd1', name: 'Media', group_id: 'tg1', handbook_url: null, color: '#a855f7', is_service_flow: false,
   is_worship: false, created_at: now, updated_at: now }
 const worship = { id: 'd2', name: 'Worship', handbook_url: null, color: '#ef4444', is_service_flow: false,
   is_worship: true, created_at: now, updated_at: now }
 // A church team (0421): never on the rota. Named long, as one may be.
-const food = { ...media, id: 'd3', name: 'Food Team', color: '#f97316', kind: 'church' }
-const office = { ...media, id: 'd4', name: 'Church Office and Accounts Administration', color: '#0ea5e9', kind: 'church' }
+const food = { ...media, group_id: null, id: 'd3', name: 'Food Team', color: '#f97316', kind: 'church' }
+const office = { ...media, group_id: null, id: 'd4', name: 'Church Office and Accounts Administration', color: '#0ea5e9', kind: 'church' }
 const svc = (id, n, t) => ({ id, date: day(n), service_type: t, created_at: now, ended_at: null, series_id: null })
 const session = (id, service, n, h, mins) => ({ id, service_id: service, start_time: at(n, h), duration_minutes: mins,
   session_name: 'Worship', order_index: 0, department_id: 'd2', role_label: null, updated_at: now, assignees: [],
@@ -156,6 +156,8 @@ const T = {
   profiles: [{ ...me, dob: '1990-01-01', anniversary: null, welcomed_at: now, onboarded_at: now, marital_status: 'single' }],
   user_roles: [{ id: 'r1', user_id: 'u1', role_type: 'admin', department_id: null, service_id: null }],
   departments: [media, worship, food, office],
+  // The groups teams are kept under (0456), one named at length with nothing under it.
+  team_groups: [{ id: 'tg1', name: 'Media and Broadcast' }, { id: 'tg2', name: 'Hospitality, Welcome and Everything at the Front Door' }],
   // Toured already: a sweep of every page is not the place for the tour
   // to start itself over each one.
   // TOUR=1 (or TOUR=events,owner) leaves those parts unseen, so the tour starts itself and is walked below.
@@ -288,11 +290,19 @@ T.church_cards = [
   cardRow('cc3', { name: 'Hall card', last_four: '5510', in_safe: true, holder_id: null, holder_name: 'The office safe' }),
   cardRow('cc4', { name: 'Old card', last_four: '1108', holder_id: 'p-long', holder_name: LONG, lost_at: at(0, -4), lost_by_name: LONG }),
 ]
+// A request to be clocked in, as Waiting on you answers it (0194).
+T.clock_in_requests = [{ id: 'ci1', user_id: 'u9', on_date: day(0), asked_at: at(0, 0), arrived_at: null, note: 'I was in the hall setting up', latitude: 51.45, longitude: -0.97, accuracy_m: 40, distance_m: 210,
+  read_at: at(0, 0), failed_because: 'too_far', address: '1 Hall Road, Reading', address_tries: 1, status: 'pending', person: { first_name: 'Grace', last_name: 'Mensah' } }]
 T.church_card_offers = [{ id: 'co1', card_id: 'cc1', kind: 'scan', from_id: 'u9', from_name: LONG, to_id: 'u1', to_name: 'Rohit Test', reason: 'Food and paper plates for the lunch after the anniversary service, from the cash and carry', created_at: at(0, 0) }]
 T.church_card_events = [
   cardLine('ce1', 1, -60, 'start', 'Paul Pastor', { person_id: 'u3' }), cardLine('ce2', 2, -40, 'safe_in', 'The office safe', { in_safe: true, from_name: 'Paul Pastor' }),
   cardLine('ce3', 3, -20, 'safe_out', LONG, { person_id: 'p-long', note: 'Flowers and three vases for the front of the hall' }), cardLine('ce4', 4, -10, 'lost', LONG, { moves: false }), cardLine('ce5', 5, -9, 'found', LONG, { moves: false }),
   cardLine('ce6', 6, -3, 'correct', 'Grace Mensah', { person_id: 'u9', from_name: LONG, note: 'Handed over after the service without scanning; both of them agreed on the phone.' }), cardLine('ce7', 7, -90, 'memory', 'The last treasurer'),
+]
+RPC.church_feedback_list = [
+  { id: 'cf1', topic: 'services', body: 'The second service starts late most weeks, and families with small children cannot stay to the end.', anonymous: true, mine: false, sender: 'Grace Mensah', created_at: at(0, -3), status: 'new', reply: null, replier: null, status_changed_at: null },
+  { id: 'cf2', topic: 'teaching', body: 'The series on the Psalms has been a real help this month.', anonymous: false, mine: false, sender: LONG, created_at: at(-2, 0), status: 'looking', reply: 'Thank you. There are three more weeks of it to come.', replier: 'Rohit', status_changed_at: at(-1, 0) },
+  { id: 'cf3', topic: 'building', body: 'Could the side door have a ramp?', anonymous: true, mine: true, sender: 'Rohit Test', created_at: at(-4, 0), status: 'new', reply: null, replier: null, status_changed_at: null },
 ]
 RPC.church_card_people = [{ id: 'u1', name: 'Rohit Test' }, { id: 'u9', name: 'Grace Mensah' }, { id: 'p-long', name: LONG }, { id: 'u3', name: 'Paul Pastor' }]
 RPC.my_church_card_code = '0123456789abcdef0123456789abcdef'
@@ -404,7 +414,13 @@ RPC.my_open_requests = [{ kind: 'card_offer', ref_id: 'cc1', title: `${LONG} is 
     ['claim_first', 'ec2', '£24.00 · Bartholomew-Alexander Kunnumpurathu-Varghesekutty', 'Taxi to and from the conference centre for the visiting worship team. No receipt yet'],
     ['claim_pay', 'ec3', '£18.50 · Grace Mensah', 'Batteries'],
     ['purchase_approve', 'pr1', '£499.98 · Wireless handheld microphone', 'For Media, asked for by Grace Mensah'],
-    ['purchase_inventory', 'pr4', '£79.99 · Guitar stands', 'For Media, asked for by Bartholomew-Alexander Kunnumpurathu-Varghesekutty']].map(([kind, ref_id, title, detail]) => ({ kind, ref_id, title, detail, on_date: null, due_at: null, created_at: at(0, -1) }))]
+    ['purchase_inventory', 'pr4', '£79.99 · Guitar stands', 'For Media, asked for by Bartholomew-Alexander Kunnumpurathu-Varghesekutty']].map(([kind, ref_id, title, detail]) => ({ kind, ref_id, title, detail, on_date: null, due_at: null, created_at: at(0, -1) })),
+  // The approvals brought in from their own pages (0455).
+  ...[['late_answer', 'la1', LONG, 'Asks to change to Maybe for Media, with a reason that runs on for a good while: a shift moved at the last minute'],
+    ['release_request', 'rr1', 'Grace Mensah', 'Asks to come off Camera Operator'],
+    ['join_request', 'jr1', 'Sam Varghese', 'Wants to join Media'],
+    ['clock_in_request', 'ci1', 'Grace Mensah', 'Asks to be clocked in, 07:52'],
+    ['guest_pastor', 'gp1', 'Pastor Gideon Clayton', 'Sent their details to be checked']].map(([kind, ref_id, title, detail]) => ({ kind, ref_id, title, detail, on_date: day(4), due_at: null, created_at: at(0, -2) }))]
 
 // Recently deleted (0359): one thing in the bin on each page, with a long label.
 RPC.recycle_bin_list = [{ id: 'bin1', kind: 'expense_claim', item_id: 'ec9', label: 'Claim 12 · £64.20 · Taxi to and from the conference centre for the visiting worship team, both nights · for Bartholomew-Alexander Kunnumpurathu-Varghesekutty', deleted_at: at(-2, 0), deleted_by_name: 'Grace Mensah', kept_until: at(28, 0) }]
@@ -746,7 +762,7 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
   '/volunteers', '/families', '/dbs', '/expenses', '/purchases', '/church-card', '/staff-rota', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/guest-register/cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
-  '/feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/look', '/settings/documentation', '/settings/logo',
+  '/feedback', '/church-feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/look', '/settings/documentation', '/settings/logo',
   '/settings/data',
   // Every other page and room App.tsx has, so none of them goes unlooked-at.
   '/service-planner/templates', '/service-planner/n1', '/checklists/d1/n1', '/inventory/d1', '/stage/n1',
@@ -936,6 +952,9 @@ if (TOUR) {
     if (!key || key === was) break
     was = key
     await p.waitForTimeout(450)
+    // The fixtures have somebody handing over the church card, and that asks at once, over the tour too: put it away as a person would.
+    const asks = p.locator('[role="dialog"]:not([data-tour-overlay] *)').getByRole('button', { name: /close/i })
+    if (await asks.count()) { await asks.first().click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(400) }
     const seen = await p.evaluate(() => {
       const card = document.querySelector('[data-tour-overlay] [role="dialog"]')
       const vw = window.innerWidth
@@ -1026,6 +1045,12 @@ for (const route of routes) {
     if (asked.startsWith('=')) {
       await p.getByRole('button', { name: asked.slice(1), exact: true }).first().click()
       await p.waitForTimeout(350)
+      continue
+    }
+    // "@Export" is the button of that name in the sheet that is open, and not the one behind it that opened it.
+    if (asked.startsWith('@')) {
+      await p.getByRole('dialog').last().getByRole('button', { name: asked.slice(1), exact: true }).first().click()
+      await p.waitForTimeout(1200)
       continue
     }
     const name = asked

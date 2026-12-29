@@ -3,7 +3,7 @@ import { Overlay, segmentClasses, segmentTrackClasses } from './Surface'
 import { buildPdf, type PdfPage } from '../lib/pdfDoc'
 import type { SheetTheme } from '../lib/serviceSheet'
 import { renderPageToJpeg } from '../lib/renderPageToImage'
-import { downloadFile } from '../lib/downloadFile'
+import { giveFile } from '../lib/giveFile'
 import { useTheme } from '../lib/useTheme'
 
 /** A filename from the thing itself, not from the database's id. */
@@ -57,12 +57,12 @@ export function ExportSheetDialog({
     try {
       const name = fileStem(stem, theme)
       if (kind === 'pdf') {
-        downloadFile(buildPdf(build(theme, 'page')), `${name}.pdf`, 'application/pdf')
+        giveFile(buildPdf(build(theme, 'page')), `${name}.pdf`, 'application/pdf')
       } else {
         // Twice the page's own size, so the text is still crisp when
         // someone opens it full screen on a phone.
         const blob = await renderPageToJpeg(build(theme, 'content'), 3)
-        downloadFile(new Uint8Array(await blob.arrayBuffer()), `${name}.jpg`, 'image/jpeg')
+        giveFile(new Uint8Array(await blob.arrayBuffer()), `${name}.jpg`, 'image/jpeg')
       }
       onClose()
     } catch (err) {

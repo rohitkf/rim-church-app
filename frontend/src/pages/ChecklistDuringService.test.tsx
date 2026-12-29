@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ChecklistsIndexPage } from './ChecklistsIndexPage'
+import { openParts } from '../test/checklistParts'
 
 /*
  * During the service (0260): a third part of a role's list, which opens
@@ -139,12 +140,21 @@ describe('the during-the-service checklist', () => {
     await screen.findByText('Start the recording')
     const headings = screen.getAllByText(/^(Before|During|After) the service$/).map((el) => el.textContent)
     expect(headings).toEqual(['Before the service', 'During the service', 'After the service'])
+    // Each arrives shut, saying how far it has got, and opens by itself.
+    const parts = screen.getAllByRole('button', { name: /^(Before|During|After) the service/ })
+    expect(parts.map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false'])
+    expect(parts[1]).toHaveTextContent('0 of 1')
+    expect(screen.getByText('Start the recording')).not.toBeVisible()
+    fireEvent.click(parts[1])
+    expect(screen.getByText('Start the recording')).toBeVisible()
+    expect(screen.getByText('Check batteries')).not.toBeVisible()
   })
 
   it('stays shut until the service starts, while the before part is open, and says when it opens', async () => {
     vi.setSystemTime(new Date(`${SUNDAY}T09:00:00`))
     show()
-    const during = (await screen.findByText('Start the recording')).closest('li')!
+    await openParts()
+    const during = screen.getByText('Start the recording').closest('li')!
     const batteries = screen.getByText('Check batteries').closest('li')!
     expect(within(during).getByRole('checkbox', { name: /Done/ })).toBeDisabled()
     expect(within(batteries).getByRole('checkbox', { name: /Done/ })).toBeEnabled()
@@ -154,7 +164,8 @@ describe('the during-the-service checklist', () => {
   it('opens once the service has started', async () => {
     vi.setSystemTime(new Date(`${SUNDAY}T10:15:00`))
     show()
-    const during = (await screen.findByText('Start the recording')).closest('li')!
+    await openParts()
+    const during = screen.getByText('Start the recording').closest('li')!
     await waitFor(() => expect(within(during).getByRole('checkbox', { name: /Done/ })).toBeEnabled())
     expect(screen.queryByText(/Opens when the service starts/)).toBeNull()
   })
@@ -163,7 +174,8 @@ describe('the during-the-service checklist', () => {
     vi.setSystemTime(new Date(`${SUNDAY}T07:00:00`))
     clock.startsAt = null
     show()
-    const during = (await screen.findByText('Start the recording')).closest('li')!
+    await openParts()
+    const during = screen.getByText('Start the recording').closest('li')!
     expect(within(during).getByRole('checkbox', { name: /Done/ })).toBeEnabled()
   })
 })

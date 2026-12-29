@@ -65,6 +65,7 @@ It opens with the same right as the list of teams, `page.departments`.
 | What you see | What it does | Who sees it |
 | --- | --- | --- |
 | The team's name | The page's title | Everybody on the page |
+| **In Media** | The group the team is under on [Teams](/screens/teams), when it is under one | Everybody on the page |
 | "Who is on this team, who else can see it, and the roles it fills." | Explains the page. For a church team it reads "A church team: who is on it, and who else can see it." | Everybody |
 | **Open handbook (PDF)** or **Open handbook (Word)** | Opens the handbook in a new tab | People on the team, Admins and Overwatch, when there is one |
 | **What this team may do** | Opens this team's rights in [Access & Privileges](/settings/access-and-privileges) | `app.permissions` |

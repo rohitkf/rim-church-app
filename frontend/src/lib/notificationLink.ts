@@ -31,6 +31,8 @@ export const NOTIFICATION_TYPES = [
   'availability_closed',
   'feedback_received',
   'feedback_answered',
+  'church_feedback_received',
+  'church_feedback_answered',
   'family_link_request',
   'family_link_answered',
   'tour_pushed',
@@ -99,6 +101,9 @@ const NOTIFICATIONS: Record<NotificationType, { label: string; href: string }> =
   // stands), so the label is only the fallback.
   feedback_received: { label: 'New feedback about the app', href: '/feedback' },
   feedback_answered: { label: 'Your feedback has an answer', href: '/feedback' },
+  // About the church (0459). Never says who sent it.
+  church_feedback_received: { label: 'New church feedback', href: '/church-feedback' },
+  church_feedback_answered: { label: 'Your church feedback has an answer', href: '/church-feedback' },
   // Both carry their own sentence (who, and as what). A request is answered
   // from the card on the dashboard; an answer is seen on the profile.
   family_link_request: { label: 'Somebody has added you to their family', href: '/' },
@@ -208,6 +213,8 @@ export function notificationHref(type: string, referenceId?: string | null): str
   if (t === 'service_issue' && referenceId) return `/issues?issue=${referenceId}`
   if ((t === 'feedback_received' || t === 'feedback_answered') && referenceId)
     return `/feedback?feedback=${referenceId}`
+  if ((t === 'church_feedback_received' || t === 'church_feedback_answered') && referenceId)
+    return `/church-feedback?feedback=${referenceId}`
   if (t === 'registration_sold_out' && referenceId) return `/registrations/${referenceId}`
   if (t === 'guest_pastor' && referenceId) return `/guest-pastors/${referenceId}`
   if (t === 'registration_message' && referenceId) return `/registrations/${referenceId}#messages`

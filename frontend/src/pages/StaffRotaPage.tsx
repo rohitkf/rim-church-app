@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Chevron, useExpanded } from '../components/Collapsible'
 import { ActionButton, Field, PageHeader, Pill, SectionTile, Tile } from '../components/Surface'
 import { DateField } from '../components/DateTimeFields'
 import { FormSheet } from '../components/FormSheet'
@@ -65,6 +66,8 @@ export function StaffRotaPage() {
   const [editing, setEditing] = useState<Editing | null>(null)
   const [form, setForm] = useState<{ person: StaffMember | null } | null>(null)
   const [exporting, setExporting] = useState(false)
+  // Shut until pressed, and open still when another week is looked at.
+  const { isExpanded, toggle } = useExpanded()
 
   const query = useQuery({ queryKey: [...STAFF_ROTA_KEY, week], queryFn: () => fetchStaffRota(week, addDays(week, 6)) })
   const { staff, shifts, signed } = query.data ?? { staff: [], shifts: [], signed: [] }
@@ -153,6 +156,8 @@ export function StaffRotaPage() {
                   // Another week is another time sheet: nothing said of the last one stays on it.
                   key={`${m.id} ${week}`}
                   person={m}
+                  open={isExpanded(m.id)}
+                  onToggle={() => toggle(m.id)}
                   week={week}
                   today={today}
                   timeZone={timeZone}
@@ -211,6 +216,8 @@ const hoursText = (starts: string, ends: string) => `${formatTimeValue(starts)} 
 /** One person's week: a row of seven days where there is room, a card with a line a day where there is not. */
 function PersonWeek({
   person,
+  open,
+  onToggle,
   week,
   today,
   timeZone,
@@ -222,6 +229,9 @@ function PersonWeek({
   onDetails,
 }: {
   person: StaffMember
+  /** The week's days under their name; shut, a line says what is down. */
+  open: boolean
+  onToggle: () => void
   week: string
   today: string
   timeZone: string
@@ -232,132 +242,158 @@ function PersonWeek({
   onDay: (day: string, shift: StaffShift | null) => void
   onDetails: () => void
 }) {
+  const summaryId = useId()
   const [tried, setTried] = useState(false)
   const totals = staffTotals(shifts)
   const balance = shifts.length > 0 ? balanceWords(totals, person.weekly_hours) : 'Nothing down yet'
+  // What is still to be filled in, of the days that have come: a day ahead is not waiting for anybody.
+  const toFill = totals.toFill.filter((s) => s.day <= today).length
   const signedOn = signed && churchToday(new Date(signed.approved_at), timeZone)
 
   return (
     <Tile as="li" aria-label={person.name} padded={false} className="p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-body-lg font-semibold text-on-surface [overflow-wrap:anywhere]"><Named text={person.name} /></h3>
-          {person.job_title && <p className="text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">{person.job_title}</p>}
-          {!person.active && <p className="text-body-sm text-on-surface-variant">No longer on the list</p>}
-        </div>
+        <h3 className="flex min-w-0 flex-1">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={`${person.name}’s week`}
+            // The label is read out in place of what is inside, so what the shut card says is given as its description.
+            aria-describedby={open ? undefined : summaryId}
+            onClick={onToggle}
+            className="tap -m-2 flex min-w-0 flex-1 items-start gap-3 rounded-[var(--radius-row)] p-2 text-left"
+          >
+            <span className="mt-0.5 text-body-lg"><Chevron open={open} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-body-lg font-semibold text-on-surface [overflow-wrap:anywhere]"><Named text={person.name} /></span>
+              {person.job_title && <span className="block text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">{person.job_title}</span>}
+              {!person.active && <span className="block text-body-sm text-on-surface-variant">No longer on the list</span>}
+              {!open && (
+                <span id={summaryId} className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-body-sm text-on-surface-variant">
+                  <span>{shifts.length === 0 ? 'Nothing down yet' : `${formatDuration(totals.planned)} planned, ${formatDuration(totals.worked)} worked`}</span>
+                  {signed ? <Pill tone="green">Signed off</Pill> : toFill > 0 && <Pill tone="orange">{`${toFill} to fill in`}</Pill>}
+                </span>
+              )}
+            </span>
+          </button>
+        </h3>
         <ActionButton tone="ghost" size="sm" aria-label={`${person.name}’s details`} onClick={onDetails}>
           Details
         </ActionButton>
       </div>
 
-      <div className="@container mt-3">
-        <ol className="grid gap-2 @4xl:grid-cols-7">
-          {weekDays(week).map((day) => {
-            const down = shifts.filter((s) => s.day === day)
-            return (
-              <li key={day} className="flex min-w-0 items-start gap-3 rounded-[var(--radius-row)] bg-raised px-3 py-2.5 @4xl:flex-col @4xl:gap-2 @4xl:px-2">
-                <p className={`w-20 shrink-0 pt-2 text-label-md @4xl:w-auto @4xl:px-1 @4xl:pt-0 ${day === today ? 'font-semibold text-on-surface' : 'text-on-surface-variant'}`}>
-                  {shortServiceDay(day)}
-                  {day === today && <span className="block">Today</span>}
-                </p>
-                <div className="flex w-full min-w-0 flex-1 flex-col gap-1.5">
-                  {down.map((s) => {
-                    const look = 'w-full rounded-[var(--radius-chip)] bg-surface-lowest px-2.5 py-2 text-left hairline'
-                    // Read out by whose it is and which day: the heading above is not part of a button's name.
-                    const words = <DayWords shift={s} due={day <= today} />
-                    return signed ? (
-                      <div key={s.id} className={look}>
-                        {words}
-                      </div>
-                    ) : (
-                      <button key={s.id} type="button" className={`tap ${look} hover:bg-raised-strong`} onClick={() => onDay(day, s)}>
-                        <span className="sr-only">{`${person.name}, ${shortServiceDay(day)}: `}</span>
-                        {words}
-                      </button>
-                    )
-                  })}
-                  {down.length === 0 &&
-                    (signed ? (
-                      <p className="px-2.5 py-2 text-body-sm text-on-surface-variant">Nothing down</p>
-                    ) : (
-                      <button
-                        type="button"
-                        aria-label={`Plan ${person.name}, ${shortServiceDay(day)}`}
-                        className="tap w-full rounded-[var(--radius-chip)] border border-dashed border-outline-variant px-2.5 py-2 text-left text-body-sm text-on-surface-variant hover:bg-raised-strong hover:text-on-surface"
-                        onClick={() => onDay(day, null)}
-                      >
-                        + Plan
-                      </button>
-                    ))}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      </div>
-
-      <dl aria-label={`${person.name}’s hours`} className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-body-sm">
-        {(
-          [
-            ['Planned', formatDuration(totals.planned)],
-            ['Worked', formatDuration(totals.worked)],
-            ['Contracted', person.weekly_hours === null ? 'Not set' : formatDuration(person.weekly_hours * 60)],
-          ] as const
-        ).map(([label, value]) => (
-          <div key={label} className="flex gap-1.5">
-            <dt className="text-on-surface-variant">{label}</dt>
-            <dd className="font-semibold tabular-nums text-on-surface">{value}</dd>
+      {open && (
+        <>
+          <div className="@container mt-3">
+            <ol className="grid gap-2 @4xl:grid-cols-7">
+              {weekDays(week).map((day) => {
+                const down = shifts.filter((s) => s.day === day)
+                return (
+                  <li key={day} className="flex min-w-0 items-start gap-3 rounded-[var(--radius-row)] bg-raised px-3 py-2.5 @4xl:flex-col @4xl:gap-2 @4xl:px-2">
+                    <p className={`w-20 shrink-0 pt-2 text-label-md @4xl:w-auto @4xl:px-1 @4xl:pt-0 ${day === today ? 'font-semibold text-on-surface' : 'text-on-surface-variant'}`}>
+                      {shortServiceDay(day)}
+                      {day === today && <span className="block">Today</span>}
+                    </p>
+                    <div className="flex w-full min-w-0 flex-1 flex-col gap-1.5">
+                      {down.map((s) => {
+                        const look = 'w-full rounded-[var(--radius-chip)] bg-surface-lowest px-2.5 py-2 text-left hairline'
+                        // Read out by whose it is and which day: the heading above is not part of a button's name.
+                        const words = <DayWords shift={s} due={day <= today} />
+                        return signed ? (
+                          <div key={s.id} className={look}>
+                            {words}
+                          </div>
+                        ) : (
+                          <button key={s.id} type="button" className={`tap ${look} hover:bg-raised-strong`} onClick={() => onDay(day, s)}>
+                            <span className="sr-only">{`${person.name}, ${shortServiceDay(day)}: `}</span>
+                            {words}
+                          </button>
+                        )
+                      })}
+                      {down.length === 0 &&
+                        (signed ? (
+                          <p className="px-2.5 py-2 text-body-sm text-on-surface-variant">Nothing down</p>
+                        ) : (
+                          <button
+                            type="button"
+                            aria-label={`Plan ${person.name}, ${shortServiceDay(day)}`}
+                            className="tap w-full rounded-[var(--radius-chip)] border border-dashed border-outline-variant px-2.5 py-2 text-left text-body-sm text-on-surface-variant hover:bg-raised-strong hover:text-on-surface"
+                            onClick={() => onDay(day, null)}
+                          >
+                            + Plan
+                          </button>
+                        ))}
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
           </div>
-        ))}
-      </dl>
-      {balance && <p className="mt-1 text-body-sm text-on-surface-variant">{balance}</p>}
 
-      {signed ? (
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Pill tone="green">
-            <CheckIcon width={12} height={12} aria-hidden="true" />
-            Signed off
-          </Pill>
-          <p className="min-w-0 text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
-            {signed.approved_name && <Named text={`By ${signed.approved_name}, `} />}
-            {shortServiceDay(signedOn!)} at {formatTimeValue(churchClock(signed.approved_at, timeZone))}
-          </p>
-          <ActionButton
-            tone="quiet"
-            size="sm"
-            disabled={busy}
-            aria-label={`Take the sign-off back for ${person.name}`}
-            onClick={() => press({ run: () => takeSignOffBack(person.id, week).then(() => 'Sign-off taken back. The week can be changed.'), failed: 'The sign-off could not be taken back.' })}
-          >
-            Take the sign-off back
-          </ActionButton>
-        </div>
-      ) : (
-        shifts.length > 0 && (
-          <div className="mt-4 flex flex-col items-start gap-2">
-            {tried && totals.toFill.length > 0 && (
-              <p role="alert" className="rounded-[var(--radius-chip)] bg-error-container px-3.5 py-3 text-body-sm text-on-error-container">
-                Fill in what was worked first: {[...new Set(totals.toFill.map((s) => shortServiceDay(s.day)))].join('; ')}.
+          <dl aria-label={`${person.name}’s hours`} className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-body-sm">
+            {(
+              [
+                ['Planned', formatDuration(totals.planned)],
+                ['Worked', formatDuration(totals.worked)],
+                ['Contracted', person.weekly_hours === null ? 'Not set' : formatDuration(person.weekly_hours * 60)],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="flex gap-1.5">
+                <dt className="text-on-surface-variant">{label}</dt>
+                <dd className="font-semibold tabular-nums text-on-surface">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {balance && <p className="mt-1 text-body-sm text-on-surface-variant">{balance}</p>}
+
+          {signed ? (
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <Pill tone="green">
+                <CheckIcon width={12} height={12} aria-hidden="true" />
+                Signed off
+              </Pill>
+              <p className="min-w-0 text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
+                {signed.approved_name && <Named text={`By ${signed.approved_name}, `} />}
+                {shortServiceDay(signedOn!)} at {formatTimeValue(churchClock(signed.approved_at, timeZone))}
               </p>
-            )}
-            <ActionButton
-              tone="success-quiet"
-              size="sm"
-              disabled={busy}
-              aria-label={`Sign off the week for ${person.name}`}
-              onClick={() => {
-                setTried(true)
-                if (totals.toFill.length > 0) return
-                press({
-                  run: () => signOffWeek(person.id, week).then(() => 'Week signed off'),
-                  failed: 'The week could not be signed off. Check that every work day says what was worked, then try again.',
-                })
-              }}
-            >
-              Sign off the week
-            </ActionButton>
-          </div>
-        )
+              <ActionButton
+                tone="quiet"
+                size="sm"
+                disabled={busy}
+                aria-label={`Take the sign-off back for ${person.name}`}
+                onClick={() => press({ run: () => takeSignOffBack(person.id, week).then(() => 'Sign-off taken back. The week can be changed.'), failed: 'The sign-off could not be taken back.' })}
+              >
+                Take the sign-off back
+              </ActionButton>
+            </div>
+          ) : (
+            shifts.length > 0 && (
+              <div className="mt-4 flex flex-col items-start gap-2">
+                {tried && totals.toFill.length > 0 && (
+                  <p role="alert" className="rounded-[var(--radius-chip)] bg-error-container px-3.5 py-3 text-body-sm text-on-error-container">
+                    Fill in what was worked first: {[...new Set(totals.toFill.map((s) => shortServiceDay(s.day)))].join('; ')}.
+                  </p>
+                )}
+                <ActionButton
+                  tone="success-quiet"
+                  size="sm"
+                  disabled={busy}
+                  aria-label={`Sign off the week for ${person.name}`}
+                  onClick={() => {
+                    setTried(true)
+                    if (totals.toFill.length > 0) return
+                    press({
+                      run: () => signOffWeek(person.id, week).then(() => 'Week signed off'),
+                      failed: 'The week could not be signed off. Check that every work day says what was worked, then try again.',
+                    })
+                  }}
+                >
+                  Sign off the week
+                </ActionButton>
+              </div>
+            )
+          )}
+        </>
       )}
     </Tile>
   )

@@ -177,7 +177,7 @@ stateDiagram-v2
 
 The sign-off team is the one chosen on [Teams](/screens/teams). A few people can also be named there to sign beside them.
 
-**Remind whoever hasn't finished** sends a reminder to everybody on the rota who still has a job to tick.
+**Remind whoever hasn't finished** sends a reminder to everybody on the rota who still has a job to tick. It appears at each team's call time.
 
 **Ready for service?** is a row of lights, one for each team on the rota. A Head or the Team Coordinator turns their team's light green, from the call time on. When every light is green, the words **Ready for service** appear in large green letters. The light is a person's word. It does not turn green because a checklist is finished.
 

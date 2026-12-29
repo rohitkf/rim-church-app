@@ -136,7 +136,7 @@ describe('the menu’s headings', () => {
     expect(under('Teams & Rota')).toEqual(['Availability', 'Team Rota', 'Checklists', 'Teams', 'Inventory'])
     // Each page under its own name, as the Owner drew the menu (4 December 2026).
     expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'Issues', 'Debriefs'])
-    expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
+    expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback', 'Church Feedback'])
     expect(under('Pastoral Care')).toEqual(['Prayer Requests', 'Call Requests', 'Pastor’s Diary'])
     // Every page about money in one place: it was in three. Giving Records is a tab of Giving
     // since 10 December 2026, so it is not an entry of its own.

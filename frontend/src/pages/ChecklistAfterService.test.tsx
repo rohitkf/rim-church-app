@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ChecklistsIndexPage } from './ChecklistsIndexPage'
+import { openParts } from '../test/checklistParts'
 
 /*
  * After the service, the packing-up half stays open for a while (0115)
@@ -137,6 +138,10 @@ describe('the after-the-service checklist', () => {
     clock.openUntil = new Date(`${SUNDAY}T15:00:00`).getTime()
     show()
     expect(await screen.findByText('Pack the camera away')).toBeInTheDocument()
+    // The one part with work left in it is open, and the rest is not.
+    expect(screen.getByRole('button', { name: /^After the service/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: /^Before the service/ })).toHaveAttribute('aria-expanded', 'false')
+    await openParts()
     expect(screen.getByText(/checklist stays\s+open until/)).toBeInTheDocument()
 
     const pack = screen.getByText('Pack the camera away').closest('li')!
@@ -161,7 +166,8 @@ describe('the after-the-service checklist', () => {
     clock.ended = false
     clock.openUntil = null
     show()
-    const pack = (await screen.findByText('Pack the camera away')).closest('li')!
+    await openParts()
+    const pack = screen.getByText('Pack the camera away').closest('li')!
     const batteries = screen.getByText('Check batteries').closest('li')!
     expect(within(pack).getByRole('checkbox', { name: /Done/ })).toBeDisabled()
     expect(screen.getByText(/Opens at .*20 minutes before the service ends/)).toBeInTheDocument()
@@ -174,7 +180,8 @@ describe('the after-the-service checklist', () => {
     clock.ended = false
     clock.openUntil = null
     show()
-    const pack = (await screen.findByText('Pack the camera away')).closest('li')!
+    await openParts()
+    const pack = screen.getByText('Pack the camera away').closest('li')!
     expect(within(pack).getByRole('checkbox', { name: /Done/ })).toBeEnabled()
     expect(screen.queryByText(/Opens at/)).not.toBeInTheDocument()
   })
@@ -185,7 +192,8 @@ describe('the after-the-service checklist', () => {
     clock.openUntil = null
     clock.opensAt = null
     show()
-    const pack = (await screen.findByText('Pack the camera away')).closest('li')!
+    await openParts()
+    const pack = screen.getByText('Pack the camera away').closest('li')!
     expect(within(pack).getByRole('checkbox', { name: /Done/ })).toBeDisabled()
     expect(screen.getByText(/when End service is pressed/)).toBeInTheDocument()
   })

@@ -186,6 +186,7 @@ const PAGE_ROW: Record<string, string> = {
   '/purchases': 'Open Purchase Requests',
   '/staff-rota': 'Open the Church Staff Rota',
   '/church-card': 'Open the Church Card Tracker',
+  '/church-feedback': 'Open Church Feedback',
   '/calls': 'Open Call Requests',
   '/diary': 'Open the Pastor’s Diary',
 }
@@ -1337,6 +1338,28 @@ export const PERMISSIONS: PermissionArea[] = [
     ],
   },
   {
+    area: 'Church feedback',
+    pages: ['/church-feedback'],
+    about:
+      'What people say about the church, with their name or without. Your own is always yours: you see where it stands and the reply, and can take it back while it is still New. Who sent an anonymous one is the Owner’s alone to see, and cannot be given to anybody.',
+    capabilities: [
+      {
+        action: 'Send feedback about the church',
+        key: 'voice.send',
+        short: 'Send church feedback',
+        can: granted('voice.send'),
+        note: 'Everybody with an account, out of the box (0459). They choose whether to put their name to it. It opens the Church Feedback page.',
+      },
+      {
+        action: 'Read everybody’s church feedback, mark where it stands and reply',
+        key: 'voice.manage',
+        short: 'Read church feedback',
+        can: granted('voice.manage'),
+        note: 'The Owner always, and an Admin out of the box. An anonymous one says Anonymous to everybody but the Owner. Only the Owner can delete one that has been answered.',
+      },
+    ],
+  },
+  {
     area: 'Feedback',
     pages: ['/feedback'],
     about:
@@ -1377,6 +1400,20 @@ export const PERMISSIONS: PermissionArea[] = [
         short: 'Permissions',
         can: granted('app.permissions'),
         note: 'Every Admin out of the box. Whoever holds this can give themselves anything else here, so give it as you would the keys.',
+      },
+      {
+        action: 'See each page’s access and settings at the foot of the page',
+        key: 'app.page_controls',
+        short: 'Controls on each page',
+        can: granted('app.page_controls'),
+        note: 'The Owner alone until they give it, an Admin included (0457). It only shows the card: changing who may do what still takes Access & Privileges, and changing a setting still takes Page by Page.',
+      },
+      {
+        action: 'Email an export to any address',
+        key: 'app.email_exports',
+        short: 'Email exports',
+        can: granted('app.email_exports'),
+        note: 'Every Admin out of the box, and the Owner always (0458). For the exports they can already make: it opens none of them. Ten addresses at a time, 30 emails a day, 10 MB a file.',
       },
       {
         action: 'Make somebody an Admin',

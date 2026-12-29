@@ -125,6 +125,10 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
   if (path === '/dbs') {
     return who.isOwner || !!who.opens?.('people.compliance') ? { open: true, via: 'grant', level } : { open: false, level }
   }
+  // Church Feedback (0459): whoever may send it, everybody out of the box, and whoever reads it.
+  if (path === '/church-feedback') {
+    return who.isOwner || !!who.opens?.('voice.send') || !!who.opens?.('voice.manage') ? { open: true, via: 'grant', level } : { open: false, level }
+  }
   // Feedback (0277): whoever the grid lets send it — anybody on a team out
   // of the box — and whoever reads everybody's. Asked by standing only
   // where the caller brought no grid to ask.

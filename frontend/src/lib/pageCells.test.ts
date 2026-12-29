@@ -18,10 +18,11 @@ describe('who may open a page, as cells', () => {
     // Volunteers, Availability, Checklists, Team Chat and Songs have a choice since 0277.
     expect(pageCapability('/volunteers')).toBe('page.volunteers')
     expect(pageCapability('/team-chat')).toBe('page.team_chat')
-    // The Dashboard is where everybody lands; Clock In and Feedback open by a row of their own.
+    // The Dashboard is where everybody lands; Clock In and the two Feedback pages open by rows of their own.
     expect(pageCapability('/')).toBeNull()
     expect(pageCapability('/clock-in')).toBeNull()
     expect(pageCapability('/feedback')).toBeNull()
+    expect(pageCapability('/church-feedback')).toBeNull()
   })
 
   it('starts every page at its default level', () => {

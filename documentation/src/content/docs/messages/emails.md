@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Most of what the app tells people goes to the bell and to their phones. Email is used for four things only: event tickets, money (expense claims and purchase requests), guest pastors, and getting into an account. This page lists every one of those emails.
+Most of what the app tells people goes to the bell and to their phones. Email is used for five things only: event tickets, money (expense claims and purchase requests), guest pastors, an export that somebody chooses to email, and getting into an account. This page lists every one of those emails.
 
 For the bell see [Notifications](/messages/notifications), and for messages on a locked phone see [Phone push](/messages/phone-push).
 
@@ -15,7 +15,7 @@ Two services write the church's emails. Both hand them to the same mail company,
 
 | Service | What it sends | Where its wording lives |
 |---|---|---|
-| **The app** | Tickets, expense claims, purchase requests, guest pastors | In the app's own code, in the server functions `registration-email` and `push-notify` |
+| **The app** | Tickets, expense claims, purchase requests, guest pastors, exports | In the app's own code, in the server functions `registration-email`, `push-notify` and `export-email` |
 | **Supabase Auth**, the sign-in service | The four account emails: confirm your address, the same again, reset your password, and the invitation to join | In the sign-in service's own settings, not in the app's code |
 
 A server function is a small program that runs on the server and not in somebody's browser. The keys that let it send email stay there.
@@ -75,6 +75,12 @@ A server function is a small program that runs on the server and not in somebody
 | [Thank you](#thank-you-we-have-your-details) | The pastor | They send the form for the first time | Nothing |
 | [The details of the visit](#the-details-of-your-visit) | The pastor | **Email them the details** | Nothing |
 
+### Exports
+
+| Email | Who gets it | What sets it off | Attached |
+|---|---|---|---|
+| [An export](#an-export-you-email) | Up to 10 addresses, typed by whoever sends it | **Email it**, after an export is made | The file |
+
 ### Accounts and signing in
 
 | Email | Who gets it | What sets it off | Attached |
@@ -91,17 +97,17 @@ This part is about the emails the app sends itself. The sign-in emails have [rul
 | Subject | How it is |
 |---|---|
 | **From** | One sender for all of them: a name and an address kept in the setting `REGISTRATION_FROM` on the server. It cannot be changed inside the app |
-| **Reply-To** | None is set. If somebody presses reply, their answer goes to the From address. Nothing sent there comes into the app |
-| **To** | Usually one address. A claim update to somebody who listed several addresses is one email with all of them on it. Nothing is ever sent as a copy (Cc) or a hidden copy (Bcc) |
-| **Form** | Each email is sent twice over in one: laid out with a button, and as plain text for mail programs that show only that |
+| **Reply-To** | None is set, but for an export: a reply to that goes to whoever sent it. A reply to any other email goes to the From address. Nothing sent there comes into the app |
+| **To** | Usually one address. A claim update to somebody who listed several addresses is one email with all of them on it, and so is an export sent to several. Nothing is ever sent as a copy (Cc) or a hidden copy (Bcc) |
+| **Form** | Each email is sent twice over in one: laid out with a button, and as plain text for mail programs that show only that. An export's email has no button |
 | **Links** | Every button opens the app at the address in the setting `SITE_URL` |
 | **Turning them off** | There is no switch for emails, and switching off phone push does not stop one. Somebody with no address listed under **Email me about claims** gets only the claim emails that need them or answer them, and the record when a claim is finished. Beyond that, who is emailed follows who holds a right or is named on a list |
-| **Blocked accounts** | A blocked person gets no email about claims or purchase requests |
+| **Blocked accounts** | A blocked person gets no email about claims or purchase requests, and can send no export |
 | **Language** | English only |
 
 ### How an email leaves
 
-Tickets take one road and everything else takes another.
+Tickets take one road and an export takes another like it. Everything else takes a third.
 
 ```mermaid
 flowchart TD
@@ -124,7 +130,9 @@ flowchart TD
   D -->|"Refused"| F["Marked as failed, and a note in App Health"]
 ```
 
-The second road does not depend on anybody's phone or browser. If the person who pressed the button closes the app at once, the email still goes.
+This road does not depend on anybody's phone or browser. If the person who pressed the button closes the app at once, the email still goes.
+
+An export is made in the browser of whoever sends it, so it goes from there to the function `export-email`, once, while they wait. The function asks the database whether they may send it, and to how many and how often, before anything goes out.
 
 ### When an email cannot be sent
 
@@ -139,13 +147,14 @@ Each email carries a mark of its own, so the mail company does not send the same
 
 Emails about purchase requests and claims, to whoever a claim pays back and to a guest pastor have a second chance as well. Every 5 minutes a job looks for any that were never tried or never finished, from 5 minutes to 1 day old, and asks for up to 20 of them again. One that was refused is not tried again, and only the latest one about the same claim or visit goes.
 
-Tickets are different. They are tried once, and the result is shown on the registration, where the church can send it again.
+Tickets are different. They are tried once, and the result is shown on the registration, where the church can send it again. An export is tried once too, and the sheet says at once whether it went.
 
 ### When email is not set up
 
 Two secret settings on the server must be there before the app can send anything: `RESEND_API_KEY` and `REGISTRATION_FROM`. Without them:
 
 - the register and ticket pages say that tickets cannot be emailed, and tell people to save the page's link,
+- an export cannot be emailed: **The email service is not set up. Download the file instead.**
 - App Health gets a note for the others. It begins **Expense claim emails could not go**, **A guest's claim email could not go**, **Emails about claims and purchases could not go** or **An email to a guest pastor could not go**, and ends **the email service is not set up (RESEND_API_KEY, REGISTRATION_FROM).**
 
 The database also needs to know where the sending function is. It reads that from two entries in its own safe store, `push_notify_url` and `push_notify_key`. If they are missing, App Health says so: **An email about a claim or a purchase could not go: Vault has no push_notify_url or push_notify_key.**
@@ -697,6 +706,28 @@ The details of the visit have the same one minute and the same limit of six, cou
 
 If the church changes the plan later, nothing is sent by itself. The page behind the link is always up to date.
 
+## Exports
+
+### An export you email
+
+**What sets it off.** Somebody makes an export, such as the list of volunteers, and presses **Email it** on the sheet **Your file is ready**. [Emailing a file](/data/exports#emailing-a-file) has the whole sheet and which files it works for.
+
+**Who may send it.** Whoever holds `app.email_exports`. Out of the box that is the Owner and every Admin. The server checks this, not only the page.
+
+**Who gets it.** The addresses typed, 10 at most. They do not have to belong to anybody in the app. It is one email, so they see each other's addresses.
+
+**Subject.** The file's name, then "from" and the name of whoever sent it.
+
+**What is in it.** "(Name) sent you this file from the (church) app: (the file's name)", and under it "It may hold people’s personal details, so please keep it to yourself. If you were not expecting it, reply to say so and delete it." There is no button and no link. Nobody can add words of their own.
+
+**Attached.** The file, up to 10 MB. Only a spreadsheet, a CSV, a PDF or a JPG with a name like the ones the app gives is taken.
+
+**A reply** goes to the address on the sender's account.
+
+**What stops it.** 30 in a day for one person, more than 10 addresses, or a file over 10 MB.
+
+**When it fails.** It is tried once, for up to 40 seconds, and the sheet says **The email service did not take it. Try again, or download the file instead.** If the phone got no answer at all it says that the email may or may not have been sent.
+
 ## Accounts and signing in
 
 Supabase Auth, the sign-in service, writes these and hands them to the mail company. The app only asks it to. That makes them different:
@@ -763,7 +794,8 @@ Supabase Auth, the sign-in service, writes these and hands them to the mail comp
 - A refund that has been sent, a receipt that has been uploaded, and a payment that is waived.
 - A changed password: the app asks for no email about it.
 - The [second step](/screens/second-step) of signing in. It uses an authenticator app.
-- An export or a report.
+- An export, unless somebody presses **Email it**. No report goes out by itself.
+- [Feedback](/screens/feedback) and [Church Feedback](/screens/church-feedback), and the answers to them.
 
 ## Settings that change emails
 
@@ -772,7 +804,7 @@ Supabase Auth, the sign-in service, writes these and hands them to the mail comp
 | **Bank details in claim emails** | [Settings › Page by Page](/settings/page-by-page), under Expense Claims | **Name and last four digits** (as it starts), **Full details** or **Nothing**. It decides how much of the bank account is shown to people who deal with claims. With **Full details** the number stays in every inbox the email reached, even after the app has removed its own copy |
 | **Email me about claims** | On [Expense Claims](/screens/expense-claims#email-me-about-claims), for each person | Up to 5 addresses of their own, used in place of the one on their account. With any listed, every claim notification is emailed, except in a moment when the full record goes to them |
 | Who claims and requests go to | On [Expense Claims](/screens/expense-claims#who-claims-go-to) and [Purchase Requests](/screens/purchase-requests#who-requests-go-to) | The people named there are the ones who are emailed |
-| The rights `claims.*`, `buy.*`, `reg.*`, `guests.pastors` and `people.invite` | [Access & Privileges](/settings/access-and-privileges) | Who can set an email off, and who is asked to approve |
+| The rights `claims.*`, `buy.*`, `reg.*`, `guests.pastors`, `people.invite` and `app.email_exports` | [Access & Privileges](/settings/access-and-privileges) | Who can set an email off, and who is asked to approve |
 | The church's time zone | [General](/settings/general) | The times in ticket emails |
 | `REGISTRATION_FROM`, `RESEND_API_KEY`, `SITE_URL`, `RESEND_WEBHOOK_SECRET` | On the server, not in the app | The sender, the key to the mail company, the address links open, and the check on delivery reports |
 | The sign-in emails | In the sign-in service's dashboard | Their sender, wording and limits |
@@ -791,6 +823,7 @@ The app keeps a note that an email was sent, not a picture of it.
 | Which receipts went to whom | `expense_claim_file_emails` | As long as the claim |
 | The addresses somebody listed for claims | `expense_claim_email_to` | Until they take them off, or their account goes |
 | Emails to a guest pastor | `guest_pastor_mail` | No date by which they go |
+| Exports that were emailed: who sent it, to whom, the file's name and size, and whether it went. Never the file | `export_emails` | 180 days, then until anybody next emails an export |
 | Invitations | `invitations` | Until somebody removes the line |
 | Notes that emails failed | `health_events` | 30 days |
 
@@ -806,6 +839,7 @@ See [How long things are kept](/data/how-long-things-are-kept).
 | **Email bounced** | The address does not exist or is full | Ask for another address. The attendee can also correct it on their ticket page, up to 3 times |
 | No claim email came | The claim is not with you, or a list of other addresses is used | Look at **Email me about claims**, and press **Send a test** |
 | **The email did not go to** a name, on a claim or a request | The mail company refused it | Check the address on that person's account. The message is on their bell as well |
+| An export did not arrive | The junk folder, a mistyped address, or a mailbox that turns away attachments | Ask for another address, or download the file and send it yourself |
 | No app email goes to anybody | The mail settings are missing, or the mail company has a fault | [App Health](/settings/app-health) has a note that says which |
 | No sign-in email comes | The junk folder, or the hourly limit | Wait, then ask again. The app has no record of these |
 | A phone lost its signal just after a press | Claims, purchases and guest pastors: nothing, the server sends them. Tickets: the page has to ask | Look at the email line on the registration, and send it again |
@@ -822,6 +856,8 @@ See [How long things are kept](/data/how-long-things-are-kept).
 - `supabase/functions/push-notify/guestPastor.ts`
 - `supabase/functions/push-notify/claimPdf.ts`
 - `supabase/functions/invite/index.ts`
+- `supabase/functions/export-email/index.ts`
+- `supabase/functions/export-email/file.ts`
 - `supabase/config.toml`
 - `frontend/src/lib/registrations.ts`
 - `frontend/src/lib/registrationUndo.ts`
@@ -832,6 +868,8 @@ See [How long things are kept](/data/how-long-things-are-kept).
 - `frontend/src/lib/guestPastors.ts`
 - `frontend/src/lib/authLinks.ts`
 - `frontend/src/lib/unconfirmedAccounts.ts`
+- `frontend/src/lib/giveFile.ts`
+- `frontend/src/components/FileOffer.tsx`
 - `frontend/src/components/OrderEmailDialog.tsx`
 - `frontend/src/components/TicketEmailFix.tsx`
 - `frontend/src/components/ClaimEmailsCard.tsx`

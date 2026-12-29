@@ -165,7 +165,7 @@ describe('AppShell dock', () => {
     expect(under('Teams & Rota')).toEqual(['Availability', 'Team Rota', 'Checklists', 'Teams', 'Inventory'])
     // Songs is a tab of Set Lists; the issues and the debriefs are under their own names.
     expect(under('Services')).toEqual(['Set Lists', 'Stage Layout', 'Issues', 'Debriefs'])
-    expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback'])
+    expect(under('Communications')).toEqual(['Church Updates', 'Chat', 'Polls', 'Feedback', 'Church Feedback'])
   })
 
   it('keeps wherever you are on the bar itself, so the dock still says where you are', async () => {
@@ -312,6 +312,8 @@ describe('AppShell dock', () => {
       'Chat',
       'Polls',
       'Feedback',
+      // Anybody may say what they think of the church (0459).
+      'Church Feedback',
       'Prayer Requests',
       // Anybody may ask the Pastor to call (0353), and ask for time in the Pastor's diary (0362).
       'Call Requests',

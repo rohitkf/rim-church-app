@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -11,6 +12,9 @@ import { subscribeToasts, type Toast } from '../lib/toast'
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'me' } }, viewAs: state.viewAs, ledDepartmentIds: state.leads }) }))
 vi.mock('../lib/usePermissions', () => ({ usePermissions: () => ({ can: (c: string) => state.caps.includes(c) }) }))
 
+vi.mock('./ClockInRequests', () => ({ ClockInRequests: ({ otherwise }: { otherwise?: ReactNode }) => (state.unread ? otherwise : <p>Clock-in answers</p>) }))
+vi.mock('./FamilyCard', () => ({ FamilyRequests: () => <p>Family answers</p> }))
+
 const state = vi.hoisted(() => ({
   viewAs: null as { as: string } | null,
   leads: [] as string[],
@@ -19,6 +23,8 @@ const state = vi.hoisted(() => ({
   updates: [] as { table: string; row: unknown; eq: [string, unknown][] }[],
   answers: [] as unknown[],
   refused: null as null | { message: string },
+  /** The clock-in list on its own page could not be read. */
+  unread: false,
 }))
 
 vi.mock('../lib/useErrorText', () => ({ useErrorText: () => (_: unknown, fallback: string) => fallback }))
@@ -67,6 +73,7 @@ beforeEach(() => {
   state.updates = []
   state.answers = []
   state.refused = null
+  state.unread = false
   state.viewAs = null
   state.leads = []
   state.caps = []
@@ -204,6 +211,44 @@ describe('what is waiting on me, on the dashboard', () => {
       expect(screen.getByText('£79.99 · Guitar stands')).toBeInTheDocument()
       await waitFor(() => expect(screen.getByRole('button', { name: 'Dismiss' })).toBeEnabled())
     })
+  })
+
+  it('puts each page’s own under its heading, once there is more than one page', async () => {
+    state.rows = [
+      money('purchase_approve', 'p1', '£19.99 · Mic', 'For Media'),
+      money('late_answer', 's1', 'Grace Mensah asks to change to No', 'Media · English Service'),
+      money('purchase_buy', 'p2', '£5.00 · Tape', 'For Media'),
+    ]
+    show()
+    const purchases = await screen.findByRole('group', { name: 'Purchase Requests' })
+    expect(within(purchases).getAllByRole('note')).toHaveLength(2)
+    expect(within(purchases).getByRole('heading', { level: 3 })).toHaveTextContent('Purchase Requests2')
+    const late = screen.getByRole('group', { name: 'Availability' })
+    expect(within(late).getByRole('note')).toHaveTextContent('Grace Mensah asks to change to No')
+    expect(within(late).getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/availability?service=s1')
+  })
+
+  it('has no heading over one page’s worth: there is nothing to keep apart', async () => {
+    state.rows = [money('purchase_approve', 'p1', 'Mic', ''), money('purchase_buy', 'p2', 'Tape', '')]
+    show()
+    expect(await screen.findAllByRole('note')).toHaveLength(2)
+    expect(screen.queryByRole('heading', { level: 3 })).toBeNull()
+  })
+
+  it('draws a request to be clocked in and a family request with their own buttons, not a line that leads away', async () => {
+    state.rows = [money('clock_in_request', 'k1', 'Grace asks to be clocked in', ''), money('family_request', 'f1', 'Grace says you are their aunt', '')]
+    show()
+    expect(await screen.findByText('Clock-in answers')).toBeInTheDocument()
+    expect(screen.getByText('Family answers')).toBeInTheDocument()
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it('leads to the page instead when that list cannot be read, so no heading is ever over nothing', async () => {
+    state.unread = true
+    state.rows = [money('clock_in_request', 'k1', 'Grace asks to be clocked in', ''), money('family_request', 'f1', 'Grace says you are their aunt', '')]
+    show()
+    expect(await screen.findByRole('note')).toHaveTextContent('Grace asks to be clocked in')
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/clock-in')
   })
 
   it('shows a preview only what its role is asked', async () => {

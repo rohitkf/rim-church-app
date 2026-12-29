@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../lib/supabaseClient'
-import { FamilyRequests } from '../components/FamilyCard'
 import { DashboardReminders } from '../components/ReminderBanner'
 import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
@@ -21,7 +20,7 @@ import {
   fetchServices,
 } from '../lib/queries'
 import { useOwnMemberships } from '../lib/useOwnMemberships'
-import { serviceReadiness } from '../lib/readiness'
+import { countedWords, serviceReadiness } from '../lib/readiness'
 import { StatusChip } from '../components/SectionPanel'
 import {
   ActionButton,
@@ -62,7 +61,6 @@ import { FoldGrid } from '../components/DashboardFold'
 import { ServiceLinkPill } from '../components/ServiceLinkControl'
 import { OnMyWayCard } from '../components/OnMyWayCard'
 import { WhereAmIDot } from '../components/WhereAmIDot'
-import { ClockInRequests } from '../components/ClockInRequests'
 import { FloatingServiceTitle } from '../components/FloatingServiceTitle'
 import { useDisplay } from '../lib/appSettings'
 import { usePageAccess } from '../lib/usePageAccess'
@@ -199,6 +197,8 @@ export function DashboardPage() {
   // What the church has chosen this page shows (Settings › Page by Page › Dashboard).
   const display = useDisplay()
   const show = display.dashboard.show
+  const counted = display.dashboard.counts
+  const countedPart = countedWords(counted)
   const serviceDaysAhead = display.dashboard.serviceDays
 
   // Today is what the page is anchored to: what is on, and what is still
@@ -531,21 +531,20 @@ export function DashboardPage() {
         clicking"). Each says what it holds in a line; one that needs you
         now opens by itself (components/DashboardFold). In order: the
         sessions you are on (0339), your call time, who on your team is
-        here and Clock in (0337, 0192), requests to be clocked in (0194),
-        family requests, what is on today,
+        here and Clock in (0337, 0192), what is on today,
         birthdays and anniversaries where the church put them above, and
         the weather where they are (0415).
         A card with nothing to say is not there at all.
-        What is waiting on you (0178, 0422) is above them, open until
-        somebody shuts it to its red bar (the Owner, 28 December 2026).
+        What is waiting on you (0178, 0422, 0455) is above them, under the
+        page each thing belongs to, open until somebody shuts it to its red
+        bar (the Owner, 28 December 2026). Requests to be clocked in and
+        family requests are in it, answered there.
       */}
       <DashboardReminders className="mb-6" />
       <FoldGrid className="mb-6">
         <MySessionsCard />
         <MyCallTimes />
         <OnMyWayCard />
-        <ClockInRequests />
-        <FamilyRequests />
         {show.todayEvents && <TodayEvents events={eventsToday} />}
         {display.celebrations.show && display.celebrations.place === 'above' && <CelebrationsPanel settings={display.celebrations} />}
         {show.weather && <WeatherCard clock={clock} />}
@@ -609,6 +608,7 @@ export function DashboardPage() {
                 assignments: rota.filter((a) => a.service_id === service.id),
                 roleItems: roleItemsQuery.data ?? [],
                 progress: progressQuery.data ?? [],
+                counted,
               })
 
               // Availability for this service, per team, plus the whole-
@@ -867,6 +867,7 @@ export function DashboardPage() {
                           departments={departmentsQuery.data ?? []}
                           rows={teamReadinessQuery.data ?? []}
                           progress={readinessByDept}
+                          progressOf={countedPart}
                           windowFor={(departmentId) =>
                             checklistWindow({
                               serviceDate: service.date,
@@ -905,12 +906,13 @@ export function DashboardPage() {
                       <Eyebrow>Service readiness</Eyebrow>
                       <span className="font-mono text-label-sm text-on-surface-faint">
                         {readiness.coordinatorVerified}/{readiness.total} signed off
+                        {countedPart && ` · ${countedPart}`}
                       </span>
                     </div>
                     {readiness.total === 0 ? (
                       <p className="mt-5 text-body-sm text-on-surface-variant">
                         Nothing to check yet — readiness appears once the Team Rota puts people on
-                        roles that have a checklist.
+                        roles that have a checklist{countedPart && ` for ${countedPart}`}.
                       </p>
                     ) : (
                       <>

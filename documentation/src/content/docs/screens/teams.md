@@ -44,6 +44,7 @@ The right that opens this page, and every team's own page, is `page.departments`
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | See the cards | Yes, every team | Yes, every team | Yes, every team | No | Own team | Own team | Own team | Own team | No | `page.departments` |
 | Make a team | Yes | Yes | No | No | No | No | No | No | No | `team.create` |
+| Make, change or delete a group of teams | Yes | Yes | No | No | No | No | No | No | No | `team.create` |
 | Delete a team | Yes | Yes | No | No | No | No | No | No | No | `team.create` |
 | Rename or recolour a team | Yes | Yes | No | No | Own team | Own team | No | No | No | `team.edit` |
 | Move a team between service and church | Yes | Yes | No | No | Own team | Own team | No | No | No | `team.edit` |
@@ -75,13 +76,14 @@ From top to bottom.
 
 ### Team setup
 
-A panel with its icon, for people who may make teams (`team.create`). At its side it says "Admins only · each team’s colour, name, kind and removal live on its card".
+A panel for people who may make teams (`team.create`). It starts folded to its heading and one line, "New teams, groups of teams, and who signs checklists off". Press it to open it. Inside, the first line says "Each team’s colour, name, kind and removal are on its card."
 
 | What you see | What it does | Who sees it |
 | --- | --- | --- |
 | **New team** | The new team's name. Required. The grey example says "Like: Welcome Team". Spaces at either end are taken off | `team.create` |
 | **Service team** / **Church team** | Which kind to make. It starts on **Service team**. A line under it says what the chosen kind means | `team.create` |
 | **Create** | Makes the team. It says **Creating** while it works. The box is then emptied, and the list turns to the tab for that kind so the new card is in sight | `team.create` |
+| **Groups of teams** | One name with several teams under it, described below | `team.create` |
 | **Team that signs checklists off** | A list with **No team chosen** and every service team. A choice is saved at once | Also needs `team.edit` for every team |
 | **People who can also give the final approval** | A list of named people, described below | Also needs `team.edit` for every team |
 
@@ -90,6 +92,22 @@ Under the sign-off list it says: "The Service Flow Coordinator team: after a mem
 - Two teams cannot have the same name.
 - A new team has no members and no handbook. A new service team is given one role by itself, **Team Coordinator**.
 - A red strip at the top of the panel says why something did not save.
+
+### Groups of teams
+
+A group is one name with several teams under it: **Media**, with a livestream team and a social media team under it. It is a heading and nothing more. It has no members, no Head, no rota and no rights. Each team under it keeps its own.
+
+| What you see | What it does |
+| --- | --- |
+| **New group** | Opens a form: **Group name** (up to 60 characters) and a box to tick for each team, service and church alike |
+| **Make the group** | Saves it. With no name it says "Give the group a name." |
+| A group's name, with its teams under it | The groups there are. One with no team says "No teams under it yet" |
+| **Change** | The same form, with the name and the ticks as they are. **Save** keeps exactly the teams ticked |
+| **Delete** | Asks **Delete the group (group)?** "Only the name goes. The teams under it stay, with everybody and everything on them." |
+
+- A team is under one group at most. Beside a team in another group it says "Now under (group). Ticking moves it."
+- Two groups cannot have the same name, whatever the capitals. A group may have the same name as a team.
+- To turn a team called Media into a group of that name: press **Rename** on its card and give it its new name, then make the group **Media** and tick the teams.
 
 ### People who can also give the final approval
 
@@ -138,7 +156,7 @@ Requests people withdrew themselves go too.
 
 | What you see | What it does | When it shows |
 | --- | --- | --- |
-| A box reading "Find a team" | Narrows the cards as you type, by name. It looks through both kinds at once | When there are two teams or more |
+| A box reading "Find a team" | Narrows the cards as you type, by the team's name or its group's. It looks through both kinds at once | When there are two teams or more |
 | "3 teams found" | How many match | While something is typed |
 | "Nothing matches “…”. Try fewer letters." | No team matches | While something is typed |
 | A small cross | Clears the search | While something is typed |
@@ -148,7 +166,11 @@ The chosen tab is kept in the address (`/departments?kind=church`), so a link ca
 
 ### A team's card
 
+When any of your teams is under a group, the cards are set out under headings: each group by name with how many of its teams are here, then **Other teams**. A group shows only on the tab that has a team of it, and only if you can see one of its teams. While something is typed the headings step aside and each card says **In (group)** instead.
+
 Cards are in order of name: one across on a phone, two on a tablet, three on a wide screen.
+
+On a phone each card is one short row: the team's tile, its name, and one line such as "8 core, 2 guests · signs checklists off". The buttons for changing the team are behind the three dots at the end of the row, for whoever has any of them. From a tablet up, the card is as in the table below.
 
 | What you see | What it does | Who sees it |
 | --- | --- | --- |

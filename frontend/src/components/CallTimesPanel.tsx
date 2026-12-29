@@ -77,6 +77,8 @@ export function CallTimesPanel({
   const { teamStyle } = useTeamStyle()
   const errorText = useErrorText()
   const queryClient = useQueryClient()
+  /** The whole box, shut each visit until it is asked for. */
+  const [shown, setShown] = useState(false)
   const [open, setOpen] = useState(false)
   const [chosen, setChosen] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -270,26 +272,66 @@ export function CallTimesPanel({
      * service in the rota below. Your own teams are open on it; the rest of
      * the church's are a tap away, because they are for whoever opens up,
      * not for everybody.
+     *
+     * The box itself starts shut (the Owner, 29 December 2026), and shut it
+     * still answers what most people came for: when each of their own teams
+     * is due.
      */
     <section aria-label="Call times">
       <Tile as="div" tone="accent" padded={false} className="mb-5 overflow-hidden">
-        <div className="px-5 pt-5 sm:px-7 sm:pt-6">
-          <div className="flex items-start gap-3">
-            <IconBadge icon={TimerIcon} tone="blue" />
-            <div className="min-w-0 flex-1">
-              <h2 className="text-headline-sm text-on-surface">Call times</h2>
+        <div className="relative flex items-start gap-3 px-5 py-5 sm:px-7">
+          <IconBadge icon={TimerIcon} tone="blue" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-headline-sm text-on-surface">
+              {/* The whole heading is the button's. */}
+              <button
+                type="button"
+                aria-expanded={shown}
+                aria-controls={shown ? 'call-times-body' : undefined}
+                aria-describedby={shown ? undefined : 'call-times-brief'}
+                onClick={() => setShown((v) => !v)}
+                className="tap text-left after:absolute after:inset-0 after:content-['']"
+              >
+                Call times
+              </button>
+            </h2>
+            <div id="call-times-brief">
               <p className="mt-0.5 break-words text-body-sm text-on-surface-variant">{formatServiceDay(day.date)}</p>
-              {/* The services are context, not a thing to choose between:
-                  one call time covers all of them. */}
+              {!shown &&
+                (myTeams.length > 0 ? (
+                  callTimes.data && (
+                    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                      {myTeams.map((t) => (
+                        <li key={t.id} className="flex min-w-0 items-center gap-2 text-body-sm text-on-surface">
+                          <TeamMark color={t.color} />
+                          <span className="min-w-0 break-words">{t.name}</span>{' '}
+                          <span className="font-mono font-semibold tabular">{effectiveCallTime(rows, t.id, day.date).clock}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                ) : (
+                  <p className="mt-0.5 text-body-sm text-on-surface">{teams.length === 1 ? '1 team' : `${teams.length} teams`}</p>
+                ))}
+            </div>
+            {/* The services are context, not a thing to choose between:
+                one call time covers all of them. */}
+            {shown && (
               <p className="mt-0.5 break-words text-label-sm text-on-surface-variant">
                 <span className="text-on-surface-faint">Services this day: </span>
                 {day.services.map((s) => s.service_type).join(' · ')}
               </p>
-            </div>
+            )}
           </div>
+          <span className="text-body-lg">
+            <Chevron open={shown} />
+          </span>
+        </div>
 
+        {shown && <div id="call-times-body">
+        <div className="px-5 sm:px-7">
           {days.length > 1 && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-label-sm text-on-surface-faint">Day</span>
               <Select
                 value={day.date}
@@ -380,6 +422,7 @@ export function CallTimesPanel({
         ) : (
           <div className="pb-5" />
         )}
+        </div>}
       </Tile>
       {dialog}
     </section>

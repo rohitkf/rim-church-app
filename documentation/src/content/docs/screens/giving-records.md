@@ -500,8 +500,10 @@ The tables are described in [the giving part of the database](/database/giving).
 | `gift-aid-claim-(number).csv` | HMRC's schedule for one claim |
 | `gift-aid-record-(reference).txt` | The written record of a spoken declaration |
 
+The first three are made ready to download. Somebody who may email exports is asked what to do with the file first: see [Emailing a file](/data/exports#emailing-a-file). The written record always downloads.
+
 :::caution
-These files hold names and home addresses. Once downloaded they are outside the app, and keeping them safe is up to whoever saved them.
+These files hold names and home addresses. Once downloaded or emailed they are outside the app, and keeping them safe is up to whoever has them.
 :::
 
 ## Settings that change this page

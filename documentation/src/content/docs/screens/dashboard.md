@@ -92,7 +92,7 @@ Tap it for the detail: how far away the phone is, how exact the reading was, how
 
 ### Waiting on you
 
-A list of things only you can move on. It is not there when nothing is waiting. It starts open. Pressing its heading shuts it to one red bar that says how many things wait and what the first is, and pressing the bar opens it again. It stays shut on that device until it is opened. The one due soonest is on top, and one due within 24 hours is orange. The list is read again every minute.
+A list of things only you can move on. It is not there when nothing is waiting. It starts open. Pressing its heading shuts it to one red bar that says how many things wait and what the first is, and pressing the bar opens it again. It stays shut on that device until it is opened. When things from more than one page wait, each page has its own heading with how many, such as **Expense Claims 2** and **Availability 1**, so approvals of different kinds are not mixed up. The headings are the names the church gives the pages in [Settings › Menu](/settings/menu). The page with the thing due soonest is first, the soonest is on top under each, and one due within 24 hours is orange. The list is read again every minute.
 
 | Line | For whom | Button |
 |---|---|---|
@@ -114,7 +114,20 @@ A list of things only you can move on. It is not there when nothing is waiting. 
 | **A call report to read** | Whoever oversees call requests. The Owner only when nobody else does | **Read it** |
 | **Once a year, on Giving** | Somebody whose Gift Aid declaration was made, or last checked, a year ago | **Check it** |
 | **Gifts to confirm** | Whoever keeps Giving Records | Opens them |
-| **You were mentioned** | Whoever was named in a message | Opens the message, and marks it read |
+| **You were mentioned** | Whoever was named in a message, or in a team's chat | Opens the message, and marks it read |
+| **An answer to change after the deadline** | Whoever may decide a late change for that team (`avail.late_decide`) | Opens [Availability](/screens/availability) at the service |
+| **Another team asks for somebody** | Whoever may let that team's people go (`rota.release_decide`) | Opens the [Team Rota](/screens/team-rota) at the service |
+| **Somebody to let onto a team** | Whoever answers join requests for the team (`team.join`) | Opens [Teams](/screens/teams) |
+| **A request to be clocked in** | Whoever approves clock-ins (`clockin.approve`) | **Approve** or decline, there and then |
+| **A family request** | The person who was asked | Answered there and then |
+| **Time asked for in the diary** | Whoever approves bookings in that diary | Opens the [Pastor's Diary](/screens/pastors-diary) |
+| **A locked block to move**, **A template to approve** | Whoever decides them for the [stage layout](/screens/stage-layout) | Opens it |
+| **You are offered ownership** | The person it was offered to | Opens [Volunteers](/screens/volunteers) |
+| **A guest pastor to approve** | Whoever keeps [Guest Pastors](/screens/guest-pastors) | Opens it |
+| **Payments to check**, **Refunds to pay** | Whoever deals with them for that event. One line for each event, however many wait | Opens the event's list |
+| **DBS details to check** | Whoever checks them (`people.compliance`), except their own | Opens [DBS checks](/screens/dbs-checks) |
+
+Nobody is shown their own request to decide, unless they are the Owner.
 
 Three of these say more:
 
@@ -123,6 +136,16 @@ Three of these say more:
 - **Can you serve?** names the day and your teams, and says when answers close. It appears a set number of days before the service (seven out of the box), and not while today's services are still going on.
 
 If a press is not saved, it says **That was not saved. Try again.**
+
+#### Clock-in requests
+
+These stand under **Waiting on you**, with their own buttons. If the list cannot be read, a line with a button to the page stands there instead. "Their phone could not clock them in. Approved, they are clocked in at the time they asked."
+
+Each request shows who, when they say they arrived, when they asked, why the phone could not do it, their note, and the address and distance from church if the phone gave a position. While the address is being found it says **Looking up the address…**, and then **Address not found** if there is none. The Owner and Admins also see a small map. Nobody is shown their own request, except the Owner, who is told **This is your own request.** **Approve** clocks them in. **Decline…** opens a box, **Why (they will see this)**, of up to 500 characters, with **Decline** and **Back**.
+
+#### Family requests
+
+These stand under **Waiting on you** too. "Somebody has added you to their family. Nothing is shared until you confirm." Under that is a line such as "(name) says you are their spouse", with **Confirm** and **Not me**. The app then says **Linked** and that your family is updated, or **Request declined**. If it fails it says **Could not answer that.**
 
 ### The tiles
 
@@ -135,8 +158,6 @@ A tile that needs you is tinted blue and opens by itself. Which tiles you opened
 | **Your session** or **Your sessions** | The sessions of a service you are leading, standing in on or translating | You are on a session that is not over |
 | **Your call time** or **Your call times** | When each of your teams wants you there | You have a call time on the next service day |
 | **Who is here** | The clock in button, and who from your teams is here or on the way | On the day, from two hours before your first call time until the last service ends. It opens by itself while you are due and have said nothing, or can clock in and have not |
-| **Clock-in requests** | People whose phone could not clock them in | You approve them and one is waiting. It opens by itself |
-| **Family requests** | Somebody who says you are their spouse, child or parent | One is waiting for you |
 | **On today** | Events in the church's calendar today | There is an event not yet over |
 | **Celebrations** | Birthdays and wedding anniversaries | There is one in the days ahead |
 | Weather | Today and the days ahead | The forecast could be read |
@@ -207,16 +228,6 @@ When the church has turned **On my way** off, or this tile is not showing, the b
 | **Clocked in at 07:38** | Afterwards. It adds "added by an Admin" or "by request" if the phone did not do it |
 | **Location is blocked for this app, so you will not be able to clock in.** | A warning before the time comes, with **Allow location** |
 | "Clocking in is open, but nobody can until the church's location is saved", with **set it on the Clock In page** | Only to the Owner and Admins. Nobody else sees a button they cannot use |
-
-#### Clock-in requests
-
-"Their phone could not clock them in. Approved, they are clocked in at the time they asked."
-
-Each request shows who, when they say they arrived, when they asked, why the phone could not do it, their note, and the address and distance from church if the phone gave a position. While the address is being found it says **Looking up the address…**, and then **Address not found** if there is none. The Owner and Admins also see a small map. Nobody is shown their own request, except the Owner, who is told **This is your own request.** **Approve** clocks them in. **Decline…** opens a box, **Why (they will see this)**, of up to 500 characters, with **Decline** and **Back**.
-
-#### Family requests
-
-"Somebody has added you to their family. Nothing is shared until you confirm." Under that is a line such as "(name) says you are their spouse", with **Confirm** and **Not me**. The app then says **Linked** and that your family is updated, or **Request declined**. If it fails it says **Could not answer that.**
 
 #### On today
 
@@ -307,7 +318,7 @@ One line for each team you can see, with a light. A green light blinks: the team
 | **A team's light opens at its call time: the first is 07:30.** and a clock, **until then** | Before any light has opened. The Owner reads **Open to you now, as the Owner.** instead |
 | **Opens at 07:30, the team's call time** | Too early to say for this team |
 | **Not ready yet** | Nobody has said |
-| A bar with a percentage, or **No checklist for this service** | How far the team's checklist is. Green at 100 |
+| A bar with a percentage, **Nothing to do before the service**, or **No checklist for this service** | How far the team is with the part of its checklist that is counted. Green at 100 |
 | A switch | Turns the light. It is there for whoever holds `day.ready` for that team, and is greyed out until the call time |
 | **Checklists →** | Goes to [Checklists](/screens/checklists) |
 
@@ -315,7 +326,7 @@ When every team is green, the words **Ready for service** appear, large and gree
 
 #### Service readiness
 
-This is about checklists, not lights. It has the number of items signed off, a ring with a percentage, and a bar in four parts: **Signed off**, **Head verified**, **Checked** and **Not started**. **Checklist readiness by team** unfolds to one ring for each team, and tapping a ring goes to [Checklists](/screens/checklists). A ring with a dash in place of a percentage has nothing to check yet. With nothing to count at all it says that readiness appears once the Team Rota puts people on roles that have a checklist.
+This is about checklists, not lights, and out of the box about **Before the service** only: the line under it says which parts are counted. It has the number of items signed off, a ring with a percentage, and a bar in four parts: **Signed off**, **Head verified**, **Checked** and **Not started**. **Checklist readiness by team** unfolds to one ring for each team, and tapping a ring goes to [Checklists](/screens/checklists). A ring with a dash in place of a percentage has nothing to check yet. With nothing to count at all it says that readiness appears once the Team Rota puts people on roles that have a checklist.
 
 #### People
 
@@ -411,6 +422,8 @@ The database checks four things each time: that the person holds `day.ready` for
 
 Each checklist item is worth one. Ticked by the volunteer it counts as a third, verified by the Head two thirds, and signed off it counts in full. An optional item is counted only once somebody has ticked it.
 
+Every percentage on this page counts the **Before the service** part of the checklists. **During the service** and **After the service** are left out, so a team that has everything ready at the start shows 100. The church can have either counted too, in [Page by Page](/settings/page-by-page) under Dashboard. The [Checklists](/screens/checklists) page is not changed by it.
+
 ### Saying you are on your way
 
 ```mermaid
@@ -462,6 +475,7 @@ Most are in [Page by Page](/settings/page-by-page), under Dashboard.
 | Setting | Out of the box | Choices |
 |---|---|---|
 | Which panels show: **Today's events**, **Weather**, **Teams ready**, **Checklist readiness**, **Who can serve**, **Turnout by team**, **Activity** | All on | On or off, each |
+| **Count “During the service”**, **Count “After the service”**: whether the checklist percentages count these parts as well as **Before the service** | Off, both | On or off, each |
 | **Service days to list** | 1 | 1 to 4 |
 | **The next service's card**: whether the next service opens by itself | **On the day** | **On the day**, **Open**, **Folded** |
 | **Your call time**: whether the card is shown | On | On or off |

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { pageNeeds } from '../lib/pageNeeds'
@@ -22,6 +22,7 @@ import { PageTeamAccess } from './PageTeamAccess'
 import { FixedCell, ReachPicker, roleLabel } from './PermissionsCard'
 import { SaveBar } from './SettingRows'
 import { Select } from './Select'
+import { ToSave } from './ToSave'
 import { Eyebrow, IconBadge, SegmentedControl, TableScroll, Tile } from './Surface'
 import { PAGE_GROUP_TONES, opensSaying } from '../lib/pageGroups'
 
@@ -59,11 +60,52 @@ function rowsOf(areas: PermissionArea[]): { c: Capability; live: boolean }[] {
   return out
 }
 
+/** A page's own tile in the list, or nothing round it where the card it is in is already one. */
+function Frame({ bare, children }: { bare: boolean; children: ReactNode }) {
+  return bare ? <div>{children}</div> : <Tile padded={false} className="overflow-hidden">{children}</Tile>
+}
+
+/** What the answers in the table mean, and its marks. */
+function Meanings() {
+  return (
+    <>
+      <dl aria-label="What the answers mean" className="grid gap-x-4 gap-y-1.5 text-body-sm min-[360px]:grid-cols-2 lg:grid-cols-4">
+        {(
+          [
+            ['All', 'Anywhere in the church'],
+            ['Team', 'Only on teams they belong to'],
+            ['Own', 'Only their own things'],
+            ['No', 'Not at all'],
+          ] as const
+        ).map(([word, means]) => (
+          <div key={word} className="flex gap-2">
+            <dt className="w-11 shrink-0 font-mono text-label-md font-medium text-on-surface">{word}</dt>
+            <dd className="text-on-surface-variant">{means}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-label-md text-on-surface-faint">
+        A tick or a dash is set by the app. An orange dot marks a choice changed from the app’s own. The Owner may always do
+        everything.
+      </p>
+    </>
+  )
+}
+
 /** `draft`: the room's own, when By page and By role share one, so a change outlives a switch of tab. */
-export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: PermissionArea[]; draft?: PermissionDraft }) {
+export function AccessByPage({
+  areas = PERMISSIONS,
+  draft,
+  only: solo,
+}: {
+  areas?: PermissionArea[]
+  draft?: PermissionDraft
+  /** One page's rules alone, open, for the card at that page's foot (components/PageControls). */
+  only?: string
+}) {
   const [params, setParams] = useSearchParams()
-  const askedPage = params.get('page')
-  const askedCap = params.get('cap')
+  const askedPage = solo ? null : params.get('page')
+  const askedCap = solo ? null : params.get('cap')
   const own = usePermissionDraft()
   const perms = draft ?? own
   const { editable, maySet, stored, working, pending } = perms
@@ -72,13 +114,14 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
   const departments = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments })
   const teams = departments.data ?? []
   const [saved, setSaved] = useState(false)
-  const [only, setOnly] = useState<RoleKey | ''>('')
+  const [onlyRole, setOnlyRole] = useState<RoleKey | ''>('')
   const [open, setOpen] = useState<Set<string>>(() => new Set(askedPage ? [askedPage] : []))
   const [openTeams, setOpenTeams] = useState<Set<string>>(() => new Set())
 
   const shown = useMemo(() => withGrants(areas, working), [areas, working])
   const levels = useMemo(() => levelsFrom(working), [working])
-  const groups = useMemo(() => [...new Set(SETTINGS_PAGES.map((p) => p.group))], [])
+  const pages = useMemo(() => (solo ? SETTINGS_PAGES.filter((p) => p.to === solo) : SETTINGS_PAGES), [solo])
+  const groups = useMemo(() => [...new Set(pages.map((p) => p.group))], [pages])
 
   // Opened from the search box or a link: unfold that page (while rendering, as React
   // advises for state that follows a prop) and bring it, or its row, into view.
@@ -135,47 +178,33 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
     )
   }
 
-  const roles = only ? SHOWN_ROLES.filter((r) => r.key === only) : SHOWN_ROLES
+  const roles = onlyRole ? SHOWN_ROLES.filter((r) => r.key === onlyRole) : SHOWN_ROLES
 
   return (
     <div className="flex flex-col gap-4">
-      <Tile as="section" aria-label="How to read it" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="text-body-sm font-medium text-on-surface">Show</span>
-          <Select
-            aria-label="Show which role"
-            value={only}
-            onChange={(v) => setOnly(v as RoleKey | '')}
-            options={[{ value: '', label: 'Every role' }, ...SHOWN_ROLES.map((r) => ({ value: r.key, label: r.label }))]}
-          />
-        </div>
-        <dl aria-label="What the answers mean" className="grid gap-x-4 gap-y-1.5 text-body-sm min-[360px]:grid-cols-2 lg:grid-cols-4">
-          {(
-            [
-              ['All', 'Anywhere in the church'],
-              ['Team', 'Only on teams they belong to'],
-              ['Own', 'Only their own things'],
-              ['No', 'Not at all'],
-            ] as const
-          ).map(([word, means]) => (
-            <div key={word} className="flex gap-2">
-              <dt className="w-11 shrink-0 font-mono text-label-md font-medium text-on-surface">{word}</dt>
-              <dd className="text-on-surface-variant">{means}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="text-label-md text-on-surface-faint">
-          A tick or a dash is set by the app. An orange dot marks a choice changed from the app’s own. The Owner may always do
-          everything.
-        </p>
-      </Tile>
+      {!solo && (
+        <Tile as="section" aria-label="How to read it" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="text-body-sm font-medium text-on-surface">Show</span>
+            <Select
+              aria-label="Show which role"
+              value={onlyRole}
+              onChange={(v) => setOnlyRole(v as RoleKey | '')}
+              options={[{ value: '', label: 'Every role' }, ...SHOWN_ROLES.map((r) => ({ value: r.key, label: r.label }))]}
+            />
+          </div>
+          <Meanings />
+        </Tile>
+      )}
 
       {groups.map((group) => (
-        <section key={group} aria-label={group} className="flex flex-col gap-2">
-          <h2 className="px-2">
-            <Eyebrow>{group}</Eyebrow>
-          </h2>
-          {SETTINGS_PAGES.filter((p) => p.group === group).map((page) => {
+        <section key={group} aria-label={solo ? undefined : group} className="flex flex-col gap-2">
+          {!solo && (
+            <h2 className="px-2">
+              <Eyebrow>{group}</Eyebrow>
+            </h2>
+          )}
+          {pages.filter((p) => p.group === group).map((page) => {
             const here = capabilitiesFor(shown, page.to)
             const rows = rowsOf(here)
             const rule = PAGE_RULES[page.to]
@@ -187,7 +216,7 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
               perms.workingTeams,
               perms.grants,
             )
-            const isOpen = open.has(page.to)
+            const isOpen = !!solo || open.has(page.to)
             const label = names[page.to] ?? page.label
             const opens = opensSaying(rule, level)
             const meta = [
@@ -205,27 +234,29 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
             const hasSettings = settingsForPage(page.to).length > 0
             if (rows.length === 0 && !rule) return null
             return (
-              <Tile key={page.to} padded={false} className="overflow-hidden">
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => toggleIn(setOpen, page.to)}
-                  ref={askedPage === page.to && !askedCap ? (el) => void (target.current = el) : undefined}
-                  className="tap flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-200 hover:bg-raised sm:px-5"
-                >
-                  <IconBadge
-                    icon={page.icon as ComponentType<{ className?: string; width?: number; height?: number }>}
-                    tone={PAGE_GROUP_TONES[group] ?? 'blue'}
-                    size="sm"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-body-md font-medium text-on-surface">{label}</span>
-                    {meta && <span className="mt-0.5 block text-label-md text-on-surface-variant">{meta}</span>}
-                  </span>
-                  <Chevron open={isOpen} />
-                </button>
+              <Frame key={page.to} bare={!!solo}>
+                {!solo && (
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => toggleIn(setOpen, page.to)}
+                    ref={askedPage === page.to && !askedCap ? (el) => void (target.current = el) : undefined}
+                    className="tap flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-200 hover:bg-raised sm:px-5"
+                  >
+                    <IconBadge
+                      icon={page.icon as ComponentType<{ className?: string; width?: number; height?: number }>}
+                      tone={PAGE_GROUP_TONES[group] ?? 'blue'}
+                      size="sm"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-body-md font-medium text-on-surface">{label}</span>
+                      {meta && <span className="mt-0.5 block text-label-md text-on-surface-variant">{meta}</span>}
+                    </span>
+                    <Chevron open={isOpen} />
+                  </button>
+                )}
                 {isOpen && (
-                  <div className="flex flex-col gap-5 border-t border-border-subtle px-4 pb-5 pt-4 sm:px-5">
+                  <div className={`flex flex-col gap-5 ${solo ? '' : 'border-t border-border-subtle px-4 pb-5 pt-4 sm:px-5'}`}>
                     {rule && (
                       <section aria-label="Who can open it">
                         <h3 className="text-body-sm font-semibold text-on-surface">Who can open it</h3>
@@ -239,6 +270,8 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
                                 for (const { role, reach } of cellsForLevel(opener, choice)) perms.chooseChurch(opener, role, reach)
                               }}
                               options={rule.choices.map((choice) => ({ value: choice, label: short(choice) }))}
+                              // All five do not fit a line of a 320px phone.
+                              threeAcross={rule.choices.length > 4}
                               className="w-fit"
                             />
                           ) : (
@@ -253,7 +286,7 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
                             {level === 'owner'
                               ? `Only the Owner opens ${label}. Admins lose the page, as Heads and their teams do, until it is opened again here.`
                               : `Only Admins and the Owner open ${label}. Team Heads and their teams lose the page until it is opened again here.`}{' '}
-                            One person can still be given it under By person.
+                            {solo ? 'One person can still be given it, from the link below.' : 'One person can still be given it under By person.'}
                           </p>
                         )}
                       </section>
@@ -265,6 +298,11 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
                         <p className="mt-1 text-label-md text-on-surface-variant">
                           {teamable.length > 0 ? 'The church’s rule. Every team follows it unless it sets its own below.' : 'One rule for the whole church.'}
                         </p>
+                        {solo && (
+                          <div className="mt-3 flex flex-col gap-3">
+                            <Meanings />
+                          </div>
+                        )}
                         {/* Eight roles will not fit a phone: the table scrolls inside itself, the roles
                             stay above the rows and each row's name stays at the left (lib/stickyHead.ts). */}
                         <TableScroll label={`What each role may do on ${label}`} className="mt-3 -mx-2 px-2">
@@ -334,37 +372,43 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
                       />
                     )}
 
-                    <p className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border-subtle pt-3 text-body-sm">
-                      <button
-                        type="button"
-                        className="text-accent-blue-soft hover:underline"
-                        onClick={() =>
-                          setParams((p) => {
-                            const n = new URLSearchParams(p)
-                            n.set('tab', 'person')
-                            n.delete('page')
-                            n.delete('cap')
-                            return n
-                          })
-                        }
-                      >
-                        Give one person more
-                      </button>
-                      {hasSettings && (
+                    <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border-subtle pt-3 text-body-sm">
+                      {solo ? (
+                        <Link to="/settings/access?tab=person" className="text-accent-blue-soft hover:underline">
+                          Give one person more
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          className="text-accent-blue-soft hover:underline"
+                          onClick={() =>
+                            setParams((p) => {
+                              const n = new URLSearchParams(p)
+                              n.set('tab', 'person')
+                              n.delete('page')
+                              n.delete('cap')
+                              return n
+                            })
+                          }
+                        >
+                          Give one person more
+                        </button>
+                      )}
+                      {hasSettings && !solo && (
                         <Link to={`/settings/pages#${pageSlug(page.to)}`} className="text-accent-blue-soft hover:underline">
                           {label}’s settings
                         </Link>
                       )}
-                    </p>
+                    </div>
                   </div>
                 )}
-              </Tile>
+              </Frame>
             )
           })}
         </section>
       ))}
 
-      {editable && (
+      {editable && !solo && (
         <CopyTeamRules
           teams={teams}
           rules={perms.workingTeams}
@@ -376,8 +420,7 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
       )}
 
       {editable && pending.length > 0 && (
-        <Tile tone="warning" as="section">
-          <h2 className="text-body-md font-medium text-on-surface">{pending.length === 1 ? 'One change' : `${pending.length} changes`} to save</h2>
+        <ToSave count={pending.length} nested={!!solo}>
           <ul aria-label="Changes to save" className="mt-2 flex flex-col gap-1">
             {pending.map((change) => (
               <li key={`${change.department ?? 'church'}:${change.capability}:${change.role}`} className="text-body-sm text-on-surface-variant">
@@ -408,7 +451,7 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
               ))}
             </ul>
           )}
-        </Tile>
+        </ToSave>
       )}
 
       {editable && (
@@ -423,10 +466,15 @@ export function AccessByPage({ areas = PERMISSIONS, draft }: { areas?: Permissio
               .then(() => setSaved(true))
               .catch(() => {})
           }
-          onRestore={() => {
-            setSaved(false)
-            perms.restoreDefaults()
-          }}
+          // Every page's rules at once, so only where every page is in sight.
+          onRestore={
+            solo
+              ? undefined
+              : () => {
+                  setSaved(false)
+                  perms.restoreDefaults()
+                }
+          }
           label="Save permissions"
         />
       )}

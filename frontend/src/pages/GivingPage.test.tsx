@@ -20,6 +20,8 @@ vi.mock('../lib/supabaseClient', () => ({
       const list = {
         order: () => list,
         eq: () => list,
+        limit: () => list,
+        range: () => list,
         then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows[table] ?? [], error: null }).then(ok),
         maybeSingle: () => Promise.resolve({ data: (rows[table] ?? [])[0] ?? null, error: null }),
       }
@@ -120,6 +122,21 @@ describe('the Giving page', () => {
     expect(screen.getByText('GB29 NWBK 6016 1331 9268 19')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Copy Sort code' })).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Copy Reference' })).toBeInTheDocument()
+  })
+
+  it('has your own reference first on the page, and on the bank card in place of the church’s word for everybody', async () => {
+    rows.givers = [
+      { id: 'v1', number: 42, user_id: 'me', reference: 'RIM-GRACEO-0042', title: null, first_name: 'Grace', last_name: 'O', house: null, postcode: null, address: null, email: null, phone: null, notes: null, created_at: '2026-04-01T00:00:00Z' },
+    ]
+    rows.giving_bank_accounts = [
+      { id: 'a1', label: 'Tithes and offerings', account_name: 'RIM', bank_name: null, sort_code: '40-11-62', account_number: '12345678', iban: null, bic: null, reference: 'TITHE', notes: null, sort_order: 0 },
+    ]
+    show(<GivingPage />)
+    const bank = await screen.findByText('Bank transfer')
+    const top = await screen.findByText('Use this reference for your tithes and offerings')
+    expect(top.compareDocumentPosition(bank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(await screen.findAllByText('RIM-GRACEO-0042')).toHaveLength(2)
+    expect(screen.queryByText('TITHE')).toBeNull()
   })
 
   it('shows the uploaded QR picture with its caption', async () => {

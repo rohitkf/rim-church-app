@@ -216,6 +216,8 @@ These hold back a script, or somebody with a grudge, without getting in the way 
 | Sending one guest pastor's form | 30 times |
 | A guest pastor's photo | 5 files |
 | A guest saying that something is wrong with their claim | 5 times |
+| Emailing an [export](/data/exports#emailing-a-file) | 10 addresses at once, 30 emails a day from one person, and 10 MB. Only a file of a kind the app makes, and the words of the email are the app's own |
+| Church feedback | 20 a day from one person |
 | Error reports | See [Monitoring](/build/monitoring#errors-on-peoples-devices) |
 | Emails for signing up, invitations and passwords | The sign-in service's own hourly limit |
 
@@ -244,6 +246,7 @@ The public registration form also tells most robots from people, and a robot's r
 | Bank details on a claim | Wiped 30 days after it is paid or turned down, from a deleted claim in Recently deleted too. In emails, the church chooses whether they show none, the last four digits or all, and only people who deal with claims get any. In the PDF that comes with the email, whoever raised the claim sees the last four digits, unless the church chose none |
 | DBS details | Read only with `people.compliance`. Nobody but the Owner can check their own. The mark goes only on the details that the checker was looking at: if they changed in between, it is refused |
 | Whoever has the last word | Rights that the Owner keeps, such as handing the app on, are not in the grid and cannot be given away by mistake |
+| Who sent anonymous [church feedback](/screens/church-feedback) | Nobody signed in can read the table, not even a count of it. The page asks a function, which leaves the name out for everybody but the Owner and the sender |
 | Changes to rights | Written down with who made them, and kept |
 | A person's own data | They can download it and remove their account in [Your account](/settings/your-account) |
 | This documentation | Only the Owner can open it in the app |

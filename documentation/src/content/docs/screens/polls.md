@@ -78,15 +78,16 @@ The newest question is at the top. Each poll is a card.
 | Grey label | Only when some guests were left out: **No guests**, or how many were asked, such as **3 guests** |
 | The question | In larger letters |
 | **Edit** and **Delete** | Only for somebody who may change this poll. **Edit** opens the form for [changing a poll](#changing-a-poll) in the card, and **Delete** asks first |
-| The small line | How it is answered (**Pick one**, **Pick any** or **Written answers**), then **Anonymous** or **Named**, then how many people have answered, then **Closed** if the deadline has passed, then when it clears, such as **Clears in 6 days** |
+| The small line | How it is answered (**Pick one**, **Pick any** or **Written answers**), then **Anonymous** or **Named**, then how many people have answered, then **Closed** if the deadline has passed |
 | The clock | Only while a poll with a deadline is open. It counts down to the second and says when the deadline is, for example "3d 07:12:45 to answer, closes 11:59pm Sat" |
+| The deletion clock | On every poll that will be deleted. It counts down to the second, for example "6d 07:12:45 until this poll is deleted". More than 100 days ahead it is plain words, such as **Deleted in 120 days** |
 | The options, or the writing box | See the next two parts |
 | **The deadline has passed — answers are final.** | Only when the deadline has passed |
 | **This was asked of other people: you can read it, not answer it.** | For Overwatch, on a poll that was not asked of it |
 | **Share** | Hands over a link to this poll |
 
 - The number of answers counts people, not taps. Somebody who picked three options is one answer.
-- Resting the pointer on **Clears in 6 days** shows the exact date and time. The wait is told in days from two days up, then in hours, then in minutes, and in the last minute it says **Clears now**.
+- Resting the pointer on the deletion clock shows the exact date and time.
 - The clock says only the time if the deadline is today, "tomorrow" or the day of the week if it is within a week, and the date if it is later. A deadline more than 100 days away is told in plain orange words, such as "120d 4h left", with no running clock.
 
 ### Answering by picking an option

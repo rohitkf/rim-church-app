@@ -126,7 +126,10 @@ See [Clock in](/screens/clock-in).
 | Debrief notes | The people who may open [Debriefs](/screens/debriefs) | 14 days after the service |
 | Issues | Anybody on a team, and Overwatch | 14 days after they are resolved |
 | Feedback about the app | The person, the Owner, whoever holds `feedback.manage` (Admin) | 14 days after it is settled |
+| [Church Feedback](/screens/church-feedback), about the church | The person, the Owner, whoever holds `voice.manage` (Admin). Somebody who sent it as anonymous is named only to themselves and the Owner. Everybody else who reads it sees **Anonymous** | When they take it back while it is new, or the Owner deletes it, or with the account. No clock clears it |
 | Birthday and anniversary wishes | Whoever is wished is told who sent it. Everybody else sees a number | Overnight |
+
+Who sent an anonymous piece of church feedback is not a right, so nobody can be given it. The notification that one has come in never says who it is from, anonymous or not.
 
 ### Prayer, calls and the diary
 
@@ -280,7 +283,7 @@ flowchart TD
 |---|---|---|---|
 | **Supabase** | The database, the sign-in, the files and the server functions | Everything the app holds. The privacy page says it is held in Ireland, in the European Union | Nothing is held back, since this is where it lives |
 | **Vercel** | Sends the app's pages to the browser. It can also carry requests to the database when a network blocks the direct way | The visitor's internet address, as any website does, and requests passing through. When somebody makes an account, the part of their email address after the at sign, to see whether it can get mail | It is given no copy of the database |
-| **Resend** | Sends email about tickets, claims, purchases and guest visits, and the sign-in emails such as an invitation or a new password | The address, the words of the email and any receipts attached | Nothing for people who are not being emailed |
+| **Resend** | Sends email about tickets, claims, purchases and guest visits, an [export somebody chose to email](/data/exports#emailing-a-file), and the sign-in emails such as an invitation or a new password | The address, the words of the email and any receipts or exported file attached | Nothing for people who are not being emailed |
 | **Push services** of Google, Apple, Mozilla and Microsoft | Carry a notification to a phone that has the app shut | The device's address and the message, which is scrambled so that only the device can read it | The person's name or email as a separate detail |
 | **Open-Meteo** | The weather on the Dashboard | A place to about 10 kilometres: the phone's if the person allows it, otherwise the church's, once that is set | Who is asking. It is asked by the phone itself and sees its internet address |
 | **OpenStreetMap** | Turns a clock-in's place into a street address, finds the address typed for an event or for the church, and draws maps | The exact place of a clock-in, or the address typed, or which piece of map is on screen | The name of the person who clocked in |
@@ -315,7 +318,7 @@ Anybody with an account can take a copy without asking. It is in [Settings › Y
 | **Download a copy** | `my-data-<date>.html`, a document to read and print. A heading for each kind of thing, names in place of codes, and empty lines left out |
 | **As a data file** | `my-data-<date>.json`, the same details the way the database stores them, for another program to read |
 
-What is in it: the account, with its email address and when it was made, confirmed and last signed in, and every record that belongs to the account and would be deleted with it. That is the profile, DBS and visa, family links, teams, rota, availability, clock-ins, messages, team chat, polls, prayer requests, call requests, feedback, notifications and so on. It also has their part of the church's own records: expense claims they raised or are owed, purchase requests, their giving record with its gifts and Gift Aid declarations, their place on the staff rota with its shifts, the address of their household and the family written in by hand. A person can always download it, whatever their role, and nobody can download somebody else's here.
+What is in it: the account, with its email address and when it was made, confirmed and last signed in, and every record that belongs to the account and would be deleted with it. That is the profile, DBS and visa, family links, teams, rota, availability, clock-ins, messages, team chat, polls, prayer requests, call requests, feedback about the app and about the church, exports they emailed, notifications and so on. It also has their part of the church's own records: expense claims they raised or are owed, purchase requests, their giving record with its gifts and Gift Aid declarations, their place on the staff rota with its shifts, the address of their household and the family written in by hand. A person can always download it, whatever their role, and nobody can download somebody else's here.
 
 What is not in it:
 
@@ -385,7 +388,7 @@ There is no button for them. They ask the church, and somebody with the right do
 
 ### What cannot be called back
 
-Copies that have left the app are out of its reach: emails already sent, receipts attached to them, a spreadsheet somebody saved, and a sheet somebody printed. [Exports](/data/exports) lists everything that can leave this way.
+Copies that have left the app are out of its reach: emails already sent, receipts attached to them, an export that was emailed, a spreadsheet somebody saved, and a sheet somebody printed. [Exports](/data/exports) lists everything that can leave this way.
 
 ## Things that clear themselves
 
@@ -412,6 +415,7 @@ Most personal details go without anybody asking. The times above are the ones ou
 - `frontend/public/sw.js`
 - `supabase/functions/push-notify/index.ts`
 - `supabase/functions/registration-email/index.ts`
+- `supabase/functions/export-email/index.ts`
 - `supabase/functions/clock-in-address/index.ts`
 - `backend/app/agent.py`
 - `backend/app/transcribe.py`

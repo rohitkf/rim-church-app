@@ -619,6 +619,16 @@ export function ArchiveIcon(props: IconProps) {
   )
 }
 
+/** Feedback about the church (0459): a speech bubble with a cross in it. */
+export function ChurchFeedbackIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M5.5 4h13A2.5 2.5 0 0 1 21 6.5v8a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 3.5V17h-2A2.5 2.5 0 0 1 3 14.5v-8A2.5 2.5 0 0 1 5.5 4Z" />
+      <path d="M12 7v7M9.5 9.5h5" />
+    </svg>
+  )
+}
+
 /** Feedback: telling us what to fix. A speech bubble with a spark in it. */
 export function FeedbackIcon(props: IconProps) {
   return (

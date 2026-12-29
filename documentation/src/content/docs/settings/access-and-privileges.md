@@ -9,6 +9,8 @@ This room holds every choice about who may open a page and who may do something 
 
 How a right turns into a yes or a no is explained on [How rights work](/access/how-rights-work). Every right is listed on [The grid](/access/the-grid).
 
+The rules of one page are also [at the foot of that page](/screens/app-frame#a-pages-access-and-settings), for whoever sees that card. It is the same editor with the same **Save permissions**, so a change made there is the change made here. It has no search, no list of what the colours mean, and no **Restore defaults** or **Copy a team's rules**: those need every page in sight.
+
 ## Who can open it
 
 | Person | Out of the box |
@@ -289,7 +291,7 @@ All the changes in one save go together. If the database refuses one, none of th
 
 ### Restore defaults
 
-**Restore defaults** beside the Save button puts every church cell and every team's own rules back to what the app starts with, in the draft. Choices still waiting in the draft are replaced. It changes nothing until it is saved. What has been given to a person or a team, and blocks, stay as they are. Admins get every right back too, except the [church staff's rota](/screens/staff-rota) and keeping the [church card tracker](/screens/church-card), which start at No for them. Only the Owner's press touches the two rights for the church card.
+**Restore defaults** beside the Save button puts every church cell and every team's own rules back to what the app starts with, in the draft. Choices still waiting in the draft are replaced. It changes nothing until it is saved. What has been given to a person or a team, and blocks, stay as they are. Admins get every right back too, except the [church staff's rota](/screens/staff-rota) keeping the [church card tracker](/screens/church-card), and [the card at the foot of each page](/screens/app-frame#a-pages-access-and-settings), which start at No for them. Only the Owner's press touches those last two and being on the church card's list.
 
 ### When it takes effect
 
@@ -338,6 +340,7 @@ What is given in those places shows here as well, under **By person** and **By t
 | **Could not reach the server. Check your connection and try again.** | The connection failed | Try again. The draft is still there |
 | **Could not save the permissions.** | The database refused without giving a reason of its own | Try again. The draft is still there |
 | **Changing that permission is not open to you.**, **Giving that out is not open to you.** or **Only the Owner or an Admin can block somebody from something.** | The right to this room was taken away while the page was open | Ask the Owner |
+| **Only the Owner can change who sees the controls on each page.** | Only the Owner gives `app.page_controls` | Ask the Owner |
 | A message with **is fixed for** and a role in it | The answer cannot be changed for that kind of person | Nothing. The app sets it |
 | **Could not save that.** | Giving, taking back or blocking did not go through | Try again |
 | **An end date has to be later than now.** | The date has passed | Choose a later day |
@@ -354,6 +357,7 @@ A wrong setting can always be put right by the Owner, whatever it closed.
 - `frontend/src/pages/SettingsPage.tsx`
 - `frontend/src/components/AccessSearch.tsx`
 - `frontend/src/components/AccessByPage.tsx`
+- `frontend/src/components/PageControls.tsx`
 - `frontend/src/components/PageTeamAccess.tsx`
 - `frontend/src/components/PermissionsCard.tsx`
 - `frontend/src/components/PersonAccessCard.tsx`

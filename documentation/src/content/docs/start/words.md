@@ -43,6 +43,7 @@ More on each is in [People and roles](/start/people-and-roles).
 | **Church team** | "The rest of church life: the office, food, missions. Never on the rota or asked to serve." |
 | **Role** | Two things. On a rota it is a job, such as Camera 1. In [Volunteers](/screens/volunteers) it is what somebody is in the app, such as Team Head |
 | **Group** | A heading that a team's roles are sorted under, such as all the camera jobs |
+| **Group of teams** | One name with several teams kept under it on the Teams page. It has no people and no rights of its own |
 | **Join request** | Somebody asking to be on a team. A lead says yes or no |
 | **Invitation** | An email that lets somebody make an account, already pointed at a team |
 
@@ -291,6 +292,7 @@ See [DBS checks](/screens/dbs-checks) and [Personal details and privacy](/data/p
 | **Preview as**, or a preview | Seeing the app the way another kind of person does. The code calls it "View as" |
 | **Blocked** | An account that cannot get in |
 | **Second step** | A code from another app, asked for after the password |
+| **Access and settings card** | The folded card at the foot of each page, with who may do what on it and its settings. The Owner's, until they give it. The code calls it page controls |
 
 See [How rights work](/access/how-rights-work) and [Previews](/access/previews).
 
@@ -303,8 +305,10 @@ See [How rights work](/access/how-rights-work) and [Previews](/access/previews).
 | **Retention** | How long a kind of record is kept |
 | **UTC** | The world's standard clock, which the timed jobs run by. It is the same as the clock in Britain in winter, and one hour behind it in summer |
 | **Weekly clear** | The moment once a week when old things are emptied. The message board goes together with the activity list. Alerts, and the stage layouts of past services, each have a day of their own. All of them start on Tuesday, and the church can change each day |
+| **Church Feedback** | What somebody thinks of the church, sent with their name or without. **Feedback** by itself is about the app |
+| **Anonymous**, on church feedback | Nobody who reads it sees the name but the Owner |
 | **App Health** | The page in Settings that shows what is going wrong in the app and what is growing |
-| **Export** | Saving something from the app as a file. See [Exports](/data/exports) |
+| **Export** | Making a file of something in the app, to download or, for whoever may, to email. See [Exports](/data/exports) |
 
 See [How long things are kept](/data/how-long-things-are-kept).
 
@@ -334,7 +338,10 @@ Some things have one name on the screen and another in the database. When you re
 | Issue | `service_issues` |
 | Debrief | `service_debriefs`, with its lines in `service_debrief_items` |
 | Guest list | `guests` |
-| Feedback | `app_feedback` |
+| Feedback, about the app | `app_feedback` |
+| Church Feedback | `church_feedback`, and `voice` in the keys of its rights |
+| Group of teams | `team_groups` |
+| An export that was emailed | `export_emails` |
 | Registration | `registration_orders`, with the event in `registration_events` |
 | Giver | `givers` |
 | Family | `households` and `household_members` |

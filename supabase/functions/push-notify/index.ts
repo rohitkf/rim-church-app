@@ -59,6 +59,8 @@ const NOTIFICATIONS: Record<string, { label: string; href: string }> = {
   service_issue: { label: 'An issue has been raised for your team', href: '/issues' },
   feedback_received: { label: 'New feedback about the app', href: '/feedback' },
   feedback_answered: { label: 'Your feedback has an answer', href: '/feedback' },
+  church_feedback_received: { label: 'New church feedback', href: '/church-feedback' },
+  church_feedback_answered: { label: 'Your church feedback has an answer', href: '/church-feedback' },
   family_link_request: { label: 'Somebody has added you to their family', href: '/' },
   family_link_answered: { label: 'Your family request was answered', href: '/settings/profile' },
   tour_pushed: { label: 'A tour of the app is waiting for you', href: '/' },
@@ -835,6 +837,7 @@ function deepLink(type: string, referenceId: string | null | undefined): string 
   if (type === 'expense_claim') return `/expenses?claim=${referenceId}`
   if (type === 'purchase_request') return `/purchases?request=${referenceId}`
   if (type === 'service_issue') return `/issues?issue=${referenceId}`
+  if (type === 'church_feedback_received' || type === 'church_feedback_answered') return `/church-feedback?feedback=${referenceId}`
   if (type === 'feedback_received' || type === 'feedback_answered') return `/feedback?feedback=${referenceId}`
   if (type === 'registration_sold_out') return `/registrations/${referenceId}`
   if (type === 'registration_message') return `/registrations/${referenceId}#messages`

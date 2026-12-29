@@ -48,6 +48,7 @@ export function TeamReadinessPanel({
   rows,
   windowFor,
   progress,
+  progressOf = null,
   embedded = false,
   inset = false,
   countdown = true,
@@ -70,6 +71,8 @@ export function TeamReadinessPanel({
    * checklist to do says so. Left out, there are no bars.
    */
   progress?: Map<string, { pct: number | null }>
+  /** Which part of the list `progress` counts, in words, when it is not all of it (countedWords). */
+  progressOf?: string | null
   /** Inside another card: no card of its own. */
   embedded?: boolean
   /** Inside a service's card (Checklists): a panel of its own, a step lighter than the card. */
@@ -181,7 +184,7 @@ export function TeamReadinessPanel({
                         ? `Opens at ${gate!.clock}, the team’s call time`
                         : 'Not ready yet'} />
                 </span>
-                {progress && <ChecklistProgress name={name} pct={progress.get(light.departmentId)?.pct ?? null} />}
+                {progress && <ChecklistProgress name={name} pct={progress.get(light.departmentId)?.pct ?? null} of={progressOf} />}
               </span>
               {may && (
                 <button
@@ -247,9 +250,9 @@ export function TeamReadinessPanel({
  * check another, the sign-off the last — so 100% is every line signed
  * off, not every line ticked. Green only then.
  */
-function ChecklistProgress({ name, pct }: { name: string; pct: number | null }) {
+function ChecklistProgress({ name, pct, of }: { name: string; pct: number | null; of: string | null }) {
   if (pct === null) {
-    return <span className="mt-1.5 block text-label-md text-on-surface-faint">No checklist for this service</span>
+    return <span className="mt-1.5 block text-label-md text-on-surface-faint">{of ? `Nothing to do ${of}` : 'No checklist for this service'}</span>
   }
   const shown = Math.max(0, Math.min(100, Math.round(pct)))
   return (
@@ -260,7 +263,7 @@ function ChecklistProgress({ name, pct }: { name: string; pct: number | null }) 
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={shown}
-        aria-valuetext={`${shown}% of the checklist done`}
+        aria-valuetext={`${shown}% of the checklist done${of ? `, ${of}` : ''}`}
         className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-raised-strong"
       >
         <span

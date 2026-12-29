@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
+import { everyRow } from './everyRow'
 import { looksLikeEmail } from './emailDelivery'
 import { parsePounds, pounds } from './money'
 import { toIso } from './monthGrid'
@@ -135,13 +136,16 @@ export const invitesKey = (eventId: string) => [...REGISTRATIONS_KEY, 'invites',
 
 /** An event's invitation links, newest first. */
 export async function fetchInvites(eventId: string): Promise<Invite[]> {
-  const { data, error } = await supabase
-    .from('registration_invites')
-    .select(INVITE_COLUMNS)
-    .eq('event_id', eventId)
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  return z.array(inviteSchema).parse(data ?? [])
+  const rows = await everyRow((first, last) =>
+    supabase
+      .from('registration_invites')
+      .select(INVITE_COLUMNS)
+      .eq('event_id', eventId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(first, last),
+  )
+  return z.array(inviteSchema).parse(rows)
 }
 
 /** The discount an invitation carries, in the shape the sums take; null when it carries none. */

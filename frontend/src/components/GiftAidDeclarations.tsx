@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ActionButton, SegmentedControl, Tile } from './Surface'
 import { SearchField } from './SearchField'
 import { GiverSheet } from './GivingSheets'
-import { downloadFile } from '../lib/downloadFile'
+import { giveFile } from '../lib/giveFile'
 import { matchScore } from '../lib/searchMatch'
 import {
   DECLARATION_SHEET_HEADINGS,
@@ -70,7 +70,7 @@ export function GiftAidDeclarations({ book, onChanged }: { book: GivingBook; onC
   const shownNone = none.filter(has)
   const total = view === 'none' ? none.length : listed.length
   const found = view === 'none' ? shownNone.length : shown.length
-  const download = () => downloadFile(new TextEncoder().encode(toCsv([DECLARATION_SHEET_HEADINGS, ...declarationSheetRows(rows)])), `gift-aid-declarations-${today}.csv`, 'text/csv')
+  const download = () => giveFile(new TextEncoder().encode(toCsv([DECLARATION_SHEET_HEADINGS, ...declarationSheetRows(rows)])), `gift-aid-declarations-${today}.csv`, 'text/csv')
 
   return (
     <div className="flex flex-col gap-4">

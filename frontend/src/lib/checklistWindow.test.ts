@@ -118,14 +118,14 @@ describe('let through before the call time', () => {
   it('says what is waiting, for whom, and when', () => {
     const day = 'Sunday, 6 September 2026'
     expect(holdWords({ window: win('05:00:00'), dayLabel: day, remind: true, lights: true })).toBe(
-      'The reminder and the teams’ ready lights open at the call time: 06:30 on Sunday, 6 September 2026.',
+      'The teams’ ready lights open and the reminder appears at the call time: 06:30 on Sunday, 6 September 2026.',
     )
-    expect(holdWords({ window: win('05:00:00'), dayLabel: day, remind: true, lights: false })).toBe('The reminder opens at the call time: 06:30 on Sunday, 6 September 2026.')
-    expect(holdWords({ window: win('05:00:00'), dayLabel: day, remind: false, lights: true, first: true })).toBe(
+    expect(holdWords({ window: win('05:00:00'), dayLabel: day, remind: true, lights: false })).toBe('The reminder appears at the call time: 06:30 on Sunday, 6 September 2026.')
+    expect(holdWords({ window: win('05:00:00'), dayLabel: day, remind: false, lights: true, which: 'first' })).toBe(
       'The teams’ ready lights open at the first call time: 06:30 on Sunday, 6 September 2026.',
     )
     expect(holdWords({ window: win('05:00:00', true), dayLabel: day, remind: true, lights: true })).toBe(
-      'Open to you now, as the Owner. Everybody else waits for the call time: 06:30 on Sunday, 6 September 2026.',
+      'The teams’ ready lights are open to you now, as the Owner. For everybody else they open at the call time: 06:30 on Sunday, 6 September 2026. The reminder appears then too.',
     )
   })
 })

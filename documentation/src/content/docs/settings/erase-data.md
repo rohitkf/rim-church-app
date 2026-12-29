@@ -135,7 +135,7 @@ Teams, roles, members, service templates, inventory, accounts, clock-ins and tea
 | [Inventory](/screens/inventory) | Every item, its history, its papers and its categories |
 | [Purchase requests](/screens/purchase-requests) | All of them |
 | [Accounts](/screens/volunteers) | Every account except yours and the Owner's, with the person's details, DBS record, clock-ins, devices and choices |
-| What people asked for | The [prayer requests](/screens/prayer-requests), [call requests](/screens/call-requests) and [feedback](/screens/feedback) of those accounts |
+| What people asked for | The [prayer requests](/screens/prayer-requests), [call requests](/screens/call-requests), [feedback](/screens/feedback) and [church feedback](/screens/church-feedback) of those accounts |
 | [Pastor's diary](/screens/pastors-diary) | The diaries of those accounts, and the meetings they asked for |
 | What those accounts sent or were given | [Alerts](/settings/send-an-alert) they sent, their place among those who give the final approval on checklists, and the addresses their claim emails go to |
 
@@ -145,6 +145,7 @@ Teams, roles, members, service templates, inventory, accounts, clock-ins and tea
 |---|---|
 | All settings, the logo and the look | Nothing in the settings hall is put back to how the app ships |
 | The rights of each role in [Access & Privileges](/settings/access-and-privileges) | Rights given to a team or a person go with that team or person |
+| [Groups of teams](/screens/teams) | The names stay on the Teams page, with nothing under them. They can be deleted there |
 | [Songs](/screens/songs) | The whole library |
 | [Prayer lists](/screens/prayer-requests) | The lists stay, without the requests of the accounts that are gone |
 | [Church updates](/screens/church-updates), [app notices](/settings/app-notices) and events for the whole church | They are not tied to a team |

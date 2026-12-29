@@ -51,9 +51,9 @@ describe('what the edge functions import', () => {
     imports: outsideImports(source),
   }))
 
-  it('reads all five functions', () => {
+  it('reads all six functions', () => {
     const functions = new Set(files.map((f) => f.name.split('/')[0]))
-    expect([...functions].sort()).toEqual(['clock-in-address', 'invite', 'push-notify', 'registration-email', 'registration-email-status'])
+    expect([...functions].sort()).toEqual(['clock-in-address', 'export-email', 'invite', 'push-notify', 'registration-email', 'registration-email-status'])
   })
 
   it('finds an import however it is written, and not the word “from” in an email', () => {
@@ -93,6 +93,6 @@ describe('what the edge functions import', () => {
     }
     expect([...versions.keys()], JSON.stringify(Object.fromEntries(versions))).toHaveLength(1)
     // Every function talks to the database, so every function has it.
-    expect([...versions.values()][0].filter((name) => name.endsWith('/index.ts'))).toHaveLength(5)
+    expect([...versions.values()][0].filter((name) => name.endsWith('/index.ts'))).toHaveLength(6)
   })
 })

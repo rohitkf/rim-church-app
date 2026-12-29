@@ -90,7 +90,7 @@ Each page's program is a file of its own, fetched the first time somebody goes t
 | `/clock-in`, `/on-my-way` | [Clock in](/screens/clock-in), [arrivals](/screens/arrivals) |
 | `/departments`, `/departments/…` | [Teams](/screens/teams), [one team](/screens/team-page) |
 | `/inventory`, `/inventory/…`, `/inventory/scan/…` | [Inventory](/screens/inventory), [a team's](/screens/inventory-team), [a scanned label](/screens/inventory-scan) |
-| `/messages`, `/team-chat`, `/polls`, `/updates`, `/feedback` | [Message board](/screens/messages), [team chat](/screens/team-chat), [polls](/screens/polls), [church updates](/screens/church-updates), [feedback](/screens/feedback) |
+| `/messages`, `/team-chat`, `/polls`, `/updates`, `/church-feedback`, `/feedback` | [Message board](/screens/messages), [team chat](/screens/team-chat), [polls](/screens/polls), [church updates](/screens/church-updates), [church feedback](/screens/church-feedback), [feedback](/screens/feedback) |
 | `/volunteers`, `/volunteers/…`, `/families`, `/dbs` | [Volunteers](/screens/volunteers), [a person](/screens/person), [families](/screens/families), [DBS checks](/screens/dbs-checks) |
 | `/registrations`, `/registrations/new`, `/registrations/…`, `/registrations/…/edit`, `/door` | [Registrations](/screens/registrations), [one event](/screens/registration-event), [the editor](/screens/registration-editor), [reception](/screens/reception) |
 | `/giving`, `/giving-records`, `/expenses`, `/purchases`, `/church-card` | [Giving](/screens/giving), [giving records](/screens/giving-records), [expense claims](/screens/expense-claims), [purchase requests](/screens/purchase-requests), [the church card](/screens/church-card) |
@@ -199,7 +199,7 @@ Some things change rarely and are believed for longer.
 
 ### Live changes
 
-When somebody changes something, everybody else's screen follows by itself. The database announces which table changed and nothing more, over one connection that every open app shares. The app has a list of 129 tables, each with the reads that depend on it, and reads those again.
+When somebody changes something, everybody else's screen follows by itself. The database announces which table changed and nothing more, over one connection that every open app shares. The app has a list of 134 tables, each with the reads that depend on it, and reads those again.
 
 - Changes that arrive together are gathered for about a tenth of a second and handled once.
 - The announcement says only "this table changed". Each app then reads it again under its own rights, so nobody is told anything they may not see.

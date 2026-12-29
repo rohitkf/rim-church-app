@@ -69,14 +69,14 @@ The tour is a ladder. You get the chapters for your own standing and for every o
 |---|---|---|
 | **Welcome** | Everybody | The welcome, **How a Sunday works here** |
 | **Finding your way** | Everybody | The bar at the bottom, the search, what wants you, your account, the dashboard, saying whether you are at church, a notice from the church |
-| **What's on** | Everybody | Calendar, planning a service, Church Updates, Polls, Stage Layout, Giving, Prayer Requests, Call Requests, Feedback, your profile, your account, and finding a team if you are not on one |
+| **What's on** | Everybody | Calendar, planning a service, Church Updates, Polls, Stage Layout, Giving, Prayer Requests, Call Requests, Church Feedback, Feedback, your profile, your account, and finding a team if you are not on one |
 | **Your Sunday** | On a team | Availability, Team Rota, your sessions, clocking in, Checklists |
 | **Your team** | On a team | Teams, Set Lists, Songs, Countdown, Inventory, Debriefs, Issues |
 | **Talking** | On a team | Message Board, Team Chat |
 | **Events, families, DBS, claims and the diary** | Whoever may open any of them | Registrations, Reception, who works the door, Families, DBS Checks, Expense Claims, Purchase Requests, Church Card Tracker, Church Staff Rota, Pastor's Diary |
 | **Leading a team** | Team Head or Assisting Head | Building the rota, chasing answers, Ready for service, call times, who has arrived, Arrivals, Guest Pastors, Giving Records, your team's page, sending an alert |
-| **Running the app** | Admin | Settings, Access & Privileges, General, Page by Page, Menu, Onboarding, Clock In, Volunteers, Teams, previewing as somebody else |
-| **The Owner's keys** | Owner | The contact book, ownership, everyone's feedback, previewing as an Admin, App Notices, App Health, App Look, the app's mark, the video tutorial, Documentation, Check all, Erase Data |
+| **Running the app** | Admin | Settings, Access & Privileges, General, Page by Page, Menu, Onboarding, Clock In, Volunteers, emailing an export, Teams, previewing as somebody else |
+| **The Owner's keys** | Owner | The contact book, ownership, everyone's feedback, everyone's church feedback, the settings at the foot of every page, previewing as an Admin, App Notices, App Health, App Look, the app's mark, the video tutorial, Documentation, Check all, Erase Data |
 
 A chapter with nothing left in it for you is not shown. When you are added to a team, the team chapters are new to you, so they open by themselves, at once if the app is open.
 

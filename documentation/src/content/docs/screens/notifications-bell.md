@@ -265,6 +265,8 @@ A new registration by itself tells nobody.
 | That offer is accepted or declined | Whoever made it | The same | The Dashboard |
 | Feedback is sent in | The Owner, and whoever holds `feedback.manage` | What kind it is, and its first line | [Feedback](/screens/feedback), on that one |
 | Your feedback is picked up, answered or finished | You | "Your feedback is being looked into.", "has been answered.", "has a reply." or "has been dealt with." | Feedback, on that one |
+| Church feedback is sent in | The Owner, and whoever holds `voice.manage` | Its first line, and never who it is from | [Church Feedback](/screens/church-feedback), on that one |
+| Your church feedback is picked up, answered or finished | You | "Your church feedback has a reply.", "is being looked into.", "has been dealt with." or "has been updated." | Church Feedback, on that one |
 | The church sends you the tour | You | "A tour of the app is waiting for you. It opens the next time you open the app." | The Dashboard |
 | The church asks you to finish setting up | You | "A few things are still to do to finish setting up the app. Open it to see them." | The Dashboard |
 | The church asks you to allow location | You | "Please allow location for the app on this phone, so you can clock in on Sunday. Tap to see how." | The page that shows how, `/location` |

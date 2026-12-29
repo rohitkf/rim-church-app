@@ -117,6 +117,8 @@ With nothing typed, the page is a list of sections, in this order:
 
 ### A person's card
 
+On a phone each card is one short row: the initials, the name with its labels, and one line of the teams they are on, such as "Audio (Team Head), Welcome". The arrow at the end of the row opens the rest of the card and shuts it again. From a tablet up, the whole card is always there. What you opened is forgotten when you leave the page.
+
 | What you see | What it does or means | When it shows or who sees it |
 |---|---|---|
 | Two letters in a circle | Their initials | Always |
@@ -283,7 +285,7 @@ To mark it, tick what you did under **What you checked**: **Checked online, and 
 
 ### The export sheet
 
-**Export** makes an Excel file on your own device, named `rim-volunteers-` and the date. The sheet is headed **Export volunteers**.
+**Export** makes an Excel file on your own device, named `rim-volunteers-` and the date. The sheet is headed **Export volunteers**. When the file is made it downloads. Somebody who may email exports is asked what to do with the file first: see [Emailing a file](/data/exports#emailing-a-file).
 
 | Choice | Starts | What it does |
 |---|---|---|
@@ -293,7 +295,7 @@ To mark it, tick what you did under **What you checked**: **Checked online, and 
 | **Include compliance details** | On, for `people.compliance` | Adds a sheet of visa and DBS details |
 | **Include families and addresses** | On, for `people.contacts` | Adds a **Families** and a **Children** sheet |
 
-The button says **Export**, **Building…** while it works, or **Pick a team** when no team is ticked. **Cancel** closes the sheet. It becomes **Done** when the file was saved without a part that could not be read.
+The button says **Export**, **Building…** while it works, or **Pick a team** when no team is ticked. **Cancel** closes the sheet. It becomes **Done** when the file was made without a part that could not be read.
 
 | Sheet | One line for each | What is on it |
 |---|---|---|
@@ -465,7 +467,7 @@ How phone messages work is in [Phone messages](/messages/phone-push).
 | Guests | `guests` | Until removed, with their places on teams, on the rota and on sessions. One who joined is kept, under **Now members** | [Teams](/database/teams) |
 | Families | `households`, `household_members` | Until unlinked or removed. A household with no account left in it is deleted, with whoever was written into it | [Families](/database/families) |
 | DBS details and their history | `dbs_details`, `dbs_log` | Details until the person says they have none, or the account goes. The history until the account goes | [Families](/database/families) |
-| The export | Nowhere in the app. It is only on your device | Yours to delete | [Exports](/data/exports) |
+| The export | Nowhere in the app. It is on your device, and with whoever it was emailed to | Yours to delete | [Exports](/data/exports) |
 
 ## Settings that change this page
 
@@ -508,7 +510,7 @@ Messages from the rest of the page:
 | A name could not be looked up for another reason | **Could not look that name up. Try again in a moment.** |
 | Linking a husband or wife to somebody who already has one | A message saying they already have a husband or wife linked, and to unlink them first |
 | Linking a child who already has a parent in another household | A message saying the child is already linked to a parent, and what to do |
-| Part of the export could not be read | "The file is saved, without …: that could not be read just now. Export again to try for it." |
+| Part of the export could not be read | "The file was made without …: that could not be read just now. Export again to try for it." |
 | An answer to an offer of ownership, or its withdrawal, did not work | **That did not go through.** |
 | Anything else with a guest | **Could not add that guest.**, **Could not save that change.**, **Could not link that guest.**, **Could not remove that guest — they may still be named on a service.** |
 | Anything else with a DBS or an invitation | **Could not mark it verified.**, **Could not take the check back.**, **Could not remove that invitation.** |

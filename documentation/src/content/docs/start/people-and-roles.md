@@ -63,6 +63,8 @@ There is one Owner. The Owner may do everything in every part of the app, and no
 | Blocking or removing an Admin | [Volunteers](/screens/volunteers) |
 | Seeing the app as an Admin would | [Previews](/access/previews) |
 | Choosing the look of the app for everybody | [App Look](/settings/app-look) |
+| Seeing who sent anonymous church feedback, and deleting what somebody sent | [Church Feedback](/screens/church-feedback) |
+| The card with a page's access and settings at its foot, and giving it to somebody | [Every page](/screens/app-frame#a-pages-access-and-settings) |
 | Opening this documentation | Settings, in the room [Documentation](/settings/documentation) |
 | Deleting an expense claim that has been paid | [Expense Claims](/screens/expense-claims) |
 | Deleting anybody's purchase request | [Purchase Requests](/screens/purchase-requests) |
@@ -76,7 +78,7 @@ Being allowed to do something is not the same as being asked to. The Owner may a
 
 ## Admin
 
-An Admin runs the app day to day. Out of the box an Admin's cell is **Yes** on almost every right that can be given, for the whole church. Two start at No: keeping the staff rota (`staff.manage`), and keeping the church card tracker (`card.manage`). The Owner can take any of them away.
+An Admin runs the app day to day. Out of the box an Admin's cell is **Yes** on almost every right that can be given, for the whole church. Three start at No: keeping the staff rota (`staff.manage`), keeping the church card tracker (`card.manage`), and the card at the foot of each page (`app.page_controls`). The Owner can take any of them away.
 
 **How it is given.** On [Volunteers](/screens/volunteers), open the three dots on the person's card and press **Make admin**. It is done at once, with no question. The right is `people.admins`.
 
@@ -93,6 +95,7 @@ An Admin runs the app day to day. Out of the box an Admin's cell is **Yes** on a
 | People | Read everybody's contact details, invite, add to teams, block and remove accounts |
 | Money | Handle and decide expense claims, approve and buy purchases, keep giving records |
 | Events | Make registrations, take payments, work the door |
+| Feedback | Read and answer what people say about the church and about the app |
 | Settings | Every room of [Settings](/settings/hall) but **App Look** and **Documentation**, and the grid itself (`app.permissions`) |
 
 **What an Admin does not do.** The things done as Overwatch, which are only Overwatch's: `issue.as_overwatch` and `debrief.as_overwatch`. An Admin cannot block or remove the Owner or another Admin.
@@ -117,7 +120,7 @@ Overwatch is for somebody who should see how every team is doing without running
 | Write in team chats | `msg.chat` |
 | Make polls | `msg.polls` |
 
-They can also ask for a call and for a time in the Pastor's diary, as everybody can.
+They can also ask for a call, ask for a time in the Pastor's diary and send [Church Feedback](/screens/church-feedback), as everybody can.
 
 ## Pastor
 
@@ -250,9 +253,9 @@ Everybody who signs in is a Church Member. Somebody who has no role and is on no
 
 **How it ends.** They delete their own account in [Settings › Your account](/settings/your-account), or somebody with `people.remove` removes it.
 
-**What they see.** [Dashboard](/screens/dashboard), [Calendar](/screens/calendar), [Service Planner](/screens/service-planner), [Set Lists](/screens/set-lists), [Songs](/screens/songs), [Stage Layout](/screens/stage-layout), [Church Updates](/screens/church-updates), [Polls](/screens/polls), [Giving](/screens/giving), [Prayer Requests](/screens/prayer-requests), [Call Requests](/screens/call-requests) and [Pastor's Diary](/screens/pastors-diary). They read the planner and the set lists, and do not change them.
+**What they see.** [Dashboard](/screens/dashboard), [Calendar](/screens/calendar), [Service Planner](/screens/service-planner), [Set Lists](/screens/set-lists), [Songs](/screens/songs), [Stage Layout](/screens/stage-layout), [Church Updates](/screens/church-updates), [Polls](/screens/polls), [Giving](/screens/giving), [Church Feedback](/screens/church-feedback), [Prayer Requests](/screens/prayer-requests), [Call Requests](/screens/call-requests) and [Pastor's Diary](/screens/pastors-diary). They read the planner and the set lists, and do not change them.
 
-**What they do.** Ask for prayer and pray for others, ask for a call (`calls.ask`), ask for a time in the Pastor's diary (`diary.book`), vote in polls, and keep their own profile.
+**What they do.** Ask for prayer and pray for others, ask for a call (`calls.ask`), ask for a time in the Pastor's diary (`diary.book`), say what they think of the church (`voice.send`), vote in polls, and keep their own profile.
 
 **What they do not do.** Out of the box they cannot open Teams or ask to join one. A Head or an Admin adds them.
 
@@ -277,7 +280,7 @@ Out of the box. "Team" means only the teams they are on. "Every team" means that
 |---|---|---|---|---|---|---|
 | Dashboard, Calendar, Service Planner | Yes | Yes | Yes | Yes | Yes | Yes |
 | Set Lists, Songs, Stage Layout | Yes | Yes | Yes | Yes | Yes | Yes |
-| Church Updates, Polls, Giving | Yes | Yes | Yes | Yes | Yes | Yes |
+| Church Updates, Polls, Church Feedback, Giving | Yes | Yes | Yes | Yes | Yes | Yes |
 | Prayer Requests, Call Requests, Pastor's Diary | Yes | Yes | Yes | Yes | Yes | Yes |
 | Availability, Team Rota, Teams, Team Chat | Yes | Reads all | If on a team | Team | Team | No |
 | Checklists | Yes | Their own roles | If on a team | Team | Team | No |

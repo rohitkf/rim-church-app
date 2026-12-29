@@ -208,6 +208,14 @@ export function VolunteersPage() {
   const [dbsOf, setDbsOf] = useState<Volunteer | null>(null)
   const [exporting, setExporting] = useState(false)
   const [inviting, setInviting] = useState(false)
+  /** The cards opened on a phone, one place on the page each: somebody on two teams has two. */
+  const [openCards, setOpenCards] = useState<ReadonlySet<string>>(new Set())
+  const toggleCard = (key: string) =>
+    setOpenCards((was) => {
+      const next = new Set(was)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
 
   // The guest list, for the search box: read here, above every early return, and shared with the Guests card.
   const guestRoll = useGuests()
@@ -462,7 +470,12 @@ export function VolunteersPage() {
 
   /** One person's card. The signed-in user's own is tinted and pinned at
    *  the top, and appears again under each team they're on. */
-  function renderCard(v: Volunteer, highlight = false) {
+  function renderCard(v: Volunteer, where: string) {
+    const highlight = v.id === me?.id
+    // On a phone a card is a row until it is opened; from `sm` up it is always whole.
+    const cardKey = `${where}-${v.id}`
+    const open = openCards.has(cardKey)
+    const detailsId = `person-${cardKey}`
     const myGrants = grants.filter((g) => g.user_id === v.id)
     const adminGrant = myGrants.find((g) => g.role_type === 'admin')
     const overwatchGrant = myGrants.find((g) => g.role_type === 'overwatch')
@@ -521,7 +534,7 @@ export function VolunteersPage() {
           badges now wrap under the name when there is no room beside it,
           and the email breaks rather than hides.
         */}
-        <div className="flex items-start gap-3 p-5 pb-4">
+        <div className={`flex items-start gap-3 sm:p-5 sm:pb-4 ${open ? 'p-4' : 'p-3'}`}>
           <span
             aria-hidden="true"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-raised font-mono text-label-md text-on-surface-variant"
@@ -574,7 +587,18 @@ export function VolunteersPage() {
                 </span>
               )}
             </div>
-            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            {!open && (
+              <p className="mt-0.5 text-body-sm text-on-surface-variant [overflow-wrap:anywhere] sm:hidden">
+                {[
+                  ...shownDeptIds.map((id) => {
+                    const standing = designationFor(myGrants, id)
+                    return `${deptById.get(id)?.name ?? 'Unknown team'}${standing === ROLE_NAME.member ? '' : ` (${standing})`}`
+                  }),
+                  ...guest.map((m) => `${deptById.get(m.department_id)?.name ?? 'Unknown team'} (Guest)`),
+                ].join(', ') || 'Not on a team yet'}
+              </p>
+            )}
+            <div className={`mt-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 sm:flex ${open ? 'flex' : 'hidden'}`}>
               {/* How old they are, for whoever is sent dates of birth (people.ages): the date
                   comes back empty for anybody else, and then nothing is drawn. A date that
                   cannot be theirs (born today) is said to need correcting, not shown as 0. */}
@@ -626,15 +650,26 @@ export function VolunteersPage() {
             </div>
             {/* For whoever may block: when, by whom, and the note they left themselves. */}
             {block && (
-              <p className="mt-1 text-label-md text-on-surface-variant [overflow-wrap:anywhere]">
+              <p className={`mt-1 text-label-md text-on-surface-variant [overflow-wrap:anywhere] sm:block ${open ? '' : 'hidden'}`}>
                 Blocked {momentWords(block.blocked_at)}
                 {block.blocked_by && nameOf.get(block.blocked_by) ? ` by ${nameOf.get(block.blocked_by)}` : ''}
                 {block.reason ? `: ${block.reason}` : ''}
               </p>
             )}
           </div>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={detailsId}
+            aria-label={`Details of ${v.first_name} ${v.last_name}`}
+            onClick={() => toggleCard(cardKey)}
+            className="tap -my-0.5 -mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-on-surface-variant sm:hidden"
+          >
+            <Chevron open={open} />
+          </button>
         </div>
 
+        <div id={detailsId} className={`sm:block ${open ? '' : 'hidden'}`}>
         <div className="grid grid-cols-1 gap-px bg-border-subtle sm:grid-cols-2">
           <div className="bg-surface-lowest p-5">
             <div className="font-mono text-label-sm text-on-surface-faint">
@@ -962,6 +997,7 @@ export function VolunteersPage() {
             </span>
           </div>
         )}
+        </div>
       </li>
     )
   }
@@ -1053,14 +1089,14 @@ export function VolunteersPage() {
         {/* While somebody is being looked for the teams step aside: each
             person once, best match first, with everything on their card. */}
         {searching && found.length > 0 && (
-          <ul data-testid="volunteers-found" className="mt-4 flex flex-col gap-4">
-            {found.map((v) => renderCard(v, v.id === me?.id))}
+          <ul data-testid="volunteers-found" className="mt-4 flex flex-col gap-2 sm:gap-4">
+            {found.map((v) => renderCard(v, 'found'))}
           </ul>
         )}
 
         {!searching && (
         <div className="mt-6 flex flex-col gap-8">
-          {me && <ul className="flex flex-col gap-4">{renderCard(me, true)}</ul>}
+          {me && <ul className="flex flex-col gap-4">{renderCard(me, 'me')}</ul>}
 
           {teamGroups.map(({ dept, people }) => (
             <section key={dept.id}>
@@ -1088,9 +1124,9 @@ export function VolunteersPage() {
               <ul
                 id={`volunteers-${dept.id}`}
                 hidden={!sectionOpen(dept.id)}
-                className="mt-4 flex flex-col gap-4"
+                className="mt-4 flex flex-col gap-2 sm:gap-4"
               >
-                {people.map(({ volunteer }) => renderCard(volunteer, volunteer.id === me?.id))}
+                {people.map(({ volunteer }) => renderCard(volunteer, dept.id))}
               </ul>
             </section>
           ))}
@@ -1115,9 +1151,9 @@ export function VolunteersPage() {
               <ul
                 id="volunteers-admins"
                 hidden={!sectionOpen('admins')}
-                className="mt-4 flex flex-col gap-4"
+                className="mt-4 flex flex-col gap-2 sm:gap-4"
               >
-                {adminsOnNoTeam.map((v) => renderCard(v, v.id === me?.id))}
+                {adminsOnNoTeam.map((v) => renderCard(v, 'admins'))}
               </ul>
             </section>
           )}
@@ -1142,9 +1178,9 @@ export function VolunteersPage() {
               <ul
                 id="volunteers-overwatch"
                 hidden={!sectionOpen('overwatch')}
-                className="mt-4 flex flex-col gap-4"
+                className="mt-4 flex flex-col gap-2 sm:gap-4"
               >
-                {overwatchOnNoTeam.map((v) => renderCard(v, v.id === me?.id))}
+                {overwatchOnNoTeam.map((v) => renderCard(v, 'overwatch'))}
               </ul>
             </section>
           )}
@@ -1172,9 +1208,9 @@ export function VolunteersPage() {
               <ul
                 id="volunteers-unattached"
                 hidden={!sectionOpen(UNATTACHED)}
-                className="mt-4 flex flex-col gap-4"
+                className="mt-4 flex flex-col gap-2 sm:gap-4"
               >
-                {onNoTeam.map((v) => renderCard(v, v.id === me?.id))}
+                {onNoTeam.map((v) => renderCard(v, UNATTACHED))}
               </ul>
             </section>
           )}

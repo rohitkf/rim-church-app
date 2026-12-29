@@ -87,6 +87,18 @@ describe('requests to be clocked in', () => {
     expect(screen.queryByRole('listitem')).toBeNull()
   })
 
+  it('gives way to what stands in for it only once there is nothing to show', async () => {
+    state.requests = [request()]
+    const { unmount } = render(<QueryClientProvider client={new QueryClient()}><ClockInRequests otherwise={<p>Open</p>} /></QueryClientProvider>)
+    expect(screen.queryByText('Open')).toBeNull()
+    expect(await screen.findByRole('listitem')).toBeInTheDocument()
+    expect(screen.queryByText('Open')).toBeNull()
+    unmount()
+    state.requests = []
+    render(<QueryClientProvider client={new QueryClient()}><ClockInRequests otherwise={<p>Open</p>} /></QueryClientProvider>)
+    expect(await screen.findByText('Open')).toBeInTheDocument()
+  })
+
   it('says who, when they asked, and where their phone thought they were', async () => {
     state.requests = [request()]
     show()

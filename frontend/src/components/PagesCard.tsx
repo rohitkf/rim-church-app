@@ -9,7 +9,7 @@ import { isPageCapability, levelsFrom } from '../lib/pageCells'
 import { withGrants, withPageAccess } from '../lib/permissionMatrix'
 import { capabilitiesIn } from '../lib/changePreview'
 import { applyGrantChanges, touchedBy } from '../lib/grantPreview'
-import { PAGE_ROOMS, SETTINGS_PAGES, capabilitiesFor, pageForSlug, pageSlug, type SettingsPage } from '../lib/pageSettings'
+import { SETTINGS_PAGES, capabilitiesFor, pageForSlug, pageSlug, roomsFor, type SettingsPage } from '../lib/pageSettings'
 import { APP, SETTINGS_CATALOG, columnsOf, settingsForPage } from '../lib/settingsCatalog'
 import { usePermissionDraft } from '../lib/usePermissionDraft'
 import { useSettingsDraft } from '../lib/useSettingsDraft'
@@ -17,7 +17,6 @@ import { fetchDepartments } from '../lib/queries'
 import type { AppSettings } from '../lib/appSettings'
 import { controlGrantChanges, controlsFromGrants, type PlannerControls } from '../lib/plannerControls'
 import { PERMISSIONS_KEY, usePermissions } from '../lib/usePermissions'
-import { maySee, sectionFor } from '../lib/settingsSections'
 import { useErrorText } from '../lib/useErrorText'
 import { supabase } from '../lib/supabaseClient'
 import { useQueryClient } from '@tanstack/react-query'
@@ -30,6 +29,7 @@ import { QueryState } from './QueryState'
 import { notRead } from '../lib/notRead'
 import { SaveBar, SettingList } from './SettingRows'
 import { SettingEntries } from './SettingEntry'
+import { ToSave } from './ToSave'
 import { Eyebrow, IconBadge, Tile } from './Surface'
 import { PAGE_GROUP_TONES, opensSaying } from '../lib/pageGroups'
 import { sameValue } from '../lib/sameValue'
@@ -60,7 +60,8 @@ const ALL_KEYS = [...columnsOf(SETTINGS_CATALOG)] as (keyof AppSettings)[]
 
 const same = sameValue
 
-export function PagesCard() {
+/** `only`: one page's settings alone, open, for the card at that page's foot (components/PageControls). */
+export function PagesCard({ only }: { only?: string } = {}) {
   const settings = useAppSettings()
   const room = useSettingsDraft(ALL_KEYS)
   const perms = usePermissionDraft()
@@ -83,11 +84,11 @@ export function PagesCard() {
   // `#rota` opens the Team Rota section and scrolls to it, so a page can
   // be linked to rather than described.
   useEffect(() => {
-    const page = pageForSlug(hash.replace(/^#/, ''))
+    const page = only ? undefined : pageForSlug(hash.replace(/^#/, ''))
     if (!page) return
     setOpen((s) => new Set(s).add(page.to))
     window.requestAnimationFrame(() => document.getElementById(`page-${pageSlug(page.to)}`)?.scrollIntoView?.({ block: 'start' }))
-  }, [hash])
+  }, [hash, only])
 
   const draft = room.draft
   const storedRow = room.query.data ?? {}
@@ -163,40 +164,46 @@ export function PagesCard() {
     setSaved(true)
   }
 
-  const groups = [...new Set(SETTINGS_PAGES.map((p) => p.group))]
+  const pages = only ? SETTINGS_PAGES.filter((p) => p.to === only) : SETTINGS_PAGES
+  const groups = [...new Set(pages.map((p) => p.group))]
 
   return (
     <QueryState isLoading={notRead(room.query)} error={room.query.error}>
       {draft && (
         <div className="flex flex-col gap-4">
           {/* On a phone the words take the width and Open all sits under them, not beside in a squeezed column. */}
-          <div className="flex flex-col items-start gap-2 px-1 sm:flex-row sm:justify-between sm:gap-3">
-            <p className="text-body-sm text-on-surface-variant">
-              Each page’s own settings: its clocks and windows, what it keeps and what it shows. A clock that keeps
-              things deletes them when it runs out — it does not hide them; “For ever” is never cleared. What a page
-              shows changes only what is drawn, never who may see it: that is Access &amp; Privileges › By page.
-              Nothing changes for anybody until Save.
-            </p>
-            <button
-              type="button"
-              onClick={() => setOpen(allOpen ? new Set() : new Set(SETTINGS_PAGES.map((p) => p.to)))}
-              className="tap -ml-2 shrink-0 rounded-full px-2 py-1 text-label-md text-accent-blue-soft hover:text-on-surface sm:ml-0"
-            >
-              {allOpen ? 'Fold all' : 'Open all'}
-            </button>
-          </div>
+          {!only && (
+            <div className="flex flex-col items-start gap-2 px-1 sm:flex-row sm:justify-between sm:gap-3">
+              <p className="text-body-sm text-on-surface-variant">
+                Each page’s own settings: its clocks and windows, what it keeps and what it shows. A clock that keeps
+                things deletes them when it runs out — it does not hide them; “For ever” is never cleared. What a page
+                shows changes only what is drawn, never who may see it: that is Access &amp; Privileges › By page.
+                Nothing changes for anybody until Save.
+              </p>
+              <button
+                type="button"
+                onClick={() => setOpen(allOpen ? new Set() : new Set(SETTINGS_PAGES.map((p) => p.to)))}
+                className="tap -ml-2 shrink-0 rounded-full px-2 py-1 text-label-md text-accent-blue-soft hover:text-on-surface sm:ml-0"
+              >
+                {allOpen ? 'Fold all' : 'Open all'}
+              </button>
+            </div>
+          )}
 
           {groups.map((group) => (
-            <section key={group} aria-label={group}>
-              <h2 className="px-2">
-                <Eyebrow>{group}</Eyebrow>
-              </h2>
-              <ul className="mt-2 flex flex-col gap-2">
-                {SETTINGS_PAGES.filter((p) => p.group === group).map((page) => (
+            <section key={group} aria-label={only ? undefined : group}>
+              {!only && (
+                <h2 className="px-2">
+                  <Eyebrow>{group}</Eyebrow>
+                </h2>
+              )}
+              <ul className={`flex flex-col gap-2 ${only ? '' : 'mt-2'}`}>
+                {pages.filter((p) => p.group === group).map((page) => (
                   <PageSection
                     key={page.to}
                     page={page}
-                    open={open.has(page.to)}
+                    bare={!!only}
+                    open={!!only || open.has(page.to)}
                     onToggle={() => toggleIn(setOpen, page.to)}
                     entries={settingsForPage(page.to)}
                     areas={capabilitiesFor(areas, page.to)}
@@ -233,10 +240,7 @@ export function PagesCard() {
           ))}
 
           {(editable || maySettings) && changed && (
-            <Tile tone="warning" as="section">
-              <h2 className="text-body-md font-medium text-on-surface">
-                {changeCount === 1 ? 'One change' : `${changeCount} changes`} to save
-              </h2>
+            <ToSave count={changeCount} nested={!!only}>
               <ul aria-label="Changes to save" className="mt-2 flex flex-col gap-1">
                 {changedSettings.map((e) => (
                   <li key={e.id} className="text-body-sm text-on-surface-variant">
@@ -248,17 +252,19 @@ export function PagesCard() {
                 )}
               </ul>
               <ChangeEffects touched={touched} before={before} after={after} />
-            </Tile>
+            </ToSave>
           )}
 
-          {(editable || maySettings) && (
+          {/* Nothing to save where a page's settings are all in a room of their own. */}
+          {(editable || maySettings) && (!only || settingsForPage(only).length > 0) && (
             <SaveBar
               changed={changed}
               saving={perms.saving || room.saving}
               saved={(saved || room.saved) && !changed}
               error={controlsError ?? perms.error ?? room.error}
               onSave={saveAll}
-              label="Save"
+              // Beside the rules' own Save, on the page's foot.
+              label={only ? 'Save settings' : 'Save'}
             />
           )}
 
@@ -271,6 +277,7 @@ export function PagesCard() {
 
 function PageSection({
   page,
+  bare,
   open,
   onToggle,
   entries,
@@ -286,6 +293,8 @@ function PageSection({
   extra,
 }: {
   page: SettingsPage
+  /** Drawn with nothing round it, and without who may open it: the card it is in says both. */
+  bare: boolean
   open: boolean
   onToggle: () => void
   entries: ReturnType<typeof settingsForPage>
@@ -310,10 +319,7 @@ function PageSection({
   // A pointer to a room is drawn only for somebody who could follow it.
   const { isAdmin, isSuperAdmin } = useAuth()
   const { can } = usePermissions()
-  const rooms = (PAGE_ROOMS[page.to] ?? []).filter((r) => {
-    const room = sectionFor(r.to.split('#')[0])
-    return !room || maySee(room, { isAdmin, isSuperAdmin, can })
-  })
+  const rooms = roomsFor(page.to, { isAdmin, isSuperAdmin, can })
   const rules = areas.flatMap((a) => a.capabilities).filter((c) => c.key).length
   const panel = `page-${pageSlug(page.to)}`
 
@@ -327,32 +333,35 @@ function PageSection({
     // Nothing of its own left here: its settings have a room, and it says which.
     (rooms.length > 0 ? `in ${rooms[0].label.includes('›') ? rooms[0].label : `Settings › ${rooms[0].label}`}` : '')
 
+  const Frame = bare ? 'div' : Tile
   return (
-    <li id={panel}>
-      <Tile padded={false} className="scroll-mt-24 overflow-hidden">
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          aria-controls={`${panel}-body`}
-          className="tap flex w-full items-center gap-3 px-5 py-4 text-left transition-colors duration-200 hover:bg-raised"
-        >
-          <IconBadge icon={page.icon as ComponentType<{ className?: string; width?: number; height?: number }>} tone={PAGE_GROUP_TONES[page.group] ?? 'blue'} size="sm" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-body-md font-medium text-on-surface">{label}</span>
-            {renamed && renamed !== page.label && (
-              <span className="block text-label-sm text-on-surface-faint">was {page.label}</span>
-            )}
-            <span className="mt-0.5 block text-label-md text-on-surface-faint">{meta || (rules > 0 ? 'no settings of its own' : 'Nothing to set')}</span>
-          </span>
-          <Chevron open={open} />
-        </button>
+    <li id={bare ? undefined : panel}>
+      <Frame {...(bare ? {} : { padded: false, className: 'scroll-mt-24 overflow-hidden' })}>
+        {!bare && (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={open}
+            aria-controls={`${panel}-body`}
+            className="tap flex w-full items-center gap-3 px-5 py-4 text-left transition-colors duration-200 hover:bg-raised"
+          >
+            <IconBadge icon={page.icon as ComponentType<{ className?: string; width?: number; height?: number }>} tone={PAGE_GROUP_TONES[page.group] ?? 'blue'} size="sm" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-body-md font-medium text-on-surface">{label}</span>
+              {renamed && renamed !== page.label && (
+                <span className="block text-label-sm text-on-surface-faint">was {page.label}</span>
+              )}
+              <span className="mt-0.5 block text-label-md text-on-surface-faint">{meta || (rules > 0 ? 'no settings of its own' : 'Nothing to set')}</span>
+            </span>
+            <Chevron open={open} />
+          </button>
+        )}
 
         {open && (
-          <div id={`${panel}-body`} className="flex flex-col gap-5 px-5 pb-5">
+          <div id={`${panel}-body`} className={`flex flex-col gap-5 ${bare ? '' : 'px-5 pb-5'}`}>
             {/* Who may open the page and do what on it is Access & Privileges' to change
                 (12 December 2026): one place for every rule. Here, a line that says it. */}
-            {(rule || rules > 0) && (
+            {!bare && (rule || rules > 0) && (
               <section aria-label="Who can open it">
                 <h3 className="text-body-sm font-semibold text-on-surface">Who can open it, and who may do what</h3>
                 <div className="mt-2 flex flex-col items-start gap-x-3 gap-y-1.5 rounded-[var(--radius-row)] bg-raised px-3.5 py-3 sm:flex-row sm:items-center">
@@ -416,7 +425,7 @@ function PageSection({
 
           </div>
         )}
-      </Tile>
+      </Frame>
     </li>
   )
 }

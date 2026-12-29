@@ -156,7 +156,7 @@ Passes every question before any other rule is read. No setting can take anythin
 
 ### Admin
 
-Starts at Yes on every right that an Admin can be given. The Owner, or whoever holds `app.permissions`, can turn any of them off. Two are off from the beginning: `staff.manage`, the [church staff's rota and time sheets](/screens/staff-rota), and `card.manage`, keeping the [Church Card Tracker](/screens/church-card), which only the Owner can give. An Admin is not limited to teams, so the Admin's choice is only No or Everywhere.
+Starts at Yes on every right that an Admin can be given. The Owner, or whoever holds `app.permissions`, can turn any of them off. Three are off from the beginning: `staff.manage`, the [church staff's rota and time sheets](/screens/staff-rota); `card.manage`, keeping the [Church Card Tracker](/screens/church-card); and `app.page_controls`, [the card at the foot of each page](/screens/app-frame#a-pages-access-and-settings). Only the Owner can give the last two. An Admin is not limited to teams, so the Admin's choice is only No or Everywhere.
 
 ### Pastor
 
@@ -166,6 +166,7 @@ Has a choice of No or Everywhere on nearly every right. These are Yes out of the
 |---|---|
 | Prayer | `prayer.pastoral`, `prayer.assign`, `prayer.lists` |
 | Calls and diary | `calls.ask`, `calls.take`, `calls.oversee`, `calls.help`, `diary.keep`, `diary.book` |
+| Church feedback | `voice.send` |
 | People | `people.compliance`, `people.family`, `guests.pastors` |
 | Money | `claims.raise`, `claims.decide`, `buy.approve`, `giving.records` |
 | Registrations | `reg.view`, `reg.verify`, `reg.door_view` |
@@ -177,7 +178,7 @@ A Pastor always opens Prayer Requests. A No in the Pastor's column only means th
 
 Overwatch looks at every team. What it sees is set page by page in [Settings › Overwatch](/settings/overwatch), not in the grid. Two functions answer for it: `overwatch_sees()` for pages and `overwatch_may()` for its five actions. Those five are posting on the message board, posting in team chats, asking polls, raising issues as Overwatch, and writing Overwatch's own debrief. Each needs its cell to be on **and** its page to be open to Overwatch.
 
-Opening pages, seeing clock-ins and seeing the history of answers follow the pages left open to Overwatch, so those have no cell for it either. Asking to join a team is always No, because Overwatch already sees them all. On every other right that can be changed Overwatch has an ordinary No or Everywhere cell. Two start at Yes, as they do for everybody signed in: asking for a call back (`calls.ask`) and asking for time in the Pastor's Diary (`diary.book`).
+Opening pages, seeing clock-ins and seeing the history of answers follow the pages left open to Overwatch, so those have no cell for it either. Asking to join a team is always No, because Overwatch already sees them all. On every other right that can be changed Overwatch has an ordinary No or Everywhere cell. Three start at Yes, as they do for everybody signed in: asking for a call back (`calls.ask`), asking for time in the Pastor's Diary (`diary.book`) and sending church feedback (`voice.send`).
 
 ### Team Coordinator
 
@@ -185,7 +186,7 @@ Two rights are theirs for their team at the service they coordinate: ticking off
 
 ### Church Member
 
-This column is everybody who is signed in. A Yes here is a Yes for the whole church, whatever else somebody is. Out of the box it holds asking for a call back, asking for time in the Pastor's Diary, and opening the pages that are for everyone.
+This column is everybody who is signed in. A Yes here is a Yes for the whole church, whatever else somebody is. Out of the box it holds asking for a call back, asking for time in the Pastor's Diary, sending church feedback, and opening the pages that are for everyone.
 
 ## Opening a page is a right too
 
@@ -239,12 +240,15 @@ Some limits are not about who somebody is, so they are not in the grid.
 | Time | A finished service can no longer be changed, and answers close before a service |
 | Handing over ownership | Only the Owner can start it, and the other person has to accept |
 | How the app looks for the whole church | Only the Owner, in [App Look](/settings/app-look) |
+| A promise the app has made | Only the Owner sees who sent anonymous [church feedback](/screens/church-feedback). No right can show it to anybody else |
 
 ## Who can change the rules
 
 | What | Right needed |
 |---|---|
-| Any cell, team rule, grant or block | `app.permissions` |
+| Any cell, team rule, grant or block, but the two lines below | `app.permissions` |
+| Who sees the card at the foot of each page, `app.page_controls` | The Owner alone |
+| The rights for the church card, `card.hold` and `card.manage` | The Owner. Whoever holds `card.manage` adds people to the card list |
 | Overwatch's five actions | `app.permissions` or `settings.overwatch` |
 | Which pages Overwatch opens | `settings.overwatch` |
 | Grants for prayer | `app.permissions` or `settings.prayer` |
@@ -256,7 +260,7 @@ Some limits are not about who somebody is, so they are not in the grid.
 | Taking Admin away from somebody else | `people.unadmin`. Anybody can give up their own |
 | Making somebody a Head, Assisting Head, Overwatch or Pastor, or taking it away | `people.roles` |
 
-All of these are the Owner's, always, and an Admin's out of the box. A Pastor has `calls.oversee` out of the box too.
+All of these are the Owner's, always, and an Admin's out of the box, but for the two lines that name the Owner. A Pastor has `calls.oversee` out of the box too.
 
 :::caution
 `app.permissions` is the right behind all the others. Give it as you would give the keys to the building.

@@ -279,7 +279,7 @@ export function ExportVolunteersDialog({
         )}
         {leftOut && (
           <p role="status" className="mx-6 mt-4 rounded-[var(--radius-chip)] bg-raised px-4 py-3 text-body-sm text-on-surface hairline">
-            The file is saved, without {leftOut.join(', ')}: that could not be read just now. Export again to try
+            The file was made without {leftOut.join(', ')}: that could not be read just now. Export again to try
             for it.
           </p>
         )}

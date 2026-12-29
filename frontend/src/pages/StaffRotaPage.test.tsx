@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { StaffRotaPage } from './StaffRotaPage'
@@ -30,6 +30,9 @@ const db = vi.hoisted(() => ({
 }))
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'pastor' } }, isAdmin: false, isSuperAdmin: false }) }))
+/** What the page takes for now, where a test needs a day of its own. */
+const clock = vi.hoisted(() => ({ today: null as string | null }))
+vi.mock('../lib/useNow', () => ({ useNow: () => (clock.today ? Date.parse(clock.today) : Date.now()) }))
 vi.mock('../lib/writeWorkbook', () => ({ writeWorkbook: (sheets: never, file: string) => Promise.resolve(void db.books.push({ sheets, file })) }))
 vi.mock('../lib/appSettings', async (original) => ({
   ...(await original<typeof import('../lib/appSettings')>()),
@@ -91,6 +94,9 @@ async function show() {
   return userEvent.setup()
 }
 const card = (name: string) => screen.getByRole('listitem', { name })
+/** Each person's week is shut until their name is pressed. */
+const week = (name = 'Ruth Mathew') => screen.getByRole('button', { name: `${name}’s week` })
+const open = (user: UserEvent, name?: string) => user.click(week(name))
 const signOff = () => screen.getByRole('button', { name: 'Sign off the week for Ruth Mathew' })
 
 beforeEach(() => {
@@ -100,6 +106,7 @@ beforeEach(() => {
   db.books = []
   db.copied = 3
   db.fail = null
+  clock.today = null
 })
 
 describe('the staff list', () => {
@@ -154,10 +161,81 @@ describe('the staff list', () => {
   })
 })
 
+describe('a person’s week', () => {
+  it('is shut to begin with, the name saying what is planned and worked', async () => {
+    db.tables.church_staff.push(staff('sam', 'Sam Lee'))
+    db.tables.staff_shifts = [work('s1', on(0), worked), work('s2', on(6), { ends: '13:00:00', ...worked })]
+    await show()
+    expect(week()).toHaveAttribute('aria-expanded', 'false')
+    // Heard as well as seen: the button is called by the name, and described by the line.
+    expect(week()).toHaveAccessibleDescription('12h planned, 16h worked')
+    expect(week('Sam Lee')).toHaveAccessibleDescription('Nothing down yet')
+    expect(screen.getByRole('heading', { level: 3, name: /^Ruth Mathew/ })).toBeInTheDocument()
+    // No day, no hours and no sign-off until it is opened.
+    expect(screen.queryByRole('button', { name: /^Plan |^Ruth Mathew, |^Sign off the week/ })).toBeNull()
+    expect(screen.queryByText('Contracted')).toBeNull()
+  })
+
+  it('says how much is to be filled in, counting only the days that have come', async () => {
+    // Wednesday, whatever day the tests are run on.
+    clock.today = `${on(2)}T12:00:00Z`
+    db.tables.staff_shifts = [work('mon', on(0), worked), work('tue', on(1)), work('wed', on(2)), work('thu', on(3)), away('fri', on(4), 'holiday')]
+    await show()
+    expect(within(week()).getByText('2 to fill in')).toBeInTheDocument()
+  })
+
+  it('asks for nothing when all there is to fill in is still to come', async () => {
+    clock.today = `${on(0)}T12:00:00Z`
+    db.tables.staff_shifts = [work('mon', on(0), worked), work('thu', on(3))]
+    await show()
+    expect(screen.queryByText(/to fill in/)).toBeNull()
+  })
+
+  it('says it is signed off, and not that anything is left', async () => {
+    db.tables.staff_shifts = [work('s1', on(0), worked)]
+    db.tables.staff_weeks = [{ staff_id: 'ruth', week: monday, approved_name: 'Paul Pastor', approved_at: '2026-12-26T10:05:00Z' }]
+    await show()
+    expect(week()).toHaveAccessibleDescription(/^8h planned, 8h worked ?Signed off$/)
+  })
+
+  it('opens and shuts by its name, from the keyboard too, one person at a time', async () => {
+    db.tables.church_staff.push(staff('sam', 'Sam Lee'))
+    const user = await show()
+    week().focus()
+    await user.keyboard('{Enter}')
+    expect(week()).toHaveAttribute('aria-expanded', 'true')
+    expect(within(card('Ruth Mathew')).getAllByRole('button', { name: /^Plan Ruth Mathew/ })).toHaveLength(7)
+    // The line that stood in for the week goes once the week is there.
+    expect(week()).not.toHaveAccessibleDescription()
+    expect(week('Sam Lee')).toHaveAttribute('aria-expanded', 'false')
+    await user.keyboard(' ')
+    expect(week()).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: /^Plan / })).toBeNull()
+    expect(week()).toHaveFocus()
+  })
+
+  it('stays open, or shut, as another week is looked at', async () => {
+    db.tables.church_staff.push(staff('sam', 'Sam Lee'))
+    const user = await show()
+    await open(user)
+    await user.click(screen.getByRole('button', { name: 'The week after' }))
+    expect(await screen.findByRole('button', { name: `Plan Ruth Mathew, ${shortServiceDay(on(7))}` })).toBeInTheDocument()
+    expect(week()).toHaveAttribute('aria-expanded', 'true')
+    expect(week('Sam Lee')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('opens their details without opening the week', async () => {
+    const user = await show()
+    await user.click(screen.getByRole('button', { name: 'Ruth Mathew’s details' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(document.querySelector('[aria-label="Ruth Mathew’s week"]')).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
 describe('a week', () => {
   it('shows work, a holiday and a sick day in words, and adds the hours up', async () => {
     db.tables.staff_shifts = [work('s1', on(0), worked), away('s2', on(1), 'holiday'), away('s3', on(2), 'sick'), work('old', on(-7), worked)]
-    await show()
+    await open(await show())
     const ruth = within(card('Ruth Mathew'))
     expect(ruth.getByRole('button', { name: new RegExp(`Ruth Mathew, ${shortServiceDay(on(0))}:.*Worked`) })).toBeInTheDocument()
     expect(ruth.getByRole('button', { name: /Holiday$/ })).toBeInTheDocument()
@@ -169,6 +247,7 @@ describe('a week', () => {
 
   it('puts a day down, and says what is wrong with it first', async () => {
     const user = await show()
+    await open(user)
     await user.click(screen.getByRole('button', { name: `Plan Ruth Mathew, ${shortServiceDay(on(0))}` }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(toPutRight()).toEqual(['Say when the shift starts.', 'Say when the shift ends.'])
@@ -187,6 +266,7 @@ describe('a week', () => {
 
   it('takes a holiday without asking for times', async () => {
     const user = await show()
+    await open(user)
     await user.click(screen.getByRole('button', { name: `Plan Ruth Mathew, ${shortServiceDay(on(3))}` }))
     await user.click(screen.getByRole('radio', { name: 'Holiday' }))
     expect(screen.queryByRole('button', { name: 'Planned start' })).toBeNull()
@@ -197,6 +277,7 @@ describe('a week', () => {
   it('fills in what was worked in one press, once however often it is pressed', async () => {
     db.tables.staff_shifts = [work('s1', on(0), { break_minutes: 30 })]
     const user = await show()
+    await open(user)
     await user.click(screen.getByRole('button', { name: /^Ruth Mathew, / }))
     await user.dblClick(screen.getByRole('button', { name: 'Worked as planned' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -207,6 +288,7 @@ describe('a week', () => {
   it('keeps the day open, and what was typed, when it could not be saved', async () => {
     db.tables.staff_shifts = [work('s1', on(0))]
     const user = await show()
+    await open(user)
     await user.click(screen.getByRole('button', { name: /^Ruth Mathew, / }))
     await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Early finish')
     db.fail = { message: 'TypeError: Failed to fetch' }
@@ -218,6 +300,7 @@ describe('a week', () => {
   it('moves a week at a time, and back to this one', async () => {
     db.tables.staff_shifts = [away('next', on(7), 'holiday')]
     const user = await show()
+    await open(user)
     expect(screen.queryByText('Holiday')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'The week after' }))
     expect(await screen.findByText('Holiday')).toBeInTheDocument()
@@ -240,6 +323,7 @@ describe('signing a week off', () => {
   it('is refused until every work day says what was worked, naming the days', async () => {
     db.tables.staff_shifts = [work('s1', on(0), worked), work('s2', on(1)), away('s3', on(2), 'holiday')]
     const user = await show()
+    await open(user)
     await user.click(signOff())
     expect(screen.getByRole('alert')).toHaveTextContent(`Fill in what was worked first: ${shortServiceDay(on(1))}.`)
     expect(db.sent).toEqual([])
@@ -255,10 +339,11 @@ describe('signing a week off', () => {
     db.tables.staff_shifts = [work('s1', on(0), { ...worked, note: 'Covered the office' })]
     db.tables.staff_weeks = [{ staff_id: 'ruth', week: monday, approved_name: 'Paul Pastor', approved_at: '2026-12-26T10:05:00Z' }]
     const user = await show()
+    await open(user)
     const ruth = within(card('Ruth Mathew'))
     expect(ruth.getByText('Signed off')).toBeInTheDocument()
     expect(ruth.getByText('Covered the office')).toBeInTheDocument()
-    expect(ruth.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Ruth Mathew’s details', 'Take the sign-off back for Ruth Mathew'])
+    expect(ruth.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Ruth Mathew’s week', 'Ruth Mathew’s details', 'Take the sign-off back for Ruth Mathew'])
     await user.click(ruth.getByRole('button', { name: /Take the sign-off back/ }))
     expect(await ruth.findByRole('button', { name: /^Ruth Mathew, / })).toBeInTheDocument()
     expect(signOff()).toBeInTheDocument()
@@ -267,6 +352,7 @@ describe('signing a week off', () => {
   it('says why in words anybody can use when the database refuses', async () => {
     db.tables.staff_shifts = [work('s1', on(0), worked)]
     const user = await show()
+    await open(user)
     db.fail = { message: 'Fill in what was worked each day before signing the week off.', code: '22023' }
     await user.click(signOff())
     expect(await screen.findByText('Fill in what was worked each day before signing the week off.')).toBeInTheDocument()

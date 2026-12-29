@@ -327,6 +327,7 @@ export function ExpenseClaimCard({
       status={wanted ?? progress.status}
       alert={claim.status === 'rejected' ? 'stopped' : wanted || claim.status === 'question' ? 'question' : undefined}
       tone={claim.status === 'question' && mine ? 'warning' : 'plain'}
+      brief={<ClaimBrief claim={claim} />}
       defaultOpen={named}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -734,6 +735,46 @@ export function ExpenseClaimCard({
  * item's own receipts — or, for one still wanting it, what its raiser can
  * do about that, and what whoever deals with it is waiting for.
  */
+/** How many of a claim's items its shut tile names. */
+const BRIEF_ITEMS = 3
+
+/** What a shut claim is for (the Owner, 29 December 2026): its first items and what each cost, then who, where and when. */
+function ClaimBrief({ claim }: { claim: ExpenseClaim }) {
+  const items = claimItems(claim)
+  const more = items.length - BRIEF_ITEMS
+  const lone = items.length === 1
+  return (
+    <span className="flex min-w-0 flex-col gap-0.5">
+      {items.slice(0, BRIEF_ITEMS).map((item, n) => (
+        <span key={item.id || n} className="flex items-baseline justify-between gap-3 text-body-md font-medium text-on-surface">
+          <span className={`min-w-0 [overflow-wrap:anywhere] ${lone ? 'line-clamp-2' : 'line-clamp-1'}`}>
+            {item.kind === 'journey' && <span className="font-normal text-on-surface-variant">Mileage · </span>}
+            {itemLabel(item)}
+          </span>
+          {/* One item's is the claim's own, beside its number already. */}
+          {!lone && <span className="shrink-0 font-mono text-label-md font-normal tabular text-on-surface-variant">{formatPounds(item.amount_pence)}</span>}
+        </span>
+      ))}
+      {more > 0 && (
+        <span className="text-body-sm text-on-surface-variant">
+          and {more} more {more === 1 ? 'item' : 'items'}
+        </span>
+      )}
+      <span className="text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
+        {[
+          !claim.church_card && claim.owed_to !== claim.raised_by && `for ${claim.owed_to_name}`,
+          claim.church_card && (claim.self_sponsored ? 'self sponsored' : 'church card'),
+          lone && items[0].category?.name,
+          claim.team_name,
+          date(claim.created_at),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+    </span>
+  )
+}
+
 function ItemList({
   claim,
   mine,

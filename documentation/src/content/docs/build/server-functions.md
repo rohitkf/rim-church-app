@@ -1,11 +1,11 @@
 ---
 title: Server functions
-description: The five small programs that run beside the database, who calls each one, what it checks, what it does and the secrets it needs.
+description: The six small programs that run beside the database, who calls each one, what it checks, what it does and the secrets it needs.
 sidebar:
   order: 3
 ---
 
-Almost everything the app does goes straight from a phone to the database. A few jobs cannot, because they need a key that must never reach a phone, or because they talk to another company. Those jobs are done by five **server functions**.
+Almost everything the app does goes straight from a phone to the database. A few jobs cannot, because they need a key that must never reach a phone, or because they talk to another company. Those jobs are done by six **server functions**.
 
 A server function is a small program that is kept by Supabase, the company that hosts the database. It runs only when somebody calls it, does one job and stops. Supabase calls them **edge functions**. They are written in TypeScript and run on Deno, a program that runs TypeScript on a server.
 
@@ -15,11 +15,12 @@ A server function is a small program that is kept by Supabase, the company that 
 | [`registration-email`](#registration-email) | Ticket and registration emails | The app |
 | [`registration-email-status`](#registration-email-status) | Hears whether a ticket email arrived | The mail company |
 | [`invite`](#invite) | Invites somebody to make an account | The app |
+| [`export-email`](#export-email) | Emails an export somebody has just made | The app |
 | [`clock-in-address`](#clock-in-address) | Asks the queue of clock-in addresses for work | The app |
 
 These are different from the small functions on the website's own address, which are described in [Web functions](/build/web-functions).
 
-## What is true of all five
+## What is true of all six
 
 ### Two kinds of key
 
@@ -40,6 +41,7 @@ Supabase can check a caller's token before the function starts. A **token** is t
 | `registration-email` | Yes | The public key counts, so a visitor with no account can still ask for their own ticket |
 | `registration-email-status` | No | The mail company has no token. The function checks a signature instead |
 | `invite` | Yes | |
+| `export-email` | Yes | |
 | `clock-in-address` | Yes | |
 
 That is only the first door. Each function then makes its own checks.
@@ -51,8 +53,8 @@ A **secret** is a value kept on the server and never shown again once saved. The
 | Secret | What it is | Used by |
 |---|---|---|
 | `SITE_URL` | The app's web address, used to build links in emails | `push-notify`, `registration-email`, `invite` |
-| `RESEND_API_KEY` | The key to the mail company, Resend | `push-notify`, `registration-email` |
-| `REGISTRATION_FROM` | The name and address every email comes from | `push-notify`, `registration-email` |
+| `RESEND_API_KEY` | The key to the mail company, Resend | `push-notify`, `registration-email`, `export-email` |
+| `REGISTRATION_FROM` | The name and address every email comes from | `push-notify`, `registration-email`, `export-email` |
 | `RESEND_WEBHOOK_SECRET` | Proves that a delivery report is from the mail company | `registration-email-status` |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | The pair of keys that signs messages to phones | `push-notify` |
 | `VAPID_SUBJECT` | A contact address for the phone companies' push services. It has a value to fall back on | `push-notify` |
@@ -85,7 +87,7 @@ Each function names the exact version of every library it uses. A test, `functio
 
 ## push-notify
 
-The busiest of the five. The name is older than some of its work: it sends notifications to phones, and also three kinds of email, and it draws the PDF of an expense claim.
+The busiest of the six. The name is older than some of its work: it sends notifications to phones, and also three kinds of email, and it draws the PDF of an expense claim.
 
 ### Who may call it
 
@@ -351,6 +353,50 @@ When the person first signs in, the team in the invitation is theirs. See [Sign 
 
 **Secret:** `SITE_URL`. Without it, the link leads to the address that the sign-in service has for the app.
 
+## export-email
+
+Emails a file that somebody has just exported to the addresses they typed. What the person sees is in [Emailing a file](/data/exports#emailing-a-file), and the email itself in [Emails](/messages/emails#an-export-you-email).
+
+### What it is given
+
+| Part | What it is |
+|---|---|
+| `to` | The addresses |
+| `name` | The file's name |
+| `content` | The file, written as letters (base64) |
+
+The app makes the file on the person's own device and sends it here. The function never reads the church's records to make one.
+
+### The steps
+
+1. It checks that the caller is signed in.
+2. It checks that the file is of a kind the app makes: a spreadsheet, a CSV, a PDF or a JPG, by its name and by how the file begins.
+3. It asks the database, as the caller, whether this may go (`export_email_begin`). The database checks the right `app.email_exports`, the addresses, the size and how many went today, and writes the record.
+4. It sends one email to all the addresses, with the file attached. A reply goes to the person who sent it. It tries once, and waits up to 40 seconds.
+5. It writes on the record that the email went, or why it did not (`export_email_end`).
+
+The words of the email are in the function and are not taken from the caller. So it cannot be used to say something else in the church's name.
+
+### What it answers
+
+| Answer | Number | When |
+|---|---|---|
+| `ok`, and how many addresses | 200 | The mail company took it |
+| **POST only** | 405 | It was called another way |
+| **Not signed in.** | 401 | No signed-in person |
+| **That file is too big to email. Download it instead.** | 413 or 400 | Over 10 MB |
+| **Expected a JSON body.** or **Expected the addresses, the file’s name and the file.** | 400 | A part is missing |
+| **Only a file the app has made can be emailed.** | 400 | Another kind of file, or a name the app would not give one |
+| **The email service is not set up. Download the file instead.** | 503 | `RESEND_API_KEY` or `REGISTRATION_FROM` is missing |
+| **Emailing an export is not open to you.** | 403 | They do not hold `app.email_exports`, or are blocked |
+| The database's own sentence | 400 | A wrong address, more than 10 of them, or 30 sent in a day |
+| **That could not be checked. Try again.** | 500 | The database did not answer as it should |
+| **The email service did not take it. Try again, or download the file instead.** | 502 | The mail company refused it or did not answer in time |
+
+The function's log has the number of the record and what kind of failure it was, and never an address.
+
+**Secrets:** `RESEND_API_KEY` and `REGISTRATION_FROM`.
+
 ## clock-in-address
 
 A clock-in keeps where the phone was. On the [Clock In](/screens/clock-in) page that is shown as a street address. Looking the address up is the database's own work, and this function has no part in it at present.
@@ -391,6 +437,7 @@ Before that, `deno check` must pass. After it, a short trial shows that the door
 | `registration-email` | Ask for a church kind with only the public key | 401 |
 | `registration-email` | Ask for a kind that does not exist | 400 |
 | `registration-email-status` | Call it with no signature, or a wrong one | 401 |
+| `export-email` | Call it with only the public key | 401 |
 
 [Deploying](/build/deploying) says where this comes in the order of a release.
 
@@ -401,6 +448,7 @@ Before that, `deno check` must pass. After it, a short trial shows that the door
 | Notifications reach the bell and no phone | The phone keys, or the two values in Vault, are missing. App Health says which |
 | **the email service is not set up (RESEND_API_KEY, REGISTRATION_FROM)** in App Health | One of those two secrets is missing |
 | Tickets stay at **Email sent** and never become **Email delivered** | The mail company's reports are not arriving. Check the webhook at the mail company, and `RESEND_WEBHOOK_SECRET` |
+| Every emailed export says **The email service is not set up** | The same two secrets |
 | **Background request** in App Health | The database called a function and did not get a good answer |
 | An invitation's link leads to the wrong place | `SITE_URL`, or the list of allowed addresses in the sign-in service |
 
@@ -419,9 +467,12 @@ Each function's own log is kept by Supabase. See [Monitoring](/build/monitoring#
 - `supabase/functions/registration-email/quiet.ts`
 - `supabase/functions/registration-email-status/index.ts`
 - `supabase/functions/registration-email-status/news.ts`
+- `supabase/functions/export-email/index.ts`
+- `supabase/functions/export-email/file.ts`
 - `supabase/functions/invite/index.ts`
 - `supabase/functions/clock-in-address/index.ts`
 - `frontend/src/lib/edgeFunction.ts`
+- `frontend/src/lib/giveFile.ts`
 - `frontend/src/lib/expenses.ts`
 - `frontend/src/lib/registrations.ts`
 - `frontend/src/lib/clockIn.ts`

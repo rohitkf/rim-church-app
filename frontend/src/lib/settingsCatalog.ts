@@ -524,6 +524,26 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
       affects: ['/'],
     }),
   ),
+  ...(
+    [
+      ['during', 'Count “During the service”'],
+      ['after', 'Count “After the service”'],
+    ] as const
+  ).map(
+    ([part, label]): SettingEntry => ({
+      ...display(
+        `display.dashboard.counts.${part}`,
+        (v) => v.dashboard.counts[part],
+        (v, on) => ({ ...v, dashboard: { ...v.dashboard, counts: { ...v.dashboard.counts, [part]: on } } }),
+        DISPLAY_DEFAULTS.dashboard.counts[part],
+      ),
+      kind: 'switch',
+      label,
+      summary: 'In the Dashboard’s checklist percentages, beside “Before the service”.',
+      help: 'The readiness ring, each team’s bar and the On track or Behind label on the Dashboard always count the “Before the service” part of every checklist. On, this part is counted in them as well. It changes the numbers on the Dashboard only: the Checklists page, its reminders and who may tick what stay as they are.',
+      affects: ['/'],
+    }),
+  ),
 
   /* ---- "Your sessions", first on a Dashboard ---- */
   {

@@ -127,7 +127,7 @@ flowchart TD
 | None, at the top | Dashboard, Calendar, Countdown |
 | **Teams & Rota** | Availability, Team Rota, Checklists, Teams, Inventory |
 | **Services** | Service Planner, Set Lists, Songs, Stage Layout, Issues, Debriefs |
-| **Communications** | Church Updates, Messages, Team Chat, Polls, Feedback |
+| **Communications** | Church Updates, Messages, Team Chat, Polls, Church Feedback, Feedback |
 | **Pastoral Care** | Prayer Requests, Call Requests, Pastor's Diary |
 | **Giving & Finance** | Giving, Expense Claims, Giving Records, Purchase Requests, Church Card Tracker |
 | **Attendance** | Arrivals, Clock In |

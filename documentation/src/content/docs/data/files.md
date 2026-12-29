@@ -333,7 +333,8 @@ Some files also leave the app by email.
 
 - An email about a claim or a purchase can carry the receipts, up to 10 MB in one email.
 - A claim can be sent as one PDF with its receipts inside, up to 12 MB of receipts.
-- What does not fit is left out. The email or the PDF says how many files that is, and they stay in the app.
+- An export can be emailed to any address by whoever holds `app.email_exports`, up to 10 MB. See [Emailing a file](/data/exports#emailing-a-file).
+- What does not fit in an email about a claim or a purchase is left out. The email or the PDF says how many files that is, and they stay in the app.
 
 A copy in somebody's inbox is not in the app's storage. It takes none of its room, and the app cannot delete it. See [Emails](/messages/emails).
 

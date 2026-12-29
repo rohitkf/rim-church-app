@@ -91,6 +91,9 @@ describe('places', () => {
     expect(find('roster', all)).toContain('Team Rota')
     expect(find('tithes', all)).toContain('Giving')
     expect(find('tr', all).slice(0, 2)).toEqual(['Church Card Tracker', 'Team Rota'])
+    // Two pages of feedback: the one called that comes first, and the church's by its own words.
+    expect(find('feedback', all).slice(0, 2)).toEqual(['Feedback', 'Church Feedback'])
+    expect(find('anonymous', all)[0]).toBe('Church Feedback')
     expect(find('volnteers', all)[0]).toBe('Volunteers')
     expect(find('calender', all)[0]).toBe('Calendar')
     expect(find('dark mode', all)).toContain('Appearance')

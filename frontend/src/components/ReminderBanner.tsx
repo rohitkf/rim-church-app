@@ -9,8 +9,11 @@ import { showToast } from '../lib/toast'
 import { ActionButton, IconBadge, Pill } from './Surface'
 import { Chevron } from './Collapsible'
 import { BellIcon } from './icons'
-import { REMINDERS_KEY, fetchOpenRequests, readWaitingOpen, toReminders, writeWaitingOpen, type Reminder } from '../lib/reminders'
+import { REMINDERS_KEY, fetchOpenRequests, readWaitingOpen, remindersByPage, toReminders, writeWaitingOpen, type Reminder } from '../lib/reminders'
 import { Named } from './Named'
+import { ClockInRequests } from './ClockInRequests'
+import { FamilyRequests } from './FamilyCard'
+import { defaultNavLabel, useNavNames } from '../lib/navNames'
 
 export type ReminderTone = 'accent' | 'warning' | 'neutral'
 
@@ -98,6 +101,13 @@ export function ReminderBanner({
   )
 }
 
+/** What is answered where it stands: the kind's own list, with its own buttons, in place of a line that leads to it.
+    Those lines are drawn if the list cannot be read. */
+const PANELS: Record<string, (lines: ReactNode) => ReactNode> = {
+  clock_in_request: (lines) => <ClockInRequests otherwise={lines} />,
+  family_request: (lines) => <FamilyRequests otherwise={lines} />,
+}
+
 /**
  * The dashboard's reminders: everything waiting on the signed-in person,
  * soonest due first. Nothing at all when nothing is waiting. Not one of the
@@ -105,9 +115,12 @@ export function ReminderBanner({
  * and shut it is a red bar saying how many and the first of them (28
  * December 2026: "when collapsed, have it with a red accent suggesting
  * urgency"). Shut stays shut on this device until it is opened.
+ *
+ * With more than one page's worth waiting, each page has its own heading.
  */
 export function DashboardReminders({ className = '' }: { className?: string }) {
-  const { session, viewAs, ledDepartmentIds } = useAuth()
+  const { session, viewAs, ledDepartmentIds, isAdmin } = useAuth()
+  const names = useNavNames()
   const { can } = usePermissions()
   const myId = session?.user.id
   const queryClient = useQueryClient()
@@ -124,7 +137,7 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
   })
   // "Closes in 3 hours" as of the last fetch, which is every minute.
   const reminders = toReminders(query.data ?? [], query.dataUpdatedAt).filter(
-    (r) => !viewAs || !r.takes || (r.takes === 'leads' ? ledDepartmentIds.length > 0 : can(r.takes)),
+    (r) => !viewAs || !r.takes || (r.takes === 'leads' ? ledDepartmentIds.length > 0 : r.takes === 'admin' ? isAdmin : can(r.takes, { anyTeam: true })),
   )
   if (reminders.length === 0) return null
 
@@ -159,6 +172,30 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
       setAnswering(null)
     }
   }
+
+  const pages = remindersByPage(reminders)
+
+  const line = (r: Reminder) => (
+    <li key={r.key}>
+      <ReminderBanner
+        eyebrow={r.eyebrow}
+        title={r.title}
+        detail={r.detail}
+        day={r.day}
+        teams={r.teams}
+        href={r.href}
+        actionLabel={r.actionLabel}
+        tone={r.tone}
+        onOpen={r.readsOnOpen ? () => markRead(r.readsOnOpen!, r.refId) : undefined}
+      >
+        {r.answers?.map((a) => (
+          <ActionButton key={a.label} tone="quiet" disabled={answering === r.key} onClick={() => void answer(r, a)}>
+            {a.label}
+          </ActionButton>
+        ))}
+      </ReminderBanner>
+    </li>
+  )
 
   return (
     <section aria-labelledby="waiting-on-you" className={className}>
@@ -199,29 +236,28 @@ export function DashboardReminders({ className = '' }: { className?: string }) {
           <Chevron open={open} />
         </span>
       </div>
-      {open && <ul id={listId} className="flex flex-col gap-2">
-        {reminders.map((r) => (
-          <li key={r.key}>
-            <ReminderBanner
-              eyebrow={r.eyebrow}
-              title={r.title}
-              detail={r.detail}
-              day={r.day}
-              teams={r.teams}
-              href={r.href}
-              actionLabel={r.actionLabel}
-              tone={r.tone}
-              onOpen={r.readsOnOpen ? () => markRead(r.readsOnOpen!, r.refId) : undefined}
-            >
-              {r.answers?.map((a) => (
-                <ActionButton key={a.label} tone="quiet" disabled={answering === r.key} onClick={() => void answer(r, a)}>
-                  {a.label}
-                </ActionButton>
-              ))}
-            </ReminderBanner>
-          </li>
-        ))}
-      </ul>}
+      {open && (
+        <div id={listId} className="flex flex-col gap-5">
+          {pages.map(({ page, items }) => {
+            const name = names[page] ?? defaultNavLabel(page) ?? 'Other'
+            const kinds = [...new Set(items.map((r) => r.kind))]
+            return (
+              <div key={page} role={pages.length > 1 ? 'group' : undefined} aria-label={pages.length > 1 ? name : undefined}>
+                {pages.length > 1 && (
+                  <h3 className="mb-2 flex items-baseline gap-2 text-body-md font-semibold text-on-surface">
+                    {name}
+                    <span className="font-mono text-label-sm tabular-nums text-on-surface-variant">{items.length}</span>
+                  </h3>
+                )}
+                <ul className="flex flex-col gap-2">
+                  {kinds.filter((k) => PANELS[k]).map((k) => <li key={k}>{PANELS[k](<ul className="flex flex-col gap-2">{items.filter((r) => r.kind === k).map(line)}</ul>)}</li>)}
+                  {items.filter((r) => !PANELS[r.kind]).map(line)}
+                </ul>
+              </div>
+            )
+          })}
+        </div>
+      )}
     </section>
   )
 }

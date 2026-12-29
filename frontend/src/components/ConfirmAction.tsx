@@ -37,6 +37,8 @@ export interface ConfirmRequest {
   confirmLabel?: string
   /** The word for backing out. */
   cancelLabel?: string
+  /** 'plain' where nothing is taken away: the button is the app's blue, not red. */
+  tone?: 'danger' | 'plain'
   onConfirm: () => void
 }
 
@@ -90,7 +92,7 @@ function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose:
               request.onConfirm()
               onClose()
             }}
-            className="tap rounded-full bg-error px-4 py-2 text-label-md font-semibold text-on-error"
+            className={`tap rounded-full px-4 py-2 text-label-md font-semibold ${request.tone === 'plain' ? 'bg-primary text-on-primary' : 'bg-error text-on-error'}`}
           >
             {confirmLabel}
           </button>

@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-This page lists everything the app can hand to somebody as a file, a sheet of paper, a link or a copied line. For each it says where the button is, who has it, what the file is called and what is inside.
+This page lists everything the app can hand to somebody as a file, a sheet of paper, a link or a copied line. For each it says where the button is, who has it, what the file is called and what is inside. Most files can also be [emailed from the app](#emailing-a-file) by whoever may.
 
 ## The whole list
 
@@ -53,7 +53,7 @@ This page lists everything the app can hand to somebody as a file, a sheet of pa
 
 - **No calendar file.** The app has no `.ics` file and no calendar feed, so services and events cannot be sent to a phone's own calendar.
 - **No print button on ordinary pages.** Only labels have **Print**. For the rest, save the PDF and print that.
-- **No export of prayer requests, call requests, the Pastor's diary, messages, team chat, polls, checklists, debriefs, clock-ins or availability.** A person's own part in most of these is in [their own copy](#a-copy-of-your-own-details).
+- **No export of prayer requests, call requests, the Pastor's diary, messages, team chat, polls, checklists, debriefs, clock-ins, availability or feedback, about the app or the church.** A person's own part in most of these is in [their own copy](#a-copy-of-your-own-details).
 - **No copy of the whole database** from inside the app.
 
 ## How it works for every file
@@ -66,10 +66,15 @@ flowchart TD
   C -- "No" --> E["It is left out"]
   D --> F["The browser builds the file"]
   E --> F
-  F --> G["Saved on their own device"]
+  F --> G{"May they email exports?"}
+  G -- "No" --> H["Saved on their own device"]
+  G -- "Yes" --> I["Your file is ready"]
+  I -- "Download" --> H
+  I -- "Email it" --> J["Sent from the church's address"]
 ```
 
-- **The file is made on the person's own phone or computer.** The app keeps no copy and no list of who exported what. The one exception is the PDF of an expense claim, which the server puts together.
+- **The file is made on the person's own phone or computer.** The one exception is the PDF of an expense claim, which the server puts together.
+- **The app keeps no copy of any file, and no list of what was downloaded.** It does keep a line for each file that was emailed from it: see [what is kept](#what-is-kept-of-an-emailed-file).
 - **A file never holds more than the person could read on screen.** Whoever may not read a detail does not get it in the file either.
 - **A file is a picture of one moment.** It does not change when the app does.
 - **Dates in file names** are written year, month, day, so files sort in order.
@@ -89,9 +94,64 @@ flowchart TD
 
 In the CSV files, words that begin like a sum are written so that a spreadsheet shows them as words and does not work them out.
 
+### Emailing a file
+
+Somebody who holds `app.email_exports`, **Email an export to any address**, is asked what to do with a file as soon as it is made. Out of the box that is the Owner and every Admin. The church can give it to anybody else, or take it away, in [Access & Privileges](/settings/access-and-privileges). It opens no export by itself: it is for the ones somebody can already make. For everybody else the file downloads at once, with no question.
+
+The sheet is headed **Your file is ready**, with the file's name and its size, such as "84 KB".
+
+| What you see | What it does |
+|---|---|
+| **Download** | Saves the file on the device, and closes the sheet |
+| **Email it to** | One address or several, up to 10. A comma, a space, a semicolon or a new line between them all work |
+| **Did you mean** and an address | Shows when an address looks mistyped. Press it to put it right |
+| **+ Me** | Adds your own address |
+| **+** and an address | Up to six addresses you sent an export to before |
+| **Email it** | Sends it (**Sending…** while it works). Then the sheet closes and a line says **Emailed to** the address, or how many addresses |
+| **Close** | Neither. The file is gone, and can be exported again |
+
+Under the box it says: **Up to 10, with a comma between them. They see each other’s addresses, and a reply comes to you. Send it only to people who should have what is in it.**
+
+The email comes from the church's own address, with the file attached. The app writes the words, and nobody can add to them. What it says is on [Emails](/messages/emails#an-export-you-email).
+
+| Limit | How much |
+|---|---|
+| Addresses at once | 10 |
+| Size of the file | 10 MB. A bigger one can only be downloaded, and the sheet says **This file is too big to email: the most is 10.0 MB. Download it instead.** |
+| Emails in a day, for one person | 30. After that: **You have emailed 30 exports in a day, which is the most. Download this one instead.** |
+
+What it says when something is wrong:
+
+| It says | Why |
+|---|---|
+| **Add an email address to send it to.** | The box is empty |
+| An address, and **is not an email address.** | What was typed is not one |
+| **Send it to 10 addresses at most.** | There are more |
+| **Emailing an export is not open to you.** | The right was taken away while the sheet was open |
+| **The email service is not set up. Download the file instead.** | The mail settings are missing on the server |
+| **The email service did not take it. Try again, or download the file instead.** | The mail company refused it |
+| **There was no answer, so it may or may not have been sent. Check your connection, and ask whether it came before you send it again.** | The signal was lost part way |
+| **It could not be emailed. Try again, or download it instead.** | Another fault |
+
+#### Which files can be emailed
+
+| Asked what to do | Always downloads |
+|---|---|
+| [Volunteers](#volunteers), [Inventory](#inventory), [Expense claims](#expense-claims), [Purchase requests](#purchase-requests), [Staff time sheets](#staff-time-sheets) and [Registrations](#registrations) | [One expense claim](#one-claim-as-a-pdf), which has its own **Email it to me** |
+| [Running order and stage layout](#running-order-and-stage-layout), as PDF or JPG | [Inventory labels](#inventory-labels) |
+| [Givers, Gift Aid declarations and the HMRC schedule](#giving-records) | The written record of a declaration, [my own giving statement](#my-own-giving-statement), [QR codes](#qr-codes), and [a copy of your own details](#a-copy-of-your-own-details) |
+
+#### What is kept of an emailed file
+
+One line for each: who sent it, to which addresses, the file's name and size, when it was sent, and why it failed if it did. **Never the file itself.** Only the person who sent it can read their lines in the app, and no page lists them. They are in the table `export_emails` and in that person's [copy of their own details](#a-copy-of-your-own-details). Lines older than 180 days are deleted when anybody next emails an export.
+
+:::caution
+An email cannot be taken back. A spreadsheet of people is personal, so check the addresses before you press **Email it**.
+:::
+
 ### Where the file goes
 
-On a computer it goes to the downloads folder. On a phone it goes where that phone keeps downloads, or the phone asks what to do with it. Printing labels opens the PDF in a new tab. If the browser blocks the new tab, the file is saved instead.
+When it is downloaded: on a computer it goes to the downloads folder. On a phone it goes where that phone keeps downloads, or the phone asks what to do with it. Printing labels opens the PDF in a new tab. If the browser blocks the new tab, the file is saved instead.
 
 ## People
 
@@ -123,7 +183,7 @@ A column the person may not read is left out of the file. **Date of birth** is t
 
 The count of times on the rota looks back as many days as the church keeps a service, and the column's name says how many. The rota in the app goes with its service, so **Serving** and the counts cover only the services the app still holds. See [How long things are kept](/data/how-long-things-are-kept).
 
-If one part could not be read, the file is still saved and the page says "The file is saved, without …: that could not be read just now. Export again to try for it." **Cancel** then turns into **Done**.
+If one part could not be read, the file is still made and the page says "The file was made without …: that could not be read just now. Export again to try for it." **Cancel** then turns into **Done**.
 
 :::caution
 This is the most personal file the app can make. It can hold addresses, children and DBS details together. Untick what the job does not need.
@@ -274,22 +334,22 @@ On [Giving](/screens/giving), a person whose gifts the church has recorded sees 
 
 ### Registrations
 
-Press **Export to Excel** on [a registration event](/screens/registration-event). It is for whoever may see the event's figures, and greyed out while nobody has registered. It says **Exporting…** and then **Exported**. The file is `registrations-<link>-<date>.xlsx`, where the link is the short name in the event's web address.
+Press **Export to Excel** on [a registration event](/screens/registration-event). It is for whoever may see the event's figures, and greyed out while nobody has registered. It says **Exporting…** and then **The spreadsheet is ready**, or for somebody who may email it the sheet [Your file is ready](#emailing-a-file) opens. The file is `registrations-<link>-<date>.xlsx`, where the link is the short name in the event's web address.
 
-It always holds the whole event, whatever the list on the page is narrowed to. A sheet with nothing on it is left out.
+It always holds the whole event, however many have registered and whatever the list on the page is narrowed to. A sheet with nothing on it is left out.
 
 | Sheet | What is on it |
 |---|---|
-| **Orders** | A line for each registration: code, name, email, phone, date, tickets, money, promo code, invitation, how and whether it was paid, status, arrivals, who received, verified or refunded it, notes, names of those coming, the receipt and the link to the ticket |
+| **Orders** | A line for each registration: code, name, email, phone, date, tickets, money, promo code, invitation, how and whether it was paid, status, arrivals, who received, verified or refunded it, notes, names of those coming, how often they corrected their email address, the receipt and the link to the ticket |
 | **Tickets** | A line for each ticket |
 | **Summary** and **Money** | The figures of the event, and what each one means |
 | **Accounts**, **Money by day**, **Taken by**, **Income by ticket type** | The money, sorted in ways a treasurer asks for |
 | **Outstanding** | Who still has to pay, when somebody does |
 | **Refunds** | What was refunded or is owed back, when there is any |
-| **Event**, **Dates**, **Ticket types**, **Agenda** | How the event was set up |
+| **Event**, **Dates**, **Ticket types**, **Agenda** | How the event was set up, with a link to its picture and who made it |
 | **Check-ins** | Who arrived, on which day and when, and who let them in |
-| **Promo codes** and **Invitations** | Each code and link, what it gives, and how often it was used |
-| **Messages** | What people wrote to the organisers |
+| **Promo codes** and **Invitations** | Each code and link, what it gives, and how often it was used. For an invitation, who made it as well |
+| **Messages** | Everything people wrote to the organisers. The page itself shows the latest 500 |
 
 **The sheet Money** has each figure with a line beside it that says what it is. All sums are in pounds.
 
@@ -310,7 +370,7 @@ It always holds the whole event, whatever the list on the page is narrowed to. A
 - The ticket and invitation links in the file are the private ones. Whoever has the file can open them.
 - Bank details somebody gave for a refund are never in the file. It only has the day they were sent.
 - Once an event's names have been cleared, 90 days after it, the file has "Anonymised" in their place. The money stays.
-- If a part could not be read, the page says "Exported, without …: that could not be read just now". If nothing could, it says **Could not export the registrations.**
+- If a part could not be read, the page says "The spreadsheet is without …: that could not be read just now", and the file says so too. If nothing could, it says **Could not export the registrations.**
 
 ### QR codes
 
@@ -371,7 +431,13 @@ Receipts, proofs of payment, handbooks, photos of items and guest pastors' files
 
 ## Where this is in the code
 
+- `frontend/src/lib/giveFile.ts`
+- `frontend/src/components/FileOffer.tsx`
+- `supabase/functions/export-email/index.ts`
+- `supabase/functions/export-email/file.ts`
 - `frontend/src/lib/downloadFile.ts`
+- `frontend/src/lib/writeWorkbook.ts`
+- `frontend/src/lib/everyRow.ts`
 - `frontend/src/lib/useCopied.ts`
 - `frontend/src/lib/shareLink.ts`
 - `frontend/src/lib/qrPng.ts`
