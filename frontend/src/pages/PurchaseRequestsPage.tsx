@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ListSearch } from '../components/ListSearch'
 import { GroupByControl, RequestGroups } from '../components/RequestGroups'
@@ -10,12 +9,14 @@ import { PurchaseListsCard } from '../components/PurchaseListsCard'
 import { PurchaseRequestCard } from '../components/PurchaseRequestCard'
 import { PurchaseRequestForm } from '../components/PurchaseRequestForm'
 import { QueryState } from '../components/QueryState'
+import { LinkMissing } from '../components/ShareLink'
 import { ActionButton, PageHeader, SectionTile, Steps } from '../components/Surface'
 import { humanError } from '../lib/humanError'
 import { PURCHASES_KEY, PURCHASE_STAGES, fetchPurchases, mayReadPurchase, pounds, purchaseNeedsMe, purchaseTotal, purchasesSheet, type Purchase, type PurchaseViewer } from '../lib/purchases'
 import { fetchDepartments } from '../lib/queries'
 import { showToast } from '../lib/toast'
 import { useListSearch } from '../lib/useListSearch'
+import { useNamed } from '../lib/useNamed'
 import { usePermissions } from '../lib/usePermissions'
 import { writeWorkbook } from '../lib/writeWorkbook'
 
@@ -36,8 +37,6 @@ export function PurchaseRequestsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [myId, isSuperAdmin, isOverwatch, can, ledDepartmentIds, viewAs],
   )
-  const [params] = useSearchParams()
-  const openedId = params.get('request')
   /** The form: closed, a new one, or one being changed. */
   const [form, setForm] = useState<Purchase | 'new' | null>(null)
   const [by, setBy] = useState(() => readGroupBy('purchases', 'team'))
@@ -56,11 +55,8 @@ export function PurchaseRequestsPage() {
   const finished = rest.filter((r) => r.step === 'bought' || r.step === 'declined')
   const going = rest.filter((r) => !finished.includes(r))
 
-  // A bell or an email names one request: it is gone to and opened, once it is here.
-  const found = !!openedId && all.some((r) => r.id === openedId)
-  useEffect(() => {
-    if (found) document.getElementById(`purchase-${openedId}`)?.scrollIntoView?.({ block: 'start' })
-  }, [found, openedId])
+  // Share, a bell or an email names one request: it is gone to and opened, once it is here, and the rest are shut.
+  const named = useNamed('request', (id) => all.some((r) => r.id === id), (id) => `purchase-${id}`, query)
 
   // Change is pressed on a card further down: the form it opens is up here.
   useEffect(() => {
@@ -81,7 +77,7 @@ export function PurchaseRequestsPage() {
       money={pounds}
       card={(r) => (
         <li key={r.id} id={`purchase-${r.id}`} className="scroll-mt-24">
-          <PurchaseRequestCard request={r} viewer={viewer} open={r.id === openedId} onChanged={refresh} onEdit={() => setForm(r)} />
+          <PurchaseRequestCard request={r} viewer={viewer} open={r.id === named.id} visit={named.visit} onChanged={refresh} onEdit={() => setForm(r)} />
         </li>
       )}
     />
@@ -100,6 +96,8 @@ export function PurchaseRequestsPage() {
       />
 
       <div className="flex flex-col gap-8">
+        {named.missing && <LinkMissing what="purchase request" />}
+
         {/* How a request goes, for whoever is about to ask or has none yet: each request has its own line of these. */}
         {(form === 'new' || (query.isSuccess && all.length === 0)) && (
           <Steps

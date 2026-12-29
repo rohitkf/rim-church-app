@@ -20,6 +20,7 @@ export function RequestTile({
   brief,
   tone = 'plain',
   defaultOpen = false,
+  visit = null,
   children,
 }: {
   /** Which one it is, for a screen reader: "Claim 14". */
@@ -34,19 +35,21 @@ export function RequestTile({
   /** What it is about, while it is shut: opened, the card says it in full. */
   brief?: ReactNode
   tone?: TileTone
-  /** Opened to start with, and again whenever it becomes the one a link names. */
+  /** Opened to start with: the one a link names. */
   defaultOpen?: boolean
+  /** A link was followed (lib/useNamed): each new one opens the one it names and shuts the rest. */
+  visit?: string | null
   children: ReactNode
 }) {
   const id = useId()
   const [open, setOpen] = useState(defaultOpen)
   const [drawn, setDrawn] = useState(defaultOpen)
-  const [named, setNamed] = useState(defaultOpen)
-  if (named !== defaultOpen) {
-    setNamed(defaultOpen)
-    if (defaultOpen) {
-      setOpen(true)
-      setDrawn(true)
+  const [visited, setVisited] = useState(visit)
+  if (visited !== visit) {
+    setVisited(visit)
+    if (visit) {
+      setOpen(defaultOpen)
+      if (defaultOpen) setDrawn(true)
     }
   }
   const now = alert === 'stopped' ? 'bg-accent-red' : alert === 'question' ? 'bg-accent-orange' : 'bg-primary'

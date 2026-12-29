@@ -16,9 +16,10 @@ import { QueryState } from '../components/QueryState'
 import { notRead } from '../lib/notRead'
 import { ListSearch } from '../components/ListSearch'
 import { useListSearch } from '../lib/useListSearch'
-import { ActionButton, Eyebrow, Field, PageHeader, Pill, SegmentedControl, Tile, inputClasses, type PillTone } from '../components/Surface'
-import { CheckIcon, CloseIcon, ShareIosIcon } from '../components/icons'
-import { pollLink, shareLink } from '../lib/shareLink'
+import { Eyebrow, Field, PageHeader, Pill, SegmentedControl, Tile, inputClasses, type PillTone } from '../components/Surface'
+import { CheckIcon, CloseIcon } from '../components/icons'
+import { ShareLink } from '../components/ShareLink'
+import { pollLink } from '../lib/shareLink'
 import { Select } from '../components/Select'
 import { DateTimeField } from '../components/DateTimeFields'
 import { useConfirmAction } from '../components/ConfirmAction'
@@ -269,8 +270,6 @@ export function PollsPage() {
   const [composing, setComposing] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  /** The poll whose link was just handed over, and how: said on its card. */
-  const [shared, setShared] = useState<{ id: string; how: 'copied' | 'failed' } | null>(null)
 
   const pollsQuery = useQuery({ queryKey: POLLS_KEY, queryFn: fetchPolls, enabled: !!myId })
 
@@ -297,16 +296,6 @@ export function PollsPage() {
   // decides which; the page only knows it is not here, and says so rather
   // than showing a list with nothing marked.
   const linkedPollMissing = !!openedId && !!pollsQuery.data && !polls.some((p) => p.id === openedId)
-
-  /**
-   * Hand over the link to a poll. On a phone the system's sheet says all
-   * that needs saying; a copy, or a link that could not be copied, is said
-   * on the card.
-   */
-  const share = async (poll: Poll) => {
-    const how = await shareLink({ title: 'A poll for you', text: poll.question, url: pollLink(poll.id) })
-    setShared(how === 'copied' || how === 'failed' ? { id: poll.id, how } : null)
-  }
 
   // An answer also takes the poll off the dashboard's reminders.
   const invalidate = () => {
@@ -702,36 +691,16 @@ export function PollsPage() {
                       asked of will see it. It opens the poll for them and
                       for nobody else: who may see a poll is the database's
                       rule, and a link does not change it. */}
-                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <ActionButton
-                      size="sm"
-                      tone="quiet"
-                      glyph={<ShareIosIcon width={15} height={15} aria-hidden="true" />}
-                      onClick={() => void share(poll)}
-                      aria-label={`Share poll: ${poll.question}`}
-                    >
-                      Share
-                    </ActionButton>
-                    {shared?.id === poll.id && shared.how === 'copied' && (
-                      <p role="status" className="min-w-0 flex-1 text-label-md text-on-surface-variant">
-                        Link copied. It opens this poll for the people it was asked of, once they are signed in.
-                      </p>
-                    )}
+                  <div className="mt-3">
+                    <ShareLink
+                      name={`Share poll: ${poll.question}`}
+                      title="A poll for you"
+                      text={poll.question}
+                      url={pollLink(poll.id)}
+                      copied="Link copied. It opens this poll for the people it was asked of, once they are signed in."
+                      linkLabel="Link to this poll"
+                    />
                   </div>
-                  {shared?.id === poll.id && shared.how === 'failed' && (
-                    <div className="mt-2 flex flex-col gap-1.5">
-                      <p role="status" className="text-label-md text-on-surface-variant">
-                        This browser would not copy it. Here is the link, to copy by hand:
-                      </p>
-                      <input
-                        readOnly
-                        value={pollLink(poll.id)}
-                        aria-label="Link to this poll"
-                        onFocus={(e) => e.currentTarget.select()}
-                        className={`${inputClasses} font-mono text-label-md`}
-                      />
-                    </div>
-                  )}
                   </>
                   )}
                 </Tile>

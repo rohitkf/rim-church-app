@@ -55,6 +55,18 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'share-claims-and-requests',
+    date: '2026-12-29',
+    title: 'Share a purchase request or an expense claim',
+    lead: 'Open one, then press Share.',
+    points: [
+      'On a phone, choose where to send it. On a computer, the link is copied.',
+      'The link opens that one, with the rest shut.',
+      'It works for people who can already see it. Nobody else gets in.',
+    ],
+    holds: ['claims.raise', 'claims.handle', 'claims.decide', 'inv.purchase_ask', 'inv.purchase_decide', 'buy.approve', 'buy.purchase'],
+  },
+  {
     key: 'checklists-folded-check-all',
     date: '2026-12-29',
     title: 'Checklists: less on the screen, quicker to finish',

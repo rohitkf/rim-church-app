@@ -85,8 +85,8 @@ describe('a purchase request', () => {
     expect(within(screen.getByRole('list', { name: 'Where purchase request 7 has got to' })).getAllByRole('listitem')).toHaveLength(5)
     expect(screen.getByRole('link', { name: /shop\.example/ })).toHaveAttribute('href', 'https://www.shop.example/mic')
     expect(screen.getByText('Handheld')).toBeInTheDocument()
-    // Nothing for them to do: the one button is the tile's own, which shuts it.
-    expect(screen.getAllByRole('button')).toHaveLength(1)
+    // Nothing for them to do to it: the tile's own button, which shuts it, and Share, which everybody who sees it has.
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? 'the tile')).toEqual(['the tile', 'Share purchase request 7'])
   })
 
   it('lists the other links to look at, each saying which page of its shop', () => {

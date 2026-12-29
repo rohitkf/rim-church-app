@@ -402,13 +402,13 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/expenses',
         target: 'page-title',
         title: 'Expense Claims',
-        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: items with receipts, or journeys by the mile, and where to pay. An approver for that category comes first, then your Team Head and a final approver. Each claim says what it is for; press it to open.',
+        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: items with receipts, or journeys by the mile, and where to pay. An approver for that category comes first, then your Team Head and a final approver. Press a claim to open it, and Share to send somebody its link.',
       },
       {
         path: '/purchases',
         target: 'page-title',
         title: 'Purchase Requests',
-        body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Add other links worth a look. Your Team Head checks the price, a Secondary Approver approves it, and the Purchasing Team buys it. Choose who a message goes to. Paid with your own money? Claim it back from the request.',
+        body: 'Ask for something to be bought, or turn a wish from your team’s inventory into a request. Add other links worth a look. Your Team Head checks the price, a Secondary Approver approves it, and the Purchasing Team buys it. Share sends somebody its link. Paid with your own money? Claim it back from the request.',
       },
       {
         path: '/church-card',

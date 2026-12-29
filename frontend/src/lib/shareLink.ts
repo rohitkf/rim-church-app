@@ -23,6 +23,13 @@ export type ShareOutcome = 'shared' | 'copied' | 'dismissed' | 'failed'
 export const pollLink = (id: string, origin: string = window.location.origin) =>
   `${origin}/polls?poll=${encodeURIComponent(id)}`
 
+/**
+ * One purchase request or one expense claim on its page, opened, with the rest shut. The same addresses their
+ * notifications and emails use, and no more of a way in than a poll's: the database still decides who may see it.
+ */
+export const purchaseLink = (id: string, origin: string = window.location.origin) => `${origin}/purchases?request=${encodeURIComponent(id)}`
+export const claimLink = (id: string, origin: string = window.location.origin) => `${origin}/expenses?claim=${encodeURIComponent(id)}`
+
 /** A phone or a tablet, as far as a browser will say: the thing in the hand is a finger. */
 const inTheHand = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches

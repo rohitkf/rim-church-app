@@ -7,6 +7,7 @@ import { PurchaseFilePick } from './PurchaseFiles'
 import { PutRight, Reason, Refused } from './PutRight'
 import { QueryState } from './QueryState'
 import { RequestTile } from './RequestTile'
+import { ShareLink } from './ShareLink'
 import { ActionButton, ActionLink, Field, FieldGroup, Steps, inputClasses } from './Surface'
 import { useConfirmAction } from './ConfirmAction'
 import { RECEIPT_ACCEPT, STATUS_LABEL, parsePounds } from '../lib/expenses'
@@ -42,6 +43,7 @@ import {
   type SendBackTo,
 } from '../lib/purchases'
 import { READER_LOCALE } from '../lib/readerLocale'
+import { purchaseLink } from '../lib/shareLink'
 import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
 import { usePurchaseFiles } from '../lib/usePurchaseFiles'
@@ -123,6 +125,7 @@ export function PurchaseRequestCard({
   request,
   viewer,
   open = false,
+  visit,
   onChanged,
   onEdit,
 }: {
@@ -130,6 +133,8 @@ export function PurchaseRequestCard({
   viewer: PurchaseViewer
   /** Opened to start with: the one a link names. */
   open?: boolean
+  /** The link that was followed (lib/useNamed). */
+  visit?: string | null
   /** Something was done to it: read it again. */
   onChanged: () => Promise<unknown>
   onEdit: () => void
@@ -198,6 +203,7 @@ export function PurchaseRequestCard({
         </span>
       }
       defaultOpen={open}
+      visit={visit}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-52">
@@ -217,6 +223,15 @@ export function PurchaseRequestCard({
       </div>
 
       <Steps steps={progress.steps} caption={progress.caption} label={`Where purchase request ${request.number} has got to`} />
+
+      <ShareLink
+        name={`Share purchase request ${request.number}`}
+        title={`Purchase request ${request.number}`}
+        text={`Purchase request ${request.number}: ${request.item_name}`}
+        url={purchaseLink(request.id)}
+        copied="Link copied. It opens this request for anybody who can already see it, once they are signed in."
+        linkLabel="Link to this request"
+      />
 
       {request.step === 'declined' && request.decision_note && (
         <div className="rounded-[var(--radius-chip)] bg-error-container px-3.5 py-3 text-body-sm text-on-error-container">

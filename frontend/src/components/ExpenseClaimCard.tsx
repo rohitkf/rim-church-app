@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { CheckIcon, MailIcon } from './icons'
 import { RequestTile } from './RequestTile'
+import { ShareLink } from './ShareLink'
 import { ActionButton, Steps, inputClasses } from './Surface'
 import { ClaimStandIn } from './ClaimStandIn'
 import { FileButton } from './FileButton'
@@ -48,6 +49,7 @@ import { daysWords, useBinDays } from '../lib/recycleBin'
 import { useConfirmAction } from './ConfirmAction'
 import { READER_LOCALE } from '../lib/readerLocale'
 import { useCopied } from '../lib/useCopied'
+import { claimLink } from '../lib/shareLink'
 import { showToast } from '../lib/toast'
 import { Named } from './Named'
 
@@ -163,10 +165,13 @@ export function ExpenseClaimCard({
   onProof,
   onStandIn,
   named = false,
+  visit,
 }: {
   claim: ExpenseClaim
   /** The one a link names (`?claim=`): opened. */
   named?: boolean
+  /** The link that was followed (lib/useNamed). */
+  visit?: string | null
   viewer: ClaimViewer
   /** Whoever deals with claims: the raiser is shown, and the bank details can be. */
   sees: boolean
@@ -329,6 +334,7 @@ export function ExpenseClaimCard({
       tone={claim.status === 'question' && mine ? 'warning' : 'plain'}
       brief={<ClaimBrief claim={claim} />}
       defaultOpen={named}
+      visit={visit}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <p className="min-w-0 font-mono text-label-sm text-on-surface-faint">
@@ -338,6 +344,16 @@ export function ExpenseClaimCard({
       </div>
 
       <Steps steps={progress.steps} caption={progress.caption} label={`Where claim ${claim.number} has got to`} />
+
+      {/* Only its number goes with the link: what it was for, and for whom, is for the people who can open it. */}
+      <ShareLink
+        name={`Share claim ${claim.number}`}
+        title={`Expense claim ${claim.number}`}
+        text={`Expense claim ${claim.number}`}
+        url={claimLink(claim.id)}
+        copied="Link copied. It opens this claim for anybody who can already see it, once they are signed in."
+        linkLabel="Link to this claim"
+      />
 
       <div className="flex flex-col gap-1">
         {!listed && <p className="whitespace-pre-line break-words text-body-md text-on-surface">{claim.what_for}</p>}
