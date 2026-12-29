@@ -128,8 +128,8 @@ It happens at once. There is no waiting time and no way back. To use the app aga
 | You | Your profile, emergency contact, dates, status in the UK, DBS details and their history |
 | Your family | Your place in the household, and requests to be linked. The household and its address go too when nobody with an account is left in it |
 | Serving | Your teams and roles, places on the rota, availability and its history, requests to join a team or be released, clock-ins and their history, "on my way" messages |
-| What you wrote | Messages on the board, team chat, prayer requests and answers, call requests, feedback about the app, alerts you sent, polls you asked, your votes and notes, celebration wishes, your own diary and the times you asked for in a Pastor's |
-| The app | Notifications, notification choices and devices, tour progress, rights given to you or blocked for you by name |
+| What you wrote | Messages on the board, team chat, prayer requests and answers, call requests, feedback about the app and about the church, alerts you sent, polls you asked, your votes and notes, celebration wishes, your own diary and the times you asked for in a Pastor's |
+| The app | The list of exports you emailed, notifications, notification choices and devices, tour progress, rights given to you or blocked for you by name |
 
 ### What stays
 

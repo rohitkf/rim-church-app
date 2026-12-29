@@ -189,6 +189,22 @@ describe('the volunteers page', () => {
     expect(listUnder(/not on a team yet/i)).toHaveAttribute('hidden')
   })
 
+  it('says on a shut card what somebody is on, and opens only that card', async () => {
+    const user = show()
+    const list = within(await screen.findByRole('button', { name: /Media/ }).then(() => listUnder(/Media/)))
+    const arrow = list.getByRole('button', { name: 'Details of Joel Skaria', hidden: true })
+    expect(arrow).toHaveAttribute('aria-expanded', 'false')
+    const details = document.getElementById(arrow.getAttribute('aria-controls')!)!
+    // Hidden on a phone only: from `sm` up the card is whole.
+    expect(details).toHaveClass('hidden', 'sm:block')
+    expect(list.getAllByText('Media')[0]).toHaveClass('sm:hidden')
+    await user.click(screen.getByRole('button', { name: /Media/ }))
+    await user.click(arrow)
+    expect(arrow).toHaveAttribute('aria-expanded', 'true')
+    expect(details).not.toHaveClass('hidden')
+    expect(within(listUnder(/not on a team yet/i)).getByRole('button', { name: 'Details of Nimmy Thomas' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('says how many are under each heading without opening it', async () => {
     show()
     const media = await screen.findByRole('button', { name: /Media/ })

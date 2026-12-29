@@ -114,6 +114,7 @@ function freezeAt(iso: string) {
 
 const RUNS = ['day.nudge', 'day.ready']
 const remind = () => screen.findByRole('button', { name: 'Remind whoever hasn’t finished' })
+const noReminder = () => screen.queryByRole('button', { name: /^Remind whoever/ })
 const light = () => screen.findByRole('switch', { name: 'Media ready for service' })
 
 beforeEach(() => {
@@ -127,24 +128,24 @@ afterEach(() => vi.useRealTimers())
 describe('before the call time', () => {
   beforeEach(() => freezeAt(`${SUNDAY}T05:00:00`))
 
-  it('holds the reminder and the light for an Admin, and says when they open', async () => {
+  it('holds the light for an Admin and shows no reminder, and says when they come', async () => {
     who.isAdmin = true
     who.rights = new Set(RUNS)
     show()
-    expect(await remind()).toBeDisabled()
     expect(await light()).toBeDisabled()
-    expect(screen.getByText(/^The reminder and the teams’ ready lights open at the call time: 06:30 on /)).toBeInTheDocument()
+    expect(noReminder()).toBeNull()
+    expect(screen.getByText(/^The teams’ ready lights open and the reminder appears at the call time: 06:30 on /)).toBeInTheDocument()
     expect(screen.getByText('Opens at 06:30, the team’s call time')).toBeInTheDocument()
   })
 
-  it('lets the Owner through, and tells the Owner nobody else is yet', async () => {
+  it('lets the Owner turn a light, tells them nobody else can yet, and shows them no reminder either (0454)', async () => {
     who.isAdmin = true
     who.isSuperAdmin = true
     who.rights = new Set(RUNS)
     show()
-    expect(await remind()).toBeEnabled()
     expect(await light()).toBeEnabled()
-    expect(screen.getByText(/^Open to you now, as the Owner\. Everybody else waits for the call time: 06:30 on /)).toBeInTheDocument()
+    expect(noReminder()).toBeNull()
+    expect(screen.getByText(/^The teams’ ready lights are open to you now, as the Owner\. For everybody else they open at the call time: 06:30 on .* The reminder appears then too\.$/)).toBeInTheDocument()
   })
 
   it('says only what somebody has: a light and no reminder', async () => {
@@ -159,7 +160,7 @@ describe('before the call time', () => {
     show()
     expect(await screen.findByText('Check batteries')).toBeInTheDocument()
     expect(screen.queryByText(/ready lights open at/)).toBeNull()
-    expect(screen.queryByText(/The reminder opens at/)).toBeNull()
+    expect(screen.queryByText(/The reminder appears at/)).toBeNull()
     // Their own list still says when it opens, as it always did.
     await waitFor(() => expect(screen.getByText(/opens at 06:30 on .*when your team is called in/i)).toBeInTheDocument())
   })
@@ -179,6 +180,42 @@ describe('from the call time', () => {
   })
 })
 
+describe('one team called and another still to come', () => {
+  beforeEach(() => {
+    freezeAt(`${SUNDAY}T06:45:00`)
+    Object.assign(who, { sound: true, isAdmin: true, rights: new Set(RUNS) })
+  })
+
+  it('has the reminder for an Admin, and says only when the next lights open', async () => {
+    show()
+    expect(await remind()).toBeEnabled()
+    expect(screen.getByText(/^The teams’ ready lights open at the next call time: 07:30 on /)).toBeInTheDocument()
+    expect(screen.queryByText(/reminder appears/)).toBeNull()
+  })
+
+  it('says the same to the Owner, whose lights do not wait', async () => {
+    who.isSuperAdmin = true
+    show()
+    expect(await remind()).toBeEnabled()
+    expect(screen.getByText(/For everybody else they open at the next call time: 07:30 on [^.]*\.$/)).toBeInTheDocument()
+    expect(screen.queryByText(/reminder appears/)).toBeNull()
+  })
+
+  it('has nothing to say to somebody with the reminder and no lights', async () => {
+    who.isAdmin = false
+    who.rights = new Set(['day.nudge'])
+    show()
+    expect(await remind()).toBeEnabled()
+    expect(screen.queryByText(/call time:/)).toBeNull()
+  })
+
+  it('says the first of two times before either has come', async () => {
+    freezeAt(`${SUNDAY}T05:00:00`)
+    show()
+    expect(await screen.findByText(/^The teams’ ready lights open and the reminder appears at the first call time: 06:30 on /)).toBeInTheDocument()
+  })
+})
+
 describe('whoever runs two teams at a service', () => {
   beforeEach(() => {
     freezeAt(`${SUNDAY}T06:31:00`)
@@ -186,10 +223,10 @@ describe('whoever runs two teams at a service', () => {
     who.teamRights = new Set(['day.nudge', 'day.verify'])
   })
 
-  it('has a reminder for each, waiting for that team’s own call time', async () => {
+  it('has a reminder for each, there from that team’s own call time', async () => {
     show()
     expect(await screen.findByRole('button', { name: 'Remind whoever hasn’t finished in Media' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Remind whoever hasn’t finished in Sound' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Remind whoever hasn’t finished in Sound' })).toBeNull()
   })
 
   it('keeps them for the grace time after the service, as the database does, and no longer', async () => {

@@ -52,7 +52,7 @@ The tables behind prayer cannot be read directly by anybody. They are read throu
 
 ### In the database
 
-129 tables carry a trigger (a small piece of work the database does by itself after a change) that speaks on `live`. It is called after the table with `_live` on the end. The six prayer tables have one of the same kind for their own line. It runs once for each command, not once for each row. So a job that changes 50 rows in one go sends one message, not 50.
+134 tables carry a trigger (a small piece of work the database does by itself after a change) that speaks on `live`. It is called after the table with `_live` on the end. The six prayer tables have one of the same kind for their own line. It runs once for each command, not once for each row. So a job that changes 50 rows in one go sends one message, not 50.
 
 If the message cannot be sent, the trigger says nothing and the save goes through. Saving always matters more than telling.
 
@@ -230,6 +230,7 @@ The first column is the table. The second is what refreshes when it changes. The
 | Table | What refreshes |
 | --- | --- |
 | [`departments`](/database/teams#departments) | Teams, a team's page, Search |
+| [`team_groups`](/database/teams#team_groups) | Teams: the headings teams are kept under |
 | [`department_members`](/database/teams#department_members) | Who is on a team, everywhere that is shown |
 | [`department_guests`](/database/teams#department_guests) | Guests on a team, on the team's page, the rota and Availability |
 | [`department_roles`](/database/teams#department_roles) | The roles of a team |
@@ -244,6 +245,7 @@ The first column is the table. The second is what refreshes when it changes. The
 | [`messages`](/database/talk#messages) | The message board, and Search |
 | [`team_messages`](/database/talk#team_messages) | Team chat |
 | [`church_updates`](/database/talk#church_updates) | Church Updates |
+| [`church_feedback`](/database/talk#church_feedback) | Church Feedback |
 | [`announcements`](/database/talk#announcements) | An alert on screen, and the record of sent alerts |
 | [`activity`](/database/talk#activity) | The activity feed |
 | [`team_polls`](/database/talk#team_polls) | Polls, and the reminder to answer one |
@@ -384,14 +386,14 @@ The first column is the table. The second is what refreshes when it changes. The
 
 ## What is not live
 
-The other 39 tables do not speak on the shared line. Six have the line for prayer, and 33 have none.
+The other 41 tables do not speak on the shared line. Six have the line for prayer, and 35 have none.
 
 | Why | Tables |
 | --- | --- |
 | They have a line of their own, for prayer | `prayer_requests`, `prayer_responses`, `prayer_updates`, `prayer_assignments`, `prayer_lists`, `prayer_list_items` |
 | No app may read them directly; the database keeps them for its own work | `clock_in_geocode_calls`, `clock_in_geocoder`, `clock_in_reminded`, `expense_claim_copies`, `expense_claim_payee_news`, `profile_completions`, `purchase_inventory_later`, `registration_order_undos`, `request_keys`, `schema_migrations`, `staff_mail` |
 | They nearly always change together with something that is live, so the page is told by that | `registration_order_tickets`, `registration_check_ins`, `church_event_series` |
-| They change rarely, or matter mostly to the person who is changing them, or are looked at on a timer | `app_owner`, `client_errors`, `dbs_log`, `guest_open_link`, `health_events`, `location_access`, `on_my_way`, `permission_catalog`, `permission_changes`, `permission_roles`, `profile_sensitive`, `push_preferences`, `push_subscriptions`, `reception_event_limits`, `reception_lock`, `recycle_bin`, `registration_messages`, `registration_refund_details`, `songs` |
+| They change rarely, or matter mostly to the person who is changing them, or are looked at on a timer | `app_owner`, `church_card_codes`, `client_errors`, `dbs_log`, `export_emails`, `guest_open_link`, `health_events`, `location_access`, `on_my_way`, `permission_catalog`, `permission_changes`, `permission_roles`, `profile_sensitive`, `push_preferences`, `push_subscriptions`, `reception_event_limits`, `reception_lock`, `recycle_bin`, `registration_messages`, `registration_refund_details`, `songs` |
 
 For these, the page shows what is true when it is opened or comes back into view.
 

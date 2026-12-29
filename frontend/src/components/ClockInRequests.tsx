@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { useAppSettings } from '../lib/appSettings'
@@ -14,6 +14,7 @@ import {
   lookUpAddresses,
   type ClockInRequest,
 } from '../lib/clockIn'
+import { REMINDERS_KEY } from '../lib/reminders'
 import { ActionButton, SectionTile, inputClasses } from './Surface'
 import { DashboardFold } from './DashboardFold'
 import { UserCheckIcon } from './icons'
@@ -33,9 +34,11 @@ const waitingForAddress = (r: ClockInRequest) => r.address === null && r.latitud
  * approver every request, anybody else none but their own, which this
  * leaves out. Each says where the phone thought it was on the attempt
  * that failed; the Owner and Admins also get the map, which shows where
- * the church's pin is. Nothing at all when nothing is waiting.
+ * the church's pin is. Nothing at all when nothing is waiting, or
+ * `otherwise` where something has said that one is and the list has not
+ * come: the Dashboard never has a heading over nothing.
  */
-export function ClockInRequests({ className = '' }: { className?: string }) {
+export function ClockInRequests({ className = '', otherwise = null }: { className?: string; otherwise?: ReactNode }) {
   const { session, isAdmin, isSuperAdmin } = useAuth()
   const myId = session?.user.id
   const runsIt = isAdmin || isSuperAdmin
@@ -56,7 +59,7 @@ export function ClockInRequests({ className = '' }: { className?: string }) {
     lookUpAddresses()
   }, [requests])
 
-  if (requests.length === 0) return null
+  if (requests.length === 0) return query.isPending ? null : otherwise
   return (
     <DashboardFold
       title="Clock-in requests"
@@ -98,6 +101,7 @@ function RequestItem({ request: r, withMap, own }: { request: ClockInRequest; wi
         queryClient.invalidateQueries({ queryKey: ['clock-in-history'] }),
         queryClient.invalidateQueries({ queryKey: ['clock-in-teams'] }),
         queryClient.invalidateQueries({ queryKey: ['clock-in-still-out'] }),
+        queryClient.invalidateQueries({ queryKey: REMINDERS_KEY }),
       ]),
   })
 

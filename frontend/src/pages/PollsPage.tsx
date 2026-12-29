@@ -528,10 +528,6 @@ export function PollsPage() {
                         <span>Closed</span>
                       </>
                     )}
-                    <span aria-hidden="true">·</span>
-                    <span title={new Date(poll.clears_at).toLocaleString(READER_LOCALE)}>
-                      Clears {untilText(poll.clears_at, now)}
-                    </span>
                   </div>
 
                   {/* A deadline runs down as a clock, the way every other
@@ -552,6 +548,18 @@ export function PollsPage() {
                       />
                     </div>
                   )}
+
+                  {/* And how long the poll itself has left (the Owner, 29 December 2026). Its own line, under the
+                      deadline's: the two are different moments, and a poll with no deadline still has this one. */}
+                  <div className="mt-1.5" title={new Date(poll.clears_at).toLocaleString(READER_LOCALE)}>
+                    <ServiceCountdown
+                      startsAt={poll.clears_at}
+                      label="until this poll is deleted"
+                      fallback={
+                        <span className="font-mono text-label-sm text-on-surface-faint">Deleted {untilText(poll.clears_at, now)}</span>
+                      }
+                    />
+                  </div>
 
                   {isWritten ? (
                     <PollWrittenAnswers

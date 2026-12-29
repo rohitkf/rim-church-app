@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -20,8 +20,19 @@ const state = vi.hoisted(() => ({
   /** The grid's team.request_join for this person (0190). */
   mayAsk: true,
   answers: false,
+  /** team.edit and team.create. */
+  manages: false,
   /** Whether Audio is a church team in this test (0421). */
   churchTeam: false,
+  /** Media is under this group (0456). */
+  group: null as string | null,
+}))
+const group = vi.hoisted(() => ({ save: vi.fn(async () => {}), remove: vi.fn(async () => {}) }))
+vi.mock('../lib/teamGroups', async (original) => ({
+  ...(await original<typeof import('../lib/teamGroups')>()),
+  fetchTeamGroups: async () => (state.group ? [{ id: 'g', name: state.group }] : []),
+  saveTeamGroup: group.save,
+  deleteTeamGroup: group.remove,
 }))
 
 vi.mock('../auth/AuthContext', () => ({
@@ -38,7 +49,7 @@ vi.mock('../lib/usePermissions', () => ({
   // out of the box, the head's of that team.
   usePermissions: () => ({
     can: (cap: string, where?: { departmentId?: string }) =>
-      cap === 'team.request_join' ? state.mayAsk : cap === 'team.join' ? state.answers || (!!where?.departmentId && state.led.includes(where.departmentId)) : false,
+      cap === 'team.request_join' ? state.mayAsk : cap === 'team.join' ? state.answers || (!!where?.departmentId && state.led.includes(where.departmentId)) : cap === 'team.edit' || cap === 'team.create' ? state.manages : false,
   }),
 }))
 vi.mock('../lib/useTeamStyle', () => ({ useTeamStyle: () => ({ teamStyle: 'dot' }) }))
@@ -55,7 +66,7 @@ const dept = (id: string, name: string) => ({
 })
 
 vi.mock('../lib/queries', () => ({
-  fetchDepartments: () => Promise.resolve([dept('media', 'Media'), { ...dept('audio', 'Audio'), kind: state.churchTeam ? 'church' : 'service' }]),
+  fetchDepartments: () => Promise.resolve([{ ...dept('media', 'Media'), group_id: state.group ? 'g' : null }, { ...dept('audio', 'Audio'), kind: state.churchTeam ? 'church' : 'service' }]),
   fetchOwnMemberships: () =>
     Promise.resolve((state.own).map((department_id: string) => ({ department_id, member_type: 'core' }))),
   fetchTeamRosterKinds: (ids: string[]) =>
@@ -103,6 +114,7 @@ beforeEach(() => {
   state.mayAsk = true
   state.answers = false
   state.churchTeam = false
+  state.group = null
 })
 
 describe('the Teams page', () => {
@@ -113,6 +125,46 @@ describe('the Teams page', () => {
     expect(screen.getByRole('heading', { name: 'Audio' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Request to join' })).not.toBeInTheDocument()
     expect(screen.queryByText('Asha Mathew')).not.toBeInTheDocument()
+  })
+
+  it('puts a team under its group, the rest under Other teams, and finds it by the group’s name', async () => {
+    state.isOverwatch = true
+    state.group = 'Broadcast'
+    show()
+    const under = within(await screen.findByRole('region', { name: 'Broadcast' }))
+    expect(under.getByRole('heading', { level: 3, name: 'Media' })).toBeInTheDocument()
+    expect(under.queryByRole('heading', { name: 'Audio' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Other teams' })).getByRole('heading', { name: 'Audio' })).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Find a team' }), 'broad')
+    expect(await screen.findByText('In Broadcast')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Audio' })).not.toBeInTheDocument()
+  })
+
+  it('makes a group of the ticked teams, says a name is needed, and changes and deletes one', async () => {
+    Object.assign(state, { isAdmin: true, manages: true })
+    show()
+    await userEvent.click(await screen.findByRole('button', { name: /^Team setup/ }))
+    await userEvent.click(screen.getByRole('button', { name: /New group/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Make the group' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Give the group a name.')
+    expect(group.save).not.toHaveBeenCalled()
+    await userEvent.type(screen.getByRole('textbox', { name: /Group name/ }), ' Media ')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Audio' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Make the group' }))
+    expect(group.save).toHaveBeenCalledWith(null, 'Media', ['audio'])
+  })
+
+  it('starts a change from what is under the group, and deletes only after asking', async () => {
+    Object.assign(state, { isAdmin: true, manages: true, group: 'Broadcast' })
+    show()
+    await userEvent.click(await screen.findByRole('button', { name: /^Team setup/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Change Broadcast' }))
+    expect(screen.getByRole('checkbox', { name: 'Media' })).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Broadcast' }))
+    expect(group.remove).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Delete the group' }))
+    expect(group.remove).toHaveBeenCalledWith('g')
   })
 
   it('keeps church teams on a tab of their own, and has no tabs while there is one kind', async () => {
@@ -165,5 +217,33 @@ describe('the Teams page', () => {
     show()
     expect(await screen.findByLabelText('2 core, 1 guest, 3 in all')).toBeInTheDocument()
     expect(screen.getByLabelText('1 core, 0 guests, 1 in all')).toBeInTheDocument()
+  })
+
+  it('is a row on a phone: one line of who is on it, and its changes behind the dots', async () => {
+    state.isOverwatch = true
+    state.manages = true
+    show()
+    const row = (await screen.findByRole('heading', { name: 'Media' })).closest('li')!
+    expect(await within(row).findByText('2 core, 1 guest')).toHaveClass('sm:hidden')
+    const dots = within(row).getByRole('button', { name: 'Change Media' })
+    const actions = document.getElementById(dots.getAttribute('aria-controls')!)!
+    // Hidden on a phone until asked for, and always there from `sm` up.
+    expect(actions).toHaveClass('hidden', 'sm:flex')
+    await userEvent.click(dots)
+    expect(dots).toHaveAttribute('aria-expanded', 'true')
+    expect(actions).not.toHaveClass('hidden')
+    state.manages = false
+  })
+
+  it('keeps Team setup shut until it is asked for', async () => {
+    state.isOverwatch = true
+    state.manages = true
+    show()
+    const setup = await screen.findByRole('button', { name: /^Team setup/ })
+    expect(setup).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('textbox', { name: /New team/ })).toBeNull()
+    await userEvent.click(setup)
+    expect(screen.getByRole('textbox', { name: /New team/ })).toBeInTheDocument()
+    state.manages = false
   })
 })

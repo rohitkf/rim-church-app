@@ -5,7 +5,7 @@ sidebar:
   order: 50
 ---
 
-Every page after signing in is drawn inside the same frame. At the top is a strip with the church's mark, the search, the bell and your own menu. At the bottom is a floating bar with the pages you can go to. Between them is the page itself. The frame also carries the messages that can appear on any page: a lost signal, a new version, a notice from the church, an alert, and the short lines that say something was saved.
+Every page after signing in is drawn inside the same frame. At the top is a strip with the church's mark, the search, the bell and your own menu. At the bottom is a floating bar with the pages you can go to. Between them is the page itself. The frame also carries what can appear on any page: a lost signal, a new version, a notice from the church, an alert, the short lines that say something was saved, the question of what to do with an exported file, and for the Owner a card with the page's access and settings.
 
 The frame has no address of its own. It is not there on the sign-in pages, on a public [registration form](/screens/register-form), a [ticket](/screens/ticket), a [claim's status page](/screens/claim-status), a [guest's form](/screens/guest-form) or the [privacy page](/screens/privacy-page).
 
@@ -20,6 +20,8 @@ There is no menu down the side of the screen. The bar at the bottom is the menu,
 | **Video tutorial** in the account menu | Everybody, once the church has set a link |
 | Notices, alerts, the lost-signal notice, the update notice, toasts | Whoever they are about, on whatever page they are on |
 | **Install app** | Everybody using the app in a browser. It goes once the app is installed |
+| [The page's access and settings](#a-pages-access-and-settings), at the foot of the page | The Owner, until they give `app.page_controls` to somebody |
+| [Your file is ready](#your-file-is-ready), after an export | Whoever holds `app.email_exports`: the Owner and Admins |
 
 Which pages are open to whom is on [Page access](/access/page-access).
 
@@ -77,7 +79,7 @@ This is the app's own order and naming. The church can move, regroup and rename 
 | None, at the top | [Dashboard](/screens/dashboard), [Calendar](/screens/calendar), [Countdown](/screens/countdown) |
 | **Teams & Rota** | [Availability](/screens/availability), [Team Rota](/screens/team-rota), [Checklists](/screens/checklists), [Teams](/screens/teams), [Inventory](/screens/inventory) |
 | **Services** | [Set Lists](/screens/set-lists) with [Songs](/screens/songs), [Stage Layout](/screens/stage-layout), [Issues](/screens/issues), [Debriefs](/screens/debriefs) |
-| **Communications** | [Church Updates](/screens/church-updates), **Chat** ([Messages](/screens/messages) with [Team Chat](/screens/team-chat)), [Polls](/screens/polls), [Feedback](/screens/feedback) |
+| **Communications** | [Church Updates](/screens/church-updates), **Chat** ([Messages](/screens/messages) with [Team Chat](/screens/team-chat)), [Polls](/screens/polls), [Church Feedback](/screens/church-feedback), [Feedback](/screens/feedback) |
 | **Pastoral Care** | [Prayer Requests](/screens/prayer-requests), [Call Requests](/screens/call-requests), [Pastor's Diary](/screens/pastors-diary) |
 | **Giving & Finance** | [Giving](/screens/giving) with [Giving Records](/screens/giving-records), [Expense Claims](/screens/expense-claims), [Purchase Requests](/screens/purchase-requests), [Church Card Tracker](/screens/church-card) |
 | **Attendance** | [Arrivals](/screens/arrivals), [Clock In](/screens/clock-in) |
@@ -272,6 +274,36 @@ A toast stays 3 seconds out of the box. The church can choose from 2 to 20 secon
 
 The first four also wait under **Recently deleted**, 30 days out of the box, so missing the toast loses nothing. If **Undo** cannot put it back, the app says **It could not be put back from here. Find it under Recently deleted.** See [Recently deleted](/data/recently-deleted). The stage plan has its own Undo button on its page.
 
+## A page's access and settings
+
+At the foot of every page is a folded card named after it, such as **Calendar: access and settings**. It holds what [Settings](/settings/hall) has about that one page, so the Owner can see and change it without leaving.
+
+| What you see | What it does |
+|---|---|
+| The heading, and a line under it | Opens and folds the card. The line says what is inside: **Who can open this page, what each role may do on it, and its settings**, or the part of that which is there |
+| Who can open the page, and what each role may do on it | The same rules as **By page** in [Access & Privileges](/settings/access-and-privileges), for this page only, saved with the same **Save permissions** |
+| The page's own settings | The same as its card on [Page by Page](/settings/page-by-page), with links to the other rooms of Settings that are about it, saved with **Save settings**. Left out where a page has none |
+| **Changes here are not saved yet.**, in orange | The card was folded with something in it still to save |
+
+- It is on every page that has a place in the list of pages. A page under another carries that page's card: one team's page shows **Teams**. Settings has none.
+- **Who sees it.** The right is `app.page_controls`, **See each page's access and settings at the foot of the page**. It starts at No for everybody, an Admin too, and only the Owner can give it, to a role or to one person by name.
+- **It shows, and does not let anybody change more.** The access half is there only for somebody who also has `app.permissions`, and the settings half only for somebody who also has `settings.pages`.
+- There is one editor. A change made here is the same change in Settings.
+- Leaving the page with something not saved asks first: **Leave this page?** with "The access or settings you changed at the foot of this page are not saved. Leaving now discards them."
+
+## Your file is ready
+
+When somebody who may email exports makes one, the app asks what to do with it. The heading is **Your file is ready**, with the file's name and size.
+
+| What you see | What it does |
+|---|---|
+| **Download** | Saves the file on the device, and closes |
+| **Email it to** | Takes up to 10 addresses |
+| **Email it** | Sends the file as an attachment, from the church's own address |
+| **Close** | Does neither. The file is gone, and can be exported again |
+
+For everybody else the file downloads at once, with no question. Everything about it is on [Emailing a file](/data/exports#emailing-a-file).
+
 ## Leaving a form with unsaved changes
 
 On the longer forms, going to another page before saving opens **Leave this page?** with "Your changes here haven't been saved yet. Leaving now discards them." The buttons are **Cancel** and **Discard changes**. Closing the tab brings up the browser's own question instead.
@@ -288,7 +320,7 @@ Every dialog behaves the same way:
 
 ## Colour and season
 
-Each part of the app is lit with its own soft colour behind the page: blue for the Dashboard, services, the rota and church updates, green for availability, checklists, registrations, giving, purchases and calls, indigo for teams, people, messages, polls and Settings, and orange for inventory and issues. If the church has turned on a season in [App look](/settings/app-look), small shapes drift behind the page. On a device set to show less motion they stand still.
+Each part of the app is lit with its own soft colour behind the page: blue for the Dashboard, services, the rota and church updates, green for availability, checklists, registrations, giving, purchases, calls and church feedback, indigo for teams, people, messages, polls and Settings, and orange for inventory and issues. If the church has turned on a season in [App look](/settings/app-look), small shapes drift behind the page. On a device set to show less motion they stand still.
 
 ## When a page cannot be shown
 
@@ -322,7 +354,7 @@ Somebody who opens a page that is closed to them is taken to the Dashboard with 
 | Setting | What it changes |
 |---|---|
 | [Menu](/settings/menu) | The order, headings and names in the bar and in **More**. A page's name can be up to 30 letters |
-| [Access & Privileges](/settings/access-and-privileges) | Which pages each person finds there |
+| [Access & Privileges](/settings/access-and-privileges) | Which pages each person finds there, who has the card at the foot of the page, and who may email an export |
 | [App logo](/settings/app-logo) | The mark at the top left, and the installed icon |
 | [App look](/settings/app-look) | How the app is drawn for everybody who has not chosen a look of their own. Colour and season are each person's own, in [Appearance](/settings/appearance) |
 | [General](/settings/general) | How long a toast stays, and how long deleted things can be put back |
@@ -350,6 +382,8 @@ A page added to the app later takes its place under the heading it was made for.
 - `frontend/src/components/AppIdentityNotice.tsx`
 - `frontend/src/components/InstallApp.tsx`
 - `frontend/src/components/UnsavedChangesGuard.tsx`
+- `frontend/src/components/PageControls.tsx`
+- `frontend/src/components/FileOffer.tsx`
 - `frontend/src/components/ErrorScreen.tsx`
 - `frontend/src/components/ProtectedRoute.tsx`
 - `frontend/src/components/PageGate.tsx`
@@ -360,5 +394,7 @@ A page added to the app later takes its place under the heading it was made for.
 - `frontend/src/lib/online.ts`
 - `frontend/src/lib/heldSaves.ts`
 - `frontend/src/lib/toast.ts`
+- `frontend/src/lib/giveFile.ts`
+- `frontend/src/lib/pageSettings.ts`
 - `frontend/src/lib/recycleBin.ts`
 - `frontend/src/lib/pwa.ts`

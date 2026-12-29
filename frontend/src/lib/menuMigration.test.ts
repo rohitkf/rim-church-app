@@ -36,7 +36,7 @@ const ABOVE = ['/countdown']
  * Pages added since. No migration writes them in: applyNavLayout puts a page a saved menu has never heard of
  * at the end of its own heading, so that is where lib/navItems has them too.
  */
-const ADDED = ['/staff-rota', '/purchases', '/church-card']
+const ADDED = ['/staff-rota', '/purchases', '/church-card', '/church-feedback']
 const added = (name: string) => NAV_ITEMS.filter((i) => ADDED.includes(i.to) && i.group === name).map((i) => i.to)
 
 /**

@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-The grid is the list in [Settings › Access & Privileges](/settings/access-and-privileges) that says who may do what. Each row is one right. Each column is one kind of person. This page lists all 153 rights, in the same groups as the app, with what each one lets somebody do and what a new church starts with.
+The grid is the list in [Settings › Access & Privileges](/settings/access-and-privileges) that says who may do what. Each row is one right. Each column is one kind of person. This page lists all 159 rights, in the same groups as the app, with what each one lets somebody do and what a new church starts with.
 
 How a yes or a no is worked out, and what beats what, is on [How rights work](/access/how-rights-work). Who opens which page is on [Page access](/access/page-access).
 
@@ -34,14 +34,14 @@ The words in bold in each row are the words on the screen. The short key, such a
 | Kind of person | What they start with |
 |---|---|
 | Owner | Everything, always |
-| Admin | Everything, except the staff rota, keeping the church card tracker, and the two Overwatch rights. The Owner can take any of it away |
-| Overwatch | Its own five actions, asking for a call and asking for time in a diary. What it can look at is set in [Settings › Overwatch](/settings/overwatch) |
+| Admin | Everything, except the staff rota, keeping the church card tracker, the card at the foot of each page, and the two Overwatch rights. The Owner can take any of it away |
+| Overwatch | Its own five actions, asking for a call, asking for time in a diary and sending church feedback. What it can look at is set in [Settings › Overwatch](/settings/overwatch) |
 | Pastor | Prayer, calls, the diary, families, safeguarding, giving records, guest pastors, the staff rota, final decisions on claims, and a second look at purchases |
 | Team Head | Runs their own team: people, roles, rota, checklists, inventory, messages |
 | Assisting Head | The same as a Team Head |
 | Team Coordinator | Ticks off and green-lights their team at the one service they coordinate |
 | Team Member | Talks in the team, asks for things to be bought, adds to a debrief, claims expenses |
-| Church Member | Opens the pages meant for everybody, asks for a call, asks for time in a diary |
+| Church Member | Opens the pages meant for everybody, asks for a call, asks for time in a diary, sends church feedback |
 
 ## Opening pages
 
@@ -263,7 +263,7 @@ This is about the people the church employs, not the volunteers. The page is [Ch
 |---|---|---|---|---|---|---|---|---|---|
 | `staff.manage` | **Keep the church staff’s rota and time sheets, and sign a week off.** Opens the page and does everything on it: the staff list, the plan, the hours worked, holidays and sick days, and signing off a week. | No | No | Yes | No | No | No | No | No |
 
-- An Admin starts without this one. Apart from the two rights that belong to Overwatch, the only other is `card.manage`, below.
+- An Admin starts without this one. Apart from the two rights that belong to Overwatch, the only others are `card.manage` and `app.page_controls`, both below.
 
 ## Church card
 
@@ -414,6 +414,19 @@ These are about drawing the stage. The page is [Stage Layout](/screens/stage-lay
 
 - Each cell is only No or Yes. A team that draws the stage is given these by name in [Settings › Stage Layout](/settings/stage-layout).
 
+## Church feedback
+
+These are about what people say about the church itself, with their name or without. The page is [Church Feedback](/screens/church-feedback).
+
+| Right | What it lets somebody do | Admin | Overwatch | Pastor | Team Head | Assisting Head | Team Coordinator | Team Member | Church Member |
+|---|---|---|---|---|---|---|---|---|---|
+| `voice.send` | **Send feedback about the church.** Opens the page and sends feedback, choosing each time whether to put a name to it. Sees their own and the replies. | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| `voice.manage` | **Read everybody’s church feedback, mark where it stands and reply.** Also opens the page. Is told when something comes in. | Yes | No | No | No | No | No | No | No |
+
+- Each cell is only No or Yes.
+- **Who sent an anonymous one is the Owner's alone to see.** It is not a right, so it has no row and cannot be given to anybody. Whoever holds `voice.manage` reads the words, and **Anonymous** in place of the name.
+- Only the Owner can delete what somebody else sent.
+
 ## Feedback
 
 These are about telling the people who run the app what works and what does not. The page is [Feedback](/screens/feedback).
@@ -447,8 +460,11 @@ These open the rooms of [Settings](/settings/hall) and hand out power. Holding a
 | `settings.health` | **See what has gone wrong in the app, and be told — App Health.** Opens [App Health](/settings/app-health): sees errors and failed jobs, and is told in the bell when something new fails. | Yes | No | No | No | No | No | No | No |
 | `settings.video` | **Set the Video tutorial link — Video Tutorial.** Opens [Video Tutorial](/settings/video-tutorial) and sets the link behind it. | Yes | No | No | No | No | No | No | No |
 | `settings.erase` | **Erase the app’s data — Erase Data.** Opens [Erase Data](/settings/erase-data) and empties the app. It cannot be undone. The Owner's account is never removed. | Yes | No | No | No | No | No | No | No |
+| `app.page_controls` | **See each page’s access and settings at the foot of the page.** Shows [the card at the foot of each page](/screens/app-frame#a-pages-access-and-settings). It only shows it: changing who may do what still takes `app.permissions`, and changing a setting still takes `settings.pages`. | No | No | No | No | No | No | No | No |
+| `app.email_exports` | **Email an export to any address.** Offers to email a file as soon as somebody has made one: see [Emailing a file](/data/exports#emailing-a-file). It opens no export by itself. | Yes | No | No | No | No | No | No | No |
 
 - Some room rights also let their holder give out the rights of that page, without holding `app.permissions`. `settings.prayer` gives out the prayer rights, `settings.clockin` the clock-in rights, `settings.stage` the stage rights, `settings.pages` the Service Planner buttons, and `calls.oversee` gives out `calls.help`. They give them to people and teams by name. They do not change the cells of a role.
+- **Only the Owner** gives `app.page_controls`, by role or by name. It is not offered to an Admin in Settings, and the database refuses.
 - `settings.overwatch` is the one room right that changes cells: the five in the Overwatch column that are Overwatch's own actions, and no others.
 - [App Look](/settings/app-look) and the Documentation room have no right in the grid. They are the Owner's alone.
 
@@ -507,8 +523,8 @@ A team's own rule can never reach wider than the team. Two rights in the list wo
 
 | Way | Which rights | Which not |
 |---|---|---|
-| Give a right to one person or one team | 151 of them | `issue.as_overwatch` and `debrief.as_overwatch`, which belong to Overwatch |
-| Refuse a right to one person | 132 of them | The 19 that open a page, and the two above |
+| Give a right to one person or one team | 157 of them | `issue.as_overwatch` and `debrief.as_overwatch`, which belong to Overwatch |
+| Refuse a right to one person | 138 of them | The 19 that open a page, and the two above |
 
 - A right can be given with an end date.
 - A right given to a team can be for everybody on it or for its Heads only.
@@ -525,6 +541,7 @@ Some things are the same for everybody or follow another setting, so there is no
 | Handing over ownership | The Owner alone. The other person has to accept |
 | Choosing the app's look for everybody | The Owner alone, in [App Look](/settings/app-look) |
 | Reading this documentation | The Owner alone, from the Documentation room in Settings |
+| Seeing who sent anonymous [church feedback](/screens/church-feedback), and deleting what somebody sent | The Owner alone |
 | Seeing services and their running orders | Everybody signed in |
 | Seeing the song library and the set lists | Everybody signed in |
 | Reading the rota | Everybody on a team, anybody the Team Rota page is open to, and whoever is named to give the final approval on checklists |
@@ -575,8 +592,9 @@ Where there is no room for the whole sentence, a right is shown by two or three 
 | Clock in | **See clock-ins** (`clockin.view`), **Approve clock-in requests** (`clockin.approve`) |
 | Prayer | **Read private requests** (`prayer.pastoral`), **Ask people to pray** (`prayer.assign`) |
 | Stage Layout | **Add to the stage** (`stage.add`), **Edit the stage** (`stage.edit`), **Delete from the stage** (`stage.delete`), **Comment on the stage** (`stage.comment`), **Keep templates** (`stage.templates`) |
+| Church feedback | **Send church feedback** (`voice.send`), **Read church feedback** (`voice.manage`) |
 | Feedback | **Send feedback** (`feedback.send`), **Read feedback** (`feedback.manage`), **Feedback settings** (`settings.feedback`) |
-| Settings & the keys | **Permissions** (`app.permissions`), **Make Admins** (`people.admins`), **Remove Admins** (`people.unadmin`), **Give roles** (`people.roles`), **Page settings** (`settings.pages`), **General settings** (`settings.general`), **Menu** (`settings.menu`), **Overwatch settings** (`settings.overwatch`), **Stage settings** (`settings.stage`), **Clock-in settings** (`settings.clockin`), **Prayer settings** (`settings.prayer`), **App logo** (`settings.logo`), **App notices** (`settings.notices`), **Open when closed** (`app.open_when_closed`), **App health** (`settings.health`), **Video link** (`settings.video`), **Erase data** (`settings.erase`) |
+| Settings & the keys | **Permissions** (`app.permissions`), **Make Admins** (`people.admins`), **Remove Admins** (`people.unadmin`), **Give roles** (`people.roles`), **Page settings** (`settings.pages`), **General settings** (`settings.general`), **Menu** (`settings.menu`), **Overwatch settings** (`settings.overwatch`), **Stage settings** (`settings.stage`), **Clock-in settings** (`settings.clockin`), **Prayer settings** (`settings.prayer`), **App logo** (`settings.logo`), **App notices** (`settings.notices`), **Open when closed** (`app.open_when_closed`), **App health** (`settings.health`), **Video link** (`settings.video`), **Erase data** (`settings.erase`), **Controls on each page** (`app.page_controls`), **Email exports** (`app.email_exports`) |
 
 ## Where the answers are kept
 

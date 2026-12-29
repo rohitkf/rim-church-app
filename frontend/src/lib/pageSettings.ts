@@ -4,6 +4,7 @@ import { NAV_ITEMS } from './navItems'
 import { type Capability, type PermissionArea } from './permissionMatrix'
 import { ALERTS, APP, BELL, FEEDBACK_ROOM, GENERAL_ROOM, SERVICE_PAGES, SERVICE_PAGES_REF, affectsPage } from './settingsCatalog'
 import { TEAM_ROLES, isTeamSettable } from './permissions'
+import { maySee, sectionFor, type SettingsStanding } from './settingsSections'
 
 /**
  * Settings › Page by Page: the pages, in the order of the menu, and what
@@ -44,6 +45,12 @@ export function pageSlug(to: string): string {
 /** The page an anchor names, if any. */
 export function pageForSlug(slug: string): SettingsPage | undefined {
   return SETTINGS_PAGES.find((p) => pageSlug(p.to) === slug)
+}
+
+/** The page an address is, or is under: a team's own page is Teams. None in Settings, which is where the rest is. */
+export function pageAt(pathname: string): SettingsPage | undefined {
+  const at = pathname.replace(/\/+$/, '') || '/'
+  return SETTINGS_PAGES.find((p) => p.to === at || (p.to.startsWith('/') && p.to !== '/' && at.startsWith(`${p.to}/`)))
 }
 
 /** Whether a row is about this page: its own `at`, else its area's pages. */
@@ -100,4 +107,12 @@ export const PAGE_ROOMS: Record<string, { to: string; label: string; blurb: stri
     { to: '/settings/menu', label: 'Menu', blurb: 'How the More menu is arranged, for everybody.' },
     { to: '/settings/access', label: 'Access & Privileges', blurb: 'The same rules, a role at a time — and every page’s opening rule in one list.' },
   ],
+}
+
+/** The rooms about a page that this person could open: a pointer to a room is drawn only for them. */
+export function roomsFor(to: string, standing: SettingsStanding) {
+  return (PAGE_ROOMS[to] ?? []).filter((r) => {
+    const room = sectionFor(r.to.split('#')[0])
+    return !room || maySee(room, standing)
+  })
 }

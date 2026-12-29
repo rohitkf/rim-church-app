@@ -358,7 +358,11 @@ describe('present and no-show', () => {
     standAt('06:30')
     show()
     const today = await todayCard()
-    expect(within(today).getByLabelText('Media: 1 yes, 0 maybe, 0 no, 1 not answered')).toBeInTheDocument()
+    // The counts are in the bar itself; a part nobody gave is not drawn.
+    const bar = within(today).getByLabelText('Media: 1 yes, 0 maybe, 0 no, 1 not answered')
+    expect([...bar.children].map((c) => c.textContent)).toEqual(['1yes', '1not answered'])
+    // And who the last of them is, without opening anything.
+    expect(within(today).getByText('Did not answer:').closest('p')).toHaveTextContent('Did not answer: Ann Skaria')
   })
 
   it('says nothing about a team where nobody has said yes', async () => {
@@ -1220,6 +1224,8 @@ describe('guests on a team', () => {
   it('lists every guest, answered or not, and somebody with no account too', async () => {
     const card = await openResponses()
     expect(within(card).getByText(/Team responses/)).toHaveTextContent('Team responses (0/1) + 2 guests')
+    // Only the core team is waited for, as the count beside the team's name has it.
+    expect(within(card).getByText('Still to answer:').closest('p')).toHaveTextContent('Still to answer: Joel Skaria')
     expect(within(card).getByText('Ann Varghese')).toBeInTheDocument()
     expect(within(card).getByText('Steve Tebb')).toBeInTheDocument()
     expect(within(card).getByText('no account')).toBeInTheDocument()

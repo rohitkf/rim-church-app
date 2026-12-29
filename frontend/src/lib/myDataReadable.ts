@@ -109,6 +109,8 @@ const TABLES: Record<string, { title: string; about?: string }> = {
   prayer_responses: { title: 'Requests you prayed for' },
   prayer_assignments: { title: 'Prayer requests given to you' },
   app_feedback: { title: 'Feedback you sent' },
+  church_feedback: { title: 'Church feedback you sent', about: 'Where you sent it as anonymous, only the Owner of the app can see it was you.' },
+  export_emails: { title: 'Exports you emailed', about: 'Which file, how big, and the addresses. Never the file itself. Kept for six months.' },
   notifications: { title: 'Notifications sent to you', about: 'What the bell has told you, until each is cleared.' },
   push_preferences: { title: 'Which notifications reach your phone' },
   onboarding: { title: 'The tour and what is new', about: 'Which parts of the tour you have seen, and which notes about new things.' },

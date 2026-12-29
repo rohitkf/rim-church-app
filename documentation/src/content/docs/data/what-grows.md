@@ -43,7 +43,7 @@ pie showData
 | Part | Size | What it is | Does it grow? |
 |---|---|---|---|
 | Postgres's own catalogue | 20 MB | The database's list of its own tables, columns, functions and rules. Postgres is the database program. | Only when the app gains features |
-| The app's tables | 17 MB | 168 tables. Most take between 16 and 100 kB, and much of that is the fixed cost of having a table and its indexes at all. An index is a sorted list that makes looking things up quick. | Slowly |
+| The app's tables | 17 MB | 175 tables. Most take between 16 and 100 kB, and much of that is the fixed cost of having a table and its indexes at all. An index is a sorted list that makes looking things up quick. | Slowly |
 | Live-update messages | 12 MB | The short messages that tell open screens something has changed. About 9,000 are written a day. | No. Each day has its own section, and the platform drops old sections after a few days |
 | Log of timed jobs | 3.5 MB | A line for each run of each [timed job](/database/timed-jobs) | No. Lines older than one day are removed every night |
 | Sign-in | 3 MB | Accounts, sessions and the tokens that keep people signed in | Slowly, with the number of sign-ins |
@@ -109,6 +109,7 @@ Most of what the app writes has a time after which it is removed, so it reaches 
 | Recently deleted \* | 30 days |
 | The message board, the activity list, sent alerts, and stage layouts of services already held \* | Cleared every week, on Tuesday |
 | Finished call requests | 90 days |
+| The record of exports that were emailed | 180 days |
 | Records of failures in App Health | 30 days |
 | The record of emails sent to staff and to people paid | 30 days |
 | Log of timed jobs | 1 day |
@@ -128,6 +129,7 @@ Some things are kept for good on purpose, because the church may need to look ba
 | People, and when they finished the joining form | `profiles`, `invitations`, `guests`, `team_join_requests`, `profile_completions` |
 | The staff rota | `staff_shifts`, `staff_weeks` |
 | The church card's record | `church_card_events` |
+| What people said about the church | `church_feedback` |
 | Registration events, and their registrations once the personal details are gone | `registration_events`, `registration_orders`, `registration_order_tickets`, `registration_check_ins` |
 | Safeguarding checks | `dbs_log` |
 | Inventory and its history | `inventory_items`, `inventory_documents`, `inventory_events` |

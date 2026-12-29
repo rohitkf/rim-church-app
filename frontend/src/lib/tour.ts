@@ -153,7 +153,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/',
         target: 'page-title',
         title: 'The dashboard',
-        body: 'First, anything waiting on you; shut it and a red bar says how many. Then small tiles: your sessions, call time, who is here, the weather. Tap one to open it. Below, Next service with its countdown, then Upcoming services. While one runs, its card says what is on now and how long is left.',
+        body: 'First, anything waiting on you, under the page it belongs to; shut it and a red bar says how many. Then small tiles: your sessions, call time, who is here, the weather. Tap one to open it. Below, Next service with its countdown, then Upcoming services. While one runs, its card says what is on now.',
       },
       {
         path: '/',
@@ -197,7 +197,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/polls',
         target: 'page-title',
         title: 'Polls',
-        body: 'When the church asks a question, it lands here. Tap an option, or write your answer when it asks for your own words. Share hands somebody the link to that poll.',
+        body: 'When the church asks a question, it lands here. Tap an option, or write your answer when it asks for your own words. A clock on each says how long until it is deleted. Share hands somebody the link to that poll.',
       },
       {
         path: '/stage',
@@ -209,7 +209,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/giving',
         target: 'page-title',
         title: 'Giving',
-        body: 'Tithes and offerings: how to give, and where it goes. Under it is your own: a giving reference to put on a bank transfer, a Gift Aid declaration if you pay UK tax, and what the church has recorded from you. Given through a link or the bank? Press “Tell the church about a gift”; it shows once confirmed.',
+        body: 'First your own reference: type it every time you send a tithe or an offering by bank, so the church knows it is yours. Then how to give, a Gift Aid declaration if you pay UK tax, and what the church has recorded. Given already? Press “Tell the church about a gift”; it shows once confirmed.',
       },
       {
         path: '/prayer',
@@ -228,6 +228,12 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         target: 'page-title',
         title: 'Feedback',
         body: 'Something wrong with the app, or something you wish it did? Tell the people who run it.',
+      },
+      {
+        path: '/church-feedback',
+        target: 'page-title',
+        title: 'Church Feedback',
+        body: 'Say what is good at church, and what could be better. Put your name to it, or send it as anonymous: then only the Owner of the app can see it was you. Any reply shows here.',
       },
       {
         path: '/settings/profile',
@@ -265,7 +271,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/rota',
         target: 'page-title',
         title: 'Team Rota',
-        body: 'Who is doing what, and when each team is due in. Your own call time is on your Dashboard too, and comes to your phone on Saturday evening. If a role is yours permanently, you are on the rota without being asked, unless you say you cannot serve. A worship leader’s row says which sessions they lead.',
+        body: 'Who is doing what. Call times, at the top, says when your own teams are due; press it for every team. Yours is on your Dashboard too, and comes to your phone on Saturday evening. If a role is yours permanently, you are on the rota without being asked, unless you cannot serve.',
       },
       {
         path: '/',
@@ -283,7 +289,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/checklists',
         target: 'page-title',
         title: 'Checklists',
-        body: 'Your role’s list for the day, grouped by team. It opens at your call time, and a packing-up list opens near the end and stays until it is signed off. Done is yours to tick; your Head or Team Coordinator checks it, and Service Flow or somebody the church named signs it off.',
+        body: 'Your role’s list for the day, in three parts: before, during and after the service. Press a part to open it. It opens for ticking at your call time, and packing up stays until it is signed off. Done is yours to tick; your Head or Team Coordinator checks it, then somebody signs it off.',
       },
     ],
   },
@@ -396,7 +402,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/expenses',
         target: 'page-title',
         title: 'Expense Claims',
-        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: items with receipts, or journeys by the mile, and where to pay. Any approver for that category comes first, then your Team Head and a final approver. Whoever has it next is emailed, and so are you once it is decided. Press one to open.',
+        body: 'Money spent for the church, claimed back. Anybody on a team presses Raise a claim: items with receipts, or journeys by the mile, and where to pay. An approver for that category comes first, then your Team Head and a final approver. Each claim says what it is for; press it to open.',
       },
       {
         path: '/purchases',
@@ -414,7 +420,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/staff-rota',
         target: 'page-title',
         title: 'Church Staff Rota',
-        body: 'For a Pastor and the Owner. Add the church’s staff, plan each week, and put down holidays and sick days. Fill in what was worked, or press Worked as planned, then sign the week off. Copy last week’s plan, and export the time sheets.',
+        body: 'For a Pastor and the Owner. Add the church’s staff, then press a name to open their week: plan it, and put down holidays and sick days. Fill in what was worked, or press Worked as planned, then sign the week off. Shut, a line says the hours. Copy last week’s plan, and export the time sheets.',
       },
       {
         path: '/diary',
@@ -439,13 +445,13 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/availability',
         target: 'page-title',
         title: 'Chase the answers',
-        body: 'The tracker shows who has not answered yet. Everybody who has not is reminded for you before answers close, and when they close you are told how your team answered and who did not. Remind somebody yourself with one tap, and approve a change somebody asks for after answers close.',
+        body: 'Each team’s bar shows who said yes, maybe or no, with the names still to answer under it. They are reminded for you before answers close, and when they close you are told who did not answer. Remind somebody yourself with one tap, and approve a change somebody asks for after answers close.',
       },
       {
         path: '/checklists',
         target: 'ready-light',
         title: 'Ready for service',
-        body: 'Each service is a card. Mark your team ready on the morning, and remind whoever has not finished their list. Both wait for the call time on the day: until then the switch and the button are there but held, and the card counts down to when they open.',
+        body: 'Each service is a card. Mark your team ready on the morning, and remind whoever has not finished their list. Both wait for the call time on the day: the switch is held and the reminder is not there until then, and the card counts down to when they come.',
       },
       {
         path: '/rota',
@@ -542,13 +548,19 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/volunteers',
         target: 'people-invite',
         title: 'Volunteers',
-        body: 'Everybody with an account. The box at the top finds somebody by name, team or what they are, and looks through the guest list too. Invite people, make somebody a Head or an Admin, block an account, or export to a spreadsheet. A name opens their full profile; each part shows only to whoever holds the right to it.',
+        body: 'Everybody with an account. The box at the top finds somebody by name, team or what they are, and looks through the guest list too. Invite people, or export to a spreadsheet. A name opens their full profile; the rest of a card, behind its arrow on a phone, makes somebody a Head or an Admin, or blocks them.',
+      },
+      {
+        path: '/volunteers',
+        target: 'people-export',
+        title: 'Email an export',
+        body: 'Every export ends the same way: download the file, or type an address or several and email it. Over 10 MB it can only be downloaded. Send it only to people who should have what is in it.',
       },
       {
         path: '/departments',
         target: 'page-title',
         title: 'Teams',
-        body: 'Create a team as a service team, on the rota and asked who can serve, or a church team, like the office or food, which never is. Name its head on its page. “What it may do” on its card opens its rights, and “Make a church team” changes its kind.',
+        body: 'Team setup makes a team: a service team, on the rota, or a church team, like the office. It also makes a group, one name with several teams under it. A team’s card renames it, changes its kind and opens “What it may do”; its head is named on its page.',
       },
       {
         path: '/',
@@ -580,6 +592,17 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         target: 'page-title',
         title: 'Everyone’s feedback',
         body: 'What people tell the app lands with you, to answer or to mark done.',
+      },
+      {
+        path: '/church-feedback',
+        target: 'page-title',
+        title: 'Everyone’s church feedback',
+        body: 'What people say about the church, to answer or mark as dealt with. You see who sent every one, with an Anonymous tag on those who asked for it. Your Admins read them too, without the names on those.',
+      },
+      {
+        path: '/',
+        title: 'Settings on every page',
+        body: 'At the foot of each page is a card only you see. Open it for who may open that page, who may do each thing on it, and its settings. It is the same as in Settings, and saves the same. Give it to others in Access & Privileges.',
       },
       {
         path: '/',
@@ -627,7 +650,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         path: '/checklists',
         target: 'page-title',
         title: 'Check all',
-        body: 'Each open half of a role’s checklist has Check all, which ticks every item up to Sign-off at once. You and your Admins have it; give it to others, or take it away, in Access & Privileges.',
+        body: 'One press ticks every open line up to Sign-off: for one part of a list, a whole team, or every team at a service, which asks first. You and your Admins have it; give it to others, or take it away, in Access & Privileges.',
       },
       {
         path: '/settings',

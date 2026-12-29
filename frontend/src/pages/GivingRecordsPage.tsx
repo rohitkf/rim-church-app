@@ -14,7 +14,7 @@ import { ReportsToConfirm } from '../components/GiftReports'
 import { pounds } from '../lib/money'
 import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
-import { downloadFile } from '../lib/downloadFile'
+import { giveFile } from '../lib/giveFile'
 import { matchScore } from '../lib/searchMatch'
 import {
   CHECK_MONTHS_KEEPER,
@@ -330,7 +330,7 @@ function Givers({ book, year, onChanged }: { book: GivingBook; year: TaxYear; on
       return [giverName(v), v.reference, t ? pounds(t.pence) : '£0.00', t?.count ?? 0, d ? `Yes, from ${d.covers_from}` : 'No', v.house ?? '', v.postcode ?? '', v.email ?? '', v.phone ?? '']
     })
     const csv = toCsv([['Giver', 'Reference', `Given ${year.label}`, 'Gifts', 'Gift Aid declaration', 'House', 'Postcode', 'Email', 'Phone'], ...rows])
-    downloadFile(new TextEncoder().encode(csv), `givers-${year.label}.csv`, 'text/csv')
+    giveFile(new TextEncoder().encode(csv), `givers-${year.label}.csv`, 'text/csv')
   }
 
   return (
@@ -426,7 +426,7 @@ function GiftAid({ book, year, onChanged }: { book: GivingBook; year: TaxYear; o
   const schedule = async (c: GiftAidClaim) => {
     try {
       const rows = hmrcScheduleRows(await fetchClaimGifts(c.id), givers)
-      downloadFile(new TextEncoder().encode(toCsv([[...HMRC_SCHEDULE_HEADINGS], ...rows])), `gift-aid-claim-${c.number}.csv`, 'text/csv')
+      giveFile(new TextEncoder().encode(toCsv([[...HMRC_SCHEDULE_HEADINGS], ...rows])), `gift-aid-claim-${c.number}.csv`, 'text/csv')
     } catch (err) {
       showToast(errorText(err, 'The schedule could not be made.'), 'error')
     }

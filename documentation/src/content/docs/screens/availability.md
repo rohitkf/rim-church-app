@@ -128,8 +128,8 @@ Inside an open card there is one row for each team you see, in the order of the 
 | "3 unanswered · 5/8" | How many have not answered, then how many said Yes out of all the core members | While anybody is left |
 | "75% available · 6/8" | The share who said Yes, then the same as numbers | Once all have answered |
 | "· 2 tentative" | How many said Maybe | When anybody did |
-| A bar in green, orange, red and grey | Yes, Maybe, No and no answer, in their shares | Always |
-| Four boxes: **Yes**, **Maybe**, **No**, **No answer** | The number of each. **Yes**, **Maybe** and **No** are coloured when they are above 0 | Always |
+| A bar in green, orange, red and grey, with a number in each colour | How many said Yes, Maybe and No, and how many have not answered, in their shares. A colour with nobody in it is left out | Always |
+| **Still to answer:** and names | Who has not answered yet. After answers close it reads **Did not answer:** | While **Team responses** is shut and somebody has not answered |
 
 Only **core** members are counted. A **guest** member, who helps now and then, is not counted, so a team does not look short because of them. A core member who has no account in the app is counted.
 

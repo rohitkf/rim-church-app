@@ -46,6 +46,7 @@ import {
   type DepartmentGuest,
 } from '../lib/guests'
 import { ageFrom } from '../lib/celebrations'
+import { TEAM_GROUPS_KEY, fetchTeamGroups, groupOf } from '../lib/teamGroups'
 import { teamKind } from '../lib/teamKind'
 import {
   departmentSchema,
@@ -222,6 +223,9 @@ export function DepartmentDetailPage() {
     queryFn: () => fetchDepartment(id!),
     enabled: !!id,
   })
+  // The group it is under (0456), said beside its name.
+  const groups = useQuery({ queryKey: TEAM_GROUPS_KEY, queryFn: fetchTeamGroups }).data ?? []
+  const group = deptQuery.data ? groupOf(deptQuery.data, groups) : null
   // The browser's tab is named for the team (lib/pageTitle).
   usePageTitle(deptQuery.data?.name)
   const church = !!deptQuery.data && teamKind(deptQuery.data) === 'church'
@@ -559,6 +563,7 @@ export function DepartmentDetailPage() {
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-start sm:gap-6">
           <div className="min-w-0">
             <h1 className="text-headline-xl">{deptQuery.data?.name}</h1>
+            {group && <p className="mt-0.5 text-body-md font-medium text-on-surface [overflow-wrap:anywhere]">In {group.name}</p>}
             <p className="mt-1 text-body-md text-on-surface-variant">
               {church ? 'A church team: who is on it, and who else can see it.' : 'Who is on this team, who else can see it, and the roles it fills.'}
             </p>

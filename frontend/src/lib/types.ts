@@ -28,6 +28,8 @@ export const departmentSchema = z.object({
   is_worship: z.boolean(),
   // On the rota and asked to serve, or a team of the church's other work (0421). lib/teamKind reads it.
   kind: z.enum(['service', 'church']).optional(),
+  // The group it is kept under on the Teams page, if any (0456). lib/teamGroups reads it.
+  group_id: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 })

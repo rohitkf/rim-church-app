@@ -1,8 +1,31 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('./supabaseClient', () => ({ supabase: {} }))
+/** The database as the Data API is: a thousand rows an answer at most, whatever is asked. */
+const db = vi.hoisted(() => ({ rows: {} as Record<string, Record<string, unknown>[]>, broken: [] as string[] }))
+vi.mock('./supabaseClient', () => {
+  const from = (table: string) => {
+    let rows = db.rows[table] ?? []
+    const sorts: [string, number][] = []
+    const answer = (first: number, last: number) => {
+      const sorted = [...rows].sort((a, b) => sorts.reduce((n, [key, way]) => n || String(a[key]).localeCompare(String(b[key])) * way, 0))
+      return db.broken.includes(table) ? { data: null, error: new Error('no') } : { data: sorted.slice(first, Math.min(last + 1, first + 1000)), error: null }
+    }
+    const query = {
+      select: () => query,
+      eq: (key: string, value: unknown) => ((rows = rows.filter((r) => r[key] === value)), query),
+      in: (key: string, values: unknown[]) => ((rows = rows.filter((r) => values.includes(r[key]))), query),
+      order: (key: string, o?: { ascending: boolean }) => (sorts.push([key, o?.ascending === false ? -1 : 1]), query),
+      limit: (n: number) => Promise.resolve(answer(0, n - 1)),
+      range: (first: number, last: number) => Promise.resolve(answer(first, last)),
+      maybeSingle: () => Promise.resolve({ ...answer(0, 0), data: rows[0] ?? null }),
+      then: (done: (a: unknown) => unknown) => Promise.resolve(answer(0, 999)).then(done),
+    }
+    return query
+  }
+  return { supabase: { from, storage: { from: () => ({ getPublicUrl: (path: string) => ({ data: { publicUrl: `https://files.example/${path}` } }) }) } } }
+})
 
-import { accountsSheets, buildFullRegistrationWorkbook, chargedPerTicket, orderLedger, type RegistrationExportExtras } from './registrationExport'
+import { accountsSheets, buildFullRegistrationWorkbook, chargedPerTicket, fetchRegistrationExportExtras, orderLedger, type RegistrationExportExtras } from './registrationExport'
 import { buildRegistrationWorkbook, type OrderRow, type RegistrationEventFull } from './registrations'
 import { sheetMoment, type ExportSheet } from './volunteerExport'
 import type { Invite } from './registrationInvites'
@@ -296,9 +319,9 @@ describe('its promo codes, invitations, agenda and messages', () => {
       ticket_type_ids: [], tickets_covered: 1, max_uses: 20, expires_at: null, active: true, anonymised_at: null, created_at: at(2026, 10, 1, 9, 0),
     }
     // The cancelled order came by it, and is not counted as a use.
-    const i = sheetNamed(build({ invites: [invite] }), 'Invitations')
+    const i = sheetNamed(build({ invites: [invite], invitesBy: { i1: 'u9' }, names: { u9: 'Ama O' } }), 'Invitations')
     expect(i.rows).toEqual([
-      ['Speakers', 'A group', '', '1 free ticket', 'Every type', 20, 0, '', 'Live', sheetMoment(at(2026, 10, 1, 9, 0)), 'https://app.example/register/conference-2026?invite=ABCDEFGHJKLM'],
+      ['Speakers', 'A group', '', '1 free ticket', 'Every type', 20, 0, '', 'Live', sheetMoment(at(2026, 10, 1, 9, 0)), 'Ama O', 'https://app.example/register/conference-2026?invite=ABCDEFGHJKLM'],
     ])
   })
 
@@ -558,3 +581,86 @@ describe('the money, for the books', () => {
   })
 })
 
+
+describe('an event with more than a thousand of everything', () => {
+  const many = 2300
+  const pad = (i: number) => String(i).padStart(5, '0')
+  const list = Array.from({ length: many }, (_, i) => row({ id: `o${pad(i)}`, code: `C${pad(i)}`, status: i % 10 ? 'confirmed' : 'cancelled', checked_in_at: null, check_ins: [{ on_date: '2026-11-20', checked_in_at: at(2026, 11, 20, 18, 0) }] }))
+  const fill = () => {
+    db.broken = []
+    db.rows = {
+      registration_events: [{ id: 'e1', created_by: 'maker' }],
+      registration_orders: list.map((o, i) => ({
+        id: o.id, event_id: 'e1', cancelled_at: o.status === 'cancelled' ? at(2026, 11, 3, 9, 0) : null, checked_in_by: 'door', email_fixes: i === 2299 ? 2 : 0,
+        check_ins: [{ on_date: '2026-11-20', checked_in_at: at(2026, 11, 20, 18, 0), checked_in_by: 'door' }],
+      })),
+      registration_invites: Array.from({ length: 1200 }, (_, i) => ({
+        id: `i${pad(i)}`, event_id: 'e1', token: 'ABCDEFGHJKLM', label: `Link ${i}`, kind: 'personal', locked_email: null, discount_kind: null, discount_value: null, ticket_type_ids: [], tickets_covered: 1,
+        // Made in one go, at one moment: only the id tells two of them apart.
+        max_uses: 1, expires_at: null, active: true, anonymised_at: null, created_at: at(2026, 10, 1, 9, 0), created_by: 'maker',
+      })),
+      registration_messages: Array.from({ length: 1300 }, (_, i) => ({ id: `m${pad(i)}`, event_id: 'e1', order_id: null, name: 'Tunde', email: 'tunde@example.org', message: `Message ${i}`, created_at: at(2026, 11, 6, 9, 0), handled_at: null, handled_by: i ? null : 'desk' })),
+      profiles: [{ id: 'maker', first_name: 'Mia', last_name: 'Maker' }, { id: 'door', first_name: 'Dan', last_name: 'Door' }, { id: 'desk', first_name: 'Dee', last_name: null }],
+    }
+  }
+  const make = async (office = true) => {
+    const extras = await fetchRegistrationExportExtras('e1', office)
+    return { extras, sheets: build(extras, full(), list) }
+  }
+
+  it('loses none of them, and names who did what', async () => {
+    fill()
+    const { extras, sheets } = await make()
+    expect(extras.leftOut).toEqual([])
+    const all = sheetNamed(sheets, 'Orders')
+    expect(all.rows).toHaveLength(many)
+    expect(new Set(all.rows.map((r) => r[0])).size).toBe(many)
+    // The last of them has what was read apart from the page, not blanks.
+    expect(cell(all, many - 1, 'Checked in by')).toBe('Dan Door')
+    expect(cell(all, many - 1, 'Times they corrected their email')).toBe(2)
+    expect(cell(all, many - 10, 'Cancelled at')).toBe(sheetMoment(at(2026, 11, 3, 9, 0)))
+    expect(sheetNamed(sheets, 'Tickets').rows).toHaveLength(many * 3)
+    expect(sheetNamed(sheets, 'Accounts').rows).toHaveLength(many)
+    expect(sheetNamed(sheets, 'Check-ins').rows).toHaveLength(many)
+    expect(sheetNamed(sheets, 'Check-ins').rows.every((r) => r[5] === 'Dan Door')).toBe(true)
+    const links = sheetNamed(sheets, 'Invitations')
+    expect(new Set(links.rows.map((r) => r[0])).size).toBe(1200)
+    expect(cell(links, 1199, 'Made by')).toBe('Mia Maker')
+    const said = sheetNamed(sheets, 'Messages')
+    expect(new Set(said.rows.map((r) => r[4])).size).toBe(1300)
+    expect(cell(said, 0, 'Dealt with by')).toBe('Dee')
+    expect(sheetNamed(sheets, 'Event').rows.find((r) => r[0] === 'Made by')?.[1]).toBe('Mia Maker')
+    for (const s of sheets) for (const r of s.rows) expect(r.length, s.name).toBe(s.columns.length)
+  })
+
+  it('reads the invitations and messages only for whoever runs registrations', async () => {
+    fill()
+    const { extras, sheets } = await make(false)
+    expect(extras.leftOut).toEqual([])
+    expect(sheets.map((s) => s.name)).not.toContain('Messages')
+    expect(sheets.map((s) => s.name)).not.toContain('Invitations')
+  })
+
+  it('names a part it could not read, and still has the rest', async () => {
+    fill()
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    db.broken = ['registration_messages']
+    const { extras, sheets } = await make()
+    expect(extras.leftOut).toEqual(['the messages to the organisers'])
+    expect(sheetNamed(sheets, 'Event').rows.at(-1)).toEqual(['Left out of this export (could not be read)', 'the messages to the organisers'])
+    expect(sheetNamed(sheets, 'Invitations').rows).toHaveLength(1200)
+    quiet.mockRestore()
+  })
+})
+
+it('says where the event’s picture is', () => {
+  const f = full()
+  const value = (event: typeof f.event) => sheetNamed(build({}, { ...f, event }), 'Event').rows.find((r) => r[0] === 'Picture')?.[1]
+  expect(value({ ...f.event, image_path: 'events/a.jpg' })).toBe('https://files.example/events/a.jpg')
+  expect(value(f.event)).toBe('')
+})
+
+it('never has the bank details somebody gave for a refund', () => {
+  const o = row({ refund_status: 'owed', refund_details: { created_at: at(2026, 11, 9, 9, 0), account_number: '99887766', sort_code: '11-22-33' } as never })
+  expect(JSON.stringify(build({}, full(), [o]))).not.toMatch(/99887766|11-22-33/)
+})

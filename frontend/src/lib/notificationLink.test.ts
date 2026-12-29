@@ -40,6 +40,10 @@ describe('notificationHref', () => {
     expect(notificationHref('expense_claim', 'c1')).toBe('/expenses?claim=c1')
     expect(notificationHref('purchase_request', 'p1')).toBe('/purchases?request=p1')
     expect(notificationHref('church_card', 'c1')).toBe('/church-card')
+    // About the church (0459), and never the page about the app.
+    expect(notificationHref('church_feedback_received', 'f1')).toBe('/church-feedback?feedback=f1')
+    expect(notificationHref('church_feedback_answered', 'f1')).toBe('/church-feedback?feedback=f1')
+    expect(notificationHref('church_feedback_answered', null)).toBe('/church-feedback')
     expect(notificationHref('expense_claim', null)).toBe('/expenses')
   })
 

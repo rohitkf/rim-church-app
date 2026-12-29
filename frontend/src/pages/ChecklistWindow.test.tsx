@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ChecklistsIndexPage } from './ChecklistsIndexPage'
+import { openParts } from '../test/checklistParts'
 
 /*
  * The whole point of the window: a box that cannot be ticked from an
@@ -116,6 +117,7 @@ describe('a checklist that opens at the call time', () => {
         screen.getByText(/opens at 06:30 on .*when your team is called in/i),
       ).toBeInTheDocument(),
     )
+    await openParts()
     for (const box of screen.getAllByRole('checkbox')) {
       expect(box).toBeDisabled()
     }
@@ -131,6 +133,7 @@ describe('a checklist that opens at the call time', () => {
     )
     // The volunteer's own box is live; the two verification stages are not
     // theirs to give.
+    await openParts()
     const boxes = screen.getAllByRole('checkbox')
     expect(boxes[0]).toBeEnabled()
   })

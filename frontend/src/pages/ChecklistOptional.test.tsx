@@ -154,6 +154,7 @@ describe('An optional checklist line', () => {
     expect(await screen.findByText('1 of 3 ticked')).toBeInTheDocument()
     expect(screen.queryByText('Optional · not counted')).toBeNull()
     expect(screen.getByText('Optional')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Check all 3' })).toBeInTheDocument()
+    // Theirs is ticked already: two are left to check.
+    expect(screen.getByRole('button', { name: 'Check all 2' })).toBeInTheDocument()
   })
 })

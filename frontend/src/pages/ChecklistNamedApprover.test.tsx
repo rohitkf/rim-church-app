@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ChecklistsIndexPage } from './ChecklistsIndexPage'
 import type { FinalApprover } from '../lib/finalApprovers'
+import { openParts } from '../test/checklistParts'
 
 /*
  * Somebody the church named to give the final approval (0410).
@@ -99,6 +100,7 @@ const verified = (itemId: string, status = 'head_verified') => ({ assignment_id:
 async function openRole() {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   await user.click(await screen.findByRole('button', { name: /Camera Operator 1/ }))
+  await openParts()
   return {
     pack: (await screen.findByText('Pack the camera away')).closest('li')!,
     batteries: screen.getByText('Check batteries').closest('li')!,

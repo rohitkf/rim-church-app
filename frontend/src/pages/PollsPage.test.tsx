@@ -657,14 +657,15 @@ describe('the Polls page', () => {
     expect(state.inserts[0].row).toMatchObject({ anonymous: false })
   })
 
-  it('says when each poll clears, and drops one that has', async () => {
+  it('counts down to when each poll is deleted, and drops one that has gone', async () => {
     state.polls = [
       poll({ id: 'live', question: 'Picnic Sunday?' }),
       poll({ id: 'gone', question: 'Old question?', clears_at: new Date(Date.now() - 1000).toISOString() }),
     ]
     show()
     expect(await screen.findByText('Picnic Sunday?')).toBeInTheDocument()
-    expect(screen.getByText(/Clears in 6 days/)).toBeInTheDocument()
+    // Down to the second, whether or not it has a deadline.
+    expect(screen.getByLabelText(/^5 days 23:59:\d\d until this poll is deleted$/)).toBeInTheDocument()
     expect(screen.queryByText('Old question?')).toBeNull()
   })
 })

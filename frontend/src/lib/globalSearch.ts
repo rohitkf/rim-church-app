@@ -133,6 +133,7 @@ export const PAGE_WORDS: Record<string, { detail: string; also: string }> = {
   '/messages': { detail: 'The message board', also: 'messages board post chat all department' },
   '/team-chat': { detail: 'Each team’s own room', also: 'team chat room talk messages' },
   '/polls': { detail: 'Questions asked of a team, and the answers', also: 'polls vote question survey' },
+  '/church-feedback': { detail: 'Say what you think of the church, with your name or without', also: 'church feedback suggestion comment complaint thank you anonymous services worship preaching' },
   '/feedback': { detail: 'Report a bug or suggest an improvement', also: 'feedback bug report suggestion idea improvement problem broken' },
   '/prayer': { detail: 'Ask for prayer, and pray for others', also: 'prayer requests pray praying testimony pastor' },
   '/giving': { detail: 'Tithes and offerings', also: 'giving tithes offerings donate bank money' },

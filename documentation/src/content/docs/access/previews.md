@@ -105,6 +105,7 @@ The database answers as you, so a page could show more than the previewed person
 | Page | What it does in a preview |
 |---|---|
 | [Prayer Requests](/screens/prayer-requests) | Shows general requests, your own, and those given to you or on a prayer list you are on. Private requests, names behind anonymous ones, asking people to pray, running lists and taking a request down follow what Access & Privileges gives that kind of person |
+| [Church Feedback](/screens/church-feedback) | Says **Anonymous** in place of the name of an anonymous sender, which only the Owner sees |
 | [Expense Claims](/screens/expense-claims) | Lists the claims you raised and those that kind of person would have a part in. Your own name still counts, so your own claims stay |
 | [Purchase Requests](/screens/purchase-requests) | Lists what that kind of person could read, and works out whose turn it is from the preview |
 | [Arrivals](/screens/arrivals) | Only the chosen team, or every team where that kind of person can open the page |

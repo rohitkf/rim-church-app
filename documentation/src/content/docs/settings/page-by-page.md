@@ -9,6 +9,8 @@ This is the longest room in Settings. It has one section for each page of the ap
 
 It does not say who may open a page. That is in [Access & Privileges](/settings/access-and-privileges). Each page's section here has a link to the right place there.
 
+The settings of one page are also [at the foot of that page](/screens/app-frame#a-pages-access-and-settings), for whoever sees that card. A change made there is the change made here.
+
 ## Who can open it
 
 | Person | Out of the box |
@@ -98,6 +100,8 @@ These change what is drawn on the [Dashboard](/screens/dashboard) for everybody.
 | **Weather** | Now and the week ahead where each person is. With location off, it is the church's town | On | On or off |
 | **Teams ready** | A light for each team, and how far it is through its checklist | On | On or off |
 | **Checklist readiness** | The ring, and how far each stage has got | On | On or off |
+| **Count “During the service”** | Counts that part of each checklist in the Dashboard's percentages, beside **Before the service**, which always counts. It does not change the Checklists page | Off | On or off |
+| **Count “After the service”** | The same, for the after part | Off | On or off |
 | **Who can serve** | Answers so far, and who is still to say | On | On or off |
 | **Turnout by team** | Each team's roster against its answers | On | On or off |
 | **Activity** | What has just been ticked and changed | On | On or off |
@@ -381,7 +385,7 @@ The last line there is about the database service's own logs, of phone notificat
 
 ### Pages with no settings of their own
 
-These have a section that says who may open them, and nothing to set here: Countdown, Teams, Inventory, Songs, Feedback, Call Requests, Pastor's Diary, Giving, Giving Records, Purchase Requests, Church Card Tracker, Arrivals, Families, DBS Checks, Guest Pastors, Reception and Staff Rota. Where such a page has a room of its own, its section links to it.
+These have a section that says who may open them, and nothing to set here: Countdown, Teams, Inventory, Songs, Church Feedback, Feedback, Call Requests, Pastor's Diary, Giving, Giving Records, Purchase Requests, Church Card Tracker, Arrivals, Families, DBS Checks, Guest Pastors, Reception and Staff Rota. Where such a page has a room of its own, its section links to it.
 
 ## The planner's buttons
 
@@ -513,6 +517,7 @@ Saving here sends nobody a notification, a push or an email. Apps that are open 
 ## Where it lives in the code
 
 - `frontend/src/components/PagesCard.tsx`
+- `frontend/src/components/PageControls.tsx`
 - `frontend/src/components/PlannerControlsCard.tsx`
 - `frontend/src/components/KeptOnPurpose.tsx`
 - `frontend/src/components/ChangeEffects.tsx`

@@ -292,7 +292,7 @@ Changes to a block's corners, picture, number of seats or front-to-back order do
 
 The sheet is one A4 page. It lies on its side when the whole drawing is at least as wide as it is tall, and stands up when it is taller. It has the service's name and date, every area, every block, and a line at the foot with how many blocks there are, who changed it last and the date it was exported. Blocks keep their colours on both sheets. A turned block is drawn straight. The person is written on a named box, and not on a row of seats or an item.
 
-The file is saved to the device, named from the date, the service, the word "layout" and the colour. A button reads **Preparing…** while its file is made. When it is saved the sheet shuts. If it cannot be made, the sheet stays open and says why.
+The file is saved to the device, named from the date, the service, the word "layout" and the colour. A button reads **Preparing…** while its file is made. When it is made the sheet shuts. Somebody who may email exports is asked what to do with the file first: see [Emailing a file](/data/exports#emailing-a-file). If it cannot be made, the sheet stays open and says why.
 
 ## How it works
 

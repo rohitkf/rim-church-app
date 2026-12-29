@@ -10,6 +10,8 @@ import { ExpenseClaimCard } from '../components/ExpenseClaimCard'
 import { ExpenseClaimForm } from '../components/ExpenseClaimForm'
 import { ClaimPdfPreview } from '../components/ClaimPdfPreview'
 import { ListSearch } from '../components/ListSearch'
+import { GroupByControl, RequestGroups } from '../components/RequestGroups'
+import { MIXED, groupRequests, readGroupBy, writeGroupBy } from '../lib/requestGroups'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
 import { RECYCLE_BIN_KEY, deletedWithUndo } from '../lib/recycleBin'
 import { notRead } from '../lib/notRead'
@@ -107,6 +109,7 @@ export function ExpenseClaimsPage() {
   const viewer: ClaimViewer = useMemo(() => ({ me: myId, handles, decides, isOwner: isSuperAdmin }), [myId, handles, decides, isSuperAdmin])
 
   const [raising, setRaising] = useState(false)
+  const [by, setBy] = useState(() => readGroupBy('claims', 'category'))
   const [editing, setEditing] = useState<ExpenseClaim | null>(null)
   // "How it works" (lib/guides): the guide's address asks for the form, empty, for as long as the
   // guide is on. When the guide ends, or the form is closed, the address goes back to the page's own.
@@ -387,6 +390,31 @@ export function ExpenseClaimsPage() {
     </li>
   )
 
+  // Under headings, by category or by team (the Owner, 29 December 2026). A claim of two sorts of thing is there once.
+  const grouped = (claims: ExpenseClaim[]) =>
+    groupRequests(
+      claims,
+      by,
+      {
+        team: (c) => c.team_name,
+        category: (c) => {
+          const sorts = [...new Set(claimItems(c).map((i) => i.category?.name ?? ''))]
+          return sorts.length > 1 ? MIXED : sorts[0]
+        },
+      },
+      (c) => c.amount_pence,
+    )
+  const list = (claims: ExpenseClaim[]) => <RequestGroups groups={grouped(claims)} money={formatPounds} card={card} />
+  const groupBy = (
+    <GroupByControl
+      value={by}
+      onChange={(next) => {
+        setBy(next)
+        writeGroupBy('claims', next)
+      }}
+    />
+  )
+
   return (
     <div className="max-w-3xl">
       <PageHeader
@@ -441,9 +469,10 @@ export function ExpenseClaimsPage() {
                   <ActionButton onClick={() => setRaising(true)}>Raise a claim</ActionButton>
                 </div>
               )}
+              {!sees && mine.length > 1 && groupBy}
               <div data-tour="claims-yours">
                 {mine.length > 0 ? (
-                  <ul className="flex flex-col gap-3">{mine.map(card)}</ul>
+                  list(mine)
                 ) : (
                   !raising && !guided && !buyingId && <p className="text-body-md text-on-surface-variant">Nothing claimed yet.</p>
                 )}
@@ -454,8 +483,9 @@ export function ExpenseClaimsPage() {
           {!sees && (team.length > 0 || ledDepartmentIds.length > 0) && (
             <section aria-label="Your team’s claims" className="flex flex-col gap-4">
               <h2 className="text-headline-sm text-on-surface">Your team’s claims to approve</h2>
+              {mine.length < 2 && team.length > 1 && groupBy}
               {teamTodo.length > 0 ? (
-                <ul className="flex flex-col gap-3">{teamTodo.map(card)}</ul>
+                list(teamTodo)
               ) : (
                 <p className="text-body-md text-on-surface-variant">Nothing waiting on you.</p>
               )}
@@ -463,7 +493,7 @@ export function ExpenseClaimsPage() {
                 // Opened when a link names one of them, so there is something to go to.
                 <details open={teamRest.some((c) => c.id === openedId)}>
                   <summary className="tap w-fit cursor-pointer text-label-md text-on-surface-variant hover:text-on-surface">Not waiting on you · {teamRest.length}</summary>
-                  <ul className="mt-3 flex flex-col gap-3">{teamRest.map(card)}</ul>
+                  <div className="mt-3">{list(teamRest)}</div>
                 </details>
               )}
             </section>
@@ -505,12 +535,13 @@ export function ExpenseClaimsPage() {
                   <Select value={kind} onChange={setKind} options={kindOptions} aria-label="Category" className={kind ? selectPillOnClasses : selectPillClasses} />
                 </div>
               )}
+              {readable.length > 1 && groupBy}
               {show === 'todo' && owedToday > 0 && handles && (
                 <p className="text-body-sm text-on-surface-variant">{formatPounds(owedToday)} approved and waiting to be paid.</p>
               )}
               {listed.length > 3 && <ListSearch search={search} label="Find a claim" placeholder="Find a claim: who, what for, team or number" noun={['claim', 'claims']} />}
               {search.shown.length > 0 ? (
-                <ul className="flex flex-col gap-3">{search.shown.map(card)}</ul>
+                list(search.shown)
               ) : (
                 <Tile>
                   <p className="text-body-md text-on-surface-variant">

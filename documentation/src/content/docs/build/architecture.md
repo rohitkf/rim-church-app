@@ -182,13 +182,13 @@ These are fixed when the app is built, so changing one means publishing again.
 
 | | |
 |---|---|
-| Tables | 168 |
-| Functions in the database | 826 |
-| Timed jobs | 33 |
-| Tables that announce their changes | 129 |
-| Numbered changes to the database so far | 436 |
-| Files for pages | 67 |
-| Test files | About 560 |
+| Tables | 175 |
+| Functions in the database | 893 |
+| Timed jobs | 34 |
+| Tables that announce their changes | 134 |
+| Numbered changes to the database so far | 459 |
+| Files for pages | 69 |
+| Test files | About 590 |
 
 ## Where everything is in the project
 
@@ -196,7 +196,7 @@ These are fixed when the app is built, so changing one means publishing again.
 |---|---|
 | `frontend` | The app, and the web functions in `frontend/api` |
 | `supabase/migrations` | The database, as numbered changes from the first to the newest |
-| `supabase/functions` | The five server functions |
+| `supabase/functions` | The six server functions |
 | `supabase/checks`, `supabase/_local_test` | Checks of the database. See [Testing](/build/testing) |
 | `backend` | The assistant's server |
 | `documentation` | These pages |

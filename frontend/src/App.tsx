@@ -288,6 +288,8 @@ const router = createBrowserRouter(
             <Route path="/debriefs" lazy={page(() => import('./pages/DebriefsPage'), 'DebriefsPage')} />
             {/* What the teams think of the app; Admins answer it (0124). */}
             <Route path="/feedback" lazy={page(() => import('./pages/FeedbackPage'), 'FeedbackPage')} />
+            {/* About the church, not the app (0459). */}
+            <Route path="/church-feedback" lazy={page(() => import('./pages/ChurchFeedbackPage'), 'ChurchFeedbackPage')} />
             {/* Where everything stands on the morning, one workspace per service (0155–0158). */}
             <Route path="/stage" lazy={page(() => import('./pages/StageLayoutIndexPage'), 'StageLayoutIndexPage')} />
             <Route path="/stage/:serviceId" lazy={page(() => import('./pages/StageLayoutPage'), 'StageLayoutPage')} />

@@ -5,7 +5,7 @@ sidebar:
   order: 45
 ---
 
-Giving shows every way to give to the church: links that open a card or giving provider, a QR picture, and bank details with a copy button on each number. Below that, each person looks after their own side of giving: a reference to put on a bank transfer, a Gift Aid declaration, telling the church about a gift, and a statement of what they have given. No money passes through the app. The address is `/giving`. In the menu it is **Giving**, under **Giving & Finance**.
+Giving starts with each person's own payment reference, to use whenever they send a tithe or an offering. Then it shows every way to give to the church: links that open a card or giving provider, a QR picture, and bank details with a copy button on each number. Below that, each person looks after the rest of their own side of giving: a Gift Aid declaration, telling the church about a gift, and a statement of what they have given. No money passes through the app. The address is `/giving`. In the menu it is **Giving**, under **Giving & Finance**.
 
 People who keep the church's giving records see a second tab at the top, **Giving Records**. That page has [its own description](/screens/giving-records).
 
@@ -56,6 +56,17 @@ One right decides: `page.giving`, the page's own row in [Settings › Access & P
 | **Giving** | The page's name, or the name the church gave it in [Settings › Menu](/settings/menu) | Always |
 | A line under the name | The church's welcome line. If none is written: "Thank you for giving. Choose whichever way suits you — every one reaches the church directly." | Always |
 
+### Your giving reference
+
+The first thing on the page, above every way to give. A giving reference is a short code that belongs to one person. When it is on a bank transfer, the church knows whose gift it is.
+
+| State | Title | What you see |
+|---|---|---|
+| No reference yet | **Get your reference before you give** | What it is for, and the button **Get my giving reference** |
+| Has a reference | **Use this reference for your tithes and offerings** | The reference in large letters, a **Copy** button, and "Every time you send a tithe or an offering by bank transfer or standing order, type this as the payment reference. It is how the church knows the gift is yours." |
+
+Pressing **Get my giving reference** puts the person on the church's giving records, with the name, email and phone from their profile. If it fails, the panel says "Your reference could not be made."
+
 ### Give online
 
 This panel shows when the church has at least one link, or a QR picture. There is one card for each link.
@@ -89,20 +100,9 @@ This panel shows when the church has at least one bank account. There is one car
 | **Account number** | As written |
 | **IBAN** | In groups of four. An IBAN is the long account number used for payments from abroad |
 | **BIC / SWIFT** | As written. This is the code that names the bank abroad |
-| **Reference** | The payment reference the church asks everybody to use on that account |
+| **Your reference** | Your own giving reference, once you have one. Until then it is **Reference**, the word the church asks everybody to use on that account |
 
 Each line has a **Copy** button that puts it on the clipboard. Spaces are taken out of a number as it is copied, so it can be pasted straight into a banking app. The button says **Copied** for a moment, or **Not copied** when the browser does not allow it. Anything else the church wrote about the account is at the foot of the card.
-
-### Your giving reference
-
-A giving reference is a short code that belongs to one person. When it is on a bank transfer, the church knows whose gift it is.
-
-| State | What you see |
-|---|---|
-| No reference yet | "A reference of your own to put on a bank transfer lets the church record your gifts as yours, and claim Gift Aid on them if you make a declaration." and the button **Get my giving reference** |
-| Has a reference | The reference in large letters, a **Copy** button, and "Put it as the reference on a bank transfer or standing order, so the church knows the gift is yours." |
-
-Pressing **Get my giving reference** puts the person on the church's giving records, with the name, email and phone from their profile. If it fails, the panel says "Your reference could not be made."
 
 ### Gift Aid
 

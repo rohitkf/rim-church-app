@@ -99,7 +99,13 @@ export const SESSIONS_PARTS = [
 export type SessionsPart = (typeof SESSIONS_PARTS)[number]['key']
 
 export type Display = {
-  dashboard: { serviceDays: number; openNext: 'auto' | 'always' | 'never'; show: Record<DashboardPanel, boolean> }
+  dashboard: {
+    serviceDays: number
+    openNext: 'auto' | 'always' | 'never'
+    show: Record<DashboardPanel, boolean>
+    /** The parts of a checklist its percentages count beside "Before the service" (lib/readiness). */
+    counts: { during: boolean; after: boolean }
+  }
   callTimes: CallTimesCard
   celebrations: Celebrations
   /** "Your sessions", the first card on a Dashboard: the colour behind it. */
@@ -119,6 +125,7 @@ export const DISPLAY_DEFAULTS: Display = {
     serviceDays: 1,
     openNext: 'auto',
     show: Object.fromEntries(DASHBOARD_PANELS.map((p) => [p.key, true])) as Record<DashboardPanel, boolean>,
+    counts: { during: false, after: false },
   },
   callTimes: { show: true, days: 7, stayMinutes: 0, who: 'team', countdown: true, next: 'after' },
   celebrations: {
@@ -156,6 +163,7 @@ export function readDisplay(stored: unknown): Display {
 
   const dash = section('dashboard')
   const show = isObject(dash.show) ? dash.show : {}
+  const counts = isObject(dash.counts) ? dash.counts : {}
   const pick = <T,>(schema: z.ZodType<T>, value: unknown, fallback: T): T => {
     const result = schema.safeParse(value)
     return result.success && value !== undefined ? result.data : fallback
@@ -175,6 +183,10 @@ export function readDisplay(stored: unknown): Display {
       show: Object.fromEntries(
         DASHBOARD_PANELS.map((p) => [p.key, pick(z.boolean(), show[p.key], true)]),
       ) as Record<DashboardPanel, boolean>,
+      counts: {
+        during: pick(z.boolean(), counts.during, d.dashboard.counts.during),
+        after: pick(z.boolean(), counts.after, d.dashboard.counts.after),
+      },
     },
     callTimes: {
       show: pick(z.boolean(), call.show, d.callTimes.show),

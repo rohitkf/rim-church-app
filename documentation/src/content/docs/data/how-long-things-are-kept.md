@@ -7,7 +7,7 @@ sidebar:
 
 The app clears most of what it holds by itself. A service and everything about it is gone two weeks after the day. Records of money, people, equipment and songs stay until somebody removes them.
 
-This page covers all 168 tables of the database and all 10 places files are kept. A **table** is one kind of record, such as "services" or "songs". Start with the two lists, [Kept for ever](#kept-for-ever) and [Clears itself](#clears-itself). Every table is in one of them: 99 are kept, 64 clear, and 5 are in both because it depends on the record. The full tables, area by area, are further down.
+This page covers all 175 tables of the database and all 10 places files are kept. A **table** is one kind of record, such as "services" or "songs". Start with the two lists, [Kept for ever](#kept-for-ever) and [Clears itself](#clears-itself). Every table is in one of them: 104 are kept, 66 clear, and 5 are in both because it depends on the record. The full tables, area by area, are further down.
 
 There are five ways something can go:
 
@@ -29,7 +29,7 @@ Only five kinds of thing can be put back after they are deleted by hand. They ar
 |---|---|---|
 | **People** | Accounts, profiles, roles, invitations, blocked accounts, when somebody finished the joining form, who the Owner is, and offers to hand the app over | `profiles`, `profile_sensitive`, `profile_completions`, `user_roles`, `invitations`, `account_blocks`, `app_owner`, `ownership_transfers` |
 | **Families and DBS** | Families, the people in them, DBS details and what happened to those | `households`, `household_members`, `dbs_details`, `dbs_log` |
-| **Teams** | Teams, who is in them, their roles and role checklists, who holds a role for good, arrival times, requests to join, rota tags, the final approvers, and the guest list | `departments`, `department_members`, `department_roles`, `department_role_groups`, `department_role_permanents`, `department_role_checklist_items`, `department_call_times`, `team_join_requests`, `rota_tags`, `checklist_final_approvers`, `guests`, `department_guests` |
+| **Teams** | Teams, the groups they are kept under, who is in them, their roles and role checklists, who holds a role for good, arrival times, requests to join, rota tags, the final approvers, and the guest list | `departments`, `team_groups`, `department_members`, `department_roles`, `department_role_groups`, `department_role_permanents`, `department_role_checklist_items`, `department_call_times`, `team_join_requests`, `rota_tags`, `checklist_final_approvers`, `guests`, `department_guests` |
 | **Expense claims** | Claims with their items, receipts and history, the categories, other addresses for copies, and who was emailed a receipt | `expense_claims`, `expense_claim_items`, `expense_claim_files`, `expense_claim_events`, `expense_claim_categories`, `expense_claim_email_to`, `expense_claim_file_emails` |
 | **Purchase requests** | Requests and wishes, with their files and history | `purchase_requests`, `purchase_request_events`, `purchase_request_files`, `purchase_inventory_later` |
 | **Giving** | Givers, gifts, Gift Aid declarations and claims, collections and claims on them, and the words, accounts and links of the Giving page | `givers`, `gifts`, `gift_reports`, `gift_aid_declarations`, `gift_aid_claims`, `giving_collections`, `giving_small_claims`, `giving_page`, `giving_bank_accounts`, `giving_links` |
@@ -39,10 +39,12 @@ Only five kinds of thing can be put back after they are deleted by hand. They ar
 | **Registration events** | The events with their days, programme, tickets on sale, promo codes, invitation links, registrations, tickets and check-ins, and who may do Reception | `registration_events`, `registration_event_dates`, `registration_event_agenda`, `registration_ticket_types`, `registration_promo_codes`, `registration_invites`, `registration_orders`, `registration_order_tickets`, `registration_check_ins`, `reception_event_limits`, `reception_lock` |
 | **Guest pastors** | The directory, visits, talks, gifts and costs, files, the record of emails, and the open link while it is on | `guest_pastors`, `guest_pastor_visits`, `guest_pastor_talks`, `guest_pastor_money`, `guest_pastor_files`, `guest_pastor_mail`, `guest_open_link` |
 | **Church staff** | The staff list, their hours, and the weeks signed off | `church_staff`, `staff_shifts`, `staff_weeks` |
+| **The church card** | The cards, who has each one, everybody who has had it, and each person's code for handing it over. The Owner can choose a time after which old lines of the record go | `church_cards`, `church_card_events`, `church_card_codes` |
 | **Pastoral care** | Prayer requests and call requests that are **still open**, prayer lists, what a call is about, a pastor's diary, and meetings asked for | `prayer_requests`, `prayer_lists`, `call_requests`, `call_categories`, `diary_entries`, `diary_bookings` |
 | **Rights** | The grid, each team's own rules, rights given **with no end date**, rights refused, and the log of every change | `permission_roles`, `permission_catalog`, `role_permissions`, `department_permissions`, `permission_grants`, `permission_blocks`, `permission_changes` |
 | **Devices and choices** | Which devices get notifications, what a person does not want on them, what they have seen of the tour, and whether the phone may share its place | `push_subscriptions`, `push_preferences`, `onboarding`, `location_access` |
 | **The app itself** | Every setting, where the church is, the notices at the top of the page, feedback **not yet settled**, and the list of changes made to the database | `app_settings`, `clock_in_place`, `clock_in_geocoder`, `app_notices`, `app_feedback`, `schema_migrations` |
+| **Church Feedback** | What people said about the church, with who sent it and the reply. Whoever sent it can take it back while it is new, and the Owner can delete any of it | `church_feedback` |
 
 These files stay too: receipts on claims, files on purchase requests, event pictures, papers on equipment, files of guest pastors, team handbooks, the logo and icons, and the QR picture for giving. Each stays as long as the record it belongs to, or until another replaces it.
 
@@ -80,10 +82,12 @@ The numbers are what the app starts with. The ones with a setting are listed [un
 | Messages to the organisers of an event | 90 days after the event's last day | `registration_messages` |
 | Where to send a refund | Until the refund is marked as done, or the registration is put back | `registration_refund_details` |
 | Feedback that was dealt with | 14 days after it was settled | `app_feedback` |
+| The record of an export somebody emailed: who sent it, to which addresses, the file's name and its size. Never the file | 180 days, then until anybody next emails an export | `export_emails` |
 | Anything in Recently deleted | 30 days after it was deleted | `recycle_bin` |
 | An account somebody made for themselves and never confirmed | 7 days after the last link was sent | The account and its `profiles` row |
 | An extra right given until a date | Until that date | `permission_grants` |
 | A request to be linked as family | Until it is answered or cancelled | `family_link_requests` |
+| An offer to hand over the church card | Until it is answered or cancelled, or the card moves another way. The card's record keeps what happened | `church_card_offers` |
 | Records of errors, in App Health | 30 days | `client_errors`, `health_events` |
 | The record of an email about money, to somebody in the app or to a guest | 30 days, then until the next such email | `staff_mail`, `expense_claim_payee_news` |
 | How a registration was before the last change, for **Undo** | 10 minutes | `registration_order_undos` |
@@ -146,6 +150,7 @@ Some things worth knowing:
 - **An issue that is not resolved** goes only with its service, or by hand.
 - **A repeating service** is made eight weeks ahead, and **a repeating event** about six months ahead, by two other jobs. A repeat has no clearing date. It is stopped, not deleted, and what it already made stays.
 - **The record of emails about money** has no job of its own. Rows older than 30 days go when the next email of the same kind has been sent. So if no such email goes out, they stay longer.
+- **The record of emailed exports** has no job of its own either. Rows older than 180 days go when anybody next emails an export.
 - **Many of these can go sooner.** Somebody with the right can delete a service, a post, a poll, an event, an issue or a debrief by hand at any time.
 
 ## Settings that change this
@@ -172,6 +177,7 @@ Out of the box an Admin may change these. The Owner always may. Most are on **Pa
 | **Each person's bell keeps** | 10 | 5 to 50 | [General](/settings/general) |
 | **Bell notifications are also cleared after** | For ever, so only the number above counts | 1 to 365, or for ever | [General](/settings/general) |
 | **Deleted things can be put back for** | 30 days | 1 to 90 | [General](/settings/general) |
+| **How long the record is kept**, for the church card | For ever | 6 to 120 months, or for ever. Only the Owner | [Church Card Tracker](/screens/church-card#how-long-the-record-is-kept) |
 
 :::caution
 A smaller number works on what is already there. Everything older than the new number goes at the next run of its job, and it cannot be brought back.
@@ -184,6 +190,7 @@ These have no setting. The number is in the code:
 - accounts never confirmed, 7 days
 - error records, 30 days
 - the record of emails about money, 30 days
+- the record of emailed exports, 180 days
 - request keys, 1 hour
 - the Undo of a registration, 10 minutes
 
@@ -254,8 +261,9 @@ An account is removed by somebody with the right `people.remove`, on [the person
 | Polls they asked, and their votes | Issues and debriefs they wrote |
 | Notifications, devices and choices about them | Registration orders and events they worked on |
 | Clock-ins | Their place on the staff list and its shifts |
-| Feedback they sent | Records of guest pastors |
+| Feedback they sent, about the app and about the church | Records of guest pastors |
 | Their place in a family | The log of permission changes |
+| The record of exports they emailed | Their name in the church card's record |
 
 Their invitation is deleted too, so the same address can be invited again. A family goes when nobody with an account is left in it.
 
@@ -391,6 +399,7 @@ See [the tables](/database/teams).
 | Table | What it holds | Kept | Goes with |
 |---|---|---|---|
 | `departments` | The teams | Until deleted by hand | Nothing |
+| `team_groups` | The names teams are kept under | Until deleted by hand. The teams stay, under no group | Nothing |
 | `department_members` | Who is in a team | Until taken off | Team, person |
 | `department_roles` | The roles of a team | Until deleted by hand | Team |
 | `department_role_groups` | Groups of roles | Until deleted by hand | Team |
@@ -521,6 +530,17 @@ See [the tables](/database/giving).
 | `giving_bank_accounts` | Accounts to give to | Until deleted by hand | Nothing |
 | `giving_links` | Links to give by | Until deleted by hand | Nothing |
 
+### The church card
+
+See [the tables](/database/church-card).
+
+| Table | What it holds | Kept | Goes with |
+|---|---|---|---|
+| `church_cards` | The church's bank cards, and who has each one | For good. A card that is finished with is put away, not deleted | Nothing |
+| `church_card_events` | Everybody who has had a card, and what else happened to it | For ever, unless the Owner chose a time. Whoever had it when that time starts stays | Nothing |
+| `church_card_offers` | A handover waiting for a yes or a no | Until it is answered or cancelled, or the card moves another way | Either of the two people |
+| `church_card_codes` | Each person's own code | Until a new one takes its place | Person |
+
 ### Staff and guest pastors
 
 See [the tables](/database/staff-guests).
@@ -601,6 +621,8 @@ See [the tables](/database/platform).
 | `app_settings` | Every setting | One row, written over | Nothing |
 | `app_notices` | The line at the top of every page | Until deleted by hand | Nothing |
 | `app_feedback` | Feedback | Settled: 14 days. Not settled: no clearing date | Person who sent it |
+| `church_feedback` | What somebody said about the church | Until they take it back while it is new, or the Owner deletes it. Nothing clears it | Person who sent it |
+| `export_emails` | Exports that were emailed: to whom, the file's name and its size | 180 days, then until anybody next emails an export | Person who sent it |
 | `client_errors` | Errors on somebody's device | 30 days after it last happened, or until **Put away** is pressed in [App Health](/settings/app-health) | Nothing |
 | `health_events` | Timed jobs and calls that failed | 30 days. **Put away** hides it before then | Nothing |
 | `recycle_bin` | Recently deleted | 30 days | Nothing |
@@ -655,6 +677,7 @@ Two kinds of copy are out of the app's reach: what is [kept on a person's own ph
 - `frontend/src/lib/guestPastors.ts`
 - `frontend/src/lib/purchases.ts`
 - `frontend/src/lib/registrations.ts`
+- `supabase/functions/export-email/index.ts`
 - `frontend/src/components/TeamCardActions.tsx`
 - `frontend/src/pages/InventoryPage.tsx`
 - `supabase/functions/push-notify/index.ts`

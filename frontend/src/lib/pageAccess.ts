@@ -301,6 +301,13 @@ export const PAGE_RULES: Record<string, PageRule> = {
     by: ['people.compliance'],
     note: 'The Owner, and whoever Access & Privileges gives “Safeguarding details” — a Pastor and an Admin out of the box. Everybody’s DBS: where each stands, the certificate, and marking it verified.',
   },
+  '/church-feedback': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['voice.send', 'voice.manage'],
+    note: 'Feedback about the church (0459): whoever Access & Privileges gives “Send feedback about the church”, everybody out of the box, and whoever reads it. Who sent an anonymous one is the Owner’s alone to see.',
+  },
   '/feedback': {
     default: 'team',
     choices: ['team'],

@@ -87,6 +87,8 @@ export function serviceReadiness(input: {
   assignments: AssignmentLike[]
   roleItems: RoleItemLike[]
   progress: ProgressLike[]
+  /** The parts of a list that count; all of them when not said. */
+  counted?: CountedParts
 }): { overall: Readiness; byDepartment: Map<string, Readiness> } {
   const itemsByRole = new Map<string, RoleItemLike[]>()
   for (const item of input.roleItems) {
@@ -105,7 +107,7 @@ export function serviceReadiness(input: {
     perDept.set(assignment.department_id, counts)
 
     for (const item of itemsByRole.get(assignment.role_id) ?? []) {
-      if (!carriesPhase(assignment, item.phase)) continue
+      if (!carriesPhase(assignment, item.phase) || !partCounts(input.counted, item.phase)) continue
       const status = statusOf.get(`${assignment.id}:${item.id}`) ?? 'pending'
       if (!countsTowardReadiness(item, status)) continue
       add(counts, status)
@@ -134,6 +136,27 @@ export function carriesPhase(
   return true
 }
 
+
+/**
+ * Which parts of a checklist the Dashboard's percentages count. Before the service always does; the other two are the
+ * church's to add (Settings, Page by Page, Dashboard). The Owner, 29 December 2026: "the metrics should only focus on the
+ * completion of before the service".
+ */
+export interface CountedParts {
+  during: boolean
+  after: boolean
+}
+
+function partCounts(counted: CountedParts | undefined, phase: string | undefined): boolean {
+  if (!counted) return true
+  return phase === 'during' ? counted.during : phase === 'post' ? counted.after : true
+}
+
+/** What the percentages count, in words. Nothing to say when it is the whole list. */
+export function countedWords({ during, after }: CountedParts): string | null {
+  if (during && after) return null
+  return during ? 'before and during the service' : after ? 'before and after the service' : 'before the service'
+}
 
 /**
  * Whether a line counts in a list's readiness (0259).

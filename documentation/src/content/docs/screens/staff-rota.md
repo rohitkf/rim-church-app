@@ -101,18 +101,22 @@ There is no limit on how far back or forward the arrows go. The page always open
 
 Each member of staff has a card, in order of name. A card is shown for everybody on the list, and also for somebody taken off the list if they have anything down in the week shown.
 
+Every card starts folded, so the page is a short list of names. Press a name to open that person's week, and press it again to fold it. Any number can be open at once. What is open stays open when you go to another week, and is forgotten when you leave the page.
+
 #### The top of the card
 
 | What you see | What it means or does |
 |---|---|
-| The person's name | As it is kept on the staff list. After it may come a small sign: a green dot for "Online" or a grey ring for "Offline". It shows when the name matches the full name of one account, and the app is connected. A name that two accounts share has no sign |
+| The person's name, with an arrow | Opens and folds their week: the days, the hours and the signing off. A screen reader says "(Name)'s week". The name is as it is kept on the staff list. After it may come a small sign: a green dot for "Online" or a grey ring for "Offline". It shows when the name matches the full name of one account, and the app is connected. A name that two accounts share has no sign |
 | A line under the name | Their job title, if one was given |
 | **No longer on the list** | They have been taken off the staff list, but have something down in this week |
-| **Details** | Opens [Their details](#their-details) |
+| A line such as **37h 30m planned, 30h worked**, or **Nothing down yet** | What the week comes to. Only while the card is folded |
+| **Signed off** (green), or a count such as **2 to fill in** (orange) | The week is signed off, or days that have come with nothing said about what was worked. A day still ahead is not counted. Only while the card is folded |
+| **Details** | Opens [Their details](#their-details), whether the card is open or folded |
 
 #### The seven days
 
-On a wide screen the days are seven columns. On a narrow one they are seven lines. Each has the short date, such as "Mon 21 Dec". The current day is in bolder type with the word **Today**.
+In an open card. On a wide screen the days are seven columns. On a narrow one they are seven lines. Each has the short date, such as "Mon 21 Dec". The current day is in bolder type with the word **Today**.
 
 | What you see on a day | What it means | What pressing it does |
 |---|---|---|
@@ -277,7 +281,7 @@ Opened by **Export**. It says **A row for each day of each person, and a sheet o
 
 Each box opens a calendar. It has arrows for the month before and after, a **Month** and a **Year** list, the days, **Today** and **Cancel**. Pressing a day chooses it and closes the calendar.
 
-**Export** makes the file on your own device and closes the sheet. The button reads **Saving…** while it works. The file is called `staff-time-sheets-` with the two dates, and ends in `.xlsx`, which opens in Excel and other spreadsheet programs. If it fails the sheet stays open and says why, or **The spreadsheet could not be made.**
+**Export** makes the file and closes the sheet. The file then downloads. Somebody who may also email exports is asked first: see [Emailing a file](/data/exports#emailing-a-file). The button reads **Saving…** while it works. The file is called `staff-time-sheets-` with the two dates, and ends in `.xlsx`, which opens in Excel and other spreadsheet programs. If it fails the sheet stays open and says why, or **The spreadsheet could not be made.**
 
 The file has two sheets:
 
@@ -391,7 +395,7 @@ When somebody else changes the staff list, a shift or a sign-off, the page reads
 
 ## What it tells people
 
-Nothing. This page sends no notification, no phone push and no email. A member of staff is not told that they were added, planned, put down as sick or signed off. The church tells its staff in its own way, for example by sending the exported file.
+Nothing. This page sends no notification, no phone push and no email. A member of staff is not told that they were added, planned, put down as sick or signed off. The church tells its staff in its own way, for example by sending the exported file. Emailing it from the app is the only email that starts here, and it goes to the addresses typed in by whoever exports it.
 
 ## What is kept, and for how long
 

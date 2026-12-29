@@ -28,19 +28,19 @@ It does more than keep things. **The rules about who may do what live here, not 
 
 | What | How many |
 | --- | --- |
-| Tables | 168, in 23 areas |
-| Columns | 1,676 |
-| Joins between tables | 364 |
-| Checks on what a column may hold | 582 |
-| Rules that a value may not appear twice | 49, besides the 168 keys |
-| Indexes, which make looking things up fast | 487 |
-| Functions | 826 |
-| Triggers | 302 |
-| Row rules | 397 |
+| Tables | 175, in 24 areas |
+| Columns | 1,745 |
+| Joins between tables | 377 |
+| Checks on what a column may hold | 599 |
+| Rules that a value may not appear twice | 51, besides the 175 keys |
+| Indexes, which make looking things up fast | 508 |
+| Functions | 893 |
+| Triggers | 320 |
+| Row rules | 404 |
 | Shared lists of allowed values | 11 |
-| Timed jobs | 33 |
+| Timed jobs | 34 |
 | Places for files | 10, with 38 rules |
-| Migrations | 436 |
+| Migrations | 459 |
 | Size | 56 MB, of 500 MB on the free plan |
 
 Of the 56 MB, the app's own tables take 17. The rest is the database's own workings (20), live messages of the last few days (12), the log of the timed jobs (3.5) and sign-in (3). See [What grows](/data/what-grows).
@@ -58,10 +58,10 @@ The tables are sorted into areas, one page for each. Every page lists each table
 | [Clock in](/database/clockin) | 9 | Clock-ins, requests, where church is, who is on their way |
 | [Stage](/database/stage) | 8 | Stage layouts, their blocks, and templates |
 | [Songs](/database/songs) | 2 | Songs and set lists |
-| [Teams](/database/teams) | 7 | Teams, who is on them, their roles, guests |
+| [Teams](/database/teams) | 8 | Teams and the groups they are kept under, who is on them, their roles, guests |
 | [People](/database/people) | 8 | People, roles, invitations, blocked accounts, the Owner |
 | [Families](/database/families) | 5 | Households and DBS checks |
-| [Talk](/database/talk) | 10 | The message board, team chat, updates, alerts, polls |
+| [Talk](/database/talk) | 11 | The message board, team chat, updates, alerts, polls, church feedback |
 | [Notifications](/database/notifications) | 4 | The bell, phones to notify, emails waiting |
 | [Calendar](/database/calendar) | 2 | Church events and repeating events |
 | [Registrations](/database/registrations) | 14 | Events, tickets, registrations and Reception |
@@ -74,13 +74,13 @@ The tables are sorted into areas, one page for each. Every page lists each table
 | [Inventory](/database/inventory) | 4 | Things the church owns, and their history |
 | [Dashboard](/database/dashboard) | 3 | Wishes, the tour, and whether location is allowed |
 | [Permissions](/database/permissions) | 7 | The grid of rights, and everything given or taken |
-| [Platform](/database/platform) | 8 | Settings, notices, errors, Recently deleted |
+| [Platform](/database/platform) | 9 | Settings, notices, errors, emailed exports, Recently deleted |
 
 Some things that cross areas have pages of their own: [timed jobs](/database/timed-jobs), [live updates](/database/live-updates), [file rules](/database/file-rules), [the settings table](/database/settings-table) and [fixed values](/database/values).
 
 ## How the areas join
 
-Three tables hold the rest together. `profiles` is people, and 190 of the 364 joins point at it. `departments` is teams, with 41. `services` is services, with 21.
+Three tables hold the rest together. `profiles` is people, and 200 of the 377 joins point at it. `departments` is teams, with 41. `services` is services, with 21.
 
 ### Serving on a Sunday
 
@@ -140,9 +140,9 @@ erDiagram
 
 | What happens | How many joins | Example |
 | --- | --- | --- |
-| They go with it | 188 | Delete a service, and its running order goes |
-| The join is emptied and the row stays | 170 | Remove a person, and a claim they checked stays, with nobody named |
-| The delete is refused | 4 | A giver with gifts recorded cannot be deleted, nor a member of staff who still has shifts |
+| They go with it | 193 | Delete a service, and its running order goes |
+| The join is emptied and the row stays | 176 | Remove a person, and a claim they checked stays, with nobody named |
+| The delete is refused | 6 | A giver with gifts recorded cannot be deleted, nor a member of staff who still has shifts |
 | Checked at the very end of the whole piece of work | 2 | A registration cannot be left pointing at a date or a kind of ticket that is gone |
 
 ## People and sign-in
@@ -200,15 +200,15 @@ A row rule belongs to one table and one action: see, add, change or delete. It i
 - For **adding**, the row is refused.
 - For **changing** and **deleting**, a row that fails is treated as not there. A change that would leave the row breaking the rule is refused.
 
-Row rules are switched on for all 168 tables. They come in three sorts:
+Row rules are switched on for all 175 tables. They come in three sorts:
 
 | Tables | How many | What it means |
 | --- | --- | --- |
 | Can be read and written, under rules | 81 | The app reads and writes them directly |
-| Can only be read, under a rule | 65 | Changes go through a function, which can check more than one row at a time |
-| No rule at all | 22 | Nobody reads or writes them directly. Only functions do |
+| Can only be read, under a rule | 71 | Changes go through a function, which can check more than one row at a time |
+| Neither | 23 | Nobody reads or writes them directly. Only functions do |
 
-The last sort is for what should never be handed out as it is: who wrote an anonymous prayer request, the marks of what has been emailed, and the database's own notes.
+The last sort is for what should never be handed out as it is: who wrote an anonymous prayer request, who sent anonymous church feedback, the marks of what has been emailed, and the database's own notes.
 
 Most rules are one short question put to a function, so that each question is written in one place:
 
@@ -239,16 +239,16 @@ Page by page, that is explained in [How rights work](/access/how-rights-work).
 
 When a change touches several rows that must agree, such as approving a claim, writing its history and telling three people, the app calls a function. Either all of it happens or none of it does.
 
-Of the 826 functions, 745 run with the database's own rights and not the person's. That is what lets a function write to a table nobody may write to directly. So each one that people can call checks the person's right itself.
+Of the 893 functions, 807 run with the database's own rights and not the person's. That is what lets a function write to a table nobody may write to directly. So each one that people can call checks the person's right itself.
 
 | Who may call it | How many |
 | --- | --- |
-| Anybody signed in | 457 |
+| Anybody signed in | 494 |
 | Somebody signed out as well | 32, for the public pages: registering, a ticket, a guest's form, the state of a claim, how the app looks, and reporting an error |
-| Only the database itself and the server functions | 224 |
-| Nobody: they do the work of triggers | 145 |
+| Only the database itself and the server functions | 243 |
+| Nobody: they do the work of triggers | 156 |
 
-The 32 are part of the 457. The database runs the 145 itself when a row changes.
+The 32 are part of the 494. The database runs the 156 itself when a row changes.
 
 ### Checks
 
@@ -256,14 +256,14 @@ A check is the plainest rule: a date must come after another, a colour must be w
 
 ## Triggers
 
-A trigger is work the database does by itself when a row is added, changed or deleted. Because it is the database that does it, it cannot be forgotten by a page. There are 302:
+A trigger is work the database does by itself when a row is added, changed or deleted. Because it is the database that does it, it cannot be forgotten by a page. There are 320:
 
 | What they do | How many | Example |
 | --- | --- | --- |
-| Tell open apps that a table changed | 129 | See [Live updates](/database/live-updates) |
+| Tell open apps that a table changed | 134 | See [Live updates](/database/live-updates) |
 | Stamp the time of a change | 18 | `updated_at` on a team |
 | Tell the Prayer page | 6 | A new answer to a request |
-| All the others | 149 | Below |
+| All the others | 162 | Below |
 
 The others fall into five sorts:
 
@@ -273,7 +273,7 @@ The others fall into five sorts:
 - **Telling people** writes a notification or an email.
 - **Tidying** removes what is no longer wanted, such as a reminder once it has been answered.
 
-86 run **before** the change is made, so they can alter or refuse it. 216 run **after**, when it is certain. One waits until the very end of the whole piece of work: the one that sends notifications to phones, so that everything written in one go is handed over in one call.
+91 run **before** the change is made, so they can alter or refuse it. 229 run **after**, when it is certain. One waits until the very end of the whole piece of work: the one that sends notifications to phones, so that everything written in one go is handed over in one call.
 
 ## Names
 

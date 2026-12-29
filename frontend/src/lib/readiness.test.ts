@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { carriesPhase, countsTowardReadiness, readinessOf, serviceReadiness } from './readiness'
+import { carriesPhase, countsTowardReadiness, readinessOf, serviceReadiness, countedWords, type CountedParts } from './readiness'
 
 describe('readinessOf', () => {
   it('gives each stage a third of the item', () => {
@@ -192,5 +192,32 @@ describe('the during-the-service part (0260)', () => {
     expect(r.overall.total).toBe(2)
     expect(carriesPhase({ include_during: false }, 'during')).toBe(false)
     expect(carriesPhase({}, 'during')).toBe(true)
+  })
+})
+
+/* The Dashboard's percentages count what the church chose (the Owner, 29 December 2026). */
+describe('which parts of the list count', () => {
+  const items = [
+    { id: 'pre', role_id: 'r', phase: 'pre' },
+    { id: 'during', role_id: 'r', phase: 'during' },
+    { id: 'post', role_id: 'r', phase: 'post' },
+  ] as Parameters<typeof serviceReadiness>[0]['roleItems']
+  const assignments = [{ id: 'a', service_id: 's', department_id: 'd', role_id: 'r' }]
+  const progress = [{ assignment_id: 'a', item_id: 'pre', status: 'coordinator_verified' as const }]
+  const pct = (counted?: CountedParts) => serviceReadiness({ assignments, roleItems: items, progress, counted }).overall
+
+  it('is a hundred once before the service is signed off, whatever is left after it', () => {
+    expect(pct({ during: false, after: false })).toMatchObject({ total: 1, pct: 100 })
+    expect(pct({ during: true, after: false })).toMatchObject({ total: 2, pct: 50 })
+    expect(pct({ during: false, after: true }).total).toBe(2)
+    expect(pct({ during: true, after: true }).total).toBe(3)
+    expect(pct().total).toBe(3)
+  })
+
+  it('says which it counts, and nothing when it is the whole list', () => {
+    expect(countedWords({ during: false, after: false })).toBe('before the service')
+    expect(countedWords({ during: true, after: false })).toBe('before and during the service')
+    expect(countedWords({ during: false, after: true })).toBe('before and after the service')
+    expect(countedWords({ during: true, after: true })).toBeNull()
   })
 })

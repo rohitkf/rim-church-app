@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ListSearch } from '../components/ListSearch'
+import { GroupByControl, RequestGroups } from '../components/RequestGroups'
+import { groupRequests, readGroupBy, writeGroupBy } from '../lib/requestGroups'
 import { ApprovalBreakdownCard } from '../components/ApprovalBreakdownCard'
 import { PurchaseListsCard } from '../components/PurchaseListsCard'
 import { PurchaseRequestCard } from '../components/PurchaseRequestCard'
@@ -10,7 +12,7 @@ import { PurchaseRequestForm } from '../components/PurchaseRequestForm'
 import { QueryState } from '../components/QueryState'
 import { ActionButton, PageHeader, SectionTile, Steps } from '../components/Surface'
 import { humanError } from '../lib/humanError'
-import { PURCHASES_KEY, PURCHASE_STAGES, fetchPurchases, mayReadPurchase, purchaseNeedsMe, purchasesSheet, type Purchase, type PurchaseViewer } from '../lib/purchases'
+import { PURCHASES_KEY, PURCHASE_STAGES, fetchPurchases, mayReadPurchase, pounds, purchaseNeedsMe, purchaseTotal, purchasesSheet, type Purchase, type PurchaseViewer } from '../lib/purchases'
 import { fetchDepartments } from '../lib/queries'
 import { showToast } from '../lib/toast'
 import { useListSearch } from '../lib/useListSearch'
@@ -38,6 +40,7 @@ export function PurchaseRequestsPage() {
   const openedId = params.get('request')
   /** The form: closed, a new one, or one being changed. */
   const [form, setForm] = useState<Purchase | 'new' | null>(null)
+  const [by, setBy] = useState(() => readGroupBy('purchases', 'team'))
 
   const query = useQuery({ queryKey: PURCHASES_KEY, queryFn: fetchPurchases, enabled: !!myId })
   const departments = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments })
@@ -71,14 +74,17 @@ export function PurchaseRequestsPage() {
       queryClient.invalidateQueries({ queryKey: ['inventory-events'] }),
     ])
 
+  // Under headings, by team or by category (the Owner, 29 December 2026).
   const list = (requests: Purchase[]) => (
-    <ul className="flex flex-col gap-3">
-      {requests.map((r) => (
+    <RequestGroups
+      groups={groupRequests(requests, by, { team: (r) => r.department?.name, category: (r) => r.category }, (r) => r.paid_total ?? r.head_total ?? purchaseTotal(r))}
+      money={pounds}
+      card={(r) => (
         <li key={r.id} id={`purchase-${r.id}`} className="scroll-mt-24">
           <PurchaseRequestCard request={r} viewer={viewer} open={r.id === openedId} onChanged={refresh} onEdit={() => setForm(r)} />
         </li>
-      ))}
-    </ul>
+      )}
+    />
   )
 
   return (
@@ -130,6 +136,15 @@ export function PurchaseRequestsPage() {
           <div className="flex flex-col gap-8">
             <div className="flex flex-col gap-3">
               <ListSearch search={search} label="Find a purchase request" placeholder="Find by item, team or person" noun={['request', 'requests']} />
+              {all.length > 1 && (
+                <GroupByControl
+                  value={by}
+                  onChange={(next) => {
+                    setBy(next)
+                    writeGroupBy('purchases', next)
+                  }}
+                />
+              )}
               <ActionButton
                 tone="quiet"
                 size="sm"

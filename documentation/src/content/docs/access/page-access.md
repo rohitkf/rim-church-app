@@ -87,6 +87,7 @@ Pages are in the order of the menu. The names are the app's own. The church can 
 | [Messages](/screens/messages) | `/messages` | Yes | Yes | Yes | No | Yes | Yes | Yes | Yes | No |
 | [Team Chat](/screens/team-chat) | `/team-chat` | Yes | Yes | Yes | No | Yes | Yes | Yes | Yes | No |
 | [Polls](/screens/polls) | `/polls` | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| [Church Feedback](/screens/church-feedback) | `/church-feedback` | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | [Feedback](/screens/feedback) | `/feedback` | Yes | Yes | No | No | Yes | Yes | Yes | Yes | No |
 | [Prayer Requests](/screens/prayer-requests) | `/prayer` | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | [Call Requests](/screens/call-requests) | `/calls` | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
@@ -120,6 +121,8 @@ Nobody who is signed out opens any of these.
 
 ## Every page, and what decides
 
+The Owner can see and change this on the page itself, in [the card at its foot](/screens/app-frame#a-pages-access-and-settings).
+
 | Page | The right | Levels offered | Switch for Overwatch | What the information follows |
 |---|---|---|---|---|
 | Dashboard | None | None. Always open | No. Always open | What is on it follows the other pages |
@@ -140,6 +143,7 @@ Nobody who is signed out opens any of these.
 | Messages | `page.messages` | Everyone, Teams, Heads, Admins, Owner | Yes | **Database.** The whole board follows the page |
 | Team Chat | `page.team_chat` | Teams, Heads, Admins, Owner | Yes | **Its own rule.** Each room is held by the database through a right of its own, `msg.chat` for that team. For Overwatch it follows the switch |
 | Polls | `page.polls` | Everyone, Teams, Heads, Admins, Owner | Yes | **Database.** And each person reads only the polls sent to them, those they asked, and those of a team they lead. Admins and Overwatch read every poll |
+| Church Feedback | `voice.send`, `voice.manage` | None. Opens by any one of the rights | No. By the right, like anybody else | **Database.** Somebody reads their own, or everybody's with `voice.manage`. The name of an anonymous sender goes only to the Owner and to that sender |
 | Feedback | `feedback.send`, `feedback.manage` | None. Opens by any one of the rights | No. By the right, like anybody else | **Database.** Somebody reads their own, or everybody's with `feedback.manage` |
 | Prayer Requests | `page.prayer` | Everyone, Teams, Heads, Admins, Owner | Yes | **Database.** Private requests go only to those who may read them, whatever the level |
 | Call Requests | `calls.ask`, `calls.take`, `calls.oversee`, `calls.help` | None. Opens by any one of the rights | No. By the right, like anybody else | **Database.** Somebody who only asks reads their own. Somebody handed a call reads that one |
@@ -298,6 +302,7 @@ The levels are kept as cells in `role_permissions`, together with the rest of th
 - `frontend/src/components/OldServingLink.tsx`
 - `frontend/src/components/AccessByPage.tsx`
 - `frontend/src/components/PageAccessCard.tsx`
+- `frontend/src/components/PageControls.tsx`
 - `frontend/src/components/OverwatchCard.tsx`
 - `frontend/src/pages/SettingsPage.tsx`
 - `frontend/src/pages/ChurchSettingsRedirect.tsx`

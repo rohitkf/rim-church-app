@@ -1,5 +1,5 @@
 /**
- * Sheets to a file on someone's disk.
+ * Sheets to a file, given to whoever asked for it (lib/giveFile).
  *
  * The spreadsheet library is loaded only when an export is actually asked
  * for. It is a few hundred kilobytes that most people, on most visits,
@@ -7,12 +7,13 @@
  * then, not something on the path to seeing a rota. A dynamic import
  * keeps it out of the bundle everyone downloads.
  */
+import { giveFile } from './giveFile'
 import type { ExportSheet } from './volunteerExport'
 
 export async function writeWorkbook(sheets: ExportSheet[], fileName: string): Promise<void> {
   const { default: writeXlsxFile } = await import('write-excel-file/browser')
 
-  await writeXlsxFile(
+  const blob = await writeXlsxFile(
     sheets.map((sheet) => ({
       sheet: sheet.name,
       // The header row is bold and frozen, so scrolling a long roster
@@ -34,5 +35,6 @@ export async function writeWorkbook(sheets: ExportSheet[], fileName: string): Pr
       columns: sheet.columns.map((column) => ({ width: column.width })),
       stickyRowsCount: 1,
     })),
-  ).toFile(fileName)
+  ).toBlob()
+  giveFile(new Uint8Array(await blob.arrayBuffer()), fileName, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 }

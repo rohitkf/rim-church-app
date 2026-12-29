@@ -126,7 +126,7 @@ It is the same list as on a team's own page, with the same buttons: a wish can b
 | **Cancel** | Closes the window and makes nothing. The Escape key, or a press outside the window, does the same |
 | **Export 12 items + wishlist** | Builds the file. The words follow what is chosen. While it works it says **Building…**, and when nothing is chosen it says **Nothing to export** and cannot be pressed |
 
-The file is made on the person's own phone or computer and saved there. From this page it is called `rim-inventory-all-teams-` and the date, however many teams are ticked. From a team's own page the team's name takes the place of `all-teams`.
+The file is made on the person's own phone or computer and saved there. Somebody who may email exports is asked what to do with the file first: see [Emailing a file](/data/exports#emailing-a-file). From this page it is called `rim-inventory-all-teams-` and the date, however many teams are ticked. From a team's own page the team's name takes the place of `all-teams`.
 
 The first sheet has these columns: Team, Shelf, Tag, Name, Kind, Status, Condition, Brand, Model, Serial number, Quantity, Reorder at, Cost each (£), Value in service (£), Location, Signed out to, Due back, Needs attention, Last checked, Notes, Product link. The Team column is left out when the file is made from one team's own page. **Shelf** says "Uncategorised" for an item on no shelf. It says the same for a team whose category names the person may not read: those are for the team itself, the Owner, Admins and Overwatch. The wishlist sheet has Team, Item, Kind, Quantity, Cost each (£), Total (£), Status, Asked for by, Asked on, Why, Decision note, Link.
 
@@ -144,7 +144,7 @@ flowchart TD
   F -->|"Press a team"| G["The team's register"]
   F -->|"Type in the search"| H["Up to 50 results from every team"]
   H --> I["The team's register, with the item open"]
-  F -->|"Press Export"| J["A spreadsheet saved on this device"]
+  F -->|"Press Export"| J["A spreadsheet to download, or to email for whoever may"]
 ```
 
 ### How value is counted
@@ -170,14 +170,14 @@ While the page is on screen it hears from the database when an item, a shelf or 
 
 ## What it tells people
 
-Opening, searching and exporting send nothing: no notification, no email and no message to a phone. Declining, editing or removing a wish sends nothing either. The messages about buying start only when a wish is turned into a purchase request. A wish can be sent from the list at the foot of this page. The messages are described in [Purchase requests](/screens/purchase-requests).
+Opening, searching and exporting send nothing: no notification, no email and no message to a phone. The one exception is an export that somebody chooses to email. Declining, editing or removing a wish sends nothing either. The messages about buying start only when a wish is turned into a purchase request. A wish can be sent from the list at the foot of this page. The messages are described in [Purchase requests](/screens/purchase-requests).
 
 ## What is kept, and for how long
 
 - Items, their history and their paperwork stay until somebody removes them. No timed job clears them.
 - Wishes stay until they are removed.
 - What is typed in the search box and chosen in the export window is not kept. It is gone when the page is left.
-- The app keeps no copy of an exported file.
+- The app keeps no copy of an exported file. One that is emailed leaves a line saying who sent it and where.
 
 The tables behind this page are described in [Inventory in the database](/database/inventory), and all the clearing times are in [How long things are kept](/data/how-long-things-are-kept).
 

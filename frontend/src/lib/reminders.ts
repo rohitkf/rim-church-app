@@ -13,8 +13,8 @@ import type { CapabilityKey } from './permissions'
  * (my_open_requests, 0178), so a reminder goes the moment it is answered.
  *
  * A new kind of request is one branch in that function and one entry in
- * REMINDER_KINDS below: what it is called, where it goes, and what the
- * button says. The banner itself (components/ReminderBanner) knows nothing
+ * REMINDER_KINDS below: what it is called, the page it belongs to, where
+ * it goes, and what the button says. The banner itself (components/ReminderBanner) knows nothing
  * about any of them.
  */
 
@@ -42,6 +42,8 @@ export interface Reminder {
   key: string
   kind: string
   refId: string | null
+  /** The page it belongs to, which is what the card sorts it under. */
+  page: string
   eyebrow: string
   title: string
   detail?: string
@@ -62,6 +64,8 @@ export interface Reminder {
 }
 
 type KindEntry = {
+  /** The page it belongs to, as the menu has it. */
+  page: string
   eyebrow: string
   action: string
   href: (r: OpenRequest) => string
@@ -70,7 +74,7 @@ type KindEntry = {
   teams?: (r: OpenRequest) => string[]
   readsOnOpen?: string
   /** What it takes to be asked this, for View as: the rows are the real person's own. 'leads' is a Head or an Assisting Head of a team. */
-  takes?: 'leads' | CapabilityKey
+  takes?: 'leads' | 'admin' | CapabilityKey
   /** Ways to be done with it without going there: a button each, and what is said once it is pressed. */
   answers?: { label: string; said: string; run: (refId: string) => Promise<void> }[]
 }
@@ -86,6 +90,7 @@ function teamsLeft(teams: string | null): string[] {
 }
 
 const claim = (eyebrow: string, action = 'Open', takes?: KindEntry['takes']): KindEntry => ({
+  page: '/expenses',
   eyebrow,
   action,
   takes,
@@ -94,7 +99,19 @@ const claim = (eyebrow: string, action = 'Open', takes?: KindEntry['takes']): Ki
 })
 const purchase = (eyebrow: string, action = 'Open', takes?: KindEntry['takes']): KindEntry => ({
   ...claim(eyebrow, action, takes),
+  page: '/purchases',
   href: (r) => (r.ref_id ? `/purchases?request=${r.ref_id}` : '/purchases'),
+})
+
+/** Something one person asked and this one answers, dealt with on its own page. */
+const ask = (page: string, eyebrow: string, takes?: KindEntry['takes']): KindEntry => ({
+  page,
+  eyebrow,
+  action: 'Open',
+  takes,
+  href: () => page,
+  detail: (r) => r.detail ?? undefined,
+  day: (r) => (r.on_date ? shortServiceDay(r.on_date) : undefined),
 })
 
 const answerInventory = (later: boolean) => async (requestId: string) => {
@@ -128,15 +145,17 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
     ],
   },
   // The church card (0447), until it is answered: one being given to you, or one somebody says is with them.
-  card_offer: { eyebrow: 'The church card', action: 'Answer', takes: 'card.hold', href: () => '/church-card', detail: (r) => cardFor(r, 'Say yes once it is in your hand') },
-  card_claim: { eyebrow: 'The church card', action: 'Answer', takes: 'card.hold', href: () => '/church-card', detail: (r) => cardFor(r, 'It is still in your name. Is that right?') },
+  card_offer: { page: '/church-card', eyebrow: 'The church card', action: 'Answer', takes: 'card.hold', href: () => '/church-card', detail: (r) => cardFor(r, 'Say yes once it is in your hand') },
+  card_claim: { page: '/church-card', eyebrow: 'The church card', action: 'Answer', takes: 'card.hold', href: () => '/church-card', detail: (r) => cardFor(r, 'It is still in your name. Is that right?') },
   poll: {
+    page: '/polls',
     eyebrow: 'A poll for you',
     action: 'Answer',
     href: (r) => (r.ref_id ? `/polls?poll=${r.ref_id}` : '/polls'),
     detail: (r, now) => (r.due_at ? `Closes ${untilText(r.due_at, now)}` : 'Open until you answer'),
   },
   availability: {
+    page: '/availability',
     eyebrow: 'Can you serve?',
     action: 'Give availability',
     href: () => '/availability',
@@ -147,6 +166,7 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
   // Call Requests (0353): waiting on whoever takes calls until somebody says they will call,
   // and then on whoever said so until it is done.
   call_request: {
+    page: '/calls',
     eyebrow: 'Asked for a call',
     takes: 'calls.take',
     action: 'Open',
@@ -154,6 +174,7 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
     detail: (r) => r.detail ?? undefined,
   },
   call_promised: {
+    page: '/calls',
     // Said by them, or handed to them by whoever oversees calls (0383): either way it is theirs to make.
     eyebrow: 'A call for you to make',
     action: 'Open',
@@ -163,6 +184,7 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
   // A report on a call, in and waiting to be read (0385): for whoever oversees calls, until they close
   // the request or send it back. The detail says who called; the report itself is on the page.
   call_report: {
+    page: '/calls',
     eyebrow: 'A call report to read',
     takes: 'calls.oversee',
     action: 'Read it',
@@ -173,6 +195,7 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
   // HMRC asks a charity to remind donors regularly that they must have paid enough tax. It goes when
   // you say it is still right, change your details, or cancel it, all on Giving.
   gift_aid_check: {
+    page: '/giving',
     eyebrow: 'Once a year, on Giving',
     action: 'Check it',
     href: () => '/giving',
@@ -182,6 +205,7 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
   // keeps the giving records, however many wait. The detail says how many; they are dealt with on
   // Giving Records, above the gifts.
   gift_report: {
+    page: '/giving-records',
     eyebrow: 'Gifts to confirm',
     takes: 'giving.records',
     action: 'Open',
@@ -189,6 +213,7 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
     detail: (r) => r.detail ?? undefined,
   },
   mention: {
+    page: '/messages',
     eyebrow: 'You were mentioned',
     action: 'Open',
     href: (r) => notificationHref('mention', r.ref_id),
@@ -197,12 +222,36 @@ export const REMINDER_KINDS: Record<string, KindEntry> = {
   },
   // The same, in a team's chat (0443).
   team_mention: {
+    page: '/team-chat',
     eyebrow: 'You were mentioned in your team chat',
     action: 'Open',
     href: (r) => notificationHref('team_mention', r.ref_id),
     detail: () => undefined,
     readsOnOpen: 'team_mention',
   },
+  // What one person asks and another answers (0455), for whoever may answer it and until somebody has.
+  late_answer: {
+    ...ask('/availability', 'An answer to change after the deadline', 'avail.late_decide'),
+    href: (r) => `/availability?service=${r.ref_id}`,
+  },
+  release_request: {
+    ...ask('/rota', 'Another team asks for somebody', 'rota.release_decide'),
+    href: (r) => `/rota?service=${r.ref_id}`,
+  },
+  join_request: ask('/departments', 'Somebody to let onto a team', 'team.join'),
+  // These two are answered where they stand: the card draws their own buttons (ReminderBanner's PANELS).
+  clock_in_request: ask('/clock-in', 'Somebody to clock in', 'clockin.approve'),
+  family_request: ask('/families', 'Is this your family?'),
+  // Approvers may differ by diary, which the grid does not say, so a preview is not narrowed here.
+  diary_request: ask('/diary', 'Time asked for in the diary'),
+  stage_move: { ...ask('/stage', 'A locked block to move', 'admin'), href: (r) => `/stage/${r.ref_id}` },
+  stage_template: { ...ask('/stage', 'A template to approve', 'settings.stage'), href: () => '/settings/stage' },
+  owner_offer: ask('/volunteers', 'You are offered ownership'),
+  guest_pastor: ask('/guest-pastors', 'A guest pastor to approve', 'guests.pastors'),
+  // One line an event, however many wait: they are dealt with in its list.
+  reg_payment: { ...ask('/registrations', 'Payments to check', 'reg.approve'), href: (r) => `/registrations/${r.ref_id}` },
+  reg_refund: { ...ask('/registrations', 'Refunds to pay', 'reg.refund'), href: (r) => `/registrations/${r.ref_id}` },
+  dbs_check: ask('/dbs', 'DBS details to check', 'people.compliance'),
 }
 
 /**
@@ -235,8 +284,10 @@ export function toReminders(rows: OpenRequest[], now: number): Reminder[] {
     if (!k) continue
     const dueMs = r.due_at ? new Date(r.due_at).getTime() : Number.POSITIVE_INFINITY
     out.push({
-      key: `${r.kind}:${r.ref_id ?? r.title}`,
+      // When it was asked as well: two people can ask about one service.
+      key: `${r.kind}:${r.ref_id ?? r.title}:${r.created_at ?? ''}`,
       kind: r.kind,
+      page: k.page,
       eyebrow: k.eyebrow,
       refId: r.ref_id,
       title: r.title,
@@ -254,6 +305,18 @@ export function toReminders(rows: OpenRequest[], now: number): Reminder[] {
     })
   }
   return out.sort((a, b) => a.dueMs - b.dueMs)
+}
+
+/**
+ * The reminders under the page each belongs to (the Owner, 29 December 2026:
+ * "so that purchase request approvals or availability change after time
+ * requests doesn't all get mixed up"). The page with the soonest thing on
+ * it is first, and each page's own keep their order.
+ */
+export function remindersByPage(reminders: Reminder[]): { page: string; items: Reminder[] }[] {
+  const pages = new Map<string, Reminder[]>()
+  for (const r of reminders) pages.set(r.page, [...(pages.get(r.page) ?? []), r])
+  return [...pages].map(([page, items]) => ({ page, items }))
 }
 
 const WAITING_SHUT = 'rim.waiting.shut'

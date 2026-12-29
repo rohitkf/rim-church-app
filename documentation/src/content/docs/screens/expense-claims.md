@@ -119,6 +119,7 @@ For whoever may raise a claim.
 | **Your claims** | Heading | When the form is not open |
 | **Raise a claim** | Opens the form in the same place | When the form is not open |
 | **Nothing claimed yet.** | The empty state | No claims raised |
+| **Group by** | See [Grouping the list](#grouping-the-list). For somebody who sees every claim it is under **Everybody’s claims**, and sets out both lists | More than one claim |
 | A list of claims | Each is a [claim card](#a-claim-shut) | When there are some |
 
 The form's box is headed **Raise a claim**, **Change claim 14** or **Claim back purchase request 14**.
@@ -153,7 +154,7 @@ For whoever holds `claims.handle` or `claims.decide`. It is headed **Everybody�
 | **£20 approved and waiting to be paid.** | The total of what is ready to pay | On **To do**, for `claims.handle`, when there is something to pay |
 | **Find a claim** | A search box: "Find a claim: who, what for, team or number". The best match comes first, and a small spelling slip is forgiven | More than three claims are listed |
 
-Neither the tab nor the category is remembered between visits.
+Neither the tab nor the category is remembered between visits. **Group by** is.
 
 What the list says when it is empty: **Nothing waiting on you.** (To do), **No questions waiting on an answer.** (Asked), **No claims yet.** (All), or **No claim matches that.** (a search).
 
@@ -165,6 +166,22 @@ What the list says when it is empty: **Nothing waiting on you.** (To do), **No q
 - it is ready for this person to approve, pay or close,
 - or this person gives final approvals and the claim still lacks a receipt.
 
+### Grouping the list
+
+**Group by** sets every list of claims on the page out under headings.
+
+| Choice | What it does |
+|---|---|
+| **Category** | One heading for each category. The page starts on this |
+| **Team** | One heading for each team |
+| **One list** | No headings |
+
+- Each heading says how many claims are under it and what they come to, such as "3 · £86.20".
+- A claim whose items are in different categories is under **More than one category**, once, so no total counts it twice.
+- Claims with no category or no team come last, under **No category** or **No team**.
+- When everything would go under one heading, there is no heading.
+- The choice is kept on that device.
+
 ### A claim, shut
 
 Every claim starts as a short card. Press it anywhere to open it, and press the top again to shut it. What was half written inside is kept while the page stays open.
@@ -173,6 +190,8 @@ Every claim starts as a short card. Press it anywhere to open it, and press the 
 |---|---|
 | The amount | The claim's total |
 | A name, or **You** | Who raised it. **You** is used only for somebody who does not see every claim |
+| What it is for | The first three items, each with its amount, then "and 2 more items". A claim of one thing says only what it was. A journey says **Mileage** and where it went |
+| A small line | Who it is for when that is somebody else, **church card** or **self sponsored**, the category of a single item, the team, and the date it was raised |
 | A bar in short pieces | One piece for each step. Green is done. The step it is on is in the app's main colour, orange when there is a question or something is needed from whoever raised it, or red when it was not approved. Grey is still to come |
 | A line of words | What it waits for |
 
@@ -503,7 +522,7 @@ A fold only the Owner sees, and not in a preview. It lists the four steps (categ
 
 ### The spreadsheet
 
-**Export** saves `expense-claims-` and the date, as an Excel file with three sheets:
+**Export** makes `expense-claims-` and the date, an Excel file with three sheets, and it downloads. Somebody who may email exports is asked what to do with the file first: see [Emailing a file](/data/exports#emailing-a-file).
 
 | Sheet | One row for each | Holds |
 |---|---|---|

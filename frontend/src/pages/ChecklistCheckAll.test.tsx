@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ChecklistsIndexPage } from './ChecklistsIndexPage'
 
-const state = vi.hoisted(() => ({ checkAll: true, calls: [] as unknown[] }))
+const state = vi.hoisted(() => ({
+  /** Sound is on the service too, with a list of its own. */
+  sound: false, checkAll: true, calls: [] as unknown[] }))
 
 // Only the one cell this is about: Check all (0232), the Owner's by default.
 vi.mock('../lib/usePermissions', () => ({
@@ -26,14 +28,18 @@ const MEDIA = 'media'
 vi.mock('../auth/AuthContext', () => ({
   useAuth: () => ({
     session: { user: { id: 'me' } },
-    isAdmin: false,
+    // Only the Owner and an Admin have every team's lists on the page.
+    isAdmin: state.sound,
     isDepartmentHead: () => false,
   }),
 }))
 
 vi.mock('../lib/queries', () => ({
   fetchDepartments: () =>
-    Promise.resolve([{ id: MEDIA, name: 'Media', color: '#fff', is_service_flow: false }]),
+    Promise.resolve([
+      { id: MEDIA, name: 'Media', color: '#fff', is_service_flow: false },
+      { id: 'sound', name: 'Sound', color: '#0f0', is_service_flow: false },
+    ]),
   fetchServices: () =>
     Promise.resolve([{ id: 'svc', date: SUNDAY, service_type: 'English', created_at: '' }]),
   fetchRotaAssignments: () =>
@@ -48,6 +54,20 @@ vi.mock('../lib/queries', () => ({
         profile: { id: 'me', first_name: 'Rohit', last_name: 'K' },
         department: { id: MEDIA, name: 'Media', color: '#fff' },
       },
+      ...(state.sound
+        ? [
+            {
+              id: 'b1',
+              service_id: 'svc',
+              department_id: 'sound',
+              user_id: 'other',
+              role_label: 'Sound Desk',
+              role_id: 'desk',
+              profile: { id: 'other', first_name: 'Grace', last_name: 'M' },
+              department: { id: 'sound', name: 'Sound', color: '#0f0' },
+            },
+          ]
+        : []),
     ]),
   fetchRoleChecklistItems: () =>
     Promise.resolve([
@@ -60,6 +80,7 @@ vi.mock('../lib/queries', () => ({
         phase: 'pre',
       },
       { id: 'i2', role_id: 'cam1', department_id: MEDIA, label: 'Check the tripod', sort_order: 1, phase: 'pre' },
+      { id: 'i9', role_id: 'desk', department_id: 'sound', label: 'Mute the desk', sort_order: 0, phase: 'pre' },
     ]),
   fetchRotaProgress: () => Promise.resolve([]),
   fetchOwnMemberships: () =>
@@ -119,6 +140,7 @@ afterEach(() => vi.useRealTimers())
 beforeEach(() => {
   state.checkAll = true
   state.calls = []
+  state.sound = false
 })
 
 describe('Check all on a role', () => {
@@ -142,6 +164,38 @@ describe('Check all on a role', () => {
     freezeAt(`${SUNDAY}T05:00:00`)
     show()
     expect(await screen.findByText('Check batteries')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Check all/ })).toBeNull()
+  })
+})
+
+/* 0453: "a CHECK ALL for each team as well as all team checklists to quickly check everything off". */
+describe('Check all for a team, and for every team', () => {
+  beforeEach(() => {
+    freezeAt(`${SUNDAY}T07:31:00`)
+    state.sound = true
+  })
+
+  it('has one beside each team, which ticks that team’s lists alone and does not ask', async () => {
+    show()
+    await userEvent.click(await screen.findByRole('button', { name: 'Check all 1 in Sound' }))
+    await waitFor(() => expect(state.calls).toEqual([['checklist_check_all', { p_assignment: 'b1', p_phase: 'pre' }]]))
+  })
+
+  it('has one for every team, which says what it would do and waits for a yes', async () => {
+    show()
+    await userEvent.click(await screen.findByRole('button', { name: 'Check all teams 3 at English' }))
+    expect(state.calls).toEqual([])
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent('Check all 3 for every team?')
+    expect(dialog).toHaveTextContent(/On 2 lists, before the service, each line is ticked in your name/)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Check all' }))
+    await waitFor(() => expect(state.calls).toEqual([['checklist_check_all_lists', { p_assignments: ['a1', 'b1'], p_parts: ['pre'] }]]))
+  })
+
+  it('offers neither to anybody the grid does not allow', async () => {
+    state.checkAll = false
+    show()
+    expect((await screen.findAllByText('Sound')).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /Check all/ })).toBeNull()
   })
 })

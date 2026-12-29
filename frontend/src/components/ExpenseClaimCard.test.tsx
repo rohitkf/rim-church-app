@@ -61,7 +61,7 @@ describe('a claim in the list, shut', () => {
     expect(screen.getByRole('button', { name: 'Ask a question' })).toBeInTheDocument()
   })
 
-  it('says how much, who raised it and what it waits for, and nothing else until it is pressed', async () => {
+  it('says how much, who raised it what it is for and what it waits for, and nothing else until it is pressed', async () => {
     const user = userEvent.setup()
     const tile = draw(claim(), pastor)
     expect(screen.getAllByRole('button')).toEqual([tile])
@@ -69,8 +69,10 @@ describe('a claim in the list, shut', () => {
     expect(tile).toHaveTextContent('£42.50')
     expect(tile).toHaveTextContent('Hana Head')
     expect(tile).toHaveTextContent('Waiting for final approval')
-    expect(screen.queryByText('HDMI cables')).not.toBeInTheDocument()
+    // What it is for, in brief: opened, the card says it in full instead.
+    expect(within(tile).getByText('HDMI cables')).toBeInTheDocument()
     await user.click(tile)
+    expect(within(tile).queryByText('HDMI cables')).toBeNull()
     expect(tile).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('HDMI cables')).toBeVisible()
   })
@@ -237,6 +239,18 @@ describe('a claim of several items', () => {
     expect(within(list).getByText('32 miles at 45p')).toBeInTheDocument()
     expect(within(list).getByText('£14.40')).toBeInTheDocument()
     expect(within(list).getByText('£32.39')).toBeInTheDocument()
+  })
+
+  it('says on its shut tile what it is for: the first three with what each cost, and how many more', async () => {
+    const items = several().items!
+    const many = [...items, { ...items[0], id: 'i3', what_for: 'Paint', amount_pence: 500 }, { ...items[0], id: 'i4', what_for: 'Brushes', amount_pence: 700 }]
+    const { user } = show(several({ items: many }), pastor)
+    await user.click(screen.getByRole('button', { name: /^Claim \d+/ }))
+    const tile = screen.getByRole('button', { name: /^Claim \d+/, expanded: false })
+    expect(tile).toHaveTextContent('Food for lessons£17.99')
+    expect(tile).toHaveTextContent('Mileage · Home to Church and back£14.40')
+    expect(tile).toHaveTextContent('and 1 more item')
+    expect(tile).not.toHaveTextContent('Brushes')
   })
 
   it('waits on the item with no receipt, not the journey, and asks its raiser item by item', async () => {

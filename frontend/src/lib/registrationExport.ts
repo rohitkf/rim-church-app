@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
+import { everyRow } from './everyRow'
 import { checkInDayName, checkInsOf } from './checkInDays'
 import { ticketUrl, registerUrl, inviteUrl } from './registrationLinks'
 import { fetchInvites, inviteGives, inviteState, inviteUses, type Invite, type InviteState } from './registrationInvites'
@@ -13,7 +14,8 @@ import {
   verifierName,
   buildRegistrationWorkbook,
   duplicateEmails,
-  fetchRegistrationMessages,
+  messageSchema,
+  registrationImageUrl,
   sharesAnEmail,
   whenWords,
   type OrderRow,
@@ -56,6 +58,8 @@ import { sheetMoment, type ExportCell, type ExportSheet } from './volunteerExpor
 export interface OrderMore {
   cancelled_at: string | null
   checked_in_by: string | null
+  /** How many times the attendee put their own address right (0283). */
+  email_fixes?: number
   check_ins: { on_date: string; checked_in_at: string; checked_in_by: string | null }[]
 }
 
@@ -65,6 +69,9 @@ export interface RegistrationExportExtras {
   /** People's names by user id: whoever checked somebody in or dealt with a message. */
   names?: Record<string, string>
   invites?: Invite[]
+  /** Who made the event, and each invitation link by its id: user ids. */
+  madeBy?: string | null
+  invitesBy?: Record<string, string | null>
   messages?: RegistrationMessage[]
   /** What could not be read, in words. */
   leftOut?: string[]
@@ -79,6 +86,7 @@ const moreSchema = z.array(
     id: z.string(),
     cancelled_at: z.string().nullable(),
     checked_in_by: z.string().nullable(),
+    email_fixes: z.number(),
     check_ins: z
       .array(z.object({ on_date: z.string(), checked_in_at: z.string(), checked_in_by: z.string().nullable() }))
       .nullable()
@@ -87,12 +95,44 @@ const moreSchema = z.array(
 )
 
 async function fetchOrderMore(eventId: string): Promise<Record<string, OrderMore>> {
-  const { data, error } = await supabase
-    .from('registration_orders')
-    .select('id, cancelled_at, checked_in_by, check_ins:registration_check_ins(on_date, checked_in_at, checked_in_by)')
-    .eq('event_id', eventId)
+  const rows = await everyRow((first, last) =>
+    supabase
+      .from('registration_orders')
+      .select('id, cancelled_at, checked_in_by, email_fixes, check_ins:registration_check_ins(on_date, checked_in_at, checked_in_by)')
+      .eq('event_id', eventId)
+      .order('id')
+      .range(first, last),
+  )
+  return Object.fromEntries(moreSchema.parse(rows).map(({ id, ...rest }) => [id, rest]))
+}
+
+/** Every message to the organisers: the page shows the latest five hundred (fetchRegistrationMessages), the file has them all. */
+async function fetchEveryMessage(eventId: string): Promise<RegistrationMessage[]> {
+  const rows = await everyRow((first, last) =>
+    supabase
+      .from('registration_messages')
+      .select('id, event_id, order_id, name, email, message, created_at, handled_at, handled_by')
+      .eq('event_id', eventId)
+      .order('created_at')
+      .order('id')
+      .range(first, last),
+  )
+  return z.array(messageSchema).parse(rows)
+}
+
+const makerSchema = z.object({ created_by: z.string().nullable() })
+
+async function fetchMadeBy(eventId: string): Promise<string | null> {
+  const { data, error } = await supabase.from('registration_events').select('created_by').eq('id', eventId).maybeSingle()
   if (error) throw error
-  return Object.fromEntries(moreSchema.parse(data ?? []).map(({ id, ...rest }) => [id, rest]))
+  return data ? makerSchema.parse(data).created_by : null
+}
+
+async function fetchInvitesBy(eventId: string): Promise<Record<string, string | null>> {
+  const rows = await everyRow((first, last) =>
+    supabase.from('registration_invites').select('id, created_by').eq('event_id', eventId).order('id').range(first, last),
+  )
+  return Object.fromEntries(z.array(makerSchema.extend({ id: z.string() })).parse(rows).map((i) => [i.id, i.created_by]))
 }
 
 const nameSchema = z.array(z.object({ id: z.string(), first_name: z.string().nullable(), last_name: z.string().nullable() }))
@@ -117,10 +157,12 @@ export async function fetchRegistrationExportExtras(eventId: string, office: boo
       return undefined
     }
   }
-  const [more, invites, messages] = await Promise.all([
+  const [more, invites, messages, madeBy, invitesBy] = await Promise.all([
     part(true, () => fetchOrderMore(eventId), 'who checked people in and when orders were cancelled'),
     part(office, () => fetchInvites(eventId), 'the invitation links'),
-    part(office, () => fetchRegistrationMessages(eventId), 'the messages to the organisers'),
+    part(office, () => fetchEveryMessage(eventId), 'the messages to the organisers'),
+    part(true, () => fetchMadeBy(eventId), 'who made the event'),
+    part(office, () => fetchInvitesBy(eventId), 'who made the invitation links'),
   ])
   const ids = new Set<string>()
   for (const m of Object.values(more ?? {})) {
@@ -128,8 +170,9 @@ export async function fetchRegistrationExportExtras(eventId: string, office: boo
     for (const c of m.check_ins) if (c.checked_in_by) ids.add(c.checked_in_by)
   }
   for (const m of messages ?? []) if (m.handled_by) ids.add(m.handled_by)
-  const names = await part(ids.size > 0, () => fetchNames([...ids]), 'the names of who checked people in')
-  return { more, invites, messages, names, leftOut, origin: typeof window === 'undefined' ? undefined : window.location.origin }
+  for (const by of [madeBy, ...Object.values(invitesBy ?? {})]) if (by) ids.add(by)
+  const names = await part(ids.size > 0, () => fetchNames([...ids]), 'the names of who checked people in, made things and dealt with messages')
+  return { more, invites, messages, madeBy, invitesBy, names, leftOut, origin: typeof window === 'undefined' ? undefined : window.location.origin }
 }
 
 const INVITE_STATE_WORDS: Record<InviteState, string> = { live: 'Live', off: 'Turned off', ended: 'Past its date', used: 'Used up', removed: 'Removed' }
@@ -555,6 +598,7 @@ export function buildFullRegistrationWorkbook(
     ? [
         { label: 'Cancelled at', width: 17 },
         { label: 'Checked in by', width: 20 },
+        { label: 'Times they corrected their email', width: 16 },
       ]
     : []
   const fullOrders = widen(
@@ -593,7 +637,7 @@ export function buildFullRegistrationWorkbook(
         sheetMoment(o.proof_at),
         o.proof_path ? 'Yes' : '',
         sheetMoment(o.refund_details?.created_at),
-        ...(extras.more ? [sheetMoment(more?.cancelled_at), who(more?.checked_in_by)] : []),
+        ...(extras.more ? [sheetMoment(more?.cancelled_at), who(more?.checked_in_by), more?.email_fixes || ''] : []),
         sharesAnEmail(o, duplicates) ? 'Yes' : '',
         sheetMoment(o.anonymised_at),
         o.anonymised_at ? '' : ticketUrl(o.code, origin),
@@ -649,7 +693,9 @@ export function buildFullRegistrationWorkbook(
       line('Payment note', event.payment_note ?? ''),
       line('In the church diary', yesNo(event.add_to_diary)),
       line('Description', event.description ?? ''),
+      line('Picture', registrationImageUrl(event.image_path) ?? ''),
       line('Made', sheetMoment(event.created_at)),
+      ...(extras.madeBy ? [line('Made by', who(extras.madeBy))] : []),
       line('Last changed', sheetMoment(event.updated_at)),
       line('Orders', orders.length),
       line('Registered orders', confirmed.length),
@@ -787,6 +833,7 @@ export function buildFullRegistrationWorkbook(
         { label: 'Runs out', width: 17 },
         { label: 'Stands', width: 12 },
         { label: 'Made', width: 17 },
+        { label: 'Made by', width: 20 },
         { label: 'Link', width: 50 },
       ],
       rows: extras.invites.map((i) => [
@@ -800,6 +847,7 @@ export function buildFullRegistrationWorkbook(
         sheetMoment(i.expires_at),
         INVITE_STATE_WORDS[inviteState(i, uses[i.id] ?? 0, now)],
         sheetMoment(i.created_at),
+        who(extras.invitesBy?.[i.id]),
         i.anonymised_at ? '' : inviteUrl(event.slug, i.token, origin),
       ]),
     })

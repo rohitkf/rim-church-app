@@ -12,6 +12,7 @@ import {
   FeedbackIcon,
   GiftHeartIcon,
   BankCardIcon,
+  ChurchFeedbackIcon,
   CalendarIcon,
   ChecklistIcon,
   HandIcon,
@@ -261,9 +262,12 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/team-chat', label: 'Team Chat', icon: ChatTeamIcon, group: 'Communications', within: '/messages', tab: true },
   // What the church is asking.
   { to: '/polls', label: 'Polls', icon: PollIcon, group: 'Communications' },
-  // Telling the people who run the app what to fix: the last thing here,
+  // Telling the people who run the app what to fix: after the rest,
   // because it is talk about the app rather than in it.
   { to: '/feedback', label: 'Feedback', icon: FeedbackIcon, group: 'Communications' },
+  // What people think of the church itself (0459), with a name or without. Last, as a saved
+  // menu that has never heard of it has it.
+  { to: '/church-feedback', label: 'Church Feedback', icon: ChurchFeedbackIcon, group: 'Communications' },
 
   // Asking for prayer, praying for each other, and what God has done (0197).
   { to: '/prayer', label: 'Prayer Requests', icon: PrayIcon, group: 'Pastoral Care' },

@@ -7,7 +7,7 @@ sidebar:
 
 Feedback is about the app itself: something broken, something missing, something somebody likes. People send it here, whoever runs the app reads it, says where it stands and writes back, and the sender is told. Its address is `/feedback`. In the menu it is under Communications.
 
-Something that went wrong at a service, such as a dead microphone, belongs in [Issues](/screens/issues) instead.
+Something about the church and not the app belongs in [Church Feedback](/screens/church-feedback), which anybody with an account can send, with their name or without. Something that went wrong at a service, such as a dead microphone, belongs in [Issues](/screens/issues).
 
 ## Who can open it
 

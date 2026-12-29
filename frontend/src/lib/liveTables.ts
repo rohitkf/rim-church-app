@@ -57,7 +57,7 @@ export const LIVE_TABLES: LiveTable[] = [
     // An ask to change an answer after the deadline, and the head's
     // answer to it — two screens that have to agree.
     table: 'availability_change_requests',
-    keys: ['availability-requests', 'availability', 'rota'],
+    keys: ['availability-requests', 'availability', 'rota', 'my-requests'],
   },
   {
     // Who is taking each session. Its own table since a session can be
@@ -107,7 +107,7 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'registration_ticket_types', keys: ['registrations'] },
   { table: 'registration_promo_codes', keys: ['registrations'] },
   { table: 'registration_invites', keys: ['registrations'] },
-  { table: 'registration_orders', keys: ['registrations'] },
+  { table: 'registration_orders', keys: ['registrations', 'my-requests'] },
   { table: 'service_templates', keys: ['service-templates'] },
   { table: 'service_series', keys: ['service-series'] },
   { table: 'service_template_sessions', keys: ['service-templates'] },
@@ -137,9 +137,9 @@ export const LIVE_TABLES: LiveTable[] = [
   // The Pastor's Diary (0354), on the phone and the computer alike.
   { table: 'diary_entries', keys: ['pastor-diary'] },
   // Meetings asked for in it (0362): the asker's screen and the keeper's.
-  { table: 'diary_bookings', keys: ['pastor-diary'] },
+  { table: 'diary_bookings', keys: ['pastor-diary', 'my-requests'] },
   // The guest pastors directory (0366).
-  { table: 'guest_pastors', keys: ['guest-pastors'] },
+  { table: 'guest_pastors', keys: ['guest-pastors', 'my-requests'] },
   { table: 'guest_pastor_visits', keys: ['guest-pastors'] },
   { table: 'guest_pastor_talks', keys: ['guest-pastors'] },
   { table: 'guest_pastor_money', keys: ['guest-pastors'] },
@@ -186,7 +186,7 @@ export const LIVE_TABLES: LiveTable[] = [
       'person-access',
     ],
   },
-  { table: 'rota_release_requests', keys: ['rota-requests'] },
+  { table: 'rota_release_requests', keys: ['rota-requests', 'my-requests'] },
   { table: 'rota_checklist_progress', keys: ['rota-progress', 'dashboard-rosters'] },
   { table: 'checklist_items', keys: ['checklist-items', 'dashboard-rosters'] },
   { table: 'checklists', keys: ['checklist-id', 'checklist-items'] },
@@ -218,12 +218,14 @@ export const LIVE_TABLES: LiveTable[] = [
     ],
   },
   { table: 'departments', keys: ['departments', 'department', 'own-memberships', 'search-index', 'my-requests'] },
+  // The names teams are kept under (0456).
+  { table: 'team_groups', keys: ['team-groups'] },
   { table: 'department_roles', keys: ['department-roles', 'team-coordinator'] },
   // Who is permanent on a role (0282); the rota follows by its own table.
   { table: 'department_role_permanents', keys: ['role-permanents'] },
   { table: 'department_role_checklist_items', keys: ['role-checklist-items'] },
   { table: 'department_role_groups', keys: ['role-groups'] },
-  { table: 'team_join_requests', keys: ['join-requests'] },
+  { table: 'team_join_requests', keys: ['join-requests', 'my-requests'] },
   {
     // A privilege granted or taken away changes what the page is even
     // allowed to show, so this one matters more than most.
@@ -248,7 +250,7 @@ export const LIVE_TABLES: LiveTable[] = [
     ],
   },
   { table: 'invitations', keys: ['invitations'] },
-  { table: 'ownership_transfers', keys: ['ownership-transfer'] },
+  { table: 'ownership_transfers', keys: ['ownership-transfer', 'my-requests'] },
 
   /* ---- the store cupboard ----------------------------------------- */
   { table: 'inventory_items', keys: ['inventory-items', 'inventory-all', 'scanned-item'] },
@@ -276,6 +278,7 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'service_issues', keys: ['issues'] },
   // Sent, answered, taken back: the Admins' list moves as it happens.
   { table: 'app_feedback', keys: ['feedback'] },
+  { table: 'church_feedback', keys: ['church-feedback'] },
   /* ---- clock in (0191–0194, published in 0199) ---------------------- */
   // A clock-in lands, is put right or approved: the page, the Dashboard's
   // button and its "still to arrive" move on every screen at once.
@@ -284,7 +287,7 @@ export const LIVE_TABLES: LiveTable[] = [
     keys: ['clock-ins', 'clock-in-teams', 'clock-in-still-out', 'clock-in-arrivals', 'my-clock-in', 'availability', 'dashboard-rosters'],
   },
   { table: 'clock_in_history', keys: ['clock-in-history'] },
-  { table: 'clock_in_requests', keys: ['clock-in-requests', 'my-clock-in', 'clock-in-still-out'] },
+  { table: 'clock_in_requests', keys: ['clock-in-requests', 'my-clock-in', 'clock-in-still-out', 'my-requests'] },
   { table: 'clock_in_place', keys: ['clock-in-place', 'my-clock-in'] },
   // Prayer's tables are not here: nobody may read them row by row, so they
   // are live by a broadcast of their own (lib/usePrayerLive, 0199).
@@ -294,9 +297,9 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'stage_comments', keys: ['stage'] },
   { table: 'stage_layout_log', keys: ['stage'] },
   { table: 'stage_templates', keys: ['stage'] },
-  { table: 'stage_template_requests', keys: ['stage'] },
+  { table: 'stage_template_requests', keys: ['stage', 'my-requests'] },
   { table: 'stage_areas', keys: ['stage'] },
-  { table: 'stage_move_requests', keys: ['stage'] },
+  { table: 'stage_move_requests', keys: ['stage', 'my-requests'] },
   // A poll, its options and every answer: the bars move as people vote.
   { table: 'team_polls', keys: ['polls', 'my-requests'] },
   { table: 'team_poll_options', keys: ['polls'] },
@@ -327,9 +330,9 @@ export const LIVE_TABLES: LiveTable[] = [
   { table: 'households', keys: ['family'] },
   // Two people in one household, married: the Dashboard's anniversaries.
   { table: 'household_members', keys: ['family', 'married-couples'] },
-  { table: 'family_link_requests', keys: ['family'] },
+  { table: 'family_link_requests', keys: ['family', 'my-requests'] },
   // The details behind a DBS yes, and whether somebody has checked them (0324).
-  { table: 'dbs_details', keys: ['dbs', 'dbs-rows', 'dbs-standings'] },
+  { table: 'dbs_details', keys: ['dbs', 'dbs-rows', 'dbs-standings', 'my-requests'] },
   // A rule changed in Settings reaches every open page: what a Head may
   // do, and what a page even shows, follows the grid.
   { table: 'role_permissions', keys: ['role-permissions'] },

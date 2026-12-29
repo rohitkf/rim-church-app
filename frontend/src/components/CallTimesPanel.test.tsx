@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CallTimesPanel } from './CallTimesPanel'
@@ -67,7 +67,7 @@ const TEAMS = [
   { id: 'ushers', name: 'Ushers', color: '#f59e0b' },
 ]
 
-function show({ mine = [] as string[], manages = [] as string[], all = false } = {}) {
+function show({ mine = [] as string[], manages = [] as string[], all = false, shut = false } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
@@ -80,6 +80,8 @@ function show({ mine = [] as string[], manages = [] as string[], all = false } =
       />
     </QueryClientProvider>,
   )
+  // It arrives shut; everything but the first test is about what is in it.
+  if (!shut) fireEvent.click(screen.getByRole('button', { name: 'Call times' }))
   return userEvent.setup()
 }
 
@@ -113,6 +115,23 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('the call times panel', () => {
+  it('arrives shut, saying the day and when each of your own teams is due, and nobody else’s', async () => {
+    const user = show({ mine: ['media', 'worship'], manages: ['media'], all: true, shut: true })
+    const heading = screen.getByRole('button', { name: 'Call times' })
+    expect(heading).toHaveAttribute('aria-expanded', 'false')
+    expect(await screen.findByText('Media')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Worship 08:00', 'Media 08:30'])
+    expect(screen.queryByText('Ushers')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Remind|Set/ })).not.toBeInTheDocument()
+    await user.click(heading)
+    expect(await screen.findByRole('list', { name: 'Your teams' })).toBeInTheDocument()
+  })
+
+  it('says how many teams there are to somebody on none', () => {
+    show({ shut: true })
+    expect(screen.getByText('3 teams')).toBeInTheDocument()
+  })
+
   it('shows your own teams straight away, and folds the rest of the church’s', async () => {
     // The rota underneath is what the page is for; your call time is the
     // one thing on here you came for, and everybody else's is a tap away.

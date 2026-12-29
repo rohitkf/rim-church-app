@@ -5,7 +5,8 @@ import { notRead } from '../lib/notRead'
 import { QrCode } from '../components/QrCode'
 import { PageHeader, Panel, Tile } from '../components/Surface'
 import { Zoomable } from '../components/Zoomable'
-import { MyGiving } from '../components/MyGiving'
+import { MyGiving, MyGivingReference } from '../components/MyGiving'
+import { useMyGiving } from '../lib/useMyGiving'
 import { TellTheChurchSheet } from '../components/GiftReports'
 import { useGaveThroughLink } from '../lib/useGaveThroughLink'
 import { useQueryClient } from '@tanstack/react-query'
@@ -41,6 +42,7 @@ export function GivingPage() {
   // Changing the Giving page is the church's to grant (give.edit).
   const isAdmin = usePermissions().can('give.edit')
   const giving = useGiving()
+  const ownReference = useMyGiving().mine.data?.giver?.reference
   // A giving link tells the app nothing, so whoever pressed one is asked what they gave when they come back (0395).
   const gave = useGaveThroughLink()
   const qc = useQueryClient()
@@ -54,6 +56,9 @@ export function GivingPage() {
           'Thank you for giving. Choose whichever way suits you — every one reaches the church directly.'
         }
       />
+
+      {/* First: the one thing to have copied before going to the bank. */}
+      <MyGivingReference />
 
       <QueryState isLoading={notRead(giving)} error={giving.error}>
         {giving.data && isEmptyGiving(giving.data) ? (
@@ -96,7 +101,7 @@ export function GivingPage() {
                 <Panel title="Bank transfer">
                   <div className="grid gap-4 sm:grid-cols-2">
                     {giving.data.accounts.map((account) => (
-                      <AccountCard key={account.id} account={account} />
+                      <AccountCard key={account.id} account={account} ownReference={ownReference} />
                     ))}
                   </div>
                 </Panel>
@@ -105,7 +110,7 @@ export function GivingPage() {
           )
         )}
       </QueryState>
-      {/* Your own: your giving reference, Gift Aid and what you have given (0364). */}
+      {/* Your own: Gift Aid and what you have given (0364). Your reference is at the top. */}
       <MyGiving />
       {gave.asking && (
         <TellTheChurchSheet
@@ -189,14 +194,19 @@ export function UploadedQr({ path, caption }: { path: string; caption: string | 
   )
 }
 
-export function AccountCard({ account }: { account: BankAccount }) {
+/**
+ * Whoever has a reference of their own is given that one here too, in place
+ * of the church's word for everybody ("TITHE"): two references on one page
+ * is one too many, and only their own says whose gift it is.
+ */
+export function AccountCard({ account, ownReference }: { account: BankAccount; ownReference?: string }) {
   const rows: [string, string | null][] = [
     ['Account name', account.account_name],
     ['Sort code', account.sort_code ? formatSortCode(account.sort_code) : null],
     ['Account number', account.account_number],
     ['IBAN', account.iban ? formatIban(account.iban) : null],
     ['BIC / SWIFT', account.bic ? account.bic.toUpperCase() : null],
-    ['Reference', account.reference],
+    [ownReference ? 'Your reference' : 'Reference', ownReference ?? account.reference],
   ]
   return (
     <div className="rounded-[var(--radius-chip)] bg-surface-container p-5">
@@ -211,7 +221,7 @@ export function AccountCard({ account }: { account: BankAccount }) {
                 <dt className="font-mono text-label-sm text-on-surface-faint">{label}</dt>
                 <dd className="break-words font-mono text-body-md text-on-surface">{value}</dd>
               </div>
-              <CopyButton value={value} what={label} unspaced={label !== 'Account name' && label !== 'Reference'} />
+              <CopyButton value={value} what={label} unspaced={label !== 'Account name' && !label.endsWith('eference')} />
             </div>
           ))}
       </dl>

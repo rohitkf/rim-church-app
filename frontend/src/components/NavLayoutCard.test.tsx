@@ -103,7 +103,7 @@ describe('arranging the menu', () => {
       'Attendance',
       'People & Guests',
     ])
-    expect(lastWrite().groups[1].items).toEqual(['/updates', '/messages', '/team-chat', '/polls', '/feedback'])
+    expect(lastWrite().groups[1].items).toEqual(['/updates', '/messages', '/team-chat', '/polls', '/feedback', '/church-feedback'])
   })
 
   it('moves a page into another group past its heading', async () => {

@@ -106,6 +106,7 @@ From top to bottom:
 | The form | Titled **New purchase request**, or **Change purchase request** with its number | Whoever opened it |
 | **Who requests go to** | [The three lists of people](#who-requests-go-to) | Holders of `app.permissions` |
 | Search box | "Find by item, team or person". It shows once there are two requests or more | Everybody |
+| **Group by** | **Team**, **Category** or **One list**. Sets the requests in each section below out under headings, each with how many there are and what they come to. The page starts on **Team**. **Category** is the one written on the request, and requests without one are under **No category**. When everything would go under one heading, there is none | Everybody, when there are two requests or more |
 | **Export to Excel** | Downloads a spreadsheet of what is on the page | Everybody |
 | **Waiting on you** | Requests this person has to do something about. When there are none: "Nothing waiting on you." During a search it is hidden if nothing in it matches | Everybody |
 | **In progress** | Other requests on their way | Everybody, when there is one |
@@ -116,7 +117,7 @@ Each section shows the newest first. While the list loads, grey bars stand in fo
 
 The search looks at the item, its specification, the reason, the team, the supplier, who asked, who is responsible, and words like "request 12". It says how many it found. If there are none it says "Nothing matches", what was typed, and "Try fewer letters." While searching, the best match comes first.
 
-The page remembers nothing between visits. A search, an open card and a half-filled form are gone after leaving it. A link from a notification or an email opens one request and scrolls to it.
+The page remembers only the **Group by** choice, on that device. A search, an open card and a half-filled form are gone after leaving it. A link from a notification or an email opens one request and scrolls to it.
 
 ### Who requests go to
 
@@ -377,7 +378,7 @@ In [a preview](/access/previews), the list, the buttons and **Waiting on you** s
 
 ### The spreadsheet
 
-**Export to Excel** makes `purchase-requests.xlsx`, with one row for each request on the page. If a search is on, only what it found goes in. The 27 columns cover the request with its links, the price check, the approval, the buying, how many receipts there are, and why it was sent back.
+**Export to Excel** makes `purchase-requests.xlsx`, with one row for each request on the page, and it downloads. Somebody who may email exports is asked what to do with the file first: see [Emailing a file](/data/exports#emailing-a-file). If a search is on, only what it found goes in. The 27 columns cover the request with its links, the price check, the approval, the buying, how many receipts there are, and why it was sent back.
 
 ## What it tells people
 

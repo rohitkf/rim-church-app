@@ -35,6 +35,7 @@ import { YesNoSwitch } from './YesNoSwitch'
 import { DashboardFold } from './DashboardFold'
 import { FamilyTreeIcon } from './icons'
 import { showToast } from '../lib/toast'
+import { REMINDERS_KEY } from '../lib/reminders'
 import { Named } from './Named'
 
 const labelClasses = 'flex flex-col gap-2 text-body-sm text-on-surface-variant'
@@ -665,8 +666,9 @@ function Pending({
 /**
  * Requests waiting on me, for the dashboard: somebody has said I am their
  * spouse, child or parent, and nothing is linked until I answer.
+ * `otherwise` is drawn when there is no list to answer from.
  */
-export function FamilyRequests() {
+export function FamilyRequests({ otherwise = null }: { otherwise?: ReactNode }) {
   const { session } = useAuth()
   const myId = session?.user.id
   const queryClient = useQueryClient()
@@ -684,12 +686,13 @@ export function FamilyRequests() {
       showToast(accept ? 'Linked — your family is updated' : 'Request declined')
       // The diary pairs couples' anniversaries from the same links.
       void queryClient.invalidateQueries({ queryKey: ['married-couples'] })
+      void queryClient.invalidateQueries({ queryKey: REMINDERS_KEY })
       return queryClient.invalidateQueries({ queryKey: FAMILY_KEY })
     },
     onError: (err: unknown) => setError(errorText(err, 'Could not answer that.')),
   })
   const mine = (requestsQuery.data ?? []).filter((r) => r.to_user === myId)
-  if (mine.length === 0) return null
+  if (mine.length === 0) return requestsQuery.isPending ? null : otherwise
 
   return (
     <DashboardFold

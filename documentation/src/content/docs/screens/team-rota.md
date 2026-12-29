@@ -103,10 +103,13 @@ A blue tinted card with a clock. It shows when the person is on a team, leads on
 
 A call time belongs to **a team and a day**, not to one service. If there are two services on one day, the team is due in once.
 
+It starts folded. Folded it still says the day, and each of your own teams with the time it is due in, or how many teams there are when you are on none. Pressing the heading opens it, and pressing it again folds it. That is not remembered.
+
 | What you see | What it does | When it shows |
 |---|---|---|
-| **Call times** and the day written out | Heading | Always, in the panel |
-| "Services this day:" and their names | Says which services the day holds | Always, in the panel |
+| **Call times** and the day written out | Heading. Opens and folds the panel | Always |
+| Your own teams in one line, each with its time | When you are due in | While it is folded |
+| "Services this day:" and their names | Says which services the day holds | When it is open, as is everything below |
 | **Day** | A menu to pick another day. It opens on the nearest day and is not remembered | When there is more than one day |
 | The **Every team at once** box | See below | To somebody who may set every team's call time, when there is more than one team |
 | **Remind every team of its call time** | Sends each person a message with their teams' times | To somebody who may set every team's call time |

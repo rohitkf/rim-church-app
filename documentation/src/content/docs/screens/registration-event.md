@@ -87,7 +87,7 @@ The menu behind the three dots:
 | Item | What it does | When it can be pressed |
 |---|---|---|
 | **Download QR code** | Saves a picture of the code, for a poster or a slide | Always |
-| **Export to Excel** | Saves everything as a spreadsheet. See [The Excel file](#the-excel-file) | Once somebody has registered |
+| **Export to Excel** | Makes a spreadsheet of everything. See [The Excel file](#the-excel-file) | Once somebody has registered |
 | **Cancel event** | Opens [Cancel the event](#cancel-the-event) | With the right, on an event that is published or closed |
 | **Delete event** | Opens [Delete the event](#delete-the-event) | With the right. Greyed out while anybody has paid, or says they have, and is not refunded. It says how many |
 
@@ -490,20 +490,20 @@ It comes back only if it still fits:
 
 ### The Excel file
 
-**Export to Excel** saves `registrations-<link>-<date>.xlsx`. It always holds the whole event, whatever the list is narrowed to. A sheet with nothing on it is left out.
+**Export to Excel** makes `registrations-<link>-<date>.xlsx`, and it downloads. Somebody who may email exports is asked what to do with the file first: see [Emailing a file](/data/exports#emailing-a-file). It always holds the whole event, however many have registered and whatever the list is narrowed to. A sheet with nothing on it is left out.
 
 | Sheet | What is on it |
 |---|---|
-| Orders | One row for each registration, live and cancelled: who, what they paid and how, who marked and verified it, check-ins, refunds, notes, and what became of their email |
+| Orders | One row for each registration, live and cancelled: who, what they paid and how, who marked and verified it, check-ins, refunds, notes, what became of their email, and how many times they corrected the address |
 | Tickets | One row for each ticket |
 | Summary, Money, Accounts, Money by day, Taken by, Income by ticket type | The sums, cut in different ways for the accounts |
 | Outstanding, Refunds | What is still owed, each way |
-| Event, Dates, Ticket types, Promo codes, Agenda | How the event was set up |
-| Check-ins, Invitations, Messages | Who came and when, the invite links, and what people wrote |
+| Event, Dates, Ticket types, Promo codes, Agenda | How the event was set up, with its picture and who made it |
+| Check-ins, Invitations, Messages | Who came and when, the invite links and who made each, and every message people wrote |
 
 The bank details people send for a refund are never in the file. The orders sheet says only when they were sent.
 
-The button says **Exporting…** while it works, then **Exported**. If one part could not be read, the file is still saved, and both the page and the Event sheet say which part is missing.
+The button says **Exporting…** while it works. After that a line says **The spreadsheet is ready**, or the app asks what to do with it. If one part could not be read, the file is still made, and both the page and the Event sheet say which part is missing.
 
 :::caution
 The file holds people's names, emails and phone numbers. Once it is on a computer, the app can no longer remove them after the days the church has set.

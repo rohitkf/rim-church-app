@@ -5,10 +5,10 @@ import { useErrorText } from '../lib/useErrorText'
 import { usePermissions } from '../lib/usePermissions'
 import type { Department } from '../lib/types'
 import { TEAM_KINDS, serviceTeams, type TeamKind } from '../lib/teamKind'
-import { ActionButton, Field, Panel, SegmentedControl, inputClasses } from './Surface'
-import { UsersIcon } from './icons'
+import { ActionButton, Field, SectionTile, SegmentedControl, inputClasses } from './Surface'
 import { Select } from './Select'
 import { FinalApproversCard } from './FinalApproversCard'
+import { TeamGroupsCard } from './TeamGroupsCard'
 
 interface ManageTeamsCardProps {
   departments: Department[]
@@ -76,16 +76,15 @@ export function ManageTeamsCard({ departments, onMade }: ManageTeamsCardProps) {
   }
 
   return (
-    <Panel
+    // Shut until it is wanted (the Owner, 29 December 2026): most visits are to find a team, not to make one.
+    <SectionTile
       title="Team setup"
-      icon={UsersIcon}
+      hint={canChooseSignOff ? 'New teams, groups of teams, and who signs checklists off' : 'New teams, and groups of teams'}
       className="mt-2"
-      aside={
-        <span className="text-label-sm text-on-surface-variant">
-          Admins only · each team’s colour, name, kind and removal live on its card
-        </span>
-      }
+      collapsible
+      defaultOpen={false}
     >
+      <p className="mb-4 text-body-sm text-on-surface-variant">Each team’s colour, name, kind and removal are on its card.</p>
       {error && (
         <p className="mb-4 rounded-xl bg-error-container px-3.5 py-2.5 text-body-sm text-on-error-container">
           {error}
@@ -138,8 +137,10 @@ export function ManageTeamsCard({ departments, onMade }: ManageTeamsCardProps) {
         )}
       </div>
 
+      <TeamGroupsCard departments={departments} />
+
       {/* Naming people beside that team is the same decision, and the same right (0412). */}
       {canChooseSignOff && <FinalApproversCard />}
-    </Panel>
+    </SectionTile>
   )
 }

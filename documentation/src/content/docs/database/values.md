@@ -570,6 +570,17 @@ See [How rights work](/access/how-rights-work).
 | | `looking` | **Looking into it** |
 | | `done` | **Done** |
 | | `wont_do` | **Won't do** |
+| `church_feedback`, `topic` | `services` | **Sunday services** |
+| | `worship` | **Worship and music** |
+| | `teaching` | **Preaching and teaching** |
+| | `children` | **Children and youth** |
+| | `welcome` | **Welcome and fellowship** |
+| | `events` | **Events** |
+| | `building` | **Building and facilities** |
+| | `other` | **Something else** |
+| `church_feedback`, `status` | `new` | **New** |
+| | `looking` | **Looking into it** |
+| | `done` | **Dealt with** |
 | `client_errors`, `source` | `page` | **A page could not be drawn** |
 | | `boundary` | **The app itself failed** |
 | | `window` | **An error outside a page** |
@@ -605,6 +616,7 @@ A new word has to be added to the list in the database before the app can store 
 - `frontend/src/lib/pastorDiary.ts`
 - `frontend/src/lib/clockIn.ts`
 - `frontend/src/lib/feedback.ts`
+- `frontend/src/lib/churchFeedback.ts`
 - `frontend/src/lib/appNotices.ts`
 - `frontend/src/lib/appHealth.ts`
 - `frontend/src/lib/inventory.ts`

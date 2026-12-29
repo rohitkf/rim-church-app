@@ -96,7 +96,7 @@ A few pages share one entry in the menu, with tabs at the top to go from one to 
 | Above the headings | [Dashboard](/screens/dashboard), [Calendar](/screens/calendar), [Countdown](/screens/countdown) |
 | Teams & Rota | [Availability](/screens/availability), [Team Rota](/screens/team-rota), [Checklists](/screens/checklists), [Teams](/screens/teams), [Inventory](/screens/inventory) |
 | Services | [Set Lists](/screens/set-lists), [Songs](/screens/songs), [Stage Layout](/screens/stage-layout), [Issues](/screens/issues), [Debriefs](/screens/debriefs) |
-| Communications | [Church Updates](/screens/church-updates), [Messages](/screens/messages), [Team Chat](/screens/team-chat), [Polls](/screens/polls), [Feedback](/screens/feedback) |
+| Communications | [Church Updates](/screens/church-updates), [Messages](/screens/messages), [Team Chat](/screens/team-chat), [Polls](/screens/polls), [Church Feedback](/screens/church-feedback), [Feedback](/screens/feedback) |
 | Pastoral Care | [Prayer Requests](/screens/prayer-requests), [Call Requests](/screens/call-requests), [Pastor's Diary](/screens/pastors-diary) |
 | Giving & Finance | [Giving](/screens/giving), [Giving Records](/screens/giving-records), [Expense Claims](/screens/expense-claims), [Purchase Requests](/screens/purchase-requests), [Church Card Tracker](/screens/church-card) |
 | Attendance | [Arrivals](/screens/arrivals), [Clock In](/screens/clock-in) |
@@ -168,7 +168,7 @@ The rooms are listed in the [Settings hall](/settings/hall). The order and headi
 - [Files](/data/files): pictures, receipts and documents
 - [Privacy](/data/privacy)
 - [Recently deleted](/data/recently-deleted): what can be put back
-- [Exports](/data/exports): what can be taken out as a file
+- [Exports](/data/exports): what can be taken out as a file, and emailing one
 
 ## Database
 

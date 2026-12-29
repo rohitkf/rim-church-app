@@ -168,7 +168,14 @@ export function ReachPicker({
  * had switched off; quieter, they read as what they are.
  */
 export function FixedCell({ value, locked }: { value: Allowed; locked: boolean }) {
-  if (!locked) return <Cell value={value} />
+  // In a row of its own, so a tick is centred under its heading as a dash is.
+  if (!locked) {
+    return (
+      <span className="inline-flex items-center">
+        <Cell value={value} />
+      </span>
+    )
+  }
   return (
     <span className="inline-flex items-center opacity-70" title="Set by the app">
       <Cell value={value} />

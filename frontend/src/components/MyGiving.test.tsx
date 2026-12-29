@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MyGiving } from './MyGiving'
+import { MyGiving, MyGivingReference } from './MyGiving'
 import { GivingRecordsPage } from '../pages/GivingRecordsPage'
 import { isoDay, recentTaxYears } from '../lib/givingRecords'
 
@@ -125,15 +125,23 @@ function show(ui: React.ReactNode) {
 
 describe('your own giving', () => {
   it('puts nobody on the records for opening the page, and makes a reference when asked', async () => {
-    const user = show(<MyGiving />)
-    await user.click(await screen.findByRole('button', { name: 'Get my giving reference' }))
+    const user = show(<MyGivingReference />)
+    expect(await screen.findByText('Get your reference before you give')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Get my giving reference' }))
     expect(calls.map((c) => c.fn)).toEqual(['giving_me'])
   })
 
   it('shows the reference to put on a transfer, and what was given this tax year', async () => {
     rows = { givers: [giver], gifts: [gift('g1', 5000, thisYear()), gift('g2', 2500, thisYear(), { claim_id: 'c1' })], gift_aid_declarations: [] }
-    show(<MyGiving />)
+    show(
+      <>
+        <MyGivingReference />
+        <MyGiving />
+      </>,
+    )
     expect(await screen.findByText('RIM-0042')).toBeInTheDocument()
+    expect(screen.getByText('Use this reference for your tithes and offerings')).toBeInTheDocument()
+    expect(screen.getByText(/type this as the payment reference/)).toBeInTheDocument()
     expect(screen.getByText(/£75\.00 in 2 gifts\. Gift Aid of £6\.25 has been claimed on it\./)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Download my statement' })).toBeEnabled()
   })

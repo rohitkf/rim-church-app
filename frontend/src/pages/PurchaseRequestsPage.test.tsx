@@ -20,6 +20,7 @@ const row = (over: Partial<Purchase>): Purchase => ({
 })
 const mine = { request_id: 'a', head_people: [], second_people: [], buy_people: [], mine: true }
 
+beforeEach(() => window.localStorage.clear())
 beforeEach(() => Object.assign(state, { caps: ['inv.purchase_ask'], viewAs: null, rows: [row({ stage: mine }), row({ id: 'b', number: 2, item_name: 'Lamp', step: 'buying' }), row({ id: 'c', number: 3, item_name: 'X'.repeat(160), step: 'bought', status: 'purchased' })] }))
 function show(at = '/purchases') {
   render(
@@ -44,6 +45,26 @@ describe('Purchase Requests', () => {
     // Every one of them is shut until it is pressed, the one waiting on them too.
     for (const t of screen.getAllByRole('button', { name: /^Purchase request/ })) expect(t).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('Who requests go to')).not.toBeInTheDocument()
+  })
+
+  it('keeps teams apart under their names, or categories, or one list, as it was last left', async () => {
+    state.rows = [
+      row({ id: 'b', number: 2, step: 'buying', category: 'Cables' }),
+      row({ id: 'd', number: 4, step: 'buying', category: 'cables', quantity: 2, department: { name: 'Worship', color: null } }),
+      row({ id: 'e', number: 5, step: 'buying', department: { name: 'Worship', color: null } }),
+    ]
+    const user = show()
+    const going = within(await screen.findByRole('region', { name: 'In progress' }))
+    expect(going.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Media', 'Worship'])
+    expect(within(going.getByRole('region', { name: 'Worship' })).getByText('2 · £360.00')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Category' }))
+    expect(going.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Cables', 'No category'])
+    await user.click(screen.getByRole('radio', { name: 'One list' }))
+    expect(going.queryByRole('heading', { level: 3 })).not.toBeInTheDocument()
+    expect(going.getAllByRole('article')).toHaveLength(3)
+    cleanup()
+    show()
+    expect(await screen.findByRole('radio', { name: 'One list' })).toBeChecked()
   })
 
   it('opens and goes to the one a bell names', async () => {

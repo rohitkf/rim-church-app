@@ -314,7 +314,7 @@ The menu's **Export** opens a sheet with the service's name, date and number of 
 | **Sheet** | **Dark** (**The sheet as the app shows it — for a phone, or a group chat.**) or **Light** (**Ink on paper rather than paper made of ink — for printing and pinning up.**). It starts as the app's own look |
 | **Include the team rotas** | Ticked at the start. Shown only when rotas have been chosen. It names the teams that go under the running order |
 
-**PDF** is **To print, or to attach to an email.** **JPG image** is **To drop straight into a chat or a group.** Both say **Preparing…** while they work, and the sheet closes when the file is made. **Close** shuts it before that. The file is named after the service's date, its name, and dark or light. If it fails: **Could not build that file.**
+**PDF** is **To print, or to attach to an email.** **JPG image** is **To drop straight into a chat or a group.** Both say **Preparing…** while they work, and the sheet closes when the file is made. **Close** shuts it before that. The file then downloads. Somebody who may email exports is asked what to do with the file first: see [Emailing a file](/data/exports#emailing-a-file). The file is named after the service's date, its name, and dark or light. If it fails: **Could not build that file.**
 
 The file holds the times, lengths, names, people, substitutes, translators, notes and the notes kept about guests. Skipped sessions, descriptions and comments are left off.
 
@@ -448,7 +448,7 @@ The tables are described in [Services](/database/services) and [Rota](/database/
 - Guests, templates and the church's list of sessions stay until somebody removes them.
 - A session, a plan or a service deleted here is gone at once. It does not go to Recently deleted.
 - **Undo** lasts as long as the page is open in that tab. Changes to names, lengths, people, order and the service itself are not in it. What a button changes, and what **Undo** puts back, is saved whole or not at all, so a running order that closes for corrections at that moment is never left half changed.
-- Exported files are made in the browser and are not stored by the app.
+- Exported files are made in the browser and are not stored by the app. One that is emailed leaves a line saying who sent it and where, not the file.
 - See [How long things are kept](/data/how-long-things-are-kept).
 
 ## Settings that change this page

@@ -5,7 +5,7 @@
   "screens/team-preparation": ["checklists_d1_n1"], "screens/debriefs": ["debriefs"], "screens/issues": ["issues"], "screens/clock-in": ["clock-in", "location"],
   "screens/arrivals": ["on-my-way"], "screens/teams": ["departments"], "screens/team-page": ["departments_d1"], "screens/inventory": ["inventory"],
   "screens/inventory-team": ["inventory_d1"], "screens/messages": ["messages"], "screens/team-chat": ["team-chat"], "screens/polls": ["polls"],
-  "screens/church-updates": ["updates"], "screens/feedback": ["feedback"], "screens/volunteers": ["volunteers"], "screens/person": ["volunteers_u7"],
+  "screens/church-updates": ["updates"], "screens/feedback": ["feedback"], "screens/church-feedback": ["church-feedback"], "screens/volunteers": ["volunteers"], "screens/person": ["volunteers_u7"],
   "screens/families": ["families"], "screens/dbs-checks": ["dbs"], "screens/registrations": ["registrations"], "screens/registration-editor": ["registrations_new"],
   "screens/reception": ["door"], "screens/expense-claims": ["expenses"], "screens/claim-status": ["claim"], "screens/purchase-requests": ["purchases"],
   "screens/staff-rota": ["staff-rota"], "screens/guest-pastors": ["guest-pastors"], "screens/guest-pastor": ["guest-pastors_gp1"], "screens/guest-form": ["guest-form", "guest-register"],

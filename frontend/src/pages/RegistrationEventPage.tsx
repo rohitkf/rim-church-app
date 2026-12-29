@@ -34,6 +34,7 @@ import { UNDO_OFFER_MS, offerUndo, runUndo, useRecentUndo } from '../lib/registr
 import { pounds } from '../lib/money'
 import { registerUrl, ticketUrl } from '../lib/registrationLinks'
 import { downloadBlob, qrPngBlob } from '../lib/qrPng'
+import { givenFile } from '../lib/giveFile'
 import { writeWorkbook } from '../lib/writeWorkbook'
 import { buildFullRegistrationWorkbook, fetchRegistrationExportExtras } from '../lib/registrationExport'
 import {
@@ -350,8 +351,9 @@ export function RegistrationEventPage() {
     },
     onSuccess: (leftOut) => {
       setError(null)
-      if (leftOut.length > 0) showToast(`Exported, without ${leftOut.join(', ')}: that could not be read just now`, 'error', 8000)
-      else showToast('Exported')
+      if (leftOut.length > 0) showToast(`The spreadsheet is without ${leftOut.join(', ')}: that could not be read just now`, 'error', 8000)
+      // Whoever is being asked what to do with it (FileOffer) can see that it is ready.
+      else if (!givenFile()) showToast('The spreadsheet is ready')
     },
     onError: (err: unknown) => setError(errorText(err, 'Could not export the registrations.')),
   })

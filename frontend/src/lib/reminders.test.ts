@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { toReminders, withoutAnswered, type OpenRequest } from './reminders'
+import { defaultNavLabel } from './navNames'
+import { REMINDER_KINDS, remindersByPage, toReminders, withoutAnswered, type OpenRequest } from './reminders'
 
 const now = new Date('2026-10-23T12:00:00Z').getTime()
 const row = (over: Partial<OpenRequest>): OpenRequest => ({
@@ -11,6 +12,48 @@ const row = (over: Partial<OpenRequest>): OpenRequest => ({
   due_at: null,
   created_at: '2026-10-22T12:00:00Z',
   ...over,
+})
+
+describe('under the page each belongs to (0455)', () => {
+  const kinds = (list: Partial<OpenRequest>[]) => remindersByPage(toReminders(list.map(row), now)).map((g) => [g.page, g.items.map((r) => r.kind)])
+
+  it('keeps purchases, claims and late answers apart, the soonest due page first', () => {
+    expect(
+      kinds([
+        { kind: 'purchase_approve', ref_id: 'b1' },
+        { kind: 'late_answer', ref_id: 's1' },
+        { kind: 'claim_pay', ref_id: 'c1' },
+        { kind: 'purchase_buy', ref_id: 'b2' },
+        { kind: 'availability', ref_id: 's2', due_at: '2026-10-24T12:00:00Z' },
+      ]),
+    ).toEqual([
+      ['/availability', ['availability', 'late_answer']],
+      ['/purchases', ['purchase_approve', 'purchase_buy']],
+      ['/expenses', ['claim_pay']],
+    ])
+  })
+
+  it('leads each request to where it is answered', () => {
+    const to = (kind: string) => toReminders([row({ kind, ref_id: 'x1' })], now)[0].href
+    expect([to('late_answer'), to('release_request'), to('stage_move'), to('stage_template'), to('reg_payment'), to('reg_refund')]).toEqual([
+      '/availability?service=x1',
+      '/rota?service=x1',
+      '/stage/x1',
+      '/settings/stage',
+      '/registrations/x1',
+      '/registrations/x1',
+    ])
+    expect([to('join_request'), to('diary_request'), to('guest_pastor'), to('dbs_check'), to('owner_offer')]).toEqual(['/departments', '/diary', '/guest-pastors', '/dbs', '/volunteers'])
+  })
+
+  it('tells two people asking about one service apart', () => {
+    const [a, b] = toReminders([row({ kind: 'late_answer', ref_id: 's1' }), row({ kind: 'late_answer', ref_id: 's1', created_at: '2026-10-22T13:00:00Z' })], now)
+    expect(a.key).not.toBe(b.key)
+  })
+
+  it('has a page in the menu for every kind, so no heading is made up', () => {
+    for (const [kind, k] of Object.entries(REMINDER_KINDS)) expect(defaultNavLabel(k.page), kind).toBeTruthy()
+  })
 })
 
 describe('what the dashboard reminds somebody of (0178)', () => {

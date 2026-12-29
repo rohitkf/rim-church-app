@@ -16,6 +16,8 @@ describe('readDisplay', () => {
     })
     expect(d.dashboard.serviceDays).toBe(3)
     expect(d.dashboard.openNext).toBe('always')
+    // Never chosen: before the service alone.
+    expect(d.dashboard.counts).toEqual({ during: false, after: false })
     expect(d.dashboard.show.activity).toBe(false)
     expect(d.dashboard.show.teamsReady).toBe(true)
     expect(d.lists).toEqual({ upcomingOpen: true, finishedOpen: false })
@@ -29,7 +31,7 @@ describe('readDisplay', () => {
    */
   it('drops a value it does not understand, keeping everything around it', () => {
     const d = readDisplay({
-      dashboard: { serviceDays: 40, openNext: 'sideways', show: { activity: 'no' } },
+      dashboard: { serviceDays: 40, openNext: 'sideways', show: { activity: 'no' }, counts: { during: 'yes', after: true } },
       lists: { finishedOpen: true, somethingNew: 1 },
       windows: { setListDays: -3, diaryPastDays: 90 },
       future: { anything: true },
@@ -37,6 +39,7 @@ describe('readDisplay', () => {
     expect(d.dashboard.serviceDays).toBe(1)
     expect(d.dashboard.openNext).toBe('auto')
     expect(d.dashboard.show.activity).toBe(true)
+    expect(d.dashboard.counts).toEqual({ during: false, after: true })
     expect(d.lists.finishedOpen).toBe(true)
     expect(d.windows.setListDays).toBe(21)
     expect(d.windows.diaryPastDays).toBe(90)

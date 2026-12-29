@@ -43,11 +43,13 @@ import { carriesPhase, countsTowardReadiness } from '../lib/readiness'
 import { teamWashSoft } from '../lib/teamGradient'
 import { useTeamStyle } from '../lib/useTeamStyle'
 import { isCoordinatorRole } from '../lib/useTeamCoordinator'
-import type { ChecklistItemStatus, RotaAssignment, RotaProgress } from '../lib/types'
+import type { ChecklistItemStatus, ChecklistPhase, RotaAssignment, RotaProgress } from '../lib/types'
 import { useErrorText } from '../lib/useErrorText'
 import { useNow } from '../lib/useNow'
 import { checklistWindow, firstWindow, holdWords, whenItOpens } from '../lib/checklistWindow'
 import { AFTER_LIST_DAYS, afterListWaits } from '../lib/afterList'
+import { checkAllReach, leftToCheck } from '../lib/checkAll'
+import { useConfirmAction } from '../components/ConfirmAction'
 import { ServiceCountdown } from '../components/ServiceCountdown'
 import { ActionButton, Pill, Tile } from '../components/Surface'
 import { showToast } from '../lib/toast'
@@ -169,10 +171,10 @@ export function ChecklistsIndexPage() {
   const windowFor = (departmentId: string, serviceDate: string) =>
     checklistWindow({ serviceDate, departmentId, callTimes, now, alwaysOpen: isAdmin })
   /**
-   * When a team's "ready" light can be turned and its reminder sent: the
-   * same call time, and before it the Owner's alone (0374). An Admin may
-   * still put a service's ticks right early (above); saying a team is
-   * ready, or chasing people about a list that has not opened, is not that.
+   * When a team's "ready" light can be turned: the same call time, and
+   * before it the Owner's alone (0374). An Admin may still put a service's
+   * ticks right early (above); saying a team is ready is not that. The
+   * reminder waits for the same call time, for the Owner as well (0454).
    */
   const callWindowFor = (departmentId: string, serviceDate: string) =>
     checklistWindow({ serviceDate, departmentId, callTimes, now, alwaysOpen: isSuperAdmin })
@@ -202,11 +204,16 @@ export function ChecklistsIndexPage() {
   /*
    * Check all (0232): every item in one half of a role, up to the furthest
    * box this person may sign. Who may is the church's grid row
-   * `day.check_all` — the Owner, unless Settings says more.
+   * `day.check_all` — the Owner, unless Settings says more. A team's
+   * button and the whole service's send every list at once (0453).
    */
+  const { ask, dialog: confirmDialog } = useConfirmAction()
   const checkAll = useMutation({
-    mutationFn: async ({ assignmentId, phase }: { assignmentId: string; phase: string }) => {
-      const { data, error } = await supabase.rpc('checklist_check_all', { p_assignment: assignmentId, p_phase: phase })
+    mutationFn: async (v: { key: string; lists: string[]; parts: ChecklistPhase[] }) => {
+      const { data, error } =
+        v.lists.length === 1 && v.parts.length === 1
+          ? await supabase.rpc('checklist_check_all', { p_assignment: v.lists[0], p_phase: v.parts[0] })
+          : await supabase.rpc('checklist_check_all_lists', { p_assignments: v.lists, p_parts: v.parts })
       if (error) throw error
       return (data ?? { ticked: 0, skipped: 0 }) as { ticked: number; skipped: number }
     },
@@ -279,6 +286,25 @@ export function ChecklistsIndexPage() {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['rota-progress'] }),
   })
+
+  /** One Check all button, wherever it stands; nothing at all when nothing would be ticked. */
+  const checkAllButton = (v: { key: string; lists: string[]; parts: ChecklistPhase[]; left: number; where?: string; words?: string; confirm?: string }) =>
+    v.left === 0 ? null : (
+      <ActionButton
+        size="sm"
+        tone="quiet"
+        className="shrink-0"
+        disabled={checkAll.isPending}
+        aria-label={v.where && !(checkAll.isPending && checkAll.variables?.key === v.key) ? `${v.words ?? 'Check all'} ${v.left} ${v.where}` : undefined}
+        onClick={() => {
+          const go = () => checkAll.mutate({ key: v.key, lists: v.lists, parts: v.parts })
+          if (!v.confirm) go()
+          else ask({ title: v.left === 1 ? 'Check the one line left, for every team?' : `Check all ${v.left} for every team?`, body: v.confirm, confirmLabel: 'Check all', tone: 'plain', onConfirm: go })
+        }}
+      >
+        {checkAll.isPending && checkAll.variables?.key === v.key ? 'Ticking…' : `${v.words ?? 'Check all'} ${v.left}`}
+      </ActionButton>
+    )
 
   /** Which of the three signatures this viewer may give on this assignment. */
   function mayFor(assignment: RotaAssignment) {
@@ -379,6 +405,9 @@ export function ChecklistsIndexPage() {
   const focusId = useServiceFocus()
   // And each role's checklist inside a service.
   const { isExpanded: isRoleToggled, toggle: toggleRole } = useExpanded()
+  // And each part of that list: all shut, until the service is over and After the service is the one with work left in it
+  // (the Owner, 29 December 2026).
+  const { isExpanded: isPartToggled, toggle: togglePart } = useExpanded()
   // In the order they happen — by date, then by start time — which is the
   // order every other page reads a Sunday in.
   const orderedServices = useMemo(
@@ -451,6 +480,43 @@ export function ChecklistsIndexPage() {
                       ? packingNotYet || (ended && !(waits(a) ?? afterOpenUntil(service.id) !== null))
                       : part === 'during' ? ended || duringNotYet : ended
 
+                  // What Check all would tick here, list by list and part by part, for whoever may press it.
+                  const progress = progressQuery.data ?? []
+                  const itemsOf = (a: RotaAssignment) =>
+                    // Only the halves the rota gave this person: somebody
+                    // down for setting up does not owe the packing-up list.
+                    (itemsQuery.data ?? []).filter((i) => i.role_id === a.role_id && carriesPhase(a, i.phase))
+                  const statusIn = (a: RotaAssignment) => (itemId: string): ChecklistItemStatus =>
+                    progress.find((p) => p.assignment_id === a.id && p.item_id === itemId)?.status ?? 'pending'
+                  const leftIn = (a: RotaAssignment, part: ChecklistPhase) => {
+                    if (
+                      partShut(part, a) ||
+                      !windowFor(a.department_id, service.date).open ||
+                      !can('day.check_all', { departmentId: a.department_id, coordinating: coordinates(a.department_id, service.id) })
+                    )
+                      return 0
+                    const may = mayFor(a)
+                    const reach = checkAllReach({ head: may.head, sign: may.sign || approverMaySign(approver, part, 'pending') })
+                    return leftToCheck(itemsOf(a), part, statusIn(a), reach)
+                  }
+                  /** Several lists as one press: which of them, which parts, and how many lines. */
+                  const leftAcross = (rows: { assignment: RotaAssignment }[]) => {
+                    const lists = new Set<string>()
+                    const parts = new Set<ChecklistPhase>()
+                    let left = 0
+                    for (const { assignment } of rows)
+                      for (const { value } of PHASES) {
+                        const n = leftIn(assignment, value)
+                        if (n === 0) continue
+                        lists.add(assignment.id)
+                        parts.add(value)
+                        left += n
+                      }
+                    return { lists: [...lists], parts: [...parts], left }
+                  }
+                  const bands = bandsOf(forService)
+                  const everyTeam = bands.length > 1 ? leftAcross(forService) : null
+
                   // The teams on this service that the viewer runs — an
                   // Admin can chase the lot in one press, a head only their
                   // own, and everyone else sees no button at all.
@@ -499,9 +565,16 @@ export function ChecklistsIndexPage() {
                     ? []
                     : teamsHere.filter((id) => mayMarkReady({ can, myId: session?.user.id, serviceId: service.id, departmentId: id, assignments, previewCoordinates }))
                   const remindGate = firstWindow(remindTeams.map((id) => callWindowFor(id, service.date)))
-                  const waitingTeams = [...new Set([...remindTeams, ...lightTeams])].map((id) => callWindowFor(id, service.date))
-                  const hold = firstWindow(waitingTeams.filter((w) => !w.open || w.early))
-                  const remindHeld = !!remindGate && !remindGate.open
+                  // Not drawn before the call time, for the Owner either (0454): one for everybody from the first team's,
+                  // which reaches the teams called by then, and one for a team from its own.
+                  const called = (w: ReturnType<typeof callWindowFor> | null) => !w || (w.open && !w.early)
+                  const nudgeTeams = myTeamsHere.filter((id) => called(callWindowFor(id, service.date)))
+                  // What is still to come, and only that: a button already on the page is not said to be on its way.
+                  const isCalled = (id: string) => called(callWindowFor(id, service.date))
+                  const lightsWait = lightTeams.filter((id) => !isCalled(id))
+                  const remindWaits = can('day.nudge') && called(remindGate) ? [] : remindTeams.filter((id) => !isCalled(id))
+                  const waitingFor = [...new Set([...remindWaits, ...lightsWait])].map((id) => callWindowFor(id, service.date))
+                  const hold = firstWindow(waitingFor)
 
                   return (
                     // A card a service, as Team Rota draws them: folded, it is still a thing with an
@@ -519,23 +592,22 @@ export function ChecklistsIndexPage() {
                         </button>
 
                         {chaseShut ? null : can('day.nudge') ? (
-                          <NudgeButton
-                            rpc="nudge_checklist"
-                            args={{ svc_id: service.id, dept_id: null }}
-                            nobodyLabel="Everyone is done"
-                            disabled={remindHeld}
-                          >
-                            Remind whoever hasn&rsquo;t finished
-                          </NudgeButton>
+                          called(remindGate) && (
+                            <NudgeButton
+                              rpc="nudge_checklist"
+                              args={{ svc_id: service.id, dept_id: null }}
+                              nobodyLabel="Everyone is done"
+                            >
+                              Remind whoever hasn&rsquo;t finished
+                            </NudgeButton>
+                          )
                         ) : (
-                          // One for each team, waiting for its own call time.
-                          myTeamsHere.map((id) => (
+                          nudgeTeams.map((id) => (
                             <NudgeButton
                               key={id}
                               rpc="nudge_checklist"
                               args={{ svc_id: service.id, dept_id: id }}
                               nobodyLabel="Everyone is done"
-                              disabled={!callWindowFor(id, service.date).open}
                             >
                               {myTeamsHere.length === 1
                                 ? 'Remind whoever hasn’t finished'
@@ -545,17 +617,29 @@ export function ChecklistsIndexPage() {
                         )}
                       </div>
 
-                      {/* When the reminder and the lights start answering, with the clock running to it.
-                          Said once for both, and said to the Owner too, whom neither makes wait. */}
+                      {everyTeam && everyTeam.left > 0 && (
+                        <div className="mt-3">
+                          {checkAllButton({
+                            ...everyTeam,
+                            key: service.id,
+                            words: 'Check all teams',
+                            where: `at ${service.service_type}`,
+                            confirm: `On ${everyTeam.lists.length} ${everyTeam.lists.length === 1 ? 'list' : 'lists'}, ${partWords(everyTeam.parts)}, each line is ticked in your name as far as you may sign it. They can only be taken back one at a time.`,
+                          })}
+                        </div>
+                      )}
+
+                      {/* When the lights start answering and the reminder appears, with the clock running to it.
+                          Said once for both, and said to the Owner too, whom the lights do not make wait. */}
                       {hold && (
                         <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-chip)] bg-surface-container px-3 py-2 text-body-sm text-on-surface-variant">
                           <span className="min-w-0">
                             {holdWords({
                               window: hold,
                               dayLabel: formatServiceDay(service.date),
-                              remind: remindTeams.length > 0,
-                              lights: lightTeams.length > 0,
-                              first: new Set(waitingTeams.map((w) => w.clock)).size > 1,
+                              remind: remindWaits.length > 0,
+                              lights: lightsWait.length > 0,
+                              which: [...remindTeams, ...lightTeams].some(isCalled) ? 'next' : new Set(waitingFor.map((w) => w.clock)).size > 1 ? 'first' : undefined,
                             })}
                           </span>
                           <ServiceCountdown
@@ -610,22 +694,24 @@ export function ChecklistsIndexPage() {
                         id={`checklist-roles-${service.id}`}
                         hidden={!open}
                         className="mt-4 flex flex-col gap-4">
-                        {bandsOf(forService).map((band) => (
+                        {bands.map((band) => (
                         <li key={band.key} aria-label={band.label} className="flex flex-col gap-3">
                           {band.showHeading && (
-                            <h4 className="flex items-center gap-2 font-mono text-label-sm text-on-surface-variant">
-                              <TeamMark color={band.color} />
-                              {band.label}
-                            </h4>
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                              <h4 className="flex items-center gap-2 font-mono text-label-sm text-on-surface-variant">
+                                <TeamMark color={band.color} />
+                                {band.label}
+                              </h4>
+                              {checkAllButton({
+                                ...leftAcross(band.roles),
+                                key: `${service.id}:${band.key}`,
+                                where: band.key === 'mine' ? 'of yours' : `in ${band.label}`,
+                              })}
+                            </div>
                           )}
                           <ul className="flex flex-col gap-4">
                         {band.roles.map(({ assignment, rank }) => {
-                          // Only the halves the rota gave this person: somebody
-                          // down for setting up does not owe the packing-up list.
-                          const items = (itemsQuery.data ?? []).filter(
-                            (i) => i.role_id === assignment.role_id && carriesPhase(assignment, i.phase),
-                          )
-                          const progress = progressQuery.data ?? []
+                          const items = itemsOf(assignment)
                           // Shut until the team is called in. Nobody's
                           // signature is exempt: a Head cannot verify what
                           // nobody could have ticked yet.
@@ -633,9 +719,7 @@ export function ChecklistsIndexPage() {
                           const may = gate.open
                             ? mayFor(assignment)
                             : { member: false, head: false, sign: false }
-                          const statusOf = (itemId: string): ChecklistItemStatus =>
-                            progress.find((p) => p.assignment_id === assignment.id && p.item_id === itemId)
-                              ?.status ?? 'pending'
+                          const statusOf = statusIn(assignment)
                           // Your own list arrives open; the teams you oversee
                           // arrive folded, each saying how far along it is.
                           const roleOpen = (rank === 0) !== isRoleToggled(assignment.id)
@@ -742,7 +826,15 @@ export function ChecklistsIndexPage() {
                                    service. A phase with nothing in it is not
                                    drawn at all — an empty heading is worse
                                    than no heading. */
-                                PHASES.filter((phase) => byPhase(items, phase.value).length > 0).map((phase) => (
+                                PHASES.filter((phase) => byPhase(items, phase.value).length > 0).map((phase) => {
+                                  const inPart = byPhase(items, phase.value)
+                                  const owed = inPart.filter((i) => countsTowardReadiness(i, statusOf(i.id)))
+                                  // Kept apart from how it stood before the end: the moment a service ends, After the
+                                  // service is the one open, whatever had been opened by hand.
+                                  const partKey = `${assignment.id}:${phase.value}:${ended ? 'ended' : 'ahead'}`
+                                  const partOpen = (ended && phase.value === 'post') !== isPartToggled(partKey)
+                                  const partId = `checklist-part-${assignment.id}-${phase.value}`
+                                  return (
                                 <div
                                   key={phase.value}
                                   className={`mt-4 rounded-[var(--radius-chip)] py-2 pl-4 pr-1 ${
@@ -761,48 +853,42 @@ export function ChecklistsIndexPage() {
                                       blue before, teal during, indigo after — rather than
                                       a faint label that looked like another
                                       row. */}
-                                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                    <span
-                                      className={`font-mono text-label-md font-semibold ${
-                                        phase.value === 'pre'
-                                          ? 'text-accent-blue-soft'
-                                          : phase.value === 'during'
-                                            ? 'text-accent-teal-soft'
-                                            : 'text-accent-indigo-soft'
-                                      }`}
+                                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pr-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => togglePart(partKey)}
+                                      aria-expanded={partOpen}
+                                      aria-controls={partId}
+                                      className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-left"
                                     >
-                                      {phase.label}
-                                    </span>
-                                    <span className="text-label-sm text-on-surface-faint">{phase.blurb}</span>
+                                      <span
+                                        className={`font-mono text-label-md font-semibold ${
+                                          phase.value === 'pre'
+                                            ? 'text-accent-blue-soft'
+                                            : phase.value === 'during'
+                                              ? 'text-accent-teal-soft'
+                                              : 'text-accent-indigo-soft'
+                                        }`}
+                                      >
+                                        {phase.label}
+                                      </span>
+                                      {/* How far it has got, for whoever leaves it shut. */}
+                                      <span className="font-mono text-label-sm tabular text-on-surface-faint">
+                                        {owed.length === 0
+                                          ? 'optional'
+                                          : `${owed.filter((i) => statusOf(i.id) !== 'pending').length} of ${owed.length}`}
+                                      </span>
+                                      <Chevron open={partOpen} />
+                                    </button>
+                                    {checkAllButton({
+                                      key: partKey,
+                                      lists: [assignment.id],
+                                      parts: [phase.value],
+                                      left: leftIn(assignment, phase.value),
+                                    })}
                                   </div>
-                                  {(() => {
-                                    const phaseShut = partShut(phase.value, assignment)
-                                    const inPhase = byPhase(items, phase.value)
-                                    // Check all leaves an optional line nobody has taken on alone (0259).
-                                    const left = inPhase.filter(
-                                      (i) => countsTowardReadiness(i, statusOf(i.id)) && statusOf(i.id) !== 'coordinator_verified',
-                                    ).length
-                                    if (
-                                      phaseShut ||
-                                      !gate.open ||
-                                      left === 0 ||
-                                      !can('day.check_all', { departmentId: assignment.department_id })
-                                    )
-                                      return null
-                                    const pending = checkAll.isPending && checkAll.variables?.assignmentId === assignment.id && checkAll.variables?.phase === phase.value
-                                    return (
-                                      <div className="mt-2">
-                                        <ActionButton
-                                          size="sm"
-                                          tone="quiet"
-                                          disabled={checkAll.isPending}
-                                          onClick={() => checkAll.mutate({ assignmentId: assignment.id, phase: phase.value })}
-                                        >
-                                          {pending ? 'Ticking…' : `Check all ${left}`}
-                                        </ActionButton>
-                                      </div>
-                                    )
-                                  })()}
+                                  <div id={partId} hidden={!partOpen}>
+                                  <p className="text-label-sm text-on-surface-faint">{phase.blurb}</p>
                                   {/* Locked until near the end, and saying
                                       when — a locked box with no reason
                                       reads as broken. */}
@@ -833,7 +919,7 @@ export function ChecklistsIndexPage() {
                                     </div>
                                   )}
                                   <ul className="mt-1 divide-y divide-border-subtle">
-                                  {byPhase(items, phase.value).map((item) => {
+                                  {inPart.map((item) => {
                                     const status = statusOf(item.id)
                                     return (
                                       <li
@@ -885,8 +971,10 @@ export function ChecklistsIndexPage() {
                                     )
                                   })}
                                   </ul>
+                                  </div>
                                 </div>
-                                ))
+                                  )
+                                })
                               )}
                               </div>
                             </li>
@@ -942,6 +1030,7 @@ export function ChecklistsIndexPage() {
       {error && (
         <p className="mt-4 rounded-[var(--radius-chip)] bg-error-container px-3 py-2 text-body-sm text-on-error-container">{error}</p>
       )}
+      {confirmDialog}
 
       <QueryState isLoading={isLoading} error={loadError}>
         {!dayIso ? (
@@ -989,6 +1078,12 @@ export function ChecklistsIndexPage() {
       </QueryState>
     </div>
   )
+}
+
+/** "before and after the service", for the parts one press would tick. */
+function partWords(parts: ChecklistPhase[]): string {
+  const words = PHASES.filter((p) => parts.includes(p.value)).map((p) => ({ pre: 'before', during: 'during', post: 'after' })[p.value])
+  return `${words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0]} the service`
 }
 
 /**

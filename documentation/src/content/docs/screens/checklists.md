@@ -114,9 +114,10 @@ Each day has its own heading: "Today" and the date, or the date alone, with the 
 | The service's name, the number of roles, and an arrow | Folds and unfolds the card | Always |
 | A green **Finished · closed** label | Nothing here can be ticked any more | Once the last part has closed |
 | An orange label such as **After the service · 1 of 3 approved** | How many of the lists you see here have every line signed off | After the end, until all of them have |
-| **Remind whoever hasn't finished** | Sends a reminder. It reads **Sending…** while it works, and the answer appears beside it. Grey until the call time, except for the Owner. See [The reminder](#the-reminder) | To somebody with `day.nudge`, until **Editing stays open for** has passed after the service. With the right for every team it reminds every team. With the right for teams of your own there is one button for each of them at the service. When there is more than one, each names its team and waits for that team's own call time |
-| A line such as **The reminder and the teams' ready lights open at the call time: 07:00 on** and the day, with a countdown | Says when those two begin to work. It names only the one you could use, and says "the first call time" when the teams' times differ | Until the call time, to people who could use them |
-| **Open to you now, as the Owner. Everybody else waits for the call time:** then the time and the day, with a countdown | The same, for the Owner | Until the call time |
+| **Remind whoever hasn't finished** | Sends a reminder. It reads **Sending…** while it works, and the answer appears beside it. It is not on the page before the call time, for the Owner as well. See [The reminder](#the-reminder) | To somebody with `day.nudge`, from the call time until **Editing stays open for** has passed after the service. With the right for every team it reminds every team. With the right for teams of your own there is one button for each of them at the service. When there is more than one, each names its team, and appears at that team's own call time. The button for every team appears at the first call time and reaches only the teams whose call time has come |
+| A line such as **The teams’ ready lights open and the reminder appears at the call time: 07:00 on** and the day, with a countdown | Says when those two begin. It names only what is still to come for you. It says "the first call time" when the teams' times differ, and "the next call time" once some teams have been called | Until the last team's call time, to people who could use them |
+| **The teams’ ready lights are open to you now, as the Owner. For everybody else they open at the call time:** then the time and the day, with a countdown | The same, for the Owner, with **The reminder appears then too.** while that is still to come | Until the last team's call time |
+| **Check all teams** and a number | Ticks every open line of every team at this service, as far as you may sign it. It asks first, and says how many lists and which parts. See [Check all](#check-all) | To whoever holds `day.check_all`, while something is open and left, when there is more than one team |
 | **The service has ended. Each After the service checklist stays open until every line on it is signed off.** | Says what the lists wait for | After the end, while one of them waits |
 | **The service has ended. The After the service checklist stays open until** and a time | Says how long is left to finish packing away | From the end until that part closes, where the lists go by the clock |
 | **Ready for service?** | The teams' lights. See [Ready for service](#ready-for-service) | When the card is open |
@@ -172,6 +173,8 @@ A list has up to three parts. A part with no jobs is not drawn. The rota can als
 | **Before the service** | Blue | Done before the doors open. | From the call time until the service ends |
 | **During the service** | Teal | Done while the service runs. | From the start of the first session until the service ends |
 | **After the service** | Indigo | Done once everyone has gone. | From 20 minutes before the end until every line on that person's list has its **Sign-off**. See [When a list opens and closes](#when-a-list-opens-and-closes) |
+
+Each part starts folded: its heading and how far it has got are in sight, and pressing the heading opens it. Once the service has ended, **After the service** is the one that starts open, because it is the one left to do. What you open and shut is not remembered.
 
 | What you see | What it does | When it shows |
 |---|---|---|
@@ -269,7 +272,15 @@ flowchart TD
 
 ### Check all
 
-**Check all** ticks every job in one part of one role, each up to the furthest box you may sign:
+There are three of them. All three go to whoever holds `day.check_all`, and only when something is open and left to tick:
+
+| Button | Where | What it ticks |
+|---|---|---|
+| **Check all** | On one part of one role | That part |
+| **Check all** | Beside a team's name | Every open part of every role in that team |
+| **Check all teams** | On the service's card, when it has more than one team | Every open part of every role in every team. It asks first |
+
+Each job goes up to the furthest box you may sign:
 
 | You are | It ticks up to |
 |---|---|
@@ -285,7 +296,7 @@ A line can be marked optional where the list is written. It is not owed. It is l
 
 ### How ready the Dashboard says a team is
 
-The [Dashboard](/screens/dashboard) turns the same ticks into a percentage. Each box is worth a third of the job, so a list where everything is done and nothing is checked reads 33%, and 100% means every line has been signed off.
+The [Dashboard](/screens/dashboard) turns the same ticks into a percentage. Out of the box it counts only the **Before the service** part, and the church can add the other two in [Page by Page](/settings/page-by-page). Each box is worth a third of the job, so a list where everything is done and nothing is checked reads 33%, and 100% means every line has been signed off.
 
 ### The reminder
 

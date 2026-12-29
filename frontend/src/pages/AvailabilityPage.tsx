@@ -24,7 +24,7 @@ import { sectionServices } from '../lib/serviceSections'
 import { ServiceSections } from '../components/ServiceSections'
 import { DayHeading } from '../components/DayHeading'
 import { TeamMark } from '../components/TeamMark'
-import { CountRow } from '../components/CountRow'
+import { AnswerBar } from '../components/AvailabilityBar'
 import { NudgeButton } from '../components/NudgeButton'
 import { useFinishedServices } from '../lib/useFinishedServices'
 import { useAppSettings, useDisplay } from '../lib/appSettings'
@@ -719,8 +719,9 @@ export function AvailabilityPage() {
   const settledForScroll =
     !isLoading && !startsQuery.isLoading && !membersQuery.isLoading && !availabilityQuery.isLoading
   useEffect(() => {
-    if (scrolledToFocus.current || !focusServiceId || !focusTeamId || !settledForScroll) return
-    const anchor = availabilityTeamAnchor(focusServiceId, focusTeamId)
+    if (scrolledToFocus.current || !focusServiceId || !settledForScroll) return
+    // A link that names no team (a request on the Dashboard) stops at the service.
+    const anchor = focusTeamId ? availabilityTeamAnchor(focusServiceId, focusTeamId) : serviceAnchor(focusServiceId)
     if (!document.getElementById(anchor)) return
     scrolledToFocus.current = true
     // A beat later still: the smaller reads (call times, history, late
@@ -929,7 +930,14 @@ export function AvailabilityPage() {
           }))
           const everyone = [...accountPeople, ...rollPeople]
           const guests = everyone.filter((m) => m.member_type === 'guest')
+          // Who the bar's last part is, by name: the core team only, as it counts.
+          const leftToAnswer = everyone.filter(
+            (m) => m.member_type === 'core' && !answers.some((a) => a.user_id === m.user_id),
+          )
           const teamMembers = [...everyone.filter((m) => m.member_type === 'core'), ...guests]
+
+          const seesResponses =
+            (leads || marksAttendance || isOverwatch || can('avail.history', { departmentId: dept.id })) && teamMembers.length > 0
 
           // A team still owed answers keeps the amber row: what
           // needs a person outranks whose team it is.
@@ -964,44 +972,12 @@ export function AvailabilityPage() {
                     : summary.noAnswer > 0
                     ? `${summary.noAnswer} unanswered · ${summary.available}/${summary.total}`
                     : `${summary.pct}% available · ${summary.available}/${summary.total}`}
-                  {summary.tentative > 0 && ` · ${summary.tentative} tentative`}
                 </span>
               </div>
 
-              <div
-                className="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-raised-strong"
-                role="img"
-                aria-label={`${dept.name}: ${summary.pct}% available, ${summary.tentative} tentative, ${summary.noAnswer} yet to answer`}
-              >
-                <div
-                  className="bg-success"
-                  style={{ width: `${summary.total > 0 ? (summary.available / summary.total) * 100 : 0}%` }}
-                />
-                <div
-                  className="bg-warning"
-                  style={{ width: `${summary.total > 0 ? (summary.tentative / summary.total) * 100 : 0}%` }}
-                />
-                <div
-                  className="bg-error"
-                  style={{
-                    width: `${summary.total > 0 ? (summary.unavailable / summary.total) * 100 : 0}%`,
-                  }}
-                />
-              </div>
-
-              {/* The bar's four parts as numbers, so how the team has
-                  answered can be read without opening Team responses.
-                  The core team only, as the bar and the count above. */}
-              <CountRow
-                className="mt-3"
-                label={`${dept.name}: ${summary.available} yes, ${summary.tentative} maybe, ${summary.unavailable} no, ${summary.noAnswer} not answered`}
-                counts={[
-                  { label: 'Yes', value: summary.available, tone: 'text-accent-green-soft' },
-                  { label: 'Maybe', value: summary.tentative, tone: 'text-accent-orange-soft' },
-                  { label: 'No', value: summary.unavailable, tone: 'text-accent-red-soft' },
-                  { label: 'No answer', value: summary.noAnswer },
-                ]}
-              />
+              {/* How the team has answered, read without opening Team
+                  responses. The core team only, as the count above. */}
+              <AnswerBar className="mt-2.5" label={dept.name} summary={summary} />
 
               {/* Chasing an answer belongs beside the count of
                   answers still missing, not in a settings page:
@@ -1127,10 +1103,10 @@ export function AvailabilityPage() {
                 />
               )}
 
-              {(leads || marksAttendance || isOverwatch || can('avail.history', { departmentId: dept.id })) && teamMembers.length > 0 && (
+              {seesResponses && (
                 // Opened for the team the dashboard was touched on; after
                 // that it is the reader's, since the prop never changes.
-                <details className="mt-3" open={focused || undefined}>
+                <details className="peer mt-3" open={focused || undefined}>
                   <summary className="cursor-pointer font-mono text-label-sm text-on-surface-faint transition-colors duration-200 hover:text-on-surface">
                     Team responses ({coreAnswered}/{coreIds.length})
                     {guests.length > 0 && ` + ${guests.length} guest${guests.length === 1 ? '' : 's'}`}
@@ -1275,6 +1251,15 @@ export function AvailabilityPage() {
                     })}
                   </ul>
                 </details>
+              )}
+              {/* While that is shut, the names worth chasing (the Owner, 29
+                  December 2026: "show names of who all are left"). Open, each
+                  is in the list with their answer. */}
+              {seesResponses && leftToAnswer.length > 0 && (
+                <p className="mt-1.5 text-body-sm text-on-surface [overflow-wrap:anywhere] peer-open:hidden">
+                  <span className="text-on-surface-variant">{finished || answersClosed ? 'Did not answer: ' : 'Still to answer: '}</span>
+                  <Named text={leftToAnswer.map((m) => m.name).join(', ')} />
+                </p>
               )}
             </li>
           )
