@@ -11,7 +11,7 @@ The page also answers to three longer addresses:
 
 | Address | What it does |
 |---|---|
-| `/expenses?claim=<id>` | Goes to one claim and opens it. Notifications, emails and the [Dashboard](/screens/dashboard) use this |
+| `/expenses?claim=<id>` | Goes to one claim and opens it, with every other claim shut. **Share**, notifications, emails and the [Dashboard](/screens/dashboard) use this |
 | `/expenses?purchase=<id>` | Opens a new claim filled in from a bought [purchase request](/screens/purchase-requests) |
 | `/expenses?guide=raise` | Opens an empty form while the **How it works** guide is showing |
 
@@ -63,6 +63,7 @@ These are the settings out of the box.
 | Raise a claim for any team, or for none | Yes | Yes | No | Yes | No | No | No | No | No | `claims.handle` or `claims.decide`, with `claims.raise` |
 | Change a claim, or answer a question | Own only | Own only | No | Own only | Own only | Own only | Own only | Own only | No | Whoever raised it |
 | Add a receipt to a claim | Yes | Yes | No | Yes | Own only | Own only | Own only | Own only | No | Whoever raised it, or `claims.handle` or `claims.decide` |
+| Share a link to a claim | Yes | Yes | No | Yes | Own, and claims that came to them | The same | Own only | Own only | No | Whoever can read the claim |
 | Preview or download the PDF | Yes | Yes | No | Yes | Own, and claims that came to them | The same | Own only | Own only | No | Whoever can read the claim |
 | Have a claim emailed to them again | Yes | Yes | No | Yes | Own only | Own only | Own only | Own only | No | Whoever raised it, or sees every claim, with an address listed |
 | Accept the tax declaration | Own only | Own only | No | Own only | Own only | Own only | Own only | Own only | No | Whoever raised it |
@@ -219,6 +220,7 @@ From top to bottom:
 | A coloured chip | Where it stands. See the table below | Always |
 | A line of steps | **Sent**, the category, **Team**, **Final**, then **Paid** or **Closed**. The category's step has the first word of its name when that is short and there is only one, and otherwise says **Category**. An older claim may have a step **Checked**. A step that this claim does not have is left out. A refused claim ends at **Not approved** | Always |
 | A sentence under the steps | Who it is with and what they do. It names people, teams, "the Pastors", "the Owner" or "the Admins". When somebody who would usually be asked is left out, it says who and why, such as that they raised it | Always |
+| **Share** | Sends the claim's link. See [Sharing a claim](#sharing-a-claim) | Always |
 | What it was for, who raised it, who it is for, the category, the team and the day it was spent | The claim's facts. **(a guest)**, **church card** or **self sponsored** is added where it applies | Always |
 | **For purchase request 14** | Opens that request | Raised from a purchase request |
 | "Updates are emailed to" and an address, with **Copy their status link** | A guest's address, and a button that copies the link to their page | A guest is owed, and an address was given |
@@ -303,6 +305,18 @@ Each press is answered by a short message:
 | The smaller changes | **Reason saved**, **Category changed**, **Tax declaration accepted** |
 | **Email it to me** | **On its way to your address** or "On its way to your 2 addresses" |
 | Somebody to stand in | **The final approvers have been told**, **They have been asked to approve it first**, **Left with the Head it is with** |
+
+### Sharing a claim
+
+**Share** is on every open claim, for everybody who can see it.
+
+- On a phone it opens the phone's own share sheet, with "Expense claim 14" and the link. Nothing else about the claim goes with it: not the amount, what it was for or who raised it.
+- On a computer it copies the link and says **Link copied. It opens this claim for anybody who can already see it, once they are signed in.**
+- If the browser will not copy it, the page says **This browser would not copy it. Here is the link, to copy by hand:** and shows the link.
+
+Whoever follows the link signs in if they need to, and the page then goes to that claim. It is open and every other claim is shut, also for somebody who was on the page already. Nothing half written in the others is lost.
+
+The link lets nobody in. Somebody who may open the page but not see that claim reads **The expense claim that link was for isn’t one you can see. It is for other people, or it has been deleted. Ask whoever sent you the link.** Somebody who may not open the page at all goes to the Dashboard.
 
 ### When the Team Head is away
 
@@ -835,6 +849,7 @@ Another person's step, answer or receipt shows on an open page by itself. See [L
 - `frontend/src/components/ExpenseClaimForm.tsx`
 - `frontend/src/components/ExpenseClaimCard.tsx`
 - `frontend/src/components/RequestTile.tsx`
+- `frontend/src/components/ShareLink.tsx`
 - `frontend/src/components/ClaimStandIn.tsx`
 - `frontend/src/components/ClaimCategoriesCard.tsx`
 - `frontend/src/components/ClaimListsCard.tsx`
@@ -847,7 +862,9 @@ Another person's step, answer or receipt shows on an open page by itself. See [L
 - `frontend/src/lib/approvals.ts`
 - `frontend/src/lib/guides.ts`
 - `frontend/src/lib/recycleBin.ts`
+- `frontend/src/lib/shareLink.ts`
 - `frontend/src/lib/sortCode.ts`
+- `frontend/src/lib/useNamed.ts`
 - `supabase/functions/push-notify/index.ts`
 - `supabase/functions/push-notify/claimPdf.ts`
 - `supabase/functions/push-notify/payee.ts`

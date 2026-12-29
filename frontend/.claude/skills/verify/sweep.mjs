@@ -782,7 +782,7 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
 
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
 const ctx = await b.newContext({ viewport: { width: WIDTH, height: Number(process.env.HEIGHT ?? 1000) }, deviceScaleFactor: 2, colorScheme: SCHEME, hasTouch: TOUCH })
-if (VIEW) {
+if (VIEW && VIEW !== '1') {
   const view = ['head', 'assistant', 'member', 'coordinator'].includes(VIEW) ? { as: VIEW, departmentId: 'd1', departmentName: 'Media' } : { as: VIEW }
   await ctx.addInitScript((v) => sessionStorage.setItem('rim-view-as', v), JSON.stringify(view))
 }
@@ -1011,7 +1011,8 @@ if (TOUR) {
 
 let failed = 0
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null
-const routes = only ? ROUTES.filter((r) => only.includes(r)) : ROUTES
+// ONLY="/expenses?claim=ec3" follows a link to a page that is listed, as somebody sent it would.
+const routes = only ? only.filter((r) => ROUTES.includes(r.split('?')[0]) || ROUTES.includes(r)) : ROUTES
 let found = 0
 for (const route of routes) {
   errors = []
@@ -1066,7 +1067,7 @@ for (const route of routes) {
   }
   // VIEW=1: a picture of the screen as it stands after the clicks, and no more of the page than that: for
   // something drawn over the page (the tour's card, a guide), which a whole-page picture cannot show.
-  if (process.env.VIEW) {
+  if (VIEW === '1') {
     await p.waitForTimeout(900)
     await p.screenshot({ path: `${S}/view_${route.replace(/[^a-z0-9]+/gi, '_')}_${WIDTH}.png` })
     console.log('view  ', route)

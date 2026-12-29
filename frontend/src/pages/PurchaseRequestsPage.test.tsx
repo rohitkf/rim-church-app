@@ -76,6 +76,25 @@ describe('Purchase Requests', () => {
     expect(went.mock.contexts[0]).toHaveAttribute('id', 'purchase-b')
   })
 
+  it('shares a request by its link, for whoever can already see it', async () => {
+    const user = show()
+    await user.click(await screen.findByRole('button', tile(2)))
+    await user.click(screen.getByRole('button', { name: 'Share purchase request 2' }))
+    expect(await screen.findByText('Link copied. It opens this request for anybody who can already see it, once they are signed in.')).toBeInTheDocument()
+    expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/purchases?request=b`)
+  })
+
+  it('opens a finished one from its link, with the rest shut, and says so when it is not one of theirs', async () => {
+    show('/purchases?request=c')
+    expect(await screen.findByRole('button', tile(3))).toHaveAttribute('aria-expanded', 'true')
+    for (const n of [1, 2]) expect(screen.getByRole('button', tile(n))).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText(/isn’t one you can see/)).toBeNull()
+    cleanup()
+    show('/purchases?request=zz')
+    expect(await screen.findByText(/^The purchase request that link was for isn’t one you can see/)).toBeInTheDocument()
+    for (const t of screen.getAllByRole('button', { name: /^Purchase request/ })) expect(t).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('hides in a preview what the previewed standing could not see or do', async () => {
     Object.assign(state, { viewAs: { as: 'pastor' }, caps: ['buy.purchase'] })
     show()

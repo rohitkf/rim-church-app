@@ -16,6 +16,7 @@ import { RecentlyDeleted } from '../components/RecentlyDeleted'
 import { RECYCLE_BIN_KEY, deletedWithUndo } from '../lib/recycleBin'
 import { notRead } from '../lib/notRead'
 import { QueryState } from '../components/QueryState'
+import { LinkMissing } from '../components/ShareLink'
 import { ActionButton, PageHeader, SectionTile, SegmentedControl, Tile } from '../components/Surface'
 import { Select, selectPillClasses, selectPillOnClasses } from '../components/Select'
 import {
@@ -66,6 +67,7 @@ import { EXPENSE_CLAIM_GUIDE } from '../lib/guides'
 import { startTour, subscribeTour } from '../lib/tour'
 import { downloadFile } from '../lib/downloadFile'
 import { useListSearch } from '../lib/useListSearch'
+import { useNamed } from '../lib/useNamed'
 import { useMyTeams } from '../lib/useMyTeams'
 import { usePermissions } from '../lib/usePermissions'
 import { writeWorkbook } from '../lib/writeWorkbook'
@@ -187,12 +189,9 @@ export function ExpenseClaimsPage() {
     return all.filter((c) => sees || c.raised_by === myId || (viewAs ? mineFirst(c) : true))
   }, [query.data, categories.data, sees, myId, viewAs, ledDepartmentIds, teamIds, isPastor])
   const mine = useMemo(() => readable.filter((c) => c.raised_by === myId), [readable, myId])
-  // The Dashboard names one claim: it is gone to and opened, once it is here.
-  const openedId = params.get('claim')
-  const found = !!openedId && readable.some((c) => c.id === openedId)
-  useEffect(() => {
-    if (found) document.getElementById(`claim-${openedId}`)?.scrollIntoView?.({ block: 'start' })
-  }, [found, openedId])
+  // Share, a bell, an email or the Dashboard names one claim: it is gone to and opened, once it is here, and the rest are shut.
+  const link = useNamed('claim', (id) => readable.some((c) => c.id === id), (id) => `claim-${id}`, query)
+  const openedId = link.id
   // Your own are under Your claims, not twice; the Owner, who may deal with their own, does so there.
   const others = useMemo(() => (sees ? readable.filter((c) => c.raised_by !== myId) : []), [readable, sees, myId])
 
@@ -285,6 +284,7 @@ export function ExpenseClaimsPage() {
       <ExpenseClaimCard
         claim={c}
         named={c.id === openedId}
+        visit={link.visit}
         viewer={viewer}
         sees={sees}
         onStep={async (step, note, proof) => {
@@ -435,6 +435,7 @@ export function ExpenseClaimsPage() {
 
       <QueryState isLoading={notRead(query)} error={query.error}>
         <div className="flex flex-col gap-8">
+          {link.missing && <LinkMissing what="expense claim" />}
           {raises && myId && (
             <section aria-label="Your claims" className="flex flex-col gap-4">
               {buyingId && !editing && (!start.data || start.data.claimed !== null) ? (

@@ -61,6 +61,18 @@ describe('a claim in the list, shut', () => {
     expect(screen.getByRole('button', { name: 'Ask a question' })).toBeInTheDocument()
   })
 
+  it('is shared by its link, with only its number beside it', async () => {
+    const user = userEvent.setup()
+    const share = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share })
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: (q: string) => ({ matches: q === '(pointer: coarse)' }) })
+    draw(claim(), pastor, true)
+    await user.click(screen.getByRole('button', { name: 'Share claim 12' }))
+    Reflect.deleteProperty(navigator, 'share')
+    Reflect.deleteProperty(window, 'matchMedia')
+    expect(share).toHaveBeenCalledWith({ title: 'Expense claim 12', text: 'Expense claim 12', url: `${window.location.origin}/expenses?claim=c1` })
+  })
+
   it('says how much, who raised it what it is for and what it waits for, and nothing else until it is pressed', async () => {
     const user = userEvent.setup()
     const tile = draw(claim(), pastor)

@@ -447,6 +447,7 @@ An Admin is also shown the database's own message, to help find the cause.
 - `frontend/src/lib/pollAudience.ts`
 - `frontend/src/lib/pollGuests.ts`
 - `frontend/src/lib/pollWritten.ts`
+- `frontend/src/components/ShareLink.tsx`
 - `frontend/src/lib/shareLink.ts`
 - `frontend/src/lib/expiry.ts`
 - `frontend/src/lib/lifespan.ts`

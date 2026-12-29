@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { pollLink, shareLink } from './shareLink'
+import { claimLink, pollLink, purchaseLink, shareLink } from './shareLink'
 import { notificationHref } from './notificationLink'
 
 /*
@@ -20,6 +20,13 @@ describe('the link to a poll', () => {
 
   it('carries an id safely whatever is in it', () => {
     expect(pollLink('a b&c', 'https://app.example')).toBe('https://app.example/polls?poll=a%20b%26c')
+  })
+})
+
+describe('the link to a purchase request, and to an expense claim', () => {
+  it('is the place its notification already opens, on this site', () => {
+    expect(purchaseLink('r1', 'https://app.example')).toBe(`https://app.example${notificationHref('purchase_request', 'r1')}`)
+    expect(claimLink('c1', 'https://app.example')).toBe(`https://app.example${notificationHref('expense_claim', 'c1')}`)
   })
 })
 

@@ -9,6 +9,8 @@ This page is for asking the church to buy something. A team sends a request. The
 
 The address is `/purchases`. In the menu it is **Purchase Requests**, under **Giving & Finance**. If the church renames the menu entry, the page's heading follows.
 
+`/purchases?request=<id>` goes to one request and opens it, with every other request shut. **Share**, notifications, emails and the [Dashboard](/screens/dashboard) use this.
+
 These words are used on this page:
 
 | Word | What it means |
@@ -83,6 +85,7 @@ The database decides this for each request. The page only shows what the databas
 | Put it in the inventory | Yes | Yes | No | No | Own team | Own team | No | No | No | `inv.items` and `inv.purchase_decide` |
 | Claim the money back | Yes | If they have a part in it | No | If they are responsible for it | If they have a part in it | If they have a part in it | If they have a part in it | If they have a part in it | No | `claims.raise`, and having asked for it, sent it, bought it or being responsible for it |
 | Delete it | Yes, any | Their own, early on | No | No | Their own, early on | Their own, early on | Their own, early on | Their own, early on | No | See [Deleting](#deleting) |
+| Share a link to a request | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No | Whoever can see the request |
 | Export to Excel | Yes | Yes | Yes | Yes | Yes | Yes | Yes, as a Team Member | Yes | No | Opening the page |
 | Change **Who requests go to** | Yes | Yes | No | No | No | No | No | No | No | `app.permissions` |
 | See **Who does what, and who is emailed** | Yes | No | No | No | No | No | No | No | No | Being the Owner |
@@ -159,6 +162,7 @@ Pressing the line opens the request, and pressing it again shuts it. Shutting it
 | Badge | **Price check**, **Waiting for approval**, **Being bought**, **Bought** or **Sent back** |
 | Details line | The request number, team, who asked, the date, and "self sponsored" if it is |
 | Step line | The steps, with a sentence saying who it goes to next. Where a step goes to a list, it says the team's name, "the Pastors", "the Owner" or "the Admins", or the person's name. With more than five names it gives four, then how many others |
+| **Share** | Sends the request's link. See [Sharing a request](#sharing-a-request) |
 | **Why it was sent back** | A red box with the reason |
 | Messages | Every question, answer and message, and each time it was sent back a step, with who wrote it and when. A question or a message also says to whom. A question still waiting is orange |
 | The amount | Marked "paid", "in all, price checked" or "expected in all" |
@@ -199,6 +203,18 @@ A Secondary Approver can also ask a question about a request that is being bough
 Above the buttons, when **Claim the money back** is there, it says "Paid with your own money and not the church card? Claim it back: the receipt and the amount go with it."
 
 Opening a panel hides the buttons and puts the keyboard in its first box. **Cancel** shuts it and goes back to the button. While something is being sent, no button can be pressed twice. If somebody else moves the request on while a panel is open, the panel goes, and why it was refused is shown.
+
+### Sharing a request
+
+**Share** is on every open request, for everybody who can see it.
+
+- On a phone it opens the phone's own share sheet, with "Purchase request 14", what is asked for, and the link.
+- On a computer it copies the link and says "Link copied. It opens this request for anybody who can already see it, once they are signed in."
+- If the browser will not copy it, the page says "This browser would not copy it. Here is the link, to copy by hand:" and shows the link.
+
+Whoever follows the link signs in if they need to, and the page then goes to that request. It is open and every other request is shut, also for somebody who was on the page already. Nothing half written in the others is lost.
+
+The link lets nobody in. Somebody who may open the page but not see that request reads "The purchase request that link was for isn’t one you can see. It is for other people, or it has been deleted. Ask whoever sent you the link." Somebody who may not open the page at all goes to the Dashboard.
 
 ### The request form
 
@@ -516,12 +532,15 @@ When a step fails, the panel stays open with what was typed still in it.
 - `frontend/src/components/ApprovalBreakdownCard.tsx`
 - `frontend/src/components/GrantListsCard.tsx`
 - `frontend/src/components/RequestTile.tsx`
+- `frontend/src/components/ShareLink.tsx`
 - `frontend/src/components/PersonPicker.tsx`
 - `frontend/src/components/AudienceEditor.tsx`
 - `frontend/src/components/NumberDial.tsx`
 - `frontend/src/components/ReminderBanner.tsx`
 - `frontend/src/lib/purchases.ts`
 - `frontend/src/lib/purchaseRequest.ts`
+- `frontend/src/lib/shareLink.ts`
+- `frontend/src/lib/useNamed.ts`
 - `frontend/src/lib/usePurchaseFiles.ts`
 - `frontend/src/lib/approvals.ts`
 - `frontend/src/lib/useGrantList.ts`
