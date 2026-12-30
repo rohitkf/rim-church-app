@@ -4,7 +4,7 @@ import { useConfirmAction } from './ConfirmAction'
 import { PutRight, Reason, Refused } from './PutRight'
 import { SwitchLine } from './SettingRows'
 import { ActionButton, Field, SectionTile, inputClasses } from './Surface'
-import { NEWCOMER_FORM_KEY, choicesFromText, saveFormSettings, setFormLink, type FormSettings } from '../lib/newcomers'
+import { NEWCOMER_FORM_KEY, choicesFromText, heardChoices, heardLabel, saveFormSettings, setFormLink, type FormSettings } from '../lib/newcomers'
 import { showToast } from '../lib/toast'
 import { useErrorText } from '../lib/useErrorText'
 import { usePutRight, type Fault } from '../lib/usePutRight'
@@ -74,10 +74,14 @@ export function NewcomerFormCard({ settings }: { settings: FormSettings }) {
           <Reason id={form.reasonId('consent')} text={form.of('consent')} />
         </div>
         <div ref={form.at('heard')} className="flex flex-col gap-2">
-          <Field label="How did you hear about us: the choices" hint="One on each line. “A friend” and “Other” are always offered after these.">
+          <Field label="How did you hear about us: your own choices" hint="One on each line. “A friend” and “Other” are always on the form after these, and need not be typed: each asks a question of its own.">
             <textarea value={heard} rows={4} onChange={(e) => setHeard(e.target.value)} className={`${inputClasses} min-h-28 py-2.5 ${form.of('heard') ? 'field-error' : ''}`} {...form.marked('heard')} />
           </Field>
           <Reason id={form.reasonId('heard')} text={form.of('heard')} />
+          {/* The whole list as somebody filling in the form meets it: the two that are always there were taken for missing. */}
+          <p className="text-body-sm text-on-surface-variant" data-testid="heard-offered">
+            The form offers, in this order: <span className="text-on-surface [overflow-wrap:anywhere]">{heardChoices(choices).map(heardLabel).join(', ')}</span>.
+          </p>
         </div>
         <SwitchLine label="Ask for a prayer request" hint="A box on the form. Whoever can see the newcomers list reads what is written in it." checked={prayer} onChange={setPrayer} />
         <PutRight title="Before this is saved:" faults={form.faults} onGo={form.goTo} />

@@ -423,10 +423,16 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         body: 'For somebody new to the church. Press Start registration and hand your phone over: they fill in the form, are welcomed, and hand it back, ready for the next person. With the QR code on, they can use their own phone. Whoever keeps the list sets the welcome words and the consent wording here.',
       },
       {
+        path: '/newcomers-day',
+        target: 'page-title',
+        title: 'Newcomers by day',
+        body: 'The By day tab, for whoever may see it. Everybody who registered on one day, opening on today. The arrows go to the day before or after that somebody registered on, or choose any day. Press a name for what they gave. Nothing here can be searched, exported or changed.',
+      },
+      {
         path: '/newcomers-list',
         target: 'page-title',
         title: 'Newcomers list',
-        body: 'A tab beside Register, for whoever may see it. Everybody who has registered: search by name, phone or email, filter by day or how they heard, and press a name for everything they gave. Export to Excel. Whoever keeps the list can add, change, remove and import people.',
+        body: 'The Full list tab, for whoever may see it. Everybody who has registered: search by name, phone or email, filter by day or how they heard, and press a name for everything they gave. Export to Excel. Whoever keeps the list can add, change, remove and import people.',
       },
       {
         path: '/staff-rota',

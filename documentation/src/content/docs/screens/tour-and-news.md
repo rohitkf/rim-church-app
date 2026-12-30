@@ -73,7 +73,7 @@ The tour is a ladder. You get the chapters for your own standing and for every o
 | **Your Sunday** | On a team | Availability, Team Rota, your sessions, clocking in, Checklists |
 | **Your team** | On a team | Teams, Set Lists, Songs, Countdown, Inventory, Debriefs, Issues |
 | **Talking** | On a team | Message Board, Team Chat |
-| **Events, families, DBS, claims and the diary** | Whoever may open any of them | Registrations, Reception, who works the door, Families, DBS Checks, Expense Claims, Purchase Requests, Church Card Tracker, Register newcomers, Newcomers list, Church Staff Rota, Pastor's Diary |
+| **Events, families, DBS, claims and the diary** | Whoever may open any of them | Registrations, Reception, who works the door, Families, DBS Checks, Expense Claims, Purchase Requests, Church Card Tracker, Register newcomers, Newcomers by day, Newcomers list, Church Staff Rota, Pastor's Diary |
 | **Leading a team** | Team Head or Assisting Head | Building the rota, chasing answers, Ready for service, call times, who has arrived, Arrivals, Guest Pastors, Giving Records, your team's page, sending an alert |
 | **Running the app** | Admin | Settings, Access & Privileges, General, Page by Page, Menu, Onboarding, Clock In, Volunteers, emailing an export, Teams, previewing as somebody else |
 | **The Owner's keys** | Owner | The contact book, ownership, everyone's feedback, everyone's church feedback, the settings at the foot of every page, previewing as an Admin, App Notices, App Health, App Look, the app's mark, the video tutorial, Documentation, Check all, Erase Data |

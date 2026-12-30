@@ -129,6 +129,9 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
   if (path === '/newcomers') {
     return who.isOwner || !!who.opens?.('newcomers.register') || !!who.opens?.('newcomers.manage') ? { open: true, via: 'grant', level } : { open: false, level }
   }
+  if (path === '/newcomers-day') {
+    return who.isOwner || (['newcomers.day', 'newcomers.view', 'newcomers.manage'] as CapabilityKey[]).some((c) => !!who.opens?.(c)) ? { open: true, via: 'grant', level } : { open: false, level }
+  }
   if (path === '/newcomers-list') {
     return who.isOwner || !!who.opens?.('newcomers.view') || !!who.opens?.('newcomers.manage') ? { open: true, via: 'grant', level } : { open: false, level }
   }

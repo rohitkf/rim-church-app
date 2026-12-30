@@ -385,7 +385,7 @@ The last line there is about the database service's own logs, of phone notificat
 
 ### Pages with no settings of their own
 
-These have a section that says who may open them, and nothing to set here: Countdown, Teams, Inventory, Songs, Church Feedback, Feedback, Call Requests, Pastor's Diary, Giving, Giving Records, Purchase Requests, Church Card Tracker, Arrivals, Register and Newcomers list, Families, DBS Checks, Guest Pastors, Reception and Staff Rota. Where such a page has a room of its own, its section links to it.
+These have a section that says who may open them, and nothing to set here: Countdown, Teams, Inventory, Songs, Church Feedback, Feedback, Call Requests, Pastor's Diary, Giving, Giving Records, Purchase Requests, Church Card Tracker, Arrivals, Register newcomers, Newcomers by day and Newcomers list, Families, DBS Checks, Guest Pastors, Reception and Staff Rota. Where such a page has a room of its own, its section links to it.
 
 ## The planner's buttons
 

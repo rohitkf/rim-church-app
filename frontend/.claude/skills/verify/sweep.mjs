@@ -319,6 +319,9 @@ RPC.newcomers_list = [
     { heard_from: ['Friend', 'Facebook', 'Instagram', null][i % 4], source: 'import', taken_by_name: 'Rohit Test', photo_consent: null, consent_text: null, consent_at: null })),
 ]
 // WELCOME="…": other welcome words, to see the longest the church may write. NOQR=1: the QR code off. OWNPHONE=1: the form as the QR code opens it.
+// One day's registrations (0461): today's are the newest two of the list, and the days anybody registered on.
+RPC.newcomers_days = Object.entries(RPC.newcomers_list.reduce((by, n) => ({ ...by, [n.registered_on]: (by[n.registered_on] ?? 0) + 1 }), { [day(0)]: 0 })).map(([d, people]) => ({ day: d, people: people || 2 })).sort((a, b) => (a.day < b.day ? 1 : -1))
+RPC.newcomers_on = RPC.newcomers_list.slice(0, 2).map((n, i) => ({ ...n, registered_on: day(0), prayer_request: i === 0 && process.env.DAYONLY !== '1' ? n.prayer_request : null }))
 T.newcomer_form = [{ welcome_text: process.env.WELCOME || 'Welcome to Rehoboth', consent_text: 'I hereby grant Rehoboth permission to take photographs and videos of me during church events and activities. I understand that these images may be used on the church’s social media platforms, website, and promotional materials. I acknowledge that I will not receive any compensation for the use of these images. I understand that I can withdraw my consent at any time by contacting the church office in writing.', heard_from: ['Facebook', 'Instagram', 'YouTube'], asks_prayer: true, link: process.env.NOQR === '1' ? null : 'efefefefefefefefefefefefefefefef' }]
 RPC.newcomer_form_view = { way: process.env.OWNPHONE === '1' ? 'link' : 'person', welcome: T.newcomer_form[0].welcome_text, consent: T.newcomer_form[0].consent_text, heard_from: T.newcomer_form[0].heard_from, asks_prayer: true }
 RPC.newcomer_form_pass = '0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f'
@@ -780,7 +783,7 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
   '/volunteers', '/families', '/dbs', '/expenses', '/purchases', '/church-card', '/staff-rota', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/guest-register/cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
-  '/feedback', '/church-feedback', '/newcomers', '/newcomers-list', '/welcome', '/welcome/efefefefefefefefefefefefefefefef', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/look', '/settings/documentation', '/settings/logo',
+  '/feedback', '/church-feedback', '/newcomers', '/newcomers-day', '/newcomers-list', '/welcome', '/welcome/efefefefefefefefefefefefefefefef', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/look', '/settings/documentation', '/settings/logo',
   '/settings/data',
   // Every other page and room App.tsx has, so none of them goes unlooked-at.
   '/service-planner/templates', '/service-planner/n1', '/checklists/d1/n1', '/inventory/d1', '/stage/n1',

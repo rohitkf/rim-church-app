@@ -1,12 +1,12 @@
 {
  "title": "Newcomers",
  "description": "The tables behind the Newcomers pages: everybody who registered as new to the church, what the form says, and the passes that open the form.",
- "intro": "This area keeps the people who registered as new to the church, and what the form they fill in says. It is used by [Newcomers](/screens/newcomers).\n\nThe form is the one door here with no account behind it, so it is sent nothing about anybody: only its own wording.\n\n| Right | What it opens | Out of the box |\n| --- | --- | --- |\n| `newcomers.register` | Starting the form on a phone, and the QR code | Admins |\n| `newcomers.view` | Reading the list, searching and exporting it | Admins |\n| `newcomers.manage` | Changing, removing and importing people, and what the form says | Admins |\n\nThe Owner always has all three.\n\n## How the tables join\n\n`newcomers` is the list, one row a person. `newcomer_form` is one row that says what the form says, and holds the QR code's link while that is on. `newcomer_form_passes` holds the passes that open the form in the name of whoever started it. Nothing joins a newcomer to an account but the name of whoever registered them.\n\nSomebody who is removed goes into `recycle_bin`, described under [Expense claims](/database/claims), and can be put back from there.",
+ "intro": "This area keeps the people who registered as new to the church, and what the form they fill in says. It is used by [Newcomers](/screens/newcomers).\n\nThe form is the one door here with no account behind it, so it is sent nothing about anybody: only its own wording.\n\n| Right | What it opens | Out of the box |\n| --- | --- | --- |\n| `newcomers.register` | Starting the form on a phone, and the QR code | Admins |\n| `newcomers.day` | Who registered on one day, without any prayer request | Admins |\n| `newcomers.view` | Reading the list, searching and exporting it | Admins |\n| `newcomers.manage` | Changing, removing and importing people, and what the form says | Admins |\n\nThe Owner always has all four.\n\n## How the tables join\n\n`newcomers` is the list, one row a person. `newcomer_form` is one row that says what the form says, and holds the QR code's link while that is on. `newcomer_form_passes` holds the passes that open the form in the name of whoever started it. Nothing joins a newcomer to an account but the name of whoever registered them.\n\nSomebody who is removed goes into `recycle_bin`, described under [Expense claims](/database/claims), and can be put back from there.",
  "tables": {
   "newcomers": {
    "what": "One person who registered as new to the church, with what they gave.",
    "made": "By the form (`newcomer_form_submit`), by **Add somebody** (`newcomer_save`), or from a file (`newcomers_import`), on [Newcomers](/screens/newcomers).",
-   "read": "Nobody straight. Whoever holds `newcomers.view` or `newcomers.manage` reads it through `newcomers_list`.",
+   "read": "Nobody straight. Whoever holds `newcomers.view` or `newcomers.manage` reads it through `newcomers_list`. Whoever holds `newcomers.day` reads one day of it through `newcomers_on`.",
    "write": "Nobody straight. Only the functions of this area.",
    "kept": "Until somebody with `newcomers.manage` removes them. Then in Recently deleted for the days the church has set.",
    "grows": "One small row for each person. A few hundred a year.",
@@ -75,7 +75,10 @@
   "newcomer_remove": "Takes somebody off the list and puts them in Recently deleted, for whoever holds `newcomers.manage`.",
   "newcomer_save": "Adds somebody by hand, or changes somebody already on the list, for whoever holds `newcomers.manage`. It never changes what they said about photographs.",
   "newcomer_word": "Tidies one answer: trims it, makes every run of spaces one, and cuts it to its length. Used only by the other functions.",
+  "newcomers_day_open": "Says whether somebody may look at one day's registrations: by `newcomers.day`, or by either right that reads the whole list. Used only by the two functions below.",
+  "newcomers_days": "Hands back the days anybody registered on, the latest first, with how many on each. It is what the By day tab steps between.",
   "newcomers_import": "Brings in a file of people, a thousand at a time, for whoever holds `newcomers.manage`. Somebody already on the list, by first name and the end of their phone number, is left as they are. Says how many were added, how many were there already, and how many could not be read.",
-  "newcomers_list": "Hands the whole list, newest first, to whoever holds `newcomers.view` or `newcomers.manage`, with the name of whoever registered each person."
+  "newcomers_list": "Hands the whole list, newest first, to whoever holds `newcomers.view` or `newcomers.manage`, with the name of whoever registered each person.",
+  "newcomers_on": "Hands back everybody who registered on one day, the latest first, to whoever holds `newcomers.day`, `newcomers.view` or `newcomers.manage`. The prayer request comes empty for whoever holds only the first."
  }
 }

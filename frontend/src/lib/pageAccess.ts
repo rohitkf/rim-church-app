@@ -308,6 +308,13 @@ export const PAGE_RULES: Record<string, PageRule> = {
     by: ['newcomers.register', 'newcomers.manage'],
     note: 'Registering people new to the church (0460): the Owner, and whoever Access & Privileges gives “Register newcomers” or “Keep the newcomers list”, an Admin out of the box.',
   },
+  '/newcomers-day': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['newcomers.day', 'newcomers.view', 'newcomers.manage'],
+    note: 'Who registered as new on one day (0461): the Owner, and whoever Access & Privileges gives “See the newcomers of a day”, or either right that reads the whole list. An Admin out of the box.',
+  },
   '/newcomers-list': {
     default: 'owner',
     choices: ['owner'],

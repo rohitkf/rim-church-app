@@ -165,7 +165,7 @@ describe('the menu’s headings', () => {
   // What only the Pastor, the Admins and the Owner open out of the box comes last, so
   // everybody else's menu is the same headings with nothing missing from the middle.
   it('end with the headings that are wholly the leaders’', () => {
-    const leaders = ['/on-my-way', '/clock-in', '/newcomers', '/newcomers-list', '/volunteers', '/families', '/dbs', '/guest-pastors', '/registrations', '/door', '/staff-rota']
+    const leaders = ['/on-my-way', '/clock-in', '/newcomers', '/newcomers-day', '/newcomers-list', '/volunteers', '/families', '/dbs', '/guest-pastors', '/registrations', '/door', '/staff-rota']
     const tail = NAV_ITEMS.slice(-leaders.length).map((i) => i.to)
     expect([...tail].sort()).toEqual([...leaders].sort())
   })

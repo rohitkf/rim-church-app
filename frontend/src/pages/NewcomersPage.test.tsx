@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { NewcomersListPage, NewcomersRegisterPage } from './NewcomersPage'
+import { NewcomersDayPage, NewcomersListPage, NewcomersRegisterPage } from './NewcomersPage'
 import { chooseOption } from '../test/select'
 
 /*
@@ -20,6 +20,8 @@ const state = vi.hoisted(() => ({
   fail: null as null | { message: string; code?: string },
   written: [] as { sheets: { name: string; rows: unknown[][] }[]; file: string }[],
   toasts: [] as { text: string; action?: string }[],
+  /** The days the By day tab asked the database for. */
+  asked: [] as string[],
 }))
 
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false, isSuperAdmin: false, session: { user: { id: 'me' } } }) }))
@@ -40,6 +42,17 @@ vi.mock('../lib/supabaseClient', () => ({
     from: () => ({ select: () => ({ maybeSingle: async () => ({ data: state.form, error: null }) }) }),
     rpc: async (fn: string, args: Record<string, unknown>) => {
       if (fn === 'newcomers_list') return { data: state.rows.map((r) => ({ ...r })), error: null }
+      // One day's, as the database gives them: without the prayer request for whoever holds only that tab.
+      if (fn === 'newcomers_on') {
+        state.asked.push(String(args.p_day))
+        const all = state.can.includes('newcomers.view') || state.can.includes('newcomers.manage')
+        return { data: state.rows.filter((r) => r.registered_on === args.p_day).map((r) => ({ ...r, prayer_request: all ? r.prayer_request : null })), error: null }
+      }
+      if (fn === 'newcomers_days') {
+        const by = new Map<string, number>()
+        for (const r of state.rows) by.set(String(r.registered_on), (by.get(String(r.registered_on)) ?? 0) + 1)
+        return { data: [...by].map(([day, people]) => ({ day, people })).sort((a, b) => (a.day < b.day ? 1 : -1)), error: null }
+      }
       if (fn === 'recycle_bin_list') return { data: state.bin, error: null }
       if (fn === 'newcomer_form_pass') return { data: 'a'.repeat(32), error: null }
       state.sent.push({ fn, args })
@@ -61,11 +74,12 @@ const FORM = { welcome_text: 'Welcome to Rehoboth', consent_text: 'May we take y
 const REGISTERS = ['newcomers.register']
 const SEES = ['newcomers.view']
 const KEEPS = ['newcomers.register', 'newcomers.view', 'newcomers.manage']
+const DAY = ['newcomers.day']
 
 beforeEach(() => {
   window.localStorage.clear()
   Object.assign(state, {
-    can: KEEPS, form: { ...FORM }, bin: [], sent: [], fail: null, written: [], toasts: [],
+    can: KEEPS, form: { ...FORM }, bin: [], sent: [], fail: null, written: [], toasts: [], asked: [],
     rows: [
       row(),
       row({ id: 'n2', first_name: 'Daniel', last_name: 'Okoro', phone: '+44 7000 000002', email: null, heard_from: 'Facebook', referrer: null, location: null, other_church: null, photo_consent: false, prayer_request: null, registered_on: '2026-11-02', source: 'link', taken_by_name: null }),
@@ -74,9 +88,9 @@ beforeEach(() => {
   })
 })
 
-function show(Page: () => React.ReactNode) {
+function show(Page: () => React.ReactNode, at = '/') {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[at]}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <Page />
       </QueryClientProvider>
@@ -125,11 +139,19 @@ describe('Newcomers: starting the form', () => {
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
     await user.clear(welcome)
     await user.type(welcome, 'Welcome home')
-    await user.type(screen.getByRole('textbox', { name: /How did you hear about us: the choices/ }), '{enter}TikTok{enter}friend')
+    await user.type(screen.getByRole('textbox', { name: /How did you hear about us: your own choices/ }), '{enter}TikTok{enter}friend')
     await user.click(screen.getByRole('switch', { name: 'Ask for a prayer request' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(state.sent).toHaveLength(1))
     expect(state.sent[0]).toEqual({ fn: 'newcomer_form_save', args: { p_welcome: 'Welcome home', p_consent: 'May we take your photograph?', p_heard: ['Facebook', 'YouTube', 'TikTok'], p_prayer: false } })
+  })
+
+  it('says what the form offers in full, with the two it always has', async () => {
+    const user = show(NewcomersRegisterPage)
+    await user.click(await screen.findByRole('button', { name: /What the form says/ }))
+    expect(screen.getByTestId('heard-offered')).toHaveTextContent('The form offers, in this order: Facebook, YouTube, A friend, Other.')
+    await user.type(screen.getByRole('textbox', { name: /How did you hear about us: your own choices/ }), '{enter}A leaflet')
+    expect(screen.getByTestId('heard-offered')).toHaveTextContent('Facebook, YouTube, A leaflet, A friend, Other.')
   })
 
   it('does not save a form with no welcome words', async () => {
@@ -308,5 +330,99 @@ describe('Newcomers: the list', () => {
     expect(screen.getByRole('button', { name: 'Show 20 more' })).toBeInTheDocument()
     await user.type(screen.getByRole('searchbox', { name: 'Find a newcomer' }), 'Person119')
     expect(await person(/^Person119/)).toBeInTheDocument()
+  })
+})
+
+describe('Newcomers: by day', () => {
+  const today = new Date().toLocaleDateString('en-CA')
+  const names = () => screen.queryAllByRole('button', { name: /^(Grace|Daniel|Miriam|Tess)/ }).map((b) => b.textContent)
+
+  it('opens on today, and says so when nobody has registered yet', async () => {
+    state.can = DAY
+    show(NewcomersDayPage)
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Nobody registered on .* · today$/)
+    expect(state.asked).toEqual([today])
+    expect(screen.getByText('They show here as soon as somebody does.')).toBeInTheDocument()
+    // Nothing later than today, and no way back to a day they are already on.
+    expect(screen.getByRole('button', { name: 'Nobody registered on a later day' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull()
+  })
+
+  it('shows today’s people as they register', async () => {
+    state.can = DAY
+    state.rows = [row({ id: 't1', first_name: 'Tess', last_name: 'Today', registered_on: today }), ...state.rows]
+    show(NewcomersDayPage)
+    expect(await screen.findByRole('status')).toHaveTextContent(/^1 person registered on .* · today$/)
+    expect(names()).toEqual([expect.stringContaining('Tess Today')])
+    // Beside the name is when in the day they registered, not the day everybody on the page shares.
+    expect(names()[0]).toMatch(/\d{1,2}:\d{2}/)
+    expect(names()[0]).not.toMatch(/20\d\d/)
+  })
+
+  it('gives no time of day for somebody brought in from a file', async () => {
+    state.can = DAY
+    show(NewcomersDayPage, '/?day=2024-06-22')
+    expect((await person(/^Miriam/)).textContent).not.toMatch(/\d{1,2}:\d{2}/)
+  })
+
+  it('goes to the day before that somebody registered on, and the one after, and back to today', async () => {
+    state.can = DAY
+    const user = show(NewcomersDayPage)
+    await screen.findByRole('status')
+    await user.click(screen.getByRole('button', { name: /^Earlier: .*Dec 27, 2026, 1 person$/ }))
+    expect(await screen.findByRole('status')).toHaveTextContent(/^1 person registered on .*Dec 27, 2026$/)
+    expect(names()).toEqual([expect.stringContaining('Grace Mensah')])
+    await user.click(screen.getByRole('button', { name: /^Earlier: .*Nov 2, 2026, 1 person$/ }))
+    await waitFor(() => expect(names()).toEqual([expect.stringContaining('Daniel Okoro')]))
+    await user.click(screen.getByRole('button', { name: /^Later: .*Dec 27, 2026/ }))
+    await waitFor(() => expect(names()).toEqual([expect.stringContaining('Grace Mensah')]))
+    await user.click(screen.getByRole('button', { name: 'Back to today' }))
+    expect(await screen.findByRole('status')).toHaveTextContent(/· today$/)
+    expect(state.asked).toEqual([today, '2026-12-27', '2026-11-02', '2026-12-27', today])
+  })
+
+  it('opens on the day its address names, and on today when that is no day', async () => {
+    state.can = DAY
+    show(NewcomersDayPage, '/?day=2024-06-22')
+    expect(await screen.findByRole('status')).toHaveTextContent(/^1 person registered on .*Jun 22, 2024$/)
+    expect(screen.getByRole('button', { name: 'Nobody registered on an earlier day' })).toBeDisabled()
+    cleanup()
+    state.asked = []
+    show(NewcomersDayPage, '/?day=2026-02-31')
+    await screen.findByRole('status')
+    expect(state.asked).toEqual([today])
+  })
+
+  it('offers the last day somebody did, on a day nobody registered', async () => {
+    state.can = DAY
+    const user = show(NewcomersDayPage, '/?day=2026-12-25')
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Nobody registered on .*Dec 25, 2026$/)
+    await user.click(screen.getByRole('button', { name: /^Go to Nov 2, 2026: 1 person$/ }))
+    await waitFor(() => expect(names()).toEqual([expect.stringContaining('Daniel Okoro')]))
+  })
+
+  it('shows whoever holds only this tab everything but the prayer request, and nothing to change', async () => {
+    state.can = DAY
+    const user = show(NewcomersDayPage, '/?day=2026-12-27')
+    await user.click(await person(/^Grace Mensah/))
+    expect(screen.getByRole('link', { name: '07123 456789' })).toBeInTheDocument()
+    expect(screen.getByText('A friend: Hana Head')).toBeInTheDocument()
+    expect(screen.queryByText('For my mum')).toBeNull()
+    expect(screen.queryByText('Prayer request')).toBeNull()
+    for (const name of ['Change', 'Remove', 'Export to Excel', 'Import a file', 'Add somebody']) expect(screen.queryByRole('button', { name })).toBeNull()
+    expect(screen.queryByRole('searchbox')).toBeNull()
+  })
+
+  it('lets whoever keeps the list change or remove somebody from the day, and read the prayer request', async () => {
+    const user = show(NewcomersDayPage, '/?day=2026-12-27')
+    await user.click(await person(/^Grace Mensah/))
+    expect(screen.getByText('For my mum')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Change' }))
+    expect(await screen.findByRole('dialog', { name: 'Change Grace Mensah' })).toBeInTheDocument()
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(state.sent).toEqual([{ fn: 'newcomer_remove', args: { p_id: 'n1' } }]))
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Nobody registered on .*Dec 27, 2026$/)
+    expect(state.toasts).toEqual([{ text: 'Grace Mensah removed from the list', action: 'Undo' }])
   })
 })
