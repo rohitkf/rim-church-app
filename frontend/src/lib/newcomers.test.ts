@@ -153,7 +153,7 @@ describe('one day’s registrations', () => {
 
   it('takes a day from an address only when it is one', () => {
     expect(dayOrToday('2026-12-27', '2026-12-30')).toBe('2026-12-27')
-    for (const bad of [null, '', 'today', '2026-02-31', '27/12/2026', '2026-12-27T10:00', "2026-12-27'; drop"]) expect(dayOrToday(bad, '2026-12-30'), String(bad)).toBe('2026-12-30')
+    for (const bad of [null, '', 'today', '2026-02-31', '27/12/2026', '2026-12-27T10:00', "2026-12-27'; drop", '2026-12-31', '2099-01-01']) expect(dayOrToday(bad, '2026-12-30'), String(bad)).toBe('2026-12-30')
   })
 })
 

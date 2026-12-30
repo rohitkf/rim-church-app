@@ -81,9 +81,9 @@ export async function fetchNewcomerDays(): Promise<NewcomerDay[]> {
   return z.array(daySchema).parse(data ?? [])
 }
 
-/** A day out of an address (`?day=`), or `fallback` where it names none there is. */
-export function dayOrToday(asked: string | null, fallback: string): string {
-  return asked && dayFromCell(asked) === asked ? asked : fallback
+/** A day out of an address (`?day=`), or `today` where it names none there is, or one still to come. */
+export function dayOrToday(asked: string | null, today: string): string {
+  return asked && dayFromCell(asked) === asked && asked <= today ? asked : today
 }
 
 /** The nearest day somebody registered on before this one, and after it: what the arrows go to. `days` is latest first. */
