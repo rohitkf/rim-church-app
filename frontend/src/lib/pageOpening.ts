@@ -125,6 +125,13 @@ export function pageOpening(path: string, who: PageWho, settings: AppSettings, l
   if (path === '/dbs') {
     return who.isOwner || !!who.opens?.('people.compliance') ? { open: true, via: 'grant', level } : { open: false, level }
   }
+  // Newcomers (0460): starting the form is for whoever may register them, the list for whoever may read or keep it.
+  if (path === '/newcomers') {
+    return who.isOwner || !!who.opens?.('newcomers.register') || !!who.opens?.('newcomers.manage') ? { open: true, via: 'grant', level } : { open: false, level }
+  }
+  if (path === '/newcomers-list') {
+    return who.isOwner || !!who.opens?.('newcomers.view') || !!who.opens?.('newcomers.manage') ? { open: true, via: 'grant', level } : { open: false, level }
+  }
   // Church Feedback (0459): whoever may send it, everybody out of the box, and whoever reads it.
   if (path === '/church-feedback') {
     return who.isOwner || !!who.opens?.('voice.send') || !!who.opens?.('voice.manage') ? { open: true, via: 'grant', level } : { open: false, level }

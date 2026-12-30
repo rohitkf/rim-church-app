@@ -29,6 +29,7 @@ const FOR_GOOD_WORDS: Record<BinKind, string> = {
   guest_pastor:
     'Their record, every visit, what they spoke at, what they were given and their files go with them, and so do any of their visits removed on their own. It cannot be put back after this.',
   guest_visit: 'The visit, the form they sent for it and its files go. It cannot be put back after this.',
+  newcomer: 'Everything they gave when they registered goes, with what they said about photographs. It cannot be put back after this.',
 }
 
 /**

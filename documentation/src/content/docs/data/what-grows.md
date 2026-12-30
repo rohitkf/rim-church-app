@@ -130,6 +130,7 @@ Some things are kept for good on purpose, because the church may need to look ba
 | The staff rota | `staff_shifts`, `staff_weeks` |
 | The church card's record | `church_card_events` |
 | What people said about the church | `church_feedback` |
+| People new to the church | `newcomers` |
 | Registration events, and their registrations once the personal details are gone | `registration_events`, `registration_orders`, `registration_order_tickets`, `registration_check_ins` |
 | Safeguarding checks | `dbs_log` |
 | Inventory and its history | `inventory_items`, `inventory_documents`, `inventory_events` |

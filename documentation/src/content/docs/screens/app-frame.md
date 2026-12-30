@@ -82,7 +82,7 @@ This is the app's own order and naming. The church can move, regroup and rename 
 | **Communications** | [Church Updates](/screens/church-updates), **Chat** ([Messages](/screens/messages) with [Team Chat](/screens/team-chat)), [Polls](/screens/polls), [Church Feedback](/screens/church-feedback), [Feedback](/screens/feedback) |
 | **Pastoral Care** | [Prayer Requests](/screens/prayer-requests), [Call Requests](/screens/call-requests), [Pastor's Diary](/screens/pastors-diary) |
 | **Giving & Finance** | [Giving](/screens/giving) with [Giving Records](/screens/giving-records), [Expense Claims](/screens/expense-claims), [Purchase Requests](/screens/purchase-requests), [Church Card Tracker](/screens/church-card) |
-| **Attendance** | [Arrivals](/screens/arrivals), [Clock In](/screens/clock-in) |
+| **Attendance** | [Arrivals](/screens/arrivals), [Clock In](/screens/clock-in), **Newcomers** ([Register](/screens/newcomers) with the [Newcomers list](/screens/newcomers#newcomers-list)) |
 | **People & Guests** | **People** ([Volunteers](/screens/volunteers) with [DBS Checks](/screens/dbs-checks)), [Families](/screens/families), [Guest Pastors](/screens/guest-pastors), [Registrations](/screens/registrations) with [Reception](/screens/reception), [Staff Rota](/screens/staff-rota) |
 
 - A page you may not open is not in your menu, and a heading with nothing under it is not drawn.

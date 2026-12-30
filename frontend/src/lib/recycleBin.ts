@@ -14,7 +14,7 @@ import { useAppSettings } from './appSettings'
  * directory. How long anything waits is the church's own number of days,
  * thirty out of the box (Settings › General): `useBinDays()`.
  */
-export const BIN_KINDS = ['expense_claim', 'call_request', 'diary_entry', 'guest_pastor', 'guest_visit'] as const
+export const BIN_KINDS = ['expense_claim', 'call_request', 'diary_entry', 'guest_pastor', 'guest_visit', 'newcomer'] as const
 export type BinKind = (typeof BIN_KINDS)[number]
 
 export const RECYCLE_BIN_KEY = ['recycle-bin'] as const

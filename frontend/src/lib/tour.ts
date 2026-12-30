@@ -417,6 +417,18 @@ export const TOUR_CHAPTERS: TourChapter[] = [
         body: 'Who has the church’s bank card. To hand it over, press Scan their code or Search by name and say what it is for: it is theirs once they say yes. Show my code is for being given it. Whoever keeps the tracker has the record, how long it is kept, and who can use the card.',
       },
       {
+        path: '/newcomers',
+        target: 'page-title',
+        title: 'Register newcomers',
+        body: 'For somebody new to the church. Press Start registration and hand your phone over: they fill in the form, are welcomed, and hand it back, ready for the next person. With the QR code on, they can use their own phone. Whoever keeps the list sets the welcome words and the consent wording here.',
+      },
+      {
+        path: '/newcomers-list',
+        target: 'page-title',
+        title: 'Newcomers list',
+        body: 'A tab beside Register, for whoever may see it. Everybody who has registered: search by name, phone or email, filter by day or how they heard, and press a name for everything they gave. Export to Excel. Whoever keeps the list can add, change, remove and import people.',
+      },
+      {
         path: '/staff-rota',
         target: 'page-title',
         title: 'Church Staff Rota',

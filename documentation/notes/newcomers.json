@@ -1,0 +1,81 @@
+{
+ "title": "Newcomers",
+ "description": "The tables behind the Newcomers pages: everybody who registered as new to the church, what the form says, and the passes that open the form.",
+ "intro": "This area keeps the people who registered as new to the church, and what the form they fill in says. It is used by [Newcomers](/screens/newcomers).\n\nThe form is the one door here with no account behind it, so it is sent nothing about anybody: only its own wording.\n\n| Right | What it opens | Out of the box |\n| --- | --- | --- |\n| `newcomers.register` | Starting the form on a phone, and the QR code | Admins |\n| `newcomers.view` | Reading the list, searching and exporting it | Admins |\n| `newcomers.manage` | Changing, removing and importing people, and what the form says | Admins |\n\nThe Owner always has all three.\n\n## How the tables join\n\n`newcomers` is the list, one row a person. `newcomer_form` is one row that says what the form says, and holds the QR code's link while that is on. `newcomer_form_passes` holds the passes that open the form in the name of whoever started it. Nothing joins a newcomer to an account but the name of whoever registered them.\n\nSomebody who is removed goes into `recycle_bin`, described under [Expense claims](/database/claims), and can be put back from there.",
+ "tables": {
+  "newcomers": {
+   "what": "One person who registered as new to the church, with what they gave.",
+   "made": "By the form (`newcomer_form_submit`), by **Add somebody** (`newcomer_save`), or from a file (`newcomers_import`), on [Newcomers](/screens/newcomers).",
+   "read": "Nobody straight. Whoever holds `newcomers.view` or `newcomers.manage` reads it through `newcomers_list`.",
+   "write": "Nobody straight. Only the functions of this area.",
+   "kept": "Until somebody with `newcomers.manage` removes them. Then in Recently deleted for the days the church has set.",
+   "grows": "One small row for each person. A few hundred a year.",
+   "columns": {
+    "id": "The row's own number. The form makes it on the phone, so one press sent twice is one person.",
+    "registered_on": "The day they registered, by the church's own clock.",
+    "first_name": "Their first name, up to 80 characters. Always given.",
+    "last_name": "Their last name. May be empty.",
+    "phone": "Their phone number, as they typed it. Always given.",
+    "email": "Their email address, in small letters. May be empty.",
+    "heard_from": "How they heard about the church: one of the church's own choices, or Friend, or Other. May be empty.",
+    "referrer": "Who invited them, when they said a friend.",
+    "other_details": "How it was, when they said other.",
+    "location": "Where they come from, in their words.",
+    "other_church": "Whether they said they belong to another church. Empty when they did not say.",
+    "photo_consent": "Whether they ticked the consent to photographs and videos. Empty means not recorded: somebody typed in, or brought in from a file.",
+    "consent_text": "The exact wording they were shown beside the tick.",
+    "consent_at": "When they answered it.",
+    "prayer_request": "What they asked prayer for, up to 2,000 characters. May be empty.",
+    "source": "How they came to be on the list: `form` on a phone handed to them, `link` on their own from the QR code, `hand` typed in, or `import` from a file.",
+    "taken_by": "The account of whoever handed them the phone, typed them in or brought in the file. Empty for the QR code, and when that account is gone.",
+    "created_at": "When the row was made.",
+    "updated_at": "When it was last changed. Empty until it is.",
+    "updated_by": "The account that last changed it."
+   }
+  },
+  "newcomer_form": {
+   "what": "What the newcomers' form says, and its QR code's link while that is on. Always one row.",
+   "made": "By the migration that made the table. Changed in **What the form says** on [Newcomers](/screens/newcomers#what-the-form-says).",
+   "read": "Whoever holds `newcomers.register` or `newcomers.manage`. The form itself is sent the wording through `newcomer_form_view`.",
+   "write": "Nobody straight. Only `newcomer_form_save` and `newcomer_form_link_set`.",
+   "kept": "For good.",
+   "grows": "It does not. One row.",
+   "columns": {
+    "only_one": "Always true. It is what holds the table to one row.",
+    "welcome_text": "The words that fill the screen once somebody has registered. Up to 80 characters.",
+    "consent_text": "The wording beside the tick for photographs and videos. Up to 2,000 characters.",
+    "heard_from": "The church's own answers to how somebody heard about it, in order. Twelve at most. A friend and Other are always offered after them.",
+    "asks_prayer": "Whether the form has a box for a prayer request.",
+    "link": "The QR code's link, 32 characters. Empty while the QR code is off.",
+    "updated_at": "When any of it was last changed.",
+    "updated_by": "The account that changed it."
+   }
+  },
+  "newcomer_form_passes": {
+   "what": "A pass that opens the newcomers' form in the name of whoever started it, in a window that may not be signed in.",
+   "made": "By `newcomer_form_pass`, when somebody opens **Register** on [Newcomers](/screens/newcomers).",
+   "read": "Nobody. Only the functions of this area look at it.",
+   "write": "Nobody straight.",
+   "kept": "Twelve hours. Passes that have run out are cleared the next time one is made.",
+   "grows": "It does not. A row or two for each person who registers newcomers.",
+   "columns": {
+    "token": "The pass itself, 32 characters. It is the end of the form's address.",
+    "user_id": "The account it was made for. A registration with this pass carries that name.",
+    "expires_at": "When it stops working."
+   }
+  }
+ },
+ "functions": {
+  "newcomer_form_door": "Works out how somebody comes to the form, and in whose name: signed in and allowed, holding the pass of somebody who still is, or with the QR code's link. Answers nothing when the form is not open to them. Used only by the other functions.",
+  "newcomer_form_link_set": "Turns the QR code on or off, for whoever holds `newcomers.manage`. On makes a new link, which stops any old one at once.",
+  "newcomer_form_pass": "Hands whoever may register newcomers a pass for the form, good for twelve hours. The same one is handed back while it has an hour left.",
+  "newcomer_form_save": "Saves the welcome words, the consent wording, the choices and whether to ask for a prayer request, for whoever holds `newcomers.manage`. It tidies the choices: each once, twelve at most.",
+  "newcomer_form_submit": "Registers one newcomer from the form. It checks the name, the phone number and the email, keeps the consent with the wording that was shown, and counts registrations that come by the QR code. The same press sent twice is one person.",
+  "newcomer_form_view": "Hands the form its own wording, and says which way it was opened. Answers nothing when the form is not open to whoever asks. It never says anything about anybody.",
+  "newcomer_remove": "Takes somebody off the list and puts them in Recently deleted, for whoever holds `newcomers.manage`.",
+  "newcomer_save": "Adds somebody by hand, or changes somebody already on the list, for whoever holds `newcomers.manage`. It never changes what they said about photographs.",
+  "newcomer_word": "Tidies one answer: trims it, makes every run of spaces one, and cuts it to its length. Used only by the other functions.",
+  "newcomers_import": "Brings in a file of people, a thousand at a time, for whoever holds `newcomers.manage`. Somebody already on the list, by first name and the end of their phone number, is left as they are. Says how many were added, how many were there already, and how many could not be read.",
+  "newcomers_list": "Hands the whole list, newest first, to whoever holds `newcomers.view` or `newcomers.manage`, with the name of whoever registered each person."
+ }
+}

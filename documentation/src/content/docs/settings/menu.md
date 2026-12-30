@@ -130,7 +130,7 @@ flowchart TD
 | **Communications** | Church Updates, Messages, Team Chat, Polls, Church Feedback, Feedback |
 | **Pastoral Care** | Prayer Requests, Call Requests, Pastor's Diary |
 | **Giving & Finance** | Giving, Expense Claims, Giving Records, Purchase Requests, Church Card Tracker |
-| **Attendance** | Arrivals, Clock In |
+| **Attendance** | Arrivals, Clock In, Register, Newcomers list |
 | **People & Guests** | Volunteers, Families, DBS Checks, Guest Pastors, Registrations, Reception, Staff Rota |
 
 Settings is not in the list. It opens from the account menu, and cannot be moved or renamed.

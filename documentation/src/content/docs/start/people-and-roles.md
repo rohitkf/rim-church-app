@@ -142,6 +142,7 @@ They can also ask for a call, ask for a time in the Pastor's diary and send [Chu
 | People | Right to be here, DBS checks, and families | `people.compliance`, `people.family` |
 | Staff | Keep the church staff rota | `staff.manage` |
 | Church card | Be given the church card, keep its tracker, and add people to it | `card.hold`, `card.manage` |
+| Newcomers | Register people new to the church, see the list of them, and keep it | `newcomers.register`, `newcomers.view`, `newcomers.manage` |
 | Events | See registrations, check payments, watch the door | `reg.view`, `reg.verify`, `reg.door_view` |
 | Services | Comment on a service, and open Arrivals | `svc.comment`, `page.on_my_way` |
 
@@ -288,6 +289,7 @@ Out of the box. "Team" means only the teams they are on. "Every team" means that
 | Expense Claims | Yes | No | Yes | Yes | Yes | No |
 | Purchase Requests | Yes | Reads all | Yes | Team | Team | No |
 | Church Card Tracker | Yes | No | Yes | If added | If added | If added |
+| Newcomers | Yes | No | No | If given | If given | If given |
 | Arrivals | Yes | Yes | Yes | No | No | No |
 | Clock In (the page) | Yes | Reads | No | No | No | No |
 | Families, DBS Checks | Yes | No | Yes | No | No | No |

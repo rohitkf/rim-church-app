@@ -13,6 +13,7 @@ import {
   GiftHeartIcon,
   BankCardIcon,
   ChurchFeedbackIcon,
+  UserPlusIcon,
   CalendarIcon,
   ChecklistIcon,
   HandIcon,
@@ -301,6 +302,11 @@ export const NAV_ITEMS: NavItem[] = [
   // Who has arrived, and when: the watchers' page, not the volunteers'
   // (they clock in from the Dashboard).
   { to: '/clock-in', label: 'Clock In', icon: MapPinIcon, group: 'Attendance' },
+  // People new to the church (0460): starting their form on a phone, and beside it the list of everybody who
+  // has registered, for whoever keeps it. Under who came, since People & Guests has its five. The tab says Register:
+  // anything longer is cut short on the narrowest phone.
+  { to: '/newcomers', label: 'Register', icon: UserPlusIcon, group: 'Attendance', family: 'Newcomers' },
+  { to: '/newcomers-list', label: 'Newcomers list', icon: ListIcon, group: 'Attendance', within: '/newcomers', tab: true },
 
   // The church's people and its guests, for whoever keeps their records.
   //

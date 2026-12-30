@@ -187,6 +187,8 @@ const PAGE_ROW: Record<string, string> = {
   '/staff-rota': 'Open the Church Staff Rota',
   '/church-card': 'Open the Church Card Tracker',
   '/church-feedback': 'Open Church Feedback',
+  '/newcomers': 'Open Newcomers, to register people',
+  '/newcomers-list': 'Open the Newcomers list',
   '/calls': 'Open Call Requests',
   '/diary': 'Open the Pastor’s Diary',
 }
@@ -1334,6 +1336,35 @@ export const PERMISSIONS: PermissionArea[] = [
         key: 'stage.templates',
         short: 'Keep templates',
         can: granted('stage.templates'),
+      },
+    ],
+  },
+  {
+    area: 'Newcomers',
+    pages: ['/newcomers', '/newcomers-list'],
+    about:
+      'People new to the church fill in a form on a phone handed to them, or on their own from the church’s QR code. The form reads nothing about anybody. What they said about photographs is kept with the words they were shown.',
+    capabilities: [
+      {
+        action: 'Register newcomers: open the page and start the form on your phone',
+        key: 'newcomers.register',
+        short: 'Register newcomers',
+        can: granted('newcomers.register'),
+        note: 'The Owner always, and an Admin out of the box (0460). It opens the Newcomers page and nothing of the list: somebody with only this sees no tabs.',
+      },
+      {
+        action: 'See the newcomers list, search it and export it',
+        key: 'newcomers.view',
+        short: 'See the newcomers list',
+        can: granted('newcomers.view'),
+        note: 'The Owner always, and an Admin out of the box. Everybody’s name, phone, email, what they said about photographs and any prayer request.',
+      },
+      {
+        action: 'Keep the newcomers list: change, remove and import people, and set what the form says',
+        key: 'newcomers.manage',
+        short: 'Keep the newcomers list',
+        can: granted('newcomers.manage'),
+        note: 'The Owner always, and an Admin out of the box. Includes the welcome words, the consent wording and the QR code link. Whoever keeps the list can also read it and start the form.',
       },
     ],
   },

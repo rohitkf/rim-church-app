@@ -22,6 +22,7 @@ This page lists everything the app can hand to somebody as a file, a sheet of pa
 | [Stage layout](#running-order-and-stage-layout) | PDF or JPG | [Stage layout](/screens/stage-layout) | Everybody who can open it |
 | [Expense claims](#expense-claims) | Excel | [Expense Claims](/screens/expense-claims) | Owner, Admin, Pastor (`claims.handle` or `claims.decide`) |
 | [One expense claim](#one-claim-as-a-pdf) | PDF | [Expense Claims](/screens/expense-claims) | Everybody who can read that claim |
+| [Newcomers](#newcomers) | Excel | [Newcomers list](/screens/newcomers#newcomers-list) | Owner, Admin (`newcomers.view` or `newcomers.manage`) |
 | [Purchase requests](#purchase-requests) | Excel | [Purchase Requests](/screens/purchase-requests) | Everybody who can open it |
 | [Staff time sheets](#staff-time-sheets) | Excel | [Staff rota](/screens/staff-rota) | Owner, Pastor (`staff.manage`) |
 | [Givers](#giving-records) | CSV | [Giving records](/screens/giving-records) | Owner, Admin, Pastor (`giving.records`) |
@@ -188,6 +189,14 @@ If one part could not be read, the file is still made and the page says "The fil
 :::caution
 This is the most personal file the app can make. It can hold addresses, children and DBS details together. Untick what the job does not need.
 :::
+
+### Newcomers
+
+Press **Export to Excel** on the [Newcomers list](/screens/newcomers#newcomers-list). Everybody who can open the list has it. The file is `newcomers-` and the day, with one sheet and one line for each person shown. If the list is narrowed by a search, by days or by how they heard, only those people are in it.
+
+Its columns are: Date Of Registration, First Name, Last Name, Phone, Email, Heard From, Referrer, Other Details, Location, Member Of Another Church, Photo Consent, Prayer Request and How They Registered.
+
+The same page takes a file in. See [Importing a file](/screens/newcomers#importing-a-file).
 
 ## Equipment
 

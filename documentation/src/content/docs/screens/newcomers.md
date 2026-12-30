@@ -1,0 +1,280 @@
+---
+title: Newcomers
+description: Where somebody new to the church registers on a phone handed to them, and the list the church keeps of everybody who has.
+sidebar:
+  order: 18
+---
+
+Newcomers is for people who are new to the church. A volunteer starts a form on their own phone and hands the phone over. The newcomer fills it in, is welcomed, and hands it back. What they gave goes straight onto a list that only a few people can read.
+
+It is one entry in the menu, **Newcomers**, under **Attendance**. It has two tabs, and each is a page of its own behind its own right:
+
+| Tab | Address | What it is for |
+|---|---|---|
+| **Register** | `/newcomers` | Starting the form, showing the QR code, and setting what the form says |
+| **Newcomers list** | `/newcomers-list` | Everybody who has registered: finding, reading, exporting and keeping the list |
+
+The form itself is outside the app, with no menu round it:
+
+| Address | Who it opens for |
+|---|---|
+| `/welcome/:link` with a pass on the end | Whoever holds the phone. **Start registration** makes this address |
+| `/welcome/:link` with the QR code's link on the end | Anybody, with no account, while the QR code is on |
+| `/welcome` | A window that is signed in as somebody who may register newcomers |
+
+Somebody who may open only one of the two tabs sees no tabs at all, only that page.
+
+## Who can open it
+
+| Who | Register | Newcomers list |
+|---|---|---|
+| Owner | Yes, always | Yes, always |
+| Admin | Yes | Yes |
+| Overwatch | No | No |
+| Pastor | No | No |
+| Team Head | No | No |
+| Assisting Head | No | No |
+| Team Coordinator | No | No |
+| Team Member | No | No |
+| Church Member | No | No |
+| Signed out | No | No |
+
+- There is no right for opening either page. **Register** opens to whoever holds `newcomers.register` or `newcomers.manage`. **Newcomers list** opens to whoever holds `newcomers.view` or `newcomers.manage`.
+- The church gives those in [Access & Privileges](/settings/access-and-privileges), to any role, a team or one person by name. The same choices are in the card at the foot of each tab, for whoever may see that card.
+- **The database enforces who reads the list.** Nobody is sent a row of it without `newcomers.view` or `newcomers.manage`.
+
+## Who can do what
+
+These are the values out of the box.
+
+| Action | Owner | Admin | Everybody else | Right |
+|---|---|---|---|---|
+| Start the form on their phone, and see the QR code | Yes | Yes | No | `newcomers.register` |
+| Read the list, search it and export it | Yes | Yes | No | `newcomers.view` |
+| Add, change and remove people, and import a file | Yes | Yes | No | `newcomers.manage` |
+| Set the welcome words, the consent wording and the choices | Yes | Yes | No | `newcomers.manage` |
+| Turn the QR code on or off, or make a new one | Yes | Yes | No | `newcomers.manage` |
+| Put back or delete for good what was removed | Yes | Yes | No | `newcomers.manage` |
+
+Whoever holds `newcomers.manage` can also read the list and start the form, without the other two rights.
+
+## What is on the page
+
+### Register
+
+The heading is **Register newcomers**.
+
+| Part | What it shows | Who sees it |
+|---|---|---|
+| **On your phone** | Three steps, and **Start registration** | Everybody who opens the page |
+| **On their own phone** | The QR code, **Show it full screen** and **Copy the link** | Everybody who opens the page, while the QR code is on |
+| **What the form says** | A folded card. See [What the form says](#what-the-form-says) | Whoever holds `newcomers.manage` |
+
+**Start registration** opens the form in a new window. The address carries a pass in the name of whoever pressed it, good for twelve hours. That is what lets the form open in a window that is not signed in, as happens on a phone with the app installed.
+
+**Show it full screen** puts the welcome words, a line saying to scan the code, and the code itself over the page, to hold up or leave on a screen at the door.
+
+### The form
+
+At the top: **Welcome**, and **We are glad you are here. Tell us a little about yourself, so we can get to know you.**
+
+| Field | Kind | Needed | Notes |
+|---|---|---|---|
+| **First name** | Text | Yes | Up to 80 characters |
+| **Last name** | Text | No | Up to 80 characters |
+| **Phone number** | Text | Yes | At least seven digits, and only what a phone number is written with |
+| **Email address** | Text | No | Checked for its shape when it is given |
+| **How did you hear about us?** | A list | No | The church's own choices, then **A friend** and **Other** |
+| **Who invited you?** | Text | No | Only after **A friend** |
+| **How was that?** | Text | No | Only after **Other** |
+| **Where do you come from?** | Text | No | Their town or area |
+| **Are you a member of another church?** | Yes or No | No | Neither is chosen to begin with |
+| **Is there anything we can pray for with you?** | Longer text | No | Only while the church asks for it. Up to 2,000 characters |
+| **Photographs and videos** | A tick, beside the church's consent wording | No | Unticked to begin with. Under it: **Tick the box if you agree. You can register without it.** |
+
+Under the form is one line saying why the church keeps what is given, with a link to the [privacy page](/screens/privacy-page) that opens in a new tab. It is the only link on the page. The button is **Register**.
+
+The boxes take no suggestions from the phone, and each person's boxes have names of their own. So a phone that is passed from hand to hand does not offer the next person what the last one typed.
+
+### The welcome
+
+Once somebody has registered, the church's welcome words fill the screen, with paper falling behind them. Under the words:
+
+| On a phone that was handed over | On their own phone, from the QR code |
+|---|---|
+| **Thank you, Grace. You are registered.** | The same |
+| **Please hand the phone back.** | **You can close this page now.** |
+| After 8 seconds the form is there again, empty | It stays until they leave |
+
+**Register another person** brings the empty form back at once, on either.
+
+### What the form says
+
+A folded card on **Register**, for whoever holds `newcomers.manage`.
+
+| Field | What it does |
+|---|---|
+| **Welcome words** | What fills the screen after somebody registers. Up to 80 characters. Out of the box: "Welcome to Rehoboth" |
+| **Consent wording, beside the tick** | What somebody agrees to when they tick. Up to 2,000 characters |
+| **How did you hear about us: the choices** | One on each line, twelve at most. **A friend** and **Other** are always offered after them |
+| **Ask for a prayer request** | A switch. On out of the box |
+| **QR code for people’s own phones** | A switch. Off out of the box |
+| **Make a new code** | Stops the old code at once and makes another. Only while the code is on |
+
+**Save** keeps the first four. Turning the code on happens at a press. Turning it off, and making a new one, ask first, because a code that has been printed stops working.
+
+### Newcomers list
+
+The heading is **Newcomers list**. Whoever holds `newcomers.manage` has **Add somebody** beside it.
+
+| Part | What it does |
+|---|---|
+| A line of numbers | How many people are on the list, and how many registered this month |
+| **Find a newcomer** | Searches names, phone numbers, emails, who invited them, and where they come from. A phone number is found however it was typed |
+| **Registered from** and **Up to** | Narrow the list to the days between them |
+| **How they heard** | Narrows it to one way of hearing, or to **Not said** |
+| **Export to Excel** | A spreadsheet of the people shown. See [The spreadsheet](#the-spreadsheet) |
+| **Import a file** | See [Importing a file](#importing-a-file). For `newcomers.manage` |
+| **Clear the filters** | Shows while anything is narrowed |
+
+The list is newest first, fifty at a time, with **Show 50 more** under it. A search looks through everybody, not only those drawn.
+
+Each line shows the name, the phone number, how they heard and the day. Press it to open:
+
+| What you see | Notes |
+|---|---|
+| **Phone** and **Email** | Each is a link that starts a call or an email |
+| **Registered** | The day |
+| **How they heard about us** | With who invited them, or how it was |
+| **Where they come from**, **A member of another church** | **Not said** where they left it |
+| **Photo consent** | **Yes**, **No** or **Not recorded**, with when they answered |
+| **How they registered** | On a phone handed to them, and by whom; on their own phone from the QR code; typed in; or brought in from a file |
+| **Prayer request** | Only when they wrote one |
+| **The consent wording they were shown** | A fold with the exact words, for anybody who answered on the form |
+| **Change** and **Remove** | For `newcomers.manage` |
+
+**Change** opens a sheet with what they gave. Their photo consent is shown and cannot be changed there: it is theirs to give, on the form. **Add somebody** opens the same sheet empty, with the day set to today.
+
+**Remove** takes them off at once and shows **Undo**. They wait in **Recently deleted** at the foot of the page, where they can be put back or deleted for good.
+
+### Importing a file
+
+**Import a file** takes a CSV file or an Excel file (`.xlsx`) of up to 5 MB. The first row names the columns.
+
+| Column | Needed | Also understood as |
+|---|---|---|
+| First Name | Yes | Name, Full Name |
+| Phone | Yes | Phone Number, Mobile |
+| Date Of Registration | No | Registered On, Date |
+| Last Name | No | Surname |
+| Email | No | Email Address |
+| Heard From | No | How did you hear about us |
+| Referrer | No | Referrer Name |
+| Other Details | No | Details |
+| Location | No | Where do you come from |
+| Member Of Another Church | No | Yes or No |
+| Prayer Request | No | Prayer |
+
+Before anything is kept, the sheet says what it found: how many people it will add, how many are already on the list, how many are in the file twice, and how many have no first name or no phone number. It shows the first three as it read them. Then **Import** adds them.
+
+- Somebody is **already on the list** when their first name and the last ten digits of their phone number match. They are left as they are, so the same file twice adds nobody.
+- A phone number of ten digits that begins with 7 gets its 0 back. A spreadsheet drops it.
+- A day is read as year-month-day, or as day/month/year. One that cannot be read becomes today.
+- Everybody brought in from a file shows **Photo consent** as **Not recorded**.
+
+### The spreadsheet
+
+**Export to Excel** makes `newcomers-` and the day, with one sheet, **Newcomers**. Its columns are Date Of Registration, First Name, Last Name, Phone, Email, Heard From, Referrer, Other Details, Location, Member Of Another Church, Photo Consent, Prayer Request and How They Registered. The first columns have the same names an import reads, so an export can be brought back in.
+
+It holds the people shown, so narrowing the list first narrows the file. It can be downloaded or emailed like [every export](/data/exports).
+
+## How it works
+
+### Two ways to the form
+
+```mermaid
+flowchart TD
+  A[Volunteer presses Start registration] --> B[Form opens with their pass]
+  B --> C[Newcomer fills it in]
+  Q[Newcomer scans the QR code] --> R[Form opens with the code's link]
+  R --> C
+  C --> D[Register]
+  D --> E[Welcome words]
+  E --> F[On the newcomers list]
+```
+
+- **With a pass.** The registration carries the name of whoever started it. A pass lasts twelve hours, and stops working the moment its holder may no longer register newcomers.
+- **With the QR code.** The registration carries no name. The code works for anybody who has it, so it is counted: forty registrations in ten minutes and four hundred in a day, after which the form asks people to try again in a few minutes. A phone that was handed over is not held to that.
+- **The form reads nothing about anybody.** It is sent the welcome words, the consent wording, the choices and whether to ask for a prayer request, and no more.
+
+### One press is one person
+
+The form makes a number for each person as it opens. Pressing **Register** twice, or pressing again after the signal dropped, sends the same number, and the database keeps one person.
+
+### The consent is theirs
+
+The tick is kept as yes or no, with the exact words they were shown and when. Changing the wording later changes nothing for people who have already registered. Nobody else can set it: somebody typed in or brought in from a file is **Not recorded**.
+
+### Live changes
+
+Somebody registering, being changed or being removed shows on an open list by itself. See [Live updates](/database/live-updates).
+
+## What it tells people
+
+Nothing. No notification and no email comes from these pages.
+
+## What is kept, and for how long
+
+| What | How long | Table |
+|---|---|---|
+| Everybody who registered, with what they gave | Until somebody with `newcomers.manage` removes them | `newcomers` |
+| Somebody who was removed | In Recently deleted for the days set in [Settings › General](/settings/general), then gone for good | `recycle_bin` |
+| What the form says, and the QR code's link | Always one row | `newcomer_form` |
+| A pass for the form | Twelve hours | `newcomer_form_passes` |
+
+- **No clock clears the list.**
+- If the person who registered somebody leaves the app, the newcomer stays and that name goes.
+- [Erase data](/settings/erase-data) does not touch the list.
+
+The tables are described in [Newcomers](/database/newcomers).
+
+## Settings that change this page
+
+| Setting | Where | What it does |
+|---|---|---|
+| Who registers newcomers | [Settings › Access & Privileges](/settings/access-and-privileges), or the card at the foot of the page | `newcomers.register`, which opens **Register** |
+| Who sees the list | The same places | `newcomers.view`, which opens **Newcomers list** |
+| Who keeps the list | The same places | `newcomers.manage`, which opens both |
+| The welcome words, the consent wording, the choices, the prayer request and the QR code | **What the form says**, on **Register** | See above |
+| How long Recently deleted keeps somebody | [Settings › General](/settings/general) | 30 days out of the box |
+| The names in the menu and on the tabs | [Settings › Menu](/settings/menu) | Renames the pages |
+
+## When something goes wrong
+
+| What happens | What you see |
+|---|---|
+| The form's link is off, replaced, or its pass has run out | **This form is not open**, and to ask one of the team or hand the phone back |
+| The form cannot be reached | **The form could not be opened**, and to check the connection |
+| **Register** is pressed with no first name or phone number | A red box by the button naming each, and each box is marked |
+| The phone number or the email does not look like one | The same box says which |
+| No signal when **Register** is pressed | **Could not reach the server. Check your connection and try again.** What was typed stays |
+| Too many people register from the QR code at once | **Many people are registering just now. Please try again in a few minutes, or ask one of the team.** |
+| A file has no First Name and Phone columns | **This file has no First Name and Phone columns. Its first row should name its columns.** |
+| A file cannot be read | **That file could not be read. Save it as CSV or as Excel (.xlsx) and choose it again.** |
+| A file is over 5 MB, or names more than 20,000 people | It says so, and to split it |
+| Somebody else removed the person first | **They are no longer on the list.** |
+| Anything else is refused | A red line by the button says why, and what was typed stays |
+
+## Where it lives in the code
+
+- `frontend/src/pages/NewcomersPage.tsx`
+- `frontend/src/pages/NewcomerFormPage.tsx`
+- `frontend/src/components/NewcomerFormCard.tsx`
+- `frontend/src/components/NewcomerSheets.tsx`
+- `frontend/src/components/RecentlyDeleted.tsx`
+- `frontend/src/components/PublicShell.tsx`
+- `frontend/src/lib/newcomers.ts`
+- `frontend/src/lib/pageOpening.ts`
+- `frontend/src/lib/pageAccess.ts`
+- `frontend/src/lib/permissionMatrix.ts`
+- `supabase/migrations/0460_newcomers_register_and_the_church_keeps_the_list.sql`

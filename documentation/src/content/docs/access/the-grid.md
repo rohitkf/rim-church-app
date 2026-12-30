@@ -414,6 +414,19 @@ These are about drawing the stage. The page is [Stage Layout](/screens/stage-lay
 
 - Each cell is only No or Yes. A team that draws the stage is given these by name in [Settings › Stage Layout](/settings/stage-layout).
 
+## Newcomers
+
+These are about people who are new to the church, and the list the church keeps of them. The pages are [Newcomers](/screens/newcomers).
+
+| Right | What it lets somebody do | Admin | Overwatch | Pastor | Team Head | Assisting Head | Team Coordinator | Team Member | Church Member |
+|---|---|---|---|---|---|---|---|---|---|
+| `newcomers.register` | **Register newcomers: open the page and start the form on your phone.** Opens the Register tab, and nothing of the list. | Yes | No | No | No | No | No | No | No |
+| `newcomers.view` | **See the newcomers list, search it and export it.** Opens the Newcomers list tab. | Yes | No | No | No | No | No | No | No |
+| `newcomers.manage` | **Keep the newcomers list: change, remove and import people, and set what the form says.** Opens both tabs, reads the list and starts the form. | Yes | No | No | No | No | No | No | No |
+
+- Each cell is only No or Yes.
+- Somebody who holds only one of the first two sees no tabs, only their own page.
+
 ## Church feedback
 
 These are about what people say about the church itself, with their name or without. The page is [Church Feedback](/screens/church-feedback).
@@ -592,6 +605,7 @@ Where there is no room for the whole sentence, a right is shown by two or three 
 | Clock in | **See clock-ins** (`clockin.view`), **Approve clock-in requests** (`clockin.approve`) |
 | Prayer | **Read private requests** (`prayer.pastoral`), **Ask people to pray** (`prayer.assign`) |
 | Stage Layout | **Add to the stage** (`stage.add`), **Edit the stage** (`stage.edit`), **Delete from the stage** (`stage.delete`), **Comment on the stage** (`stage.comment`), **Keep templates** (`stage.templates`) |
+| Newcomers | **Register newcomers** (`newcomers.register`), **See the newcomers list** (`newcomers.view`), **Keep the newcomers list** (`newcomers.manage`) |
 | Church feedback | **Send church feedback** (`voice.send`), **Read church feedback** (`voice.manage`) |
 | Feedback | **Send feedback** (`feedback.send`), **Read feedback** (`feedback.manage`), **Feedback settings** (`settings.feedback`) |
 | Settings & the keys | **Permissions** (`app.permissions`), **Make Admins** (`people.admins`), **Remove Admins** (`people.unadmin`), **Give roles** (`people.roles`), **Page settings** (`settings.pages`), **General settings** (`settings.general`), **Menu** (`settings.menu`), **Overwatch settings** (`settings.overwatch`), **Stage settings** (`settings.stage`), **Clock-in settings** (`settings.clockin`), **Prayer settings** (`settings.prayer`), **App logo** (`settings.logo`), **App notices** (`settings.notices`), **Open when closed** (`app.open_when_closed`), **App health** (`settings.health`), **Video link** (`settings.video`), **Erase data** (`settings.erase`), **Controls on each page** (`app.page_controls`), **Email exports** (`app.email_exports`) |

@@ -154,6 +154,7 @@ Teams, roles, members, service templates, inventory, accounts, clock-ins and tea
 | [Giving records](/screens/giving-records) | All of them |
 | [Guest pastors](/screens/guest-pastors) and the [staff rota](/screens/staff-rota) | All of them |
 | The [church card's record](/screens/church-card) | The cards and every line. A name stays when its account goes |
+| The [newcomers list](/screens/newcomers) | Everybody on it, and what the form says. The name of whoever registered somebody goes with that account |
 | Invitations and [households](/screens/families) | A household loses the members whose accounts are gone |
 | Uploaded files | Pictures and papers in the [file store](/data/files) are not touched by this room |
 

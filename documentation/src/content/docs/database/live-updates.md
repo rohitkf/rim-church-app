@@ -313,6 +313,13 @@ The first column is the table. The second is what refreshes when it changes. The
 | [`church_card_events`](/database/church-card#church_card_events) | Church Card Tracker: the record |
 | [`church_card_offers`](/database/church-card#church_card_offers) | Church Card Tracker, and the reminders on the Dashboard |
 
+### Newcomers
+
+| Table | What refreshes |
+| --- | --- |
+| [`newcomers`](/database/newcomers#newcomers) | The Newcomers list |
+| [`newcomer_form`](/database/newcomers#newcomer_form) | Register: the QR code, and what the form says |
+
 ### Staff and guest pastors
 
 | Table | What refreshes |

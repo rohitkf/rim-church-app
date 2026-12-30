@@ -98,6 +98,8 @@ Pages are in the order of the menu. The names are the app's own. The church can 
 | [Purchase Requests](/screens/purchase-requests) | `/purchases` | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | No |
 | [Church Card Tracker](/screens/church-card) | `/church-card` | Yes | Yes | No | Yes | No | No | No | No | No |
 | [Arrivals](/screens/arrivals) | `/on-my-way` | Yes | Yes | Yes | Yes | No | No | No | No | No |
+| [Newcomers: Register](/screens/newcomers) | `/newcomers` | Yes | Yes | No | No | No | No | No | No | No |
+| [Newcomers list](/screens/newcomers#newcomers-list) | `/newcomers-list` | Yes | Yes | No | No | No | No | No | No | No |
 | [Clock In](/screens/clock-in) | `/clock-in` | Yes | Yes | Yes | No | No | No | No | No | No |
 | [Volunteers](/screens/volunteers) | `/volunteers` | Yes | Yes | No | No | No | No | No | No | No |
 | [Families](/screens/families) | `/families` | Yes | Yes | No | Yes | No | No | No | No | No |
@@ -153,6 +155,8 @@ The Owner can see and change this on the page itself, in [the card at its foot](
 | Giving Records | `giving.records` | None. Opens by the right | No. By the right, like anybody else | **Database** |
 | Purchase Requests | `inv.purchase_ask`, `inv.purchase_decide`, `buy.approve`, `buy.purchase`, `buy.office` | None. Opens by any one of the rights | Yes | **Database.** Each right reads its own part. Overwatch reads all that were sent and changes none. Somebody named on a request that was sent opens the page for it, on a team or not |
 | Church Card Tracker | `card.hold`, `card.manage` | None. Opens by either right | No. By the right, like anybody else | **Database.** Somebody on the card list reads who has the card now. The record needs `card.manage` |
+| Newcomers: Register | `newcomers.register`, `newcomers.manage` | None. Opens by either right | No. By the right, like anybody else | **Database.** The form's wording, and a pass for the form, go only to whoever holds one of them |
+| Newcomers list | `newcomers.view`, `newcomers.manage` | None. Opens by either right | No. By the right, like anybody else | **Database.** Nobody is sent a row of the list without one of them |
 | Arrivals | `page.on_my_way` | Teams, Heads, Admins, Owner | Yes | **Database.** Everybody else gets only the teams they are on |
 | Clock In | `clockin.view` | None. Opens by the right | Yes | **Database.** Everybody else reads only their own clock-ins |
 | Volunteers | `page.volunteers` | Teams, Heads, Admins, Owner | Yes | **Database, in part.** Who is on which team and who holds which role follow the page. Contact, visa and DBS details each have their own right |
