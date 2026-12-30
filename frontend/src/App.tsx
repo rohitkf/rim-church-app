@@ -295,6 +295,7 @@ const router = createBrowserRouter(
             <Route path="/church-feedback" lazy={page(() => import('./pages/ChurchFeedbackPage'), 'ChurchFeedbackPage')} />
             {/* Newcomers (0460): starting the form for whoever may register them, and the list for whoever keeps it. */}
             <Route path="/newcomers" lazy={page(() => import('./pages/NewcomersPage'), 'NewcomersRegisterPage')} />
+            <Route path="/newcomers-day" lazy={page(() => import('./pages/NewcomersPage'), 'NewcomersDayPage')} />
             <Route path="/newcomers-list" lazy={page(() => import('./pages/NewcomersPage'), 'NewcomersListPage')} />
             {/* Where everything stands on the morning, one workspace per service (0155–0158). */}
             <Route path="/stage" lazy={page(() => import('./pages/StageLayoutIndexPage'), 'StageLayoutIndexPage')} />

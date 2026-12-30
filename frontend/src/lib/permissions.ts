@@ -208,6 +208,8 @@ export const CATALOG = {
   // Newcomers (0460): starting their form, reading the list, and keeping it. The Owner's and an Admin's to begin with.
   'newcomers.register': given('none'),
   'newcomers.view': given('none'),
+  // One day's registrations and no more (0461).
+  'newcomers.day': given('none'),
   'newcomers.manage': given('none'),
   // Everybody's contact details and households, and everybody's visa and
   // DBS details (0277): the Owner's alone until the Owner says otherwise.

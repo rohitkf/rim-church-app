@@ -188,6 +188,7 @@ const PAGE_ROW: Record<string, string> = {
   '/church-card': 'Open the Church Card Tracker',
   '/church-feedback': 'Open Church Feedback',
   '/newcomers': 'Open Newcomers, to register people',
+  '/newcomers-day': 'Open Newcomers by day',
   '/newcomers-list': 'Open the Newcomers list',
   '/calls': 'Open Call Requests',
   '/diary': 'Open the Pastor’s Diary',
@@ -1341,7 +1342,7 @@ export const PERMISSIONS: PermissionArea[] = [
   },
   {
     area: 'Newcomers',
-    pages: ['/newcomers', '/newcomers-list'],
+    pages: ['/newcomers', '/newcomers-day', '/newcomers-list'],
     about:
       'People new to the church fill in a form on a phone handed to them, or on their own from the church’s QR code. The form reads nothing about anybody. What they said about photographs is kept with the words they were shown.',
     capabilities: [
@@ -1350,7 +1351,14 @@ export const PERMISSIONS: PermissionArea[] = [
         key: 'newcomers.register',
         short: 'Register newcomers',
         can: granted('newcomers.register'),
-        note: 'The Owner always, and an Admin out of the box (0460). It opens the Newcomers page and nothing of the list: somebody with only this sees no tabs.',
+        note: 'The Owner always, and an Admin out of the box (0460). It opens the Register tab and nothing of who has registered: somebody with only this sees no tabs.',
+      },
+      {
+        action: 'See the newcomers of a day: who registered on one day, and move between the days',
+        key: 'newcomers.day',
+        short: 'See the newcomers of a day',
+        can: granted('newcomers.day'),
+        note: 'The Owner always, and an Admin out of the box (0461). It opens the By day tab: everything each person gave but a prayer request, one day at a time, with nothing to search, export or change. Whoever sees or keeps the whole list has this tab too.',
       },
       {
         action: 'See the newcomers list, search it and export it',

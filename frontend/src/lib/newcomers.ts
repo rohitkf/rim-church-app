@@ -64,6 +64,33 @@ export async function fetchNewcomers(): Promise<Newcomer[]> {
   return z.array(newcomerSchema).parse(data ?? [])
 }
 
+/** Everybody who registered on one day (0461), the latest first. The prayer request comes empty to whoever holds only that tab. */
+export async function fetchNewcomersOn(day: string): Promise<Newcomer[]> {
+  const { data, error } = await supabase.rpc('newcomers_on', { p_day: day })
+  if (error) throw error
+  return z.array(newcomerSchema).parse(data ?? [])
+}
+
+const daySchema = z.object({ day: z.string(), people: z.number() })
+export type NewcomerDay = z.infer<typeof daySchema>
+
+/** The days anybody registered on, the latest first, with how many. */
+export async function fetchNewcomerDays(): Promise<NewcomerDay[]> {
+  const { data, error } = await supabase.rpc('newcomers_days')
+  if (error) throw error
+  return z.array(daySchema).parse(data ?? [])
+}
+
+/** A day out of an address (`?day=`), or `today` where it names none there is, or one still to come. */
+export function dayOrToday(asked: string | null, today: string): string {
+  return asked && dayFromCell(asked) === asked && asked <= today ? asked : today
+}
+
+/** The nearest day somebody registered on before this one, and after it: what the arrows go to. `days` is latest first. */
+export function daysEitherSide(days: readonly NewcomerDay[], day: string): { earlier: NewcomerDay | null; later: NewcomerDay | null } {
+  return { earlier: days.find((d) => d.day < day) ?? null, later: [...days].reverse().find((d) => d.day > day) ?? null }
+}
+
 export const fullName = (n: Pick<Newcomer, 'first_name' | 'last_name'>) => [n.first_name, n.last_name].filter(Boolean).join(' ')
 export const consentWord = (consent: boolean | null) => (consent === null ? 'Not recorded' : consent ? 'Yes' : 'No')
 export const yesNo = (value: boolean | null) => (value === null ? '' : value ? 'Yes' : 'No')

@@ -63,6 +63,11 @@ export type NavItem = DockItem & {
    * page's own name already covers what is inside (Set Lists, with Songs).
    */
   family?: string
+  /**
+   * What its tab says, where the page's own name is too long for a strip of three on a phone: "By day" for
+   * Newcomers by day. The page keeps its whole name everywhere else, and a name the church gives it wins.
+   */
+  tabLabel?: string
 }
 
 /**
@@ -134,7 +139,7 @@ export function pageTabs(
   const hostItem = family[0]
   return {
     name: names[entryNameKey(hostItem.to)] ?? hostItem.family ?? names[hostItem.to] ?? hostItem.label,
-    tabs: open.map((i) => ({ to: i.to, label: names[i.to] ?? i.label })),
+    tabs: open.map((i) => ({ to: i.to, label: names[i.to] ?? i.tabLabel ?? i.label })),
   }
 }
 
@@ -303,10 +308,12 @@ export const NAV_ITEMS: NavItem[] = [
   // (they clock in from the Dashboard).
   { to: '/clock-in', label: 'Clock In', icon: MapPinIcon, group: 'Attendance' },
   // People new to the church (0460): starting their form on a phone, and beside it the list of everybody who
-  // has registered, for whoever keeps it. Under who came, since People & Guests has its five. The tab says Register:
-  // anything longer is cut short on the narrowest phone.
-  { to: '/newcomers', label: 'Register', icon: UserPlusIcon, group: 'Attendance', family: 'Newcomers' },
-  { to: '/newcomers-list', label: 'Newcomers list', icon: ListIcon, group: 'Attendance', within: '/newcomers', tab: true },
+  // has registered, for whoever keeps it. Under who came, since People & Guests has its five. Between them, one day's
+  // registrations for whoever is given that and no more (0461). Three tabs share a phone's width, so each says less
+  // than its page is called (`tabLabel`).
+  { to: '/newcomers', label: 'Register newcomers', tabLabel: 'Register', icon: UserPlusIcon, group: 'Attendance', family: 'Newcomers' },
+  { to: '/newcomers-day', label: 'Newcomers by day', tabLabel: 'By day', icon: CalendarIcon, group: 'Attendance', within: '/newcomers', tab: true },
+  { to: '/newcomers-list', label: 'Newcomers list', tabLabel: 'Full list', icon: ListIcon, group: 'Attendance', within: '/newcomers', tab: true },
 
   // The church's people and its guests, for whoever keeps their records.
   //

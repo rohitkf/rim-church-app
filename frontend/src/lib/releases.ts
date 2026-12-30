@@ -62,7 +62,7 @@ export const RELEASES: Release[] = [
     points: [
       'Press Start registration and hand your phone over. They are welcomed, and hand it back.',
       'With the QR code on, people can register on their own phones.',
-      'The Newcomers list tab has everybody, to search, export and import.',
+      'By day shows who registered on one day. Full list has everybody, to search, export and import.',
     ],
     link: { to: '/newcomers', label: 'Newcomers' },
     page: '/newcomers',

@@ -10,6 +10,8 @@ import {
   choicesFromText,
   consentWord,
   dayFromCell,
+  dayOrToday,
+  daysEitherSide,
   filterNewcomers,
   formAddress,
   heardChoices,
@@ -135,6 +137,23 @@ describe('the list', () => {
     for (const column of ['last_name', 'email', 'referrer', 'other_details', 'location', 'prayer_request'] as const) expect(migration).toContain(`${column} text check (char_length(${column}) <= ${MOST[column]})`)
     const kept = /source text not null default 'form' check \(source in \(([^)]+)\)\)/.exec(migration)![1].split(',').map((s) => s.trim().replace(/'/g, ''))
     expect(kept).toEqual([...SOURCES])
+  })
+})
+
+describe('one day’s registrations', () => {
+  const days = [{ day: '2026-12-27', people: 12 }, { day: '2026-12-20', people: 9 }, { day: '2024-06-22', people: 31 }]
+
+  it('goes to the nearest day somebody registered on, either side', () => {
+    expect(daysEitherSide(days, '2026-12-25')).toEqual({ earlier: days[1], later: days[0] })
+    expect(daysEitherSide(days, '2026-12-20')).toEqual({ earlier: days[2], later: days[0] })
+    expect(daysEitherSide(days, '2026-12-30')).toEqual({ earlier: days[0], later: null })
+    expect(daysEitherSide(days, '2024-01-01')).toEqual({ earlier: null, later: days[2] })
+    expect(daysEitherSide([], '2026-12-30')).toEqual({ earlier: null, later: null })
+  })
+
+  it('takes a day from an address only when it is one', () => {
+    expect(dayOrToday('2026-12-27', '2026-12-30')).toBe('2026-12-27')
+    for (const bad of [null, '', 'today', '2026-02-31', '27/12/2026', '2026-12-27T10:00', "2026-12-27'; drop", '2026-12-31', '2099-01-01']) expect(dayOrToday(bad, '2026-12-30'), String(bad)).toBe('2026-12-30')
   })
 })
 

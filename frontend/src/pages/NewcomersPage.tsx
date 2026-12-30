@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Chevron } from '../components/Collapsible'
 import { DateField } from '../components/DateTimeFields'
@@ -11,8 +11,10 @@ import { QrCode } from '../components/QrCode'
 import { QueryState } from '../components/QueryState'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
 import { Select } from '../components/Select'
+import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons'
 import { ActionButton, ActionLink, Field, FieldGroup, Overlay, PageHeader, Pill, Tile } from '../components/Surface'
 import { humanError } from '../lib/humanError'
+import { todayIso } from '../lib/monthGrid'
 import {
   FRIEND,
   NEWCOMERS_KEY,
@@ -20,10 +22,14 @@ import {
   NO_FILTER,
   OTHER,
   consentWord,
+  dayOrToday,
+  daysEitherSide,
   exportFileName,
   fetchFormPass,
   fetchFormSettings,
+  fetchNewcomerDays,
   fetchNewcomers,
+  fetchNewcomersOn,
   filterNewcomers,
   formAddress,
   fullName,
@@ -147,7 +153,127 @@ function CodeTile({ address, welcome }: { address: string; welcome: string }) {
 
 const longDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(READER_LOCALE, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const shortDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
+/** When in the day they registered, where the row was made as they did: one brought in from a file was made when the file was. */
+const timeOf = (n: Newcomer) => (n.source === 'import' ? '' : new Date(n.created_at).toLocaleTimeString(READER_LOCALE, { hour: 'numeric', minute: '2-digit' }))
 const moment = (iso: string) => new Date(iso).toLocaleString(READER_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+const people = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'person' : 'people'}`
+
+/**
+ * The newcomers of one day (0461), for whoever is given that and no more. The Owner, 30 December 2026: "another tab
+ * where people given access can see the list of the new comers registered that day (can move the dates as well)".
+ *
+ * It opens on today. The arrows go to the nearest day somebody registered on, since most days nobody does; any day
+ * can be chosen. The day is on the address, so a page opened again is where it was left. Nothing here is searched or
+ * exported, and whoever holds only this tab is not sent what anybody asked prayer for (the database leaves it out).
+ * Whoever keeps the list can change or remove somebody from here as well.
+ */
+export function NewcomersDayPage() {
+  const { can } = usePermissions()
+  const queryClient = useQueryClient()
+  const manages = can('newcomers.manage')
+  const [today] = useState(() => todayIso())
+  const [params, setParams] = useSearchParams()
+  const day = dayOrToday(params.get('day'), today)
+  const go = (next: string) => setParams(next === today ? {} : { day: next }, { replace: true })
+  const days = useQuery({ queryKey: [...NEWCOMERS_KEY, 'days'], queryFn: fetchNewcomerDays })
+  const list = useQuery({ queryKey: [...NEWCOMERS_KEY, 'day', day], queryFn: () => fetchNewcomersOn(day) })
+  const settings = useQuery({ queryKey: NEWCOMER_FORM_KEY, queryFn: fetchFormSettings, enabled: manages })
+  const [editing, setEditing] = useState<Newcomer | null>(null)
+  const { earlier, later } = daysEitherSide(days.data ?? [], day)
+  const here = list.data ?? []
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: NEWCOMERS_KEY }), queryClient.invalidateQueries({ queryKey: RECYCLE_BIN_KEY })])
+
+  return (
+    <div className="max-w-3xl">
+      <PageHeader title="Newcomers by day" description="Who registered as new to the church on one day. It opens on today." />
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <FieldGroup label="Day">
+            <DateField value={day} onChange={(next) => next && go(next)} label="Day" max={today} />
+          </FieldGroup>
+          {/* Under the day, not either side of it: three across leave a phone too little room for the date. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <ActionButton
+              tone="quiet"
+              size="sm"
+              disabled={!earlier}
+              glyph={<ChevronLeftIcon width={16} height={16} aria-hidden="true" />}
+              aria-label={earlier ? `Earlier: ${longDay(earlier.day)}, ${people(earlier.people)}` : 'Nobody registered on an earlier day'}
+              onClick={() => earlier && go(earlier.day)}
+            >
+              Earlier
+            </ActionButton>
+            <ActionButton
+              tone="quiet"
+              size="sm"
+              disabled={!later}
+              glyph={<ChevronRightIcon width={16} height={16} aria-hidden="true" />}
+              aria-label={later ? `Later: ${longDay(later.day)}, ${people(later.people)}` : 'Nobody registered on a later day'}
+              onClick={() => later && go(later.day)}
+            >
+              Later
+            </ActionButton>
+            {day !== today && (
+              <ActionButton tone="ghost" size="sm" className="ml-auto" onClick={() => go(today)}>
+                Back to today
+              </ActionButton>
+            )}
+          </div>
+          <p className="text-label-md text-on-surface-variant">Earlier and Later go to the nearest day somebody registered on.</p>
+        </div>
+
+        <QueryState isLoading={notRead(list)} error={list.data ? null : list.error}>
+          <div className="flex flex-col gap-3">
+            <p role="status" className="text-body-md text-on-surface" data-tour="newcomers-day-count">
+              {here.length > 0 ? (
+                <>
+                  <span className="font-semibold">{people(here.length)}</span> registered on {longDay(day)}
+                </>
+              ) : (
+                <>Nobody registered on {longDay(day)}</>
+              )}
+              {day === today && <span className="text-on-surface-variant"> · today</span>}
+            </p>
+            {here.length === 0 ? (
+              <Tile>
+                <p className="text-body-md text-on-surface-variant">{day === today ? 'They show here as soon as somebody does.' : 'Choose another day, or use the arrows.'}</p>
+                {earlier && (
+                  <ActionButton tone="quiet" size="sm" className="mt-4" onClick={() => go(earlier.day)}>
+                    Go to {shortDay(earlier.day)}: {people(earlier.people)}
+                  </ActionButton>
+                )}
+              </Tile>
+            ) : (
+              <Tile as="section" aria-label={`Newcomers on ${longDay(day)}`} padded={false}>
+                <ul className="divide-y divide-outline-variant">
+                  {here.map((n) => (
+                    <PersonRow
+                      key={n.id}
+                      person={n}
+                      aside={timeOf(n)}
+                      onEdit={manages ? () => setEditing(n) : undefined}
+                      onRemove={
+                        manages
+                          ? async () => {
+                              await removeNewcomer(n.id)
+                              await refresh()
+                              deletedWithUndo(`${fullName(n)} removed from the list`, 'newcomer', n.id, refresh)
+                            }
+                          : undefined
+                      }
+                    />
+                  ))}
+                </ul>
+              </Tile>
+            )}
+          </div>
+        </QueryState>
+      </div>
+      {editing && <NewcomerSheet key={editing.id} person={editing} choices={settings.data?.heard_from ?? []} onClose={() => setEditing(null)} onSaved={refresh} />}
+    </div>
+  )
+}
 
 /** How many of the list are drawn at once: the rest are a press away, and a search looks through all of them. */
 const PAGE = 50
@@ -276,6 +402,7 @@ export function NewcomersListPage() {
                       <PersonRow
                         key={n.id}
                         person={n}
+                        aside={shortDay(n.registered_on)}
                         onEdit={manages ? () => setSheet(n) : undefined}
                         onRemove={
                           manages
@@ -325,7 +452,7 @@ function Fact({ label, wide = false, children }: { label: string; wide?: boolean
 }
 
 /** One person on the list: their name, number and day while shut, and everything they gave a press away. */
-function PersonRow({ person: n, onEdit, onRemove }: { person: Newcomer; onEdit?: () => void; onRemove?: () => Promise<void> }) {
+function PersonRow({ person: n, aside, onEdit, onRemove }: { person: Newcomer; /** Beside the name while shut: the day on the list, the time of day on a day's own page. */ aside: string; onEdit?: () => void; onRemove?: () => Promise<void> }) {
   const errorText = useErrorText()
   const id = useId()
   const [open, setOpen] = useState(false)
@@ -342,7 +469,7 @@ function PersonRow({ person: n, onEdit, onRemove }: { person: Newcomer; onEdit?:
             {n.heard_from && <> · {heardLabel(n.heard_from)}</>}
           </span>
         </span>
-        <span className="shrink-0 pt-0.5 font-mono text-label-sm tabular text-on-surface-variant">{shortDay(n.registered_on)}</span>
+        {aside && <span className="shrink-0 pt-0.5 font-mono text-label-sm tabular text-on-surface-variant">{aside}</span>}
         <span className="pt-0.5 text-body-lg">
           <Chevron open={open} />
         </span>

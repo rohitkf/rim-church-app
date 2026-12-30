@@ -7,12 +7,13 @@ sidebar:
 
 Newcomers is for people who are new to the church. A volunteer starts a form on their own phone and hands the phone over. The newcomer fills it in, is welcomed, and hands it back. What they gave goes straight onto a list that only a few people can read.
 
-It is one entry in the menu, **Newcomers**, under **Attendance**. It has two tabs, and each is a page of its own behind its own right:
+It is one entry in the menu, **Newcomers**, under **Attendance**. It has three tabs, and each is a page of its own behind its own right:
 
 | Tab | Address | What it is for |
 |---|---|---|
 | **Register** | `/newcomers` | Starting the form, showing the QR code, and setting what the form says |
-| **Newcomers list** | `/newcomers-list` | Everybody who has registered: finding, reading, exporting and keeping the list |
+| **By day** | `/newcomers-day` | Who registered on one day, today to begin with |
+| **Full list** | `/newcomers-list` | Everybody who has registered: finding, reading, exporting and keeping the list |
 
 The form itself is outside the app, with no menu round it:
 
@@ -22,26 +23,28 @@ The form itself is outside the app, with no menu round it:
 | `/welcome/:link` with the QR code's link on the end | Anybody, with no account, while the QR code is on |
 | `/welcome` | A window that is signed in as somebody who may register newcomers |
 
-Somebody who may open only one of the two tabs sees no tabs at all, only that page.
+The pages themselves are called **Register newcomers**, **Newcomers by day** and **Newcomers list**. Their tabs say less, so that three fit across a phone.
+
+Somebody who may open only one of the tabs sees no tabs at all, only that page.
 
 ## Who can open it
 
-| Who | Register | Newcomers list |
-|---|---|---|
-| Owner | Yes, always | Yes, always |
-| Admin | Yes | Yes |
-| Overwatch | No | No |
-| Pastor | No | No |
-| Team Head | No | No |
-| Assisting Head | No | No |
-| Team Coordinator | No | No |
-| Team Member | No | No |
-| Church Member | No | No |
-| Signed out | No | No |
+| Who | Register | By day | Full list |
+|---|---|---|---|
+| Owner | Yes, always | Yes, always | Yes, always |
+| Admin | Yes | Yes | Yes |
+| Overwatch | No | No | No |
+| Pastor | No | No | No |
+| Team Head | No | No | No |
+| Assisting Head | No | No | No |
+| Team Coordinator | No | No | No |
+| Team Member | No | No | No |
+| Church Member | No | No | No |
+| Signed out | No | No | No |
 
-- There is no right for opening either page. **Register** opens to whoever holds `newcomers.register` or `newcomers.manage`. **Newcomers list** opens to whoever holds `newcomers.view` or `newcomers.manage`.
+- There is no right for opening any of the pages. **Register** opens to whoever holds `newcomers.register` or `newcomers.manage`. **By day** opens to whoever holds `newcomers.day`, `newcomers.view` or `newcomers.manage`. **Full list** opens to whoever holds `newcomers.view` or `newcomers.manage`.
 - The church gives those in [Access & Privileges](/settings/access-and-privileges), to any role, a team or one person by name. The same choices are in the card at the foot of each tab, for whoever may see that card.
-- **The database enforces who reads the list.** Nobody is sent a row of it without `newcomers.view` or `newcomers.manage`.
+- **The database enforces who reads the list.** Nobody is sent a row of it without `newcomers.view` or `newcomers.manage`, or one day's rows without `newcomers.day`.
 
 ## Who can do what
 
@@ -50,13 +53,16 @@ These are the values out of the box.
 | Action | Owner | Admin | Everybody else | Right |
 |---|---|---|---|---|
 | Start the form on their phone, and see the QR code | Yes | Yes | No | `newcomers.register` |
-| Read the list, search it and export it | Yes | Yes | No | `newcomers.view` |
+| See who registered on one day, and move between the days | Yes | Yes | No | `newcomers.day` |
+| Read the whole list, search it and export it | Yes | Yes | No | `newcomers.view` |
 | Add, change and remove people, and import a file | Yes | Yes | No | `newcomers.manage` |
 | Set the welcome words, the consent wording and the choices | Yes | Yes | No | `newcomers.manage` |
 | Turn the QR code on or off, or make a new one | Yes | Yes | No | `newcomers.manage` |
 | Put back or delete for good what was removed | Yes | Yes | No | `newcomers.manage` |
 
-Whoever holds `newcomers.manage` can also read the list and start the form, without the other two rights.
+Whoever holds `newcomers.manage` can also read the list and start the form, without the other rights. Whoever holds `newcomers.view` or `newcomers.manage` has **By day** too.
+
+Somebody who holds only `newcomers.day` is never sent a prayer request. The form tells people that only those who look after newcomers read it, and that is whoever sees the whole list.
 
 ## What is on the page
 
@@ -116,16 +122,32 @@ A folded card on **Register**, for whoever holds `newcomers.manage`.
 |---|---|
 | **Welcome words** | What fills the screen after somebody registers. Up to 80 characters. Out of the box: "Welcome to Rehoboth" |
 | **Consent wording, beside the tick** | What somebody agrees to when they tick. Up to 2,000 characters |
-| **How did you hear about us: the choices** | One on each line, twelve at most. **A friend** and **Other** are always offered after them |
+| **How did you hear about us: your own choices** | One on each line, twelve at most. **A friend** and **Other** are always on the form after them and are not typed here. Under the box, a line says everything the form offers, in order |
 | **Ask for a prayer request** | A switch. On out of the box |
 | **QR code for people’s own phones** | A switch. Off out of the box |
 | **Make a new code** | Stops the old code at once and makes another. Only while the code is on |
 
 **Save** keeps the first four. Turning the code on happens at a press. Turning it off, and making a new one, ask first, because a code that has been printed stops working.
 
+### By day
+
+The heading is **Newcomers by day**. It opens on today.
+
+| Part | What it does |
+|---|---|
+| **Day** | The day shown. Press it to choose any day up to today |
+| **Earlier** and **Later** | Go to the nearest day before or after on which somebody registered. Greyed out when there is none |
+| **Back to today** | Shows on any day but today |
+| A line of numbers | How many people registered that day, or **Nobody registered on** and the day |
+| The people | The latest first. Beside each name is the time they registered, except for somebody brought in from a file |
+
+Press a name to open it, as on the full list. A prayer request shows only to whoever may see the whole list. **Change** and **Remove** are there for whoever holds `newcomers.manage`.
+
+On a day nobody registered, a button offers the last day somebody did. The day is part of the address, so the page opens again where it was left. Nothing on this tab can be searched or exported.
+
 ### Newcomers list
 
-The heading is **Newcomers list**. Whoever holds `newcomers.manage` has **Add somebody** beside it.
+The heading is **Newcomers list**. Its tab says **Full list**. Whoever holds `newcomers.manage` has **Add somebody** beside it.
 
 | Part | What it does |
 |---|---|
@@ -217,7 +239,7 @@ The tick is kept as yes or no, with the exact words they were shown and when. Ch
 
 ### Live changes
 
-Somebody registering, being changed or being removed shows on an open list by itself. See [Live updates](/database/live-updates).
+Somebody registering, being changed or being removed shows on an open list, and on an open day, by itself. See [Live updates](/database/live-updates).
 
 ## What it tells people
 
@@ -243,8 +265,9 @@ The tables are described in [Newcomers](/database/newcomers).
 | Setting | Where | What it does |
 |---|---|---|
 | Who registers newcomers | [Settings › Access & Privileges](/settings/access-and-privileges), or the card at the foot of the page | `newcomers.register`, which opens **Register** |
-| Who sees the list | The same places | `newcomers.view`, which opens **Newcomers list** |
-| Who keeps the list | The same places | `newcomers.manage`, which opens both |
+| Who sees one day's registrations | The same places | `newcomers.day`, which opens **By day** |
+| Who sees the list | The same places | `newcomers.view`, which opens **Full list** and **By day** |
+| Who keeps the list | The same places | `newcomers.manage`, which opens all three |
 | The welcome words, the consent wording, the choices, the prayer request and the QR code | **What the form says**, on **Register** | See above |
 | How long Recently deleted keeps somebody | [Settings › General](/settings/general) | 30 days out of the box |
 | The names in the menu and on the tabs | [Settings › Menu](/settings/menu) | Renames the pages |
@@ -278,3 +301,4 @@ The tables are described in [Newcomers](/database/newcomers).
 - `frontend/src/lib/pageAccess.ts`
 - `frontend/src/lib/permissionMatrix.ts`
 - `supabase/migrations/0460_newcomers_register_and_the_church_keeps_the_list.sql`
+- `supabase/migrations/0461_newcomers_by_the_day.sql`

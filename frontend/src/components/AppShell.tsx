@@ -76,6 +76,7 @@ const WASH: Record<string, string> = {
   '/settings': 'var(--color-accent-indigo)',
   '/church-feedback': 'var(--color-accent-green)',
   '/newcomers': 'var(--color-accent-teal)',
+  '/newcomers-day': 'var(--color-accent-teal)',
   '/newcomers-list': 'var(--color-accent-teal)',
   '/feedback': 'var(--color-accent-indigo)',
   '/calls': 'var(--color-accent-green)',

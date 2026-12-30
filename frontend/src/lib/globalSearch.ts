@@ -134,6 +134,7 @@ export const PAGE_WORDS: Record<string, { detail: string; also: string }> = {
   '/team-chat': { detail: 'Each team’s own room', also: 'team chat room talk messages' },
   '/polls': { detail: 'Questions asked of a team, and the answers', also: 'polls vote question survey' },
   '/newcomers': { detail: 'Hand somebody new the form to register', also: 'newcomer new comer first time visitor register registration welcome form consent qr code' },
+  '/newcomers-day': { detail: 'Who registered as new on one day, today to begin with', also: 'newcomers new comers visitors today this sunday by day date who came registered' },
   '/newcomers-list': { detail: 'Everybody who has registered as new, to search and export', also: 'newcomers new comers visitors list data search export import phone email consent prayer request' },
   '/church-feedback': { detail: 'Say what you think of the church, with your name or without', also: 'church feedback suggestion comment complaint thank you anonymous services worship preaching' },
   '/feedback': { detail: 'Report a bug or suggest an improvement', also: 'feedback bug report suggestion idea improvement problem broken' },

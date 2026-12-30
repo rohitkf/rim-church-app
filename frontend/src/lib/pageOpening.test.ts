@@ -65,6 +65,13 @@ describe('claims, purchases and the staff rota (0416 to 0418)', () => {
     expect(who('/newcomers-list', { 'newcomers.register': { member: 'all' } })).toEqual(['owner', 'admin'])
     expect(opens('pastor', '/newcomers-list', { 'newcomers.view': { pastor: 'all' } })).toBe(true)
     expect(opens('pastor', '/newcomers', { 'newcomers.view': { pastor: 'all' } })).toBe(false)
+    // One day's registrations (0461): by its own right, or by either that reads the whole list. It opens nothing else.
+    expect(who('/newcomers-day', {})).toEqual(['owner', 'admin'])
+    expect(who('/newcomers-day', { 'newcomers.day': { member: 'all' } })).toEqual(['owner', 'admin', 'head', 'member'])
+    expect(who('/newcomers-list', { 'newcomers.day': { member: 'all' } })).toEqual(['owner', 'admin'])
+    expect(who('/newcomers', { 'newcomers.day': { member: 'all' } })).toEqual(['owner', 'admin'])
+    expect(opens('pastor', '/newcomers-day', { 'newcomers.view': { pastor: 'all' } })).toBe(true)
+    expect(opens('pastor', '/newcomers-day', { 'newcomers.register': { pastor: 'all' } })).toBe(false)
     // Whoever keeps the list has both: the form's wording is set on the first.
     expect(opens('pastor', '/newcomers', { 'newcomers.manage': { pastor: 'all' } })).toBe(true)
     expect(opens('admin', '/newcomers-list', { 'newcomers.view': { admin: 'none' }, 'newcomers.manage': { admin: 'none' } })).toBe(false)
