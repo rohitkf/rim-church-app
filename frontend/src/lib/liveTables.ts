@@ -279,6 +279,9 @@ export const LIVE_TABLES: LiveTable[] = [
   // Sent, answered, taken back: the Admins' list moves as it happens.
   { table: 'app_feedback', keys: ['feedback'] },
   { table: 'church_feedback', keys: ['church-feedback'] },
+  // Somebody registers, is put right or removed, and what the form says (0460).
+  { table: 'newcomers', keys: ['newcomers'] },
+  { table: 'newcomer_form', keys: ['newcomer-form'] },
   /* ---- clock in (0191–0194, published in 0199) ---------------------- */
   // A clock-in lands, is put right or approved: the page, the Dashboard's
   // button and its "still to arrive" move on every screen at once.

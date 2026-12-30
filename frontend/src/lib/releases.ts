@@ -55,6 +55,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'newcomers',
+    date: '2026-12-30',
+    title: 'Newcomers: register people new to the church',
+    lead: 'A new page, under Attendance in the menu.',
+    points: [
+      'Press Start registration and hand your phone over. They are welcomed, and hand it back.',
+      'With the QR code on, people can register on their own phones.',
+      'The Newcomers list tab has everybody, to search, export and import.',
+    ],
+    link: { to: '/newcomers', label: 'Newcomers' },
+    page: '/newcomers',
+  },
+  {
     key: 'share-claims-and-requests',
     date: '2026-12-29',
     title: 'Share a purchase request or an expense claim',

@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-Five kinds of thing are not gone when somebody deletes them. They wait in **Recently deleted** for 30 days, unless the church has set another number. In that time they can be put back as they were. After that a job in the night removes them for good.
+Six kinds of thing are not gone when somebody deletes them. They wait in **Recently deleted** for 30 days, unless the church has set another number. In that time they can be put back as they were. After that a job in the night removes them for good.
 
 There is no single page for it. Each kind waits on the page it was deleted from.
 
@@ -18,6 +18,7 @@ There is no single page for it. Each kind waits on the page it was deleted from.
 | An entry in a pastor's diary | The whole entry, with its repeat | [Pastor's Diary](/screens/pastors-diary) |
 | A guest pastor | Every visit, talk, gift and cost, file, and which emails were about which visit. The record of the emails goes when these are gone for good | [Guest Pastors](/screens/guest-pastors), under **Recently removed** |
 | One visit of a guest pastor | Its talks, gifts and costs, files, and which emails were about it | [Guest Pastors](/screens/guest-pastors), and [the pastor's own page](/screens/guest-pastor) |
+| Somebody on the newcomers list | Everything they gave, with what they said about photographs | [Newcomers list](/screens/newcomers#newcomers-list) |
 
 It does not matter how the thing is deleted. The Owner's deletions go there too.
 
@@ -43,6 +44,7 @@ A person sees only what they may put back. Nobody can read the list any other wa
 | A call request | Whoever deleted it, and whoever asked for the call |
 | A diary entry | Whoever deleted it, the person whose diary it is, and whoever has `diary.others` (an Admin, out of the box). An Admin does not see this for the Owner's diary |
 | A guest pastor, or a visit | Whoever has `guests.pastors` (an Admin and a Pastor, out of the box) |
+| Somebody on the newcomers list | Whoever has `newcomers.manage` (an Admin, out of the box), and not whoever removed them once they no longer have it |
 
 The Owner sees all of it, and may do all of it.
 
@@ -205,7 +207,7 @@ Everything else is gone at once when it is deleted. The app asks first for the b
 | Bank accounts and links on the Giving page | |
 | Notices at the top of the app | |
 
-Some parts of the five kinds do not go there either:
+Some parts of the six kinds do not go there either:
 
 - a file, a talk, a service or a line of money taken off a guest pastor on its own
 - a guest pastor joined to another as the same person

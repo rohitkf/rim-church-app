@@ -301,6 +301,20 @@ export const PAGE_RULES: Record<string, PageRule> = {
     by: ['people.compliance'],
     note: 'The Owner, and whoever Access & Privileges gives “Safeguarding details” — a Pastor and an Admin out of the box. Everybody’s DBS: where each stands, the certificate, and marking it verified.',
   },
+  '/newcomers': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['newcomers.register', 'newcomers.manage'],
+    note: 'Registering people new to the church (0460): the Owner, and whoever Access & Privileges gives “Register newcomers” or “Keep the newcomers list”, an Admin out of the box.',
+  },
+  '/newcomers-list': {
+    default: 'owner',
+    choices: ['owner'],
+    enforcement: 'permission',
+    by: ['newcomers.view', 'newcomers.manage'],
+    note: 'Everybody who has registered as new (0460): the Owner, and whoever Access & Privileges gives “See the newcomers list” or “Keep the newcomers list”, an Admin out of the box.',
+  },
   '/church-feedback': {
     default: 'owner',
     choices: ['owner'],

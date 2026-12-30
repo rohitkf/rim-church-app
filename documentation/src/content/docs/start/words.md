@@ -307,6 +307,8 @@ See [How rights work](/access/how-rights-work) and [Previews](/access/previews).
 | **Weekly clear** | The moment once a week when old things are emptied. The message board goes together with the activity list. Alerts, and the stage layouts of past services, each have a day of their own. All of them start on Tuesday, and the church can change each day |
 | **Church Feedback** | What somebody thinks of the church, sent with their name or without. **Feedback** by itself is about the app |
 | **Anonymous**, on church feedback | Nobody who reads it sees the name but the Owner |
+| **Newcomer** | Somebody new to the church who has registered on the [Newcomers](/screens/newcomers) form. They have no account. Not the same as `newcomer` in the grid of rights, which is a Church Member |
+| **Pass**, for the newcomers' form | What lets the form open on a phone in the name of whoever pressed **Start registration**. It lasts twelve hours |
 | **App Health** | The page in Settings that shows what is going wrong in the app and what is growing |
 | **Export** | Making a file of something in the app, to download or, for whoever may, to email. See [Exports](/data/exports) |
 
@@ -340,6 +342,7 @@ Some things have one name on the screen and another in the database. When you re
 | Guest list | `guests` |
 | Feedback, about the app | `app_feedback` |
 | Church Feedback | `church_feedback`, and `voice` in the keys of its rights |
+| Newcomers, the people new to the church | `newcomers`, and `newcomers` in the keys of its rights. `newcomer` with no s is the Church Member's column in the grid |
 | Group of teams | `team_groups` |
 | An export that was emailed | `export_emails` |
 | Registration | `registration_orders`, with the event in `registration_events` |

@@ -99,7 +99,7 @@ A few pages share one entry in the menu, with tabs at the top to go from one to 
 | Communications | [Church Updates](/screens/church-updates), [Messages](/screens/messages), [Team Chat](/screens/team-chat), [Polls](/screens/polls), [Church Feedback](/screens/church-feedback), [Feedback](/screens/feedback) |
 | Pastoral Care | [Prayer Requests](/screens/prayer-requests), [Call Requests](/screens/call-requests), [Pastor's Diary](/screens/pastors-diary) |
 | Giving & Finance | [Giving](/screens/giving), [Giving Records](/screens/giving-records), [Expense Claims](/screens/expense-claims), [Purchase Requests](/screens/purchase-requests), [Church Card Tracker](/screens/church-card) |
-| Attendance | [Arrivals](/screens/arrivals), [Clock In](/screens/clock-in) |
+| Attendance | [Arrivals](/screens/arrivals), [Clock In](/screens/clock-in), [Newcomers](/screens/newcomers) |
 | People & Guests | [Volunteers](/screens/volunteers), [DBS Checks](/screens/dbs-checks), [Families](/screens/families), [Guest Pastors](/screens/guest-pastors), [Registrations](/screens/registrations), [Reception](/screens/reception), [Staff Rota](/screens/staff-rota) |
 
 Some pages are reached from another page and not from the menu:

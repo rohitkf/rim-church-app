@@ -96,6 +96,7 @@ Each page's program is a file of its own, fetched the first time somebody goes t
 | `/giving`, `/giving-records`, `/expenses`, `/purchases`, `/church-card` | [Giving](/screens/giving), [giving records](/screens/giving-records), [expense claims](/screens/expense-claims), [purchase requests](/screens/purchase-requests), [the church card](/screens/church-card) |
 | `/prayer`, `/calls`, `/diary` | [Prayer](/screens/prayer-requests), [call requests](/screens/call-requests), [the Pastor's Diary](/screens/pastors-diary) |
 | `/guest-pastors`, `/guest-pastors/…`, `/staff-rota` | [Guest pastors](/screens/guest-pastors), [one of them](/screens/guest-pastor), [staff rota](/screens/staff-rota) |
+| `/newcomers`, `/newcomers-list`, and outside the app's frame `/welcome`, `/welcome/…` | [Newcomers](/screens/newcomers): starting the form, the list, and [the form itself](/screens/newcomers#the-form) |
 | `/settings`, `/settings/…` | [Settings](/settings/hall), with an address for each room |
 | `/location` | Where an answer about allowing location is given |
 

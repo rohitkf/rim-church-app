@@ -169,6 +169,9 @@ const router = createBrowserRouter(
       {/* Where a guest's expense claim stands (0358): the link in their emails, for somebody not in the app. */}
       <Route path="/guest-form/:token" lazy={page(() => import('./pages/GuestFormPage'), 'GuestFormPage')} />
       <Route path="/guest-register/:token" lazy={page(() => import('./pages/GuestFormPage'), 'GuestOpenFormPage')} />
+      {/* The newcomers' form (0460): on a phone handed over by whoever may register them, or from the church's QR code. */}
+      <Route path="/welcome" lazy={page(() => import('./pages/NewcomerFormPage'), 'NewcomerFormPage')} />
+      <Route path="/welcome/:link" lazy={page(() => import('./pages/NewcomerFormPage'), 'NewcomerFormPage')} />
       <Route path="/claim/:token" lazy={page(() => import('./pages/ClaimStatusPage'), 'ClaimStatusPage')} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
@@ -290,6 +293,9 @@ const router = createBrowserRouter(
             <Route path="/feedback" lazy={page(() => import('./pages/FeedbackPage'), 'FeedbackPage')} />
             {/* About the church, not the app (0459). */}
             <Route path="/church-feedback" lazy={page(() => import('./pages/ChurchFeedbackPage'), 'ChurchFeedbackPage')} />
+            {/* Newcomers (0460): starting the form for whoever may register them, and the list for whoever keeps it. */}
+            <Route path="/newcomers" lazy={page(() => import('./pages/NewcomersPage'), 'NewcomersRegisterPage')} />
+            <Route path="/newcomers-list" lazy={page(() => import('./pages/NewcomersPage'), 'NewcomersListPage')} />
             {/* Where everything stands on the morning, one workspace per service (0155–0158). */}
             <Route path="/stage" lazy={page(() => import('./pages/StageLayoutIndexPage'), 'StageLayoutIndexPage')} />
             <Route path="/stage/:serviceId" lazy={page(() => import('./pages/StageLayoutPage'), 'StageLayoutPage')} />

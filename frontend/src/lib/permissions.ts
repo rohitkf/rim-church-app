@@ -205,6 +205,10 @@ export const CATALOG = {
     overwatch: offer('none all', 'all'),
   },
   'voice.manage': given('none'),
+  // Newcomers (0460): starting their form, reading the list, and keeping it. The Owner's and an Admin's to begin with.
+  'newcomers.register': given('none'),
+  'newcomers.view': given('none'),
+  'newcomers.manage': given('none'),
   // Everybody's contact details and households, and everybody's visa and
   // DBS details (0277): the Owner's alone until the Owner says otherwise.
   'people.contacts': given('none'),

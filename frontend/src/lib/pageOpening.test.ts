@@ -57,6 +57,19 @@ describe('claims, purchases and the staff rota (0416 to 0418)', () => {
     expect(opens('overwatch', '/staff-rota', {})).toBe(false)
   })
 
+  it('keep Newcomers to the Owner and an Admin, each tab by its own right (0460)', () => {
+    expect(who('/newcomers', {})).toEqual(['owner', 'admin'])
+    expect(who('/newcomers-list', {})).toEqual(['owner', 'admin'])
+    // Somebody given only the form opens the page that starts it, and not the list.
+    expect(who('/newcomers', { 'newcomers.register': { member: 'all' } })).toEqual(['owner', 'admin', 'head', 'member'])
+    expect(who('/newcomers-list', { 'newcomers.register': { member: 'all' } })).toEqual(['owner', 'admin'])
+    expect(opens('pastor', '/newcomers-list', { 'newcomers.view': { pastor: 'all' } })).toBe(true)
+    expect(opens('pastor', '/newcomers', { 'newcomers.view': { pastor: 'all' } })).toBe(false)
+    // Whoever keeps the list has both: the form's wording is set on the first.
+    expect(opens('pastor', '/newcomers', { 'newcomers.manage': { pastor: 'all' } })).toBe(true)
+    expect(opens('admin', '/newcomers-list', { 'newcomers.view': { admin: 'none' }, 'newcomers.manage': { admin: 'none' } })).toBe(false)
+  })
+
   it('keep the church card to the Owner, an Admin and a Pastor until somebody is added to its list (0447)', () => {
     expect(who('/church-card', {})).toEqual(['owner', 'admin'])
     expect(opens('pastor', '/church-card', {})).toBe(true)

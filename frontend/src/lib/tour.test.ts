@@ -179,7 +179,7 @@ describe('the chapter cut by a right', () => {
   const events = TOUR_CHAPTERS.find((c) => c.key === 'events')!
 
   /** The pages that open by a right and by nothing else. */
-  const BY_RIGHT = ['/registrations', '/door', '/families', '/dbs', '/expenses', '/purchases', '/staff-rota', '/church-card', '/diary']
+  const BY_RIGHT = ['/registrations', '/door', '/families', '/dbs', '/expenses', '/purchases', '/staff-rota', '/church-card', '/diary', '/newcomers', '/newcomers-list']
   const opens = (...pages: string[]) => ({ ...everyone, canOpen: (p: string) => !BY_RIGHT.includes(p) || pages.includes(p), roomOpen: () => false })
 
   it('is shown to nobody who cannot open any of its pages', () => {
@@ -210,8 +210,14 @@ describe('the chapter cut by a right', () => {
     expect(stepsOf(events, opens('/diary')).map((s) => s.title)).toEqual(['Pastor’s Diary'])
   })
 
+  // Newcomers (0460): whoever only registers them is shown the page that starts the form, and nothing of the list.
+  it('shows somebody who registers newcomers that page, and the list only to whoever may see it', () => {
+    expect(stepsOf(events, opens('/newcomers')).map((s) => s.title)).toEqual(['Register newcomers'])
+    expect(stepsOf(events, opens('/newcomers', '/newcomers-list')).map((s) => s.title)).toEqual(['Register newcomers', 'Newcomers list'])
+  })
+
   it('shows whoever opens all of them all of it', () => {
-    expect(stepsOf(events, everyone).map((s) => s.title)).toEqual(['Registrations', 'Reception', 'Who works the door', 'Families', 'DBS Checks', 'Expense Claims', 'Purchase Requests', 'Church Card Tracker', 'Church Staff Rota', 'Pastor’s Diary'])
+    expect(stepsOf(events, everyone).map((s) => s.title)).toEqual(['Registrations', 'Reception', 'Who works the door', 'Families', 'DBS Checks', 'Expense Claims', 'Purchase Requests', 'Church Card Tracker', 'Register newcomers', 'Newcomers list', 'Church Staff Rota', 'Pastor’s Diary'])
   })
 })
 

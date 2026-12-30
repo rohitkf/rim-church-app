@@ -19,7 +19,7 @@ There are five ways something can go:
 | By an event | Something else happens that ends its use. An answered family request is one |
 | By **Erase data** | A big clear-out done on purpose, from [its own settings page](/settings/erase-data) |
 
-Only five kinds of thing can be put back after they are deleted by hand. They are on [Recently deleted](/data/recently-deleted). Nothing that a timed job clears can be put back.
+Only six kinds of thing can be put back after they are deleted by hand. They are on [Recently deleted](/data/recently-deleted). Nothing that a timed job clears can be put back.
 
 ## Kept for ever
 
@@ -45,6 +45,7 @@ Only five kinds of thing can be put back after they are deleted by hand. They ar
 | **Devices and choices** | Which devices get notifications, what a person does not want on them, what they have seen of the tour, and whether the phone may share its place | `push_subscriptions`, `push_preferences`, `onboarding`, `location_access` |
 | **The app itself** | Every setting, where the church is, the notices at the top of the page, feedback **not yet settled**, and the list of changes made to the database | `app_settings`, `clock_in_place`, `clock_in_geocoder`, `app_notices`, `app_feedback`, `schema_migrations` |
 | **Church Feedback** | What people said about the church, with who sent it and the reply. Whoever sent it can take it back while it is new, and the Owner can delete any of it | `church_feedback` |
+| **Newcomers** | Everybody who registered as new to the church, with what they gave and what they said about photographs, and what their form says. Whoever keeps the list removes somebody, who then waits in Recently deleted | `newcomers`, `newcomer_form` |
 
 These files stay too: receipts on claims, files on purchase requests, event pictures, papers on equipment, files of guest pastors, team handbooks, the logo and icons, and the QR picture for giving. Each stays as long as the record it belongs to, or until another replaces it.
 

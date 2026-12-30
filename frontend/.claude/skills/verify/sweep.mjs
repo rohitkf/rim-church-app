@@ -304,6 +304,24 @@ RPC.church_feedback_list = [
   { id: 'cf2', topic: 'teaching', body: 'The series on the Psalms has been a real help this month.', anonymous: false, mine: false, sender: LONG, created_at: at(-2, 0), status: 'looking', reply: 'Thank you. There are three more weeks of it to come.', replier: 'Rohit', status_changed_at: at(-1, 0) },
   { id: 'cf3', topic: 'building', body: 'Could the side door have a ramp?', anonymous: true, mine: true, sender: 'Rohit Test', created_at: at(-4, 0), status: 'new', reply: null, replier: null, status_changed_at: null },
 ]
+// Newcomers (0460): one by each way of registering, a long name and a long prayer request, and a year of others so the
+// list has a second page. What the form says, with its QR code on.
+const newcomer = (id, first, last, days, over = {}) => ({ id, registered_on: day(days), first_name: first, last_name: last, phone: '07700 900' + String(100 + Math.abs(days)).slice(-3), email: null, heard_from: null, referrer: null,
+  other_details: null, location: null, other_church: null, photo_consent: true, consent_text: 'I hereby grant Rehoboth permission to take photographs and videos of me during church events and activities.', consent_at: at(days, 0),
+  prayer_request: null, source: 'form', taken_by_name: 'Grace Mensah', created_at: at(days, 0), updated_at: null, ...over })
+RPC.newcomers_list = [
+  newcomer('nc1', 'Abigail', 'Okonkwo-Fitzgerald', -2, { email: 'abigail.okonkwo-fitzgerald@example.org', heard_from: 'Friend', referrer: LONG, location: 'Barking and Dagenham', other_church: false,
+    prayer_request: 'Please pray for my mother, who is in hospital this week, and for my brother who is looking for work. I have just moved to London and do not know many people yet.' }),
+  newcomer('nc2', 'Tomasz', 'Zielinski', -2, { phone: '+48 600 123 456', heard_from: 'Other', other_details: 'Walked past on Sunday and heard the singing', photo_consent: false, source: 'link', taken_by_name: null }),
+  newcomer('nc3', 'Blessing', null, -9, { heard_from: 'YouTube', location: 'Ilford', other_church: true, source: 'hand', photo_consent: null, consent_text: null, consent_at: null }),
+  newcomer('nc4', 'Samuel', 'Adeyemi', -40, { email: 'samuel@example.org', heard_from: 'Instagram', source: 'import', taken_by_name: 'Rohit Test', photo_consent: null, consent_text: null, consent_at: null }),
+  ...Array.from({ length: 56 }, (_, i) => newcomer(`nc-old${i}`, ['Ruth', 'Daniel', 'Esther', 'Joshua', 'Naomi', 'Caleb', 'Lydia'][i % 7], ['Mathew', 'Thomas', 'George', 'Philip', 'Varghese'][i % 5], -60 - i * 6,
+    { heard_from: ['Friend', 'Facebook', 'Instagram', null][i % 4], source: 'import', taken_by_name: 'Rohit Test', photo_consent: null, consent_text: null, consent_at: null })),
+]
+// WELCOME="…": other welcome words, to see the longest the church may write. NOQR=1: the QR code off. OWNPHONE=1: the form as the QR code opens it.
+T.newcomer_form = [{ welcome_text: process.env.WELCOME || 'Welcome to Rehoboth', consent_text: 'I hereby grant Rehoboth permission to take photographs and videos of me during church events and activities. I understand that these images may be used on the church’s social media platforms, website, and promotional materials. I acknowledge that I will not receive any compensation for the use of these images. I understand that I can withdraw my consent at any time by contacting the church office in writing.', heard_from: ['Facebook', 'Instagram', 'YouTube'], asks_prayer: true, link: process.env.NOQR === '1' ? null : 'efefefefefefefefefefefefefefefef' }]
+RPC.newcomer_form_view = { way: process.env.OWNPHONE === '1' ? 'link' : 'person', welcome: T.newcomer_form[0].welcome_text, consent: T.newcomer_form[0].consent_text, heard_from: T.newcomer_form[0].heard_from, asks_prayer: true }
+RPC.newcomer_form_pass = '0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f'
 RPC.church_card_people = [{ id: 'u1', name: 'Rohit Test' }, { id: 'u9', name: 'Grace Mensah' }, { id: 'p-long', name: LONG }, { id: 'u3', name: 'Paul Pastor' }]
 RPC.my_church_card_code = '0123456789abcdef0123456789abcdef'
 RPC.church_card_purchases = [
@@ -762,7 +780,7 @@ const ROUTES = ['/', '/service-planner', '/availability', '/rota', '/checklists'
   '/messages', '/team-chat', '/updates', '/polls', '/events', '/giving', '/departments', '/departments/d1',
   '/volunteers', '/families', '/dbs', '/expenses', '/purchases', '/church-card', '/staff-rota', '/calls', '/diary', '/giving-records', '/guest-pastors', '/guest-pastors/gp1', '/volunteers/u7', '/guest-form/abababababababababababababababab', '/guest-register/cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd', '/claim/0123456789abcdef0123456789abcdef', '/inventory', '/settings', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/account', '/settings/general', '/settings/feedback', '/settings/timings',
   '/settings/retention', '/settings/display', '/settings/rota', '/settings/giving', '/settings/menu',
-  '/feedback', '/church-feedback', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/look', '/settings/documentation', '/settings/logo',
+  '/feedback', '/church-feedback', '/newcomers', '/newcomers-list', '/welcome', '/welcome/efefefefefefefefefefefefefefefef', '/stage', '/settings/stage', '/settings/access', '/settings/pages', '/settings/alerts', '/settings/look', '/settings/documentation', '/settings/logo',
   '/settings/data',
   // Every other page and room App.tsx has, so none of them goes unlooked-at.
   '/service-planner/templates', '/service-planner/n1', '/checklists/d1/n1', '/inventory/d1', '/stage/n1',

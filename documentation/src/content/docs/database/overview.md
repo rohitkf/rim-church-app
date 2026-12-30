@@ -68,6 +68,7 @@ The tables are sorted into areas, one page for each. Every page lists each table
 | [Expense claims](/database/claims) | 9 | Claims, receipts, history, categories |
 | [Purchases](/database/purchases) | 4 | Wishes and purchase requests |
 | [The church card](/database/church-card) | 4 | Who has the church's bank card, and everybody who has had it |
+| [Newcomers](/database/newcomers) | 3 | People who registered as new to the church, and what their form says |
 | [Giving](/database/giving) | 10 | The Giving page, givers, gifts and Gift Aid |
 | [Staff and guests](/database/staff-guests) | 10 | The staff rota and guest pastors |
 | [Pastoral](/database/pastoral) | 11 | Prayer, call requests and the Pastor's Diary |

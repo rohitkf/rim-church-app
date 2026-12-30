@@ -184,6 +184,16 @@ Names of paid staff, job title, weekly hours, planned and worked shifts, holiday
 
 Who has the church's bank card, and everybody who has had it and when, are in `church_cards` and `church_card_events`. The Owner and whoever holds `card.manage` (a Pastor out of the box) read all of it. Somebody on the card list reads only who has it now. Only the last four digits of a card are kept. What somebody wrote that the card was for is kept with it. It is the church's financial record: it is kept for ever unless the Owner chooses a time, and a name stays when the account goes. See [Church Card Tracker](/screens/church-card).
 
+### Newcomers
+
+Somebody new to the church gives their name, phone number and, if they choose, their email, where they come from, how they heard of the church, whether they belong to another church and a prayer request. It is kept in `newcomers`. They have no account and cannot read it back.
+
+- **Who reads it.** The Owner, and whoever holds `newcomers.view` or `newcomers.manage`: an Admin out of the box. A prayer request is read by the same people and nobody else. Somebody who only registers newcomers (`newcomers.register`) reads none of it.
+- **Photographs and videos.** The form asks whether the church may take and use pictures of them. The tick is optional. The answer is kept with the exact wording they were shown and when, and nobody else can change it. Somebody typed in or brought in from a file shows **Not recorded**.
+- **The form reads nothing.** It is sent its own wording and no more, whoever opens it. A phone that is passed round is not offered what the last person typed.
+- **How long.** Until whoever keeps the list removes them. Nothing clears it by itself. To take somebody off, press **Remove** on the [Newcomers list](/screens/newcomers#newcomers-list), then delete them for good from Recently deleted.
+- **Exports.** The list can be exported by whoever can read it. See [Exports](/data/exports#newcomers).
+
 ### People without an account
 
 | Who | What is held | Who can read it | When it goes |

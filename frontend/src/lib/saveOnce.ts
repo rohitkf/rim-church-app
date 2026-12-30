@@ -72,6 +72,8 @@ export const SAVE_ONCE_TABLES: ReadonlySet<string> = new Set([
 export const NOT_INSERTED_BY_THE_APP: ReadonlySet<string> = new Set([
   // Church feedback (0459), what was emailed (0458) and the groups of teams (0456): only through their functions.
   'church_feedback', 'export_emails', 'team_groups',
+  // Newcomers (0460): only through the form's and the list's functions.
+  'newcomers',
   'activity', 'announcements', 'app_feedback', 'attendance', 'availability_history', 'church_updates',
   // Expense claims (0343): raised, stepped and filed only through their functions.
   'expense_claims', 'expense_claim_events', 'expense_claim_files', 'expense_claim_items',
