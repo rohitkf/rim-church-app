@@ -16,12 +16,15 @@ import { ActionButton, ActionLink, Field, FieldGroup, Overlay, PageHeader, Pill,
 import { humanError } from '../lib/humanError'
 import { todayIso } from '../lib/monthGrid'
 import {
+  AGE_GROUPS,
   FRIEND,
   NEWCOMERS_KEY,
   NEWCOMER_FORM_KEY,
   NO_FILTER,
   OTHER,
+  choiceLabel,
   consentWord,
+  contactWords,
   dayOrToday,
   daysEitherSide,
   exportFileName,
@@ -40,6 +43,7 @@ import {
   removeNewcomer,
   showPhone,
   sourceWords,
+  visitWords,
   yesNo,
   type Newcomer,
   type NewcomerFilter,
@@ -504,6 +508,15 @@ function PersonRow({ person: n, aside, onEdit, onRemove }: { person: Newcomer; /
             <Fact label="How they heard about us">{heard || 'Not said'}</Fact>
             <Fact label="Where they come from">{n.location || 'Not said'}</Fact>
             <Fact label="A member of another church">{yesNo(n.other_church) || 'Not said'}</Fact>
+            {/* The answers of 0464, where they gave them: most of the list is from before the form asked. */}
+            {visitWords(n) && <Fact label="First visit">{visitWords(n)}</Fact>}
+            {n.age_group && <Fact label="Age group">{choiceLabel(AGE_GROUPS, n.age_group)}</Fact>}
+            {yesNo(n.with_children ?? null) && <Fact label="Came with children">{yesNo(n.with_children ?? null)}</Fact>}
+            {contactWords(n) && (
+              <Fact label="May be contacted">
+                {n.contact_ok ? contactWords(n) : <Pill tone="orange">No</Pill>}
+              </Fact>
+            )}
             <Fact label="Photo consent">
               <Pill tone={n.photo_consent === null ? 'neutral' : n.photo_consent ? 'green' : 'orange'}>{consentWord(n.photo_consent)}</Pill>
               {n.consent_at && <span className="ml-2 text-body-sm text-on-surface-variant">{moment(n.consent_at)}</span>}

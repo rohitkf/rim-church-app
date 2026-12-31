@@ -30,6 +30,57 @@ export const OTHER = 'Other'
 export const heardChoices = (own: readonly string[]) => [...own.filter((c) => c !== FRIEND && c !== OTHER), FRIEND, OTHER]
 export const heardLabel = (value: string) => (value === FRIEND ? 'A friend' : value)
 
+// ---- what may be answered ----------------------------------------------------------------------
+
+/**
+ * The three questions with a short list of answers (0464). The values are the database's own
+ * (newcomer_services(), newcomer_contact_ways(), newcomer_age_groups()): change one there and here together.
+ */
+export const SERVICES = [
+  { value: 'english', label: 'English service' },
+  { value: 'malayalam', label: 'Malayalam service' },
+] as const
+export const CONTACT_WAYS = [
+  { value: 'call', label: 'Phone call' },
+  { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'email', label: 'Email' },
+] as const
+export const AGE_GROUPS = [
+  { value: 'under18', label: 'Under 18' },
+  { value: '18-25', label: '18 to 25' },
+  { value: '26-35', label: '26 to 35' },
+  { value: '36-50', label: '36 to 50' },
+  { value: '51-65', label: '51 to 65' },
+  { value: 'over65', label: 'Over 65' },
+] as const
+type Choices = readonly { value: string; label: string }[]
+
+/** An answer in words, or '' for none. One the list no longer has is shown as it is kept. */
+export const choiceLabel = (of: Choices, value: string | null | undefined) => (value ? (of.find((c) => c.value === value)?.label ?? value) : '')
+
+const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
+/** An answer out of a file, by its own word or as the export writes it ("Malayalam service", "malayalam", "Malayalam"), or '' where it is neither. */
+export function choiceFromCell(of: Choices, text: string): string {
+  const typed = plain(text)
+  if (!typed) return ''
+  return of.find((c) => typed === plain(c.value) || typed === plain(c.label) || typed === plain(c.label).replace(/service$|call$/, ''))?.value ?? ''
+}
+
+/** Whether it was their first visit, with the service they come to where it was not. */
+export function visitWords(n: Pick<Newcomer, 'first_visit' | 'attends_service'>): string {
+  if (n.first_visit === null || n.first_visit === undefined) return ''
+  if (n.first_visit) return 'Yes'
+  const service = choiceLabel(SERVICES, n.attends_service)
+  return service ? `No, they come to the ${service}` : 'No'
+}
+/** Whether they may be contacted, and how. */
+export function contactWords(n: Pick<Newcomer, 'contact_ok' | 'contact_by'>): string {
+  if (n.contact_ok === null || n.contact_ok === undefined) return ''
+  if (!n.contact_ok) return 'No'
+  const by = choiceLabel(CONTACT_WAYS, n.contact_by)
+  return by ? `Yes, by ${by === 'Phone call' ? 'phone call' : by === 'Email' ? 'email' : by}` : 'Yes'
+}
+
 // ---- the list ----------------------------------------------------------------------------------
 
 export const SOURCES = ['form', 'link', 'hand', 'import'] as const
@@ -58,6 +109,15 @@ const newcomerSchema = z.object({
   taken_by_name: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string().nullable(),
+  /** The six answers of 0464, each of which may be left out. Null: not said. */
+  first_visit: z.boolean().nullable().optional(),
+  /** Only for somebody whose first visit it was not. */
+  attends_service: z.string().nullable().optional(),
+  contact_ok: z.boolean().nullable().optional(),
+  /** Only for somebody who said yes. */
+  contact_by: z.string().nullable().optional(),
+  age_group: z.string().nullable().optional(),
+  with_children: z.boolean().nullable().optional(),
 })
 export type Newcomer = z.infer<typeof newcomerSchema>
 
@@ -158,6 +218,12 @@ export function newcomersSheet(list: readonly Newcomer[]): ExportSheet {
       { label: 'Photo Consent', width: 14 },
       { label: 'Prayer Request', width: 40 },
       { label: 'Second Phone', width: 18 },
+      { label: 'First Visit', width: 12 },
+      { label: 'Service', width: 20 },
+      { label: 'May Contact', width: 12 },
+      { label: 'Contact By', width: 14 },
+      { label: 'Age Group', width: 12 },
+      { label: 'Came With Children', width: 14 },
       { label: 'How They Registered', width: 34 },
     ],
     rows: list.map((n) => [
@@ -174,6 +240,12 @@ export function newcomersSheet(list: readonly Newcomer[]): ExportSheet {
       consentWord(n.photo_consent),
       n.prayer_request ?? '',
       n.phone_2 ?? '',
+      yesNo(n.first_visit ?? null),
+      choiceLabel(SERVICES, n.attends_service),
+      yesNo(n.contact_ok ?? null),
+      choiceLabel(CONTACT_WAYS, n.contact_by),
+      choiceLabel(AGE_GROUPS, n.age_group),
+      yesNo(n.with_children ?? null),
       sourceWords(n),
     ]),
   }
@@ -196,6 +268,14 @@ export interface NewcomerAnswers {
   other_church: boolean | null
   photo_consent: boolean
   prayer_request: string
+  first_visit: boolean | null
+  /** '' for none. Sent only when it was not their first visit. */
+  attends_service: string
+  contact_ok: boolean | null
+  /** '' for none. Sent only when they may be contacted. */
+  contact_by: string
+  age_group: string
+  with_children: boolean | null
   /** Only where somebody keeping the list sets it: the form's own is today. */
   registered_on?: string
 }
@@ -212,6 +292,12 @@ export const BLANK_ANSWERS: NewcomerAnswers = {
   other_church: null,
   photo_consent: false,
   prayer_request: '',
+  first_visit: null,
+  attends_service: '',
+  contact_ok: null,
+  contact_by: '',
+  age_group: '',
+  with_children: null,
 }
 
 /** How long each answer may be, as the database keeps it. */
@@ -241,6 +327,9 @@ export function answerFaults(a: NewcomerAnswers, whose: 'your' | 'their' = 'your
   else if (first === 'empty' || !a.phone.trim()) faults.push({ spot: 'phone', text: `${ask} phone number.` })
   if (phones?.phone_2 === 'invalid') faults.push({ spot: 'phone_2', text: 'The second phone number does not look right. Correct it, or take it off.' })
   if (a.email.trim() && !EMAIL.test(a.email.trim())) faults.push({ spot: 'email', text: 'That email address does not look right. Check it, or leave it empty.' })
+  // Asked to be emailed, with nowhere to send it.
+  else if (!a.email.trim() && a.contact_ok && a.contact_by === 'email')
+    faults.push({ spot: 'email', text: whose === 'your' ? 'Give your email address, or choose another way for us to contact you.' : 'Give their email address, or choose another way to contact them.' })
   return faults
 }
 
@@ -261,6 +350,12 @@ export function tidyAnswers(a: NewcomerAnswers): Record<string, string | boolean
     other_church: a.other_church,
     photo_consent: a.photo_consent,
     prayer_request: a.prayer_request.trim(),
+    first_visit: a.first_visit,
+    attends_service: a.first_visit === false ? a.attends_service : '',
+    contact_ok: a.contact_ok,
+    contact_by: a.contact_ok ? a.contact_by : '',
+    age_group: a.age_group,
+    with_children: a.with_children,
     ...(a.registered_on ? { registered_on: a.registered_on } : {}),
   }
 }
@@ -278,6 +373,12 @@ export const answersOf = (n: Newcomer): NewcomerAnswers => ({
   other_church: n.other_church,
   photo_consent: n.photo_consent ?? false,
   prayer_request: n.prayer_request ?? '',
+  first_visit: n.first_visit ?? null,
+  attends_service: n.attends_service ?? '',
+  contact_ok: n.contact_ok ?? null,
+  contact_by: n.contact_by ?? '',
+  age_group: n.age_group ?? '',
+  with_children: n.with_children ?? null,
   registered_on: n.registered_on,
 })
 
@@ -382,6 +483,12 @@ export interface ImportRow {
   location: string
   other_church: boolean | null
   prayer_request: string
+  first_visit: boolean | null
+  attends_service: string
+  contact_ok: boolean | null
+  contact_by: string
+  age_group: string
+  with_children: boolean | null
   /** yyyy-mm-dd, or '' where the file's day could not be read: the database makes that today. */
   registered_on: string
 }
@@ -426,7 +533,28 @@ const HEADINGS: Record<string, Column> = {
   areyouamemberofanyotherchurch: 'other_church',
   prayerrequest: 'prayer_request',
   prayer: 'prayer_request',
+  firstvisit: 'first_visit',
+  firsttime: 'first_visit',
+  isthisyourfirstvisit: 'first_visit',
+  service: 'attends_service',
+  serviceattended: 'attends_service',
+  whichservice: 'attends_service',
+  maycontact: 'contact_ok',
+  maywecontactyou: 'contact_ok',
+  cancontact: 'contact_ok',
+  contactby: 'contact_by',
+  preferredcontact: 'contact_by',
+  howtocontact: 'contact_by',
+  agegroup: 'age_group',
+  age: 'age_group',
+  camewithchildren: 'with_children',
+  withchildren: 'with_children',
+  children: 'with_children',
 }
+const YES_NO_COLUMNS = ['other_church', 'first_visit', 'contact_ok', 'with_children'] as const
+const CHOICE_COLUMNS = { attends_service: SERVICES, contact_by: CONTACT_WAYS, age_group: AGE_GROUPS } as const
+const isYesNo = (c: Column): c is (typeof YES_NO_COLUMNS)[number] => (YES_NO_COLUMNS as readonly string[]).includes(c)
+const isChoice = (c: Column): c is keyof typeof CHOICE_COLUMNS => c in CHOICE_COLUMNS
 
 /** What a cell of a spreadsheet may hold once it is read. */
 export type Cell = string | number | boolean | Date | null | undefined
@@ -493,14 +621,15 @@ export function planImport(cells: readonly (readonly Cell[])[], onList: readonly
   const fullNames = !found.includes('last_name')
   for (const line of body) {
     if (!line.some((c) => String(c ?? '').trim())) continue
-    const row: ImportRow = { first_name: '', last_name: '', phone: '', phone_2: '', email: '', heard_from: '', referrer: '', other_details: '', location: '', other_church: null, prayer_request: '', registered_on: '' }
+    const row: ImportRow = { first_name: '', last_name: '', phone: '', phone_2: '', email: '', heard_from: '', referrer: '', other_details: '', location: '', other_church: null, prayer_request: '', first_visit: null, attends_service: '', contact_ok: null, contact_by: '', age_group: '', with_children: null, registered_on: '' }
     columns.forEach((column, i) => {
       const cell = line[i]
       if (!column || cell === null || cell === undefined) return
       const text = cell instanceof Date ? '' : String(cell).trim()
       if (column === 'registered_on') row.registered_on = dayFromCell(cell)
       else if (column === 'phone' || column === 'phone_2') row[column] = phoneFromCell(cell)
-      else if (column === 'other_church') row.other_church = YES.has(text.toLowerCase()) ? true : NO.has(text.toLowerCase()) ? false : null
+      else if (isYesNo(column)) row[column] = YES.has(text.toLowerCase()) ? true : NO.has(text.toLowerCase()) ? false : null
+      else if (isChoice(column)) row[column] = choiceFromCell(CHOICE_COLUMNS[column], text)
       else if (column === 'heard_from') row.heard_from = spelled.get(text.toLowerCase()) ?? text
       else if (column === 'prayer_request') row.prayer_request = text
       else row[column] = text.replace(/\s+/g, ' ')

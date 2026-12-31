@@ -79,6 +79,9 @@ backend is fixtures.
    so a page is measured as it is while something is being looked for.
    `CLICK="Add,type:Name=Grace,Save"` types part way through the presses,
    so a whole job can be done as a person does it.
+   `CLICK="in:May we contact you?=No"` presses the button of that name
+   inside the question of that name, where a form has several Yes and No
+   rows.
    `EMPTY=1` is a church with nothing in it yet: you, your role and the
    settings, and no other rows, to see what each page says with nothing
    to show. `OFFLINE=1` opens the page and then takes the connection

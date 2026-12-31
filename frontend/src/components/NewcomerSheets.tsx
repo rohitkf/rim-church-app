@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useState } from 'react'
 import { DateField } from './DateTimeFields'
 import { FileButton } from './FileButton'
 import { NewcomerPhones } from './NewcomerPhones'
+import { NewcomerQuestions } from './NewcomerQuestions'
 import { PutRight, Reason, Refused } from './PutRight'
 import { Select } from './Select'
 import { ActionButton, Field, FieldGroup, Overlay, inputClasses } from './Surface'
@@ -140,6 +141,7 @@ export function NewcomerSheet({ person, choices, onClose, onSaved }: { person: N
           <FieldGroup label="A member of another church">
             <YesNoSwitch label="A member of another church" value={a.other_church} onChange={(other_church) => set({ other_church })} />
           </FieldGroup>
+          <NewcomerQuestions a={a} whose="their" onChange={set} />
           <Field label="Prayer request">
             <textarea value={a.prayer_request} maxLength={MOST.prayer_request} rows={3} onChange={(e) => set({ prayer_request: e.target.value })} className={`${inputClasses} min-h-20 py-2.5`} />
           </Field>
