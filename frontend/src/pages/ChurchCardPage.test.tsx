@@ -132,6 +132,18 @@ describe('somebody on the card list', () => {
     await waitFor(() => expect(called('church_card_answer')).toEqual([{ p_offer: 'o1', p_yes: true }]))
   })
 
+  it('says no with a reason, or with none', async () => {
+    state.tables = { church_cards: [card(grace)], church_card_offers: [offer()] }
+    const user = show()
+    const ask = await screen.findByRole('dialog', { name: 'Grace Okafor is giving you the church card' })
+    // The first press opens the line to say why, and sends nothing.
+    await user.click(within(ask).getByRole('button', { name: 'No, I don’t have it' }))
+    expect(called('church_card_answer')).toEqual([])
+    await user.type(within(ask).getByRole('textbox', { name: 'Why not?' }), 'I am away this week')
+    await user.click(within(ask).getByRole('button', { name: 'No, I don’t have it' }))
+    await waitFor(() => expect(called('church_card_answer')).toEqual([{ p_offer: 'o1', p_yes: false, p_reason: 'I am away this week' }]))
+  })
+
   it('says it has the card, and the holder is asked', async () => {
     state.tables.church_cards = [card(grace)]
     const user = show()

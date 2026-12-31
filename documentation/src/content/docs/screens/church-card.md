@@ -92,6 +92,8 @@ When somebody gives you the card, a question opens over the page: **(Name) is gi
 
 When somebody says they have the card and it is in your name, the question is **(Name) says they have the church card now. Is that right?**, with **Yes, they have it** and **No, I still have it**.
 
+Either no, **No, I don’t have it** or **No, I still have it**, opens a line, **Why not?**, for a reason that can be left empty, and the button again sends the no. The reason goes to whoever is told of the no, and into the card's record after what the handover was for, as **Said no because:**.
+
 Under the question is **For:** and what the other person wrote. Read it before saying yes.
 
 Closing the question answers nothing. It stays on the card's tile, and on the [Dashboard](/screens/dashboard) under what is waiting on you.

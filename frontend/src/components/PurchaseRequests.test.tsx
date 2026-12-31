@@ -39,11 +39,29 @@ describe('the wishlist', () => {
   it('turns a wish into a purchase request, or declines it, and approves nothing by itself', async () => {
     state.rows = [row({})]
     const user = show()
+    // A no is two presses now (0465): the first opens the line to say why, and a reason is theirs to leave out.
     await user.click(await screen.findByRole('button', { name: 'Decline Radio mic' }))
+    expect(state.updates).toEqual([])
+    expect(screen.getByRole('textbox', { name: 'Why not?' })).toHaveAccessibleDescription('Whoever asked will see this. You can leave it empty.')
+    await user.click(screen.getByRole('button', { name: 'Decline Radio mic' }))
     await waitFor(() => expect(state.updates).toEqual([{ status: 'declined' }]))
     expect(screen.queryByRole('button', { name: /^Approve|Bought it/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Turn into a purchase request: Radio mic' }))
     expect(within(screen.getByRole('dialog')).getByRole('textbox', { name: /What is needed/ })).toHaveValue('Radio mic')
+  })
+
+  it('declines a wish with a reason, and shows it to whoever reads the wish', async () => {
+    state.rows = [row({}), row({ id: 'r2', item_name: 'Tripod', status: 'declined', decision_note: ' We have two in the cupboard ', decider: { first_name: 'Ben', last_name: 'Head' } }), row({ id: 'r3', item_name: 'Cable', status: 'declined', decider: { first_name: 'Ben', last_name: 'Head' } })]
+    const user = show()
+    await user.click(await screen.findByRole('button', { name: 'Decline Radio mic' }))
+    await user.type(screen.getByRole('textbox', { name: 'Why not?' }), '  Over this year’s budget  ')
+    await user.click(screen.getByRole('button', { name: 'Decline Radio mic' }))
+    await waitFor(() => expect(state.updates).toEqual([{ status: 'declined', decision_note: 'Over this year’s budget' }]))
+    await user.click(screen.getByRole('button', { name: /Show what has been decided/ }))
+    const said = (words: RegExp) => screen.getAllByText((_text, el) => el?.tagName === 'SPAN' && words.test((el.textContent ?? '').replace(/\s+/g, ' ').trim()))
+    expect(said(/^Declined by Ben Head: “We have two in the cupboard”$/)).toHaveLength(1)
+    // One declined with no reason says only who.
+    expect(said(/^Declined by Ben Head$/)).toHaveLength(1)
   })
 
   it('shows a sent one by its step, with the way to it and nothing to change here', async () => {

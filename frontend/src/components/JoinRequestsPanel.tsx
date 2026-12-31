@@ -10,6 +10,7 @@ import type { JoinRequest, MemberType } from '../lib/types'
 import { Panel } from './Surface'
 import { UsersIcon } from './icons'
 import { Named } from './Named'
+import { DeclineWithReason } from './DeclineWithReason'
 
 interface JoinRequestsPanelProps {
   requests: JoinRequest[]
@@ -35,15 +36,19 @@ export function JoinRequestsPanel({ requests }: JoinRequestsPanelProps) {
       requestId,
       accept,
       asType,
+      reason,
     }: {
       requestId: string
       accept: boolean
       asType: MemberType
+      reason?: string
     }) => {
       const { error } = await supabase.rpc('respond_team_join', {
         request_id: requestId,
         accept,
         as_type: asType,
+        // Only a no has a reason (0465), and only when one was typed.
+        ...(!accept && reason ? { p_reason: reason } : {}),
       })
       if (error) throw error
     },
@@ -62,10 +67,10 @@ export function JoinRequestsPanel({ requests }: JoinRequestsPanelProps) {
 
   if (requests.length === 0) return null
 
-  function answer(requestId: string, accept: boolean, asType: MemberType) {
+  function answer(requestId: string, accept: boolean, asType: MemberType, reason = '') {
     setError(null)
     setBusyId(requestId)
-    respond.mutate({ requestId, accept, asType })
+    respond.mutate({ requestId, accept, asType, reason })
   }
 
   return (
@@ -97,7 +102,8 @@ export function JoinRequestsPanel({ requests }: JoinRequestsPanelProps) {
               key={request.id}
               className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-surface-low px-4 py-3.5 ring-1 ring-black/5 dark:ring-white/8"
             >
-              <span className="flex min-w-0 flex-1 items-center gap-3">
+              {/* Never thinner than a name can be read in: the answers go under it instead. */}
+              <span className="flex min-w-0 flex-1 items-center gap-3 sm:min-w-56">
                 {avatar ? (
                   <img
                     src={avatar}
@@ -127,7 +133,8 @@ export function JoinRequestsPanel({ requests }: JoinRequestsPanelProps) {
                 </span>
               </span>
 
-              <span className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
+              {/* A line of their own on a phone, so three answers and the reason for a no all have the width (0465): beside the name from sm up. */}
+              <span className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:max-w-full">
                 <button
                   type="button"
                   onClick={() => answer(request.id, true, 'core')}
@@ -144,14 +151,7 @@ export function JoinRequestsPanel({ requests }: JoinRequestsPanelProps) {
                 >
                   Add as guest
                 </button>
-                <button
-                  type="button"
-                  onClick={() => answer(request.id, false, 'core')}
-                  disabled={busy}
-                  className="rounded-full px-3 py-1.5 text-label-sm font-medium text-on-surface-variant transition-colors duration-200 ease-[var(--ease-glide)] hover:text-error disabled:opacity-50"
-                >
-                  Decline
-                </button>
+                <DeclineWithReason busy={busy} tone="ghost" onDecline={(reason) => answer(request.id, false, 'core', reason)} />
               </span>
             </li>
           )

@@ -12,6 +12,7 @@ import { CHURCH_CARD_KEY, answerOffer, cancelOffer, cardLost, cardTime, claimCar
 import { useAppSettings } from '../lib/appSettings'
 import { showToast } from '../lib/toast'
 import { useSaving } from '../lib/useSaving'
+import { DeclineWithReason } from './DeclineWithReason'
 
 /** What is asked of somebody, and the two answers to it. */
 function question(offer: CardOffer) {
@@ -112,13 +113,11 @@ export function ChurchCardTile({
       <ActionButton disabled={saving.busy} onClick={() => void press(() => answerOffer(asked.id, true), asked.kind === 'claim' ? `The card is in ${asked.to_name}’s name` : 'You have the card now')}>
         {question(asked).yes}
       </ActionButton>
-      <ActionButton
-        tone="quiet"
-        disabled={saving.busy}
-        onClick={() => void press(() => answerOffer(asked.id, false), asked.kind === 'claim' ? 'Still in your name. Whoever keeps the tracker has been told.' : `Still in ${asked.from_name}’s name`)}
-      >
-        {question(asked).no}
-      </ActionButton>
+      <DeclineWithReason
+        label={question(asked).no}
+        busy={saving.busy}
+        onDecline={(reason) => void press(() => answerOffer(asked.id, false, reason), asked.kind === 'claim' ? 'Still in your name. Whoever keeps the tracker has been told.' : `Still in ${asked.from_name}’s name`)}
+      />
     </div>
   )
 

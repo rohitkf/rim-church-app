@@ -114,7 +114,8 @@
     "created_at": "When they asked.",
     "responded_at": "When it was answered or withdrawn. Empty while it waits.",
     "responded_by": "Who approved or declined it. Empty when it was withdrawn, or when that account has been deleted.",
-    "granted_type": "For an approved request, how they were let in: `core` or `guest`. Empty otherwise."
+    "granted_type": "For an approved request, how they were let in: `core` or `guest`. Empty otherwise.",
+    "decline_reason": "Why it was declined, if whoever answered said. Whoever asked reads it under the team on Join a team."
    }
   },
   "guests": {
@@ -182,7 +183,7 @@
   "reorder_department_roles": "Saves the order of a team's roles. It must be given every role of the team, once each, and it works with the person's own rights, so it takes `team.roles` for that team.",
   "reorder_role_groups": "Saves the order of a team's role groups in the same way. It takes `team.groups` for that team. No page uses it at present.",
   "request_team_join": "Asks to join a team and tells that team's Head and Assisting Heads and the Admins. Needs `team.request_join`. Refuses somebody already on the team, somebody already waiting for an answer, Overwatch (unless also an Admin), and anybody whose request to that team was declined or withdrawn less than a day ago.",
-  "respond_team_join": "Approves or declines a request to join. Approving puts the person on the team as core or guest, and the notification opens that team. Either way they get a notification. Needs `team.join` for that team, and refuses a request that is no longer waiting.",
+  "respond_team_join": "Approves or declines a request to join. Approving puts the person on the team as core or guest, and the notification opens that team. Either way they get a notification. Needs `team.join` for that team, and refuses a request that is no longer waiting. A no may come with a reason (`p_reason`, 0465): it is kept on the request and the notification says it.",
   "role_named_coordinator_guard": "Runs when a role is added or renamed. Refuses the names Coordinator and Team Coordinator unless the person is an Admin, the Owner, or that team's Head or Assisting Head. The role the app gives a service team by itself is let by.",
   "service_follow_teams": "Lists who is on the rota, for one service, in the teams that its sessions follow. Answers only somebody who can open the service planner. Nothing in the app sets a session to follow a team, and no page asks for this list at present.",
   "set_team_ready": "Turns a team's ready light on or off for a service, and records who did it and when. Needs `day.ready`. Refuses a service that has finished and, for everybody but the Owner, any time before the team's call time on the day.",

@@ -218,7 +218,7 @@ While an offer waits, a panel called **Ownership** is at the top of this page fo
 
 | Who | What it says | Buttons |
 |---|---|---|
-| The person offered it | Who has offered them ownership of the app, and that the Owner who offers it stays an Admin | **Accept ownership** and **Decline** (**Working…**) |
+| The person offered it | Who has offered them ownership of the app, and that the Owner who offers it stays an Admin | **Accept ownership** and **Decline** (**Working…**). **Decline** opens a line, **Why not?**, for a reason that can be left empty; the Owner reads it in their notification |
 | The Owner who offered it | "You have offered ownership to" the person. "It moves only when they accept." | **Withdraw the offer** (**Withdrawing…**) |
 
 It also says **Offered** and how long ago. After an answer the page loads again, so that everything on it is drawn for the new Owner.

@@ -62,15 +62,62 @@ describe('JoinRequestsPanel', () => {
     })
   })
 
-  it('declines without adding anyone', async () => {
+  it('declines without adding anyone, in two presses, and a reason is theirs to leave out', async () => {
     rpc.mockClear()
     const user = renderPanel()
-    await user.click(screen.getByRole('button', { name: /decline/i }))
+    // The first press sends nothing: it opens the line to say why.
+    await user.click(screen.getByRole('button', { name: 'Decline' }))
+    expect(rpc).not.toHaveBeenCalled()
+    expect(screen.getByRole('textbox', { name: 'Why not?' })).toHaveFocus()
+    expect(screen.getByText('They will see this. You can leave it empty.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Decline' }))
+    expect(rpc).toHaveBeenCalledTimes(1)
     expect(rpc).toHaveBeenCalledWith('respond_team_join', {
       request_id: 'req-1',
       accept: false,
       as_type: 'core',
     })
+  })
+
+  it('sends the reason with the no, tidied', async () => {
+    rpc.mockClear()
+    const user = renderPanel()
+    await user.click(screen.getByRole('button', { name: 'Decline' }))
+    await user.type(screen.getByRole('textbox', { name: 'Why not?' }), '  The team is full until Easter.  ')
+    await user.click(screen.getByRole('button', { name: 'Decline' }))
+    expect(rpc).toHaveBeenCalledWith('respond_team_join', {
+      request_id: 'req-1',
+      accept: false,
+      as_type: 'core',
+      p_reason: 'The team is full until Easter.',
+    })
+  })
+
+  it('sends on Enter, takes no more than the database keeps, and only spaces is no reason', async () => {
+    rpc.mockClear()
+    const user = renderPanel()
+    await user.click(screen.getByRole('button', { name: 'Decline' }))
+    const box = screen.getByRole('textbox', { name: 'Why not?' })
+    expect(box).toHaveAttribute('maxlength', '300')
+    await user.type(box, '   {Enter}')
+    expect(rpc).toHaveBeenCalledWith('respond_team_join', { request_id: 'req-1', accept: false, as_type: 'core' })
+  })
+
+  it('puts the reason away with Back, and sends nothing', async () => {
+    rpc.mockClear()
+    const user = renderPanel()
+    await user.click(screen.getByRole('button', { name: 'Decline' }))
+    await user.type(screen.getByRole('textbox', { name: 'Why not?' }), 'Changed my mind')
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    expect(rpc).not.toHaveBeenCalled()
+    expect(screen.queryByRole('textbox', { name: 'Why not?' })).toBeNull()
+    // Opened again, it is empty.
+    await user.click(screen.getByRole('button', { name: 'Decline' }))
+    expect(screen.getByRole('textbox', { name: 'Why not?' })).toHaveValue('')
+    // And a yes never carries one.
+    await user.type(screen.getByRole('textbox', { name: 'Why not?' }), 'not for a yes')
+    await user.click(screen.getByRole('button', { name: /core member/i }))
+    expect(rpc).toHaveBeenCalledWith('respond_team_join', { request_id: 'req-1', accept: true, as_type: 'core' })
   })
 
   it('stays out of the way when the inbox is empty', () => {

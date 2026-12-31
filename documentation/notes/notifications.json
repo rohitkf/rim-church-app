@@ -81,7 +81,7 @@
   "notifications_collect_for_push": "Runs by itself: notes which lines were added during one save, so they are sent on together.",
   "notifications_send_push": "Runs by itself when a save is finished: hands all its new lines to the sender in one go. If that fails, the save still stands and the failure is noted in App Health.",
   "notifications_trim_after_insert": "Runs by itself: trims the bell of everybody who has just been told something.",
-  "notify_on_rota_release_decision": "Runs by itself: tells whoever asked for somebody from another team that the request was approved or denied.",
+  "notify_on_rota_release_decision": "Runs by itself: tells whoever asked for somebody from another team that the request was approved or denied. A denial that came with a reason says it (0465).",
   "notify_on_rota_release_request": "Runs by itself: tells the Head and Assisting Heads of the team that has the person, except whoever asked.",
   "notify_people": "Used by many functions: puts the same line in several people's bells. Leaves out the person doing it, and anybody who already has an unread line of the same kind about the same thing from the last six hours. Answers with how many were told.",
   "person_by_email": "Finds a person by the email address of their account, so they can be added to a team. Only for somebody with `team.members` for at least one team. The address must match in full, but capitals do not matter. Answers with nothing when there is no such account.",

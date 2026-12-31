@@ -16,6 +16,8 @@ export type TeamJoinOption = {
   state: JoinState
   /** The open request, when there is one to withdraw. */
   requestId: string | null
+  /** Why the latest ask was declined, where the head said (0465). */
+  declineReason: string | null
   /** When they may ask again, while that is still to come: request_team_join() refuses for a day after an answer or a withdrawal. */
   askAgainAt: string | null
 }
@@ -39,11 +41,18 @@ export function joinOptions(
   const mine = new Set(memberDeptIds)
   const pending = new Map<string, JoinRequest>()
   const declined = new Set<string>()
+  /** The latest no for each team, to say its reason. */
+  const lastNo = new Map<string, JoinRequest>()
   const again = new Map<string, number>()
 
   for (const request of myRequests) {
     if (request.status === 'pending') pending.set(request.department_id, request)
-    else if (request.status === 'declined') declined.add(request.department_id)
+    else if (request.status === 'declined') {
+      declined.add(request.department_id)
+      const was = lastNo.get(request.department_id)
+      const when = (r: JoinRequest) => Date.parse(r.responded_at ?? r.created_at)
+      if (!was || when(request) > when(was)) lastNo.set(request.department_id, request)
+    }
     if (request.status === 'declined' || request.status === 'withdrawn') {
       const at = Date.parse(request.responded_at ?? request.created_at) + A_DAY
       if (at > now) again.set(request.department_id, Math.max(at, again.get(request.department_id) ?? 0))
@@ -60,7 +69,8 @@ export function joinOptions(
           ? 'declined'
           : 'open'
     const at = again.get(department.id)
-    return { department, state, requestId: open?.id ?? null, askAgainAt: at ? new Date(at).toISOString() : null }
+    const declineReason = state === 'declined' ? (lastNo.get(department.id)?.decline_reason?.trim() || null) : null
+    return { department, state, requestId: open?.id ?? null, declineReason, askAgainAt: at ? new Date(at).toISOString() : null }
   })
 }
 

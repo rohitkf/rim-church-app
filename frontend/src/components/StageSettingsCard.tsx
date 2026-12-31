@@ -35,6 +35,7 @@ import { TeamMark } from './TeamMark'
 import { useConfirmAction } from './ConfirmAction'
 import { formatRelativeTime } from '../lib/relativeTime'
 import { Named } from './Named'
+import { DeclineWithReason } from './DeclineWithReason'
 
 /**
  * Settings › Stage Layout.
@@ -122,7 +123,7 @@ export function StageSettingsCard() {
   })
 
   const decide = useMutation({
-    mutationFn: ({ id, approve }: { id: string; approve: boolean }) => decideStageTemplateRequest(id, approve),
+    mutationFn: ({ id, approve, reason }: { id: string; approve: boolean; reason?: string }) => decideStageTemplateRequest(id, approve, reason),
     onSuccess: (_r, { approve }) => {
       showToast(approve ? 'Template added' : 'Request declined')
       return queryClient.invalidateQueries({ queryKey: STAGE_KEY })
@@ -243,9 +244,7 @@ export function StageSettingsCard() {
                   <ActionButton size="sm" onClick={() => decide.mutate({ id: r.id, approve: true })} disabled={decide.isPending}>
                     Approve
                   </ActionButton>
-                  <ActionButton size="sm" tone="quiet" onClick={() => decide.mutate({ id: r.id, approve: false })} disabled={decide.isPending}>
-                    Decline
-                  </ActionButton>
+                  <DeclineWithReason who="Whoever asked" busy={decide.isPending} onDecline={(reason) => decide.mutate({ id: r.id, approve: false, reason })} />
                 </li>
               ))}
             </ul>

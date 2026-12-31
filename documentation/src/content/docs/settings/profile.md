@@ -308,7 +308,7 @@ sequenceDiagram
   end
 ```
 
-- The person asked sees **Family requests** on their [Dashboard](/screens/dashboard), with **Confirm** and **Not me**.
+- The person asked sees **Family requests** on their [Dashboard](/screens/dashboard), with **Confirm** and **Not me**. **Not me** opens a line, **Why not?**, for a reason that can be left empty; whoever added them reads it in their notification.
 - A household is one address, with two adults at most and any number of children.
 - When two people link as spouses, their two households become one: the household of whoever asked. The children of both are kept. A spouse written in by hand in the other household is dropped. The other household's address is taken only if this one has none.
 - Linking a child or a parent brings the child into the parent's household, and joins to it any household the child was already listed in as a child.

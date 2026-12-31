@@ -311,7 +311,7 @@ The badge on a line says how far it has got:
 | **Add a wish** | Opens the wish form | `inv.purchase_ask` |
 | **See the request** | Opens the request on [Purchase requests](/screens/purchase-requests) | Anybody who can see it, once it has been sent |
 | **Turn into a purchase request** | Opens the longer form and sends it for approval | `inv.purchase_ask`. A declined wish can still be sent. For a wish already marked approved, `inv.purchase_decide` is needed too |
-| **Decline** | Turns the wish down at once. It does not ask for a reason or send a message | `inv.purchase_decide` |
+| **Decline** | Turns the wish down. It opens a line, **Why not?**, for a reason that can be left empty, and the button again sends the no. The reason is kept on the wish and shown after **Declined by (name)** under **Show what has been decided**. No message is sent | `inv.purchase_decide` |
 | **Edit** | Opens the wish form again. Not there once the thing is bought | `inv.purchase_decide`, or whoever asked while it is unanswered |
 | **Remove** | Asks first ("Remove … from the list?"), then removes the wish for good: "Asking again means filling the form in again." | `inv.purchase_decide`, or whoever asked while it is unanswered |
 

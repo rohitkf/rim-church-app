@@ -464,8 +464,9 @@ export async function requestStageMove(
   if (error) throw error
 }
 
-export async function decideStageMove(id: string, approve: boolean): Promise<void> {
-  const { error } = await supabase.rpc('decide_stage_move', { p_request: id, p_approve: approve })
+/** `reason` is for a no, and is whoever answers's to give (0465): whoever asked is told it. */
+export async function decideStageMove(id: string, approve: boolean, reason = ''): Promise<void> {
+  const { error } = await supabase.rpc('decide_stage_move', { p_request: id, p_approve: approve, ...(!approve && reason ? { p_reason: reason } : {}) })
   if (error) throw error
 }
 
@@ -474,8 +475,8 @@ export async function withdrawStageMove(id: string): Promise<void> {
   if (error) throw error
 }
 
-export async function decideStageTemplateRequest(id: string, approve: boolean): Promise<void> {
-  const { error } = await supabase.rpc('decide_stage_template_request', { p_request: id, p_approve: approve })
+export async function decideStageTemplateRequest(id: string, approve: boolean, reason = ''): Promise<void> {
+  const { error } = await supabase.rpc('decide_stage_template_request', { p_request: id, p_approve: approve, ...(!approve && reason ? { p_reason: reason } : {}) })
   if (error) throw error
 }
 

@@ -104,7 +104,7 @@
   }
  },
  "functions": {
-  "answer_family_link": "Answers a family request. Only the person asked can. **Confirm** puts the two in one household and joins the ones they had; **Not me** only removes the request. Whoever asked is told either way. Refuses a request that is gone, and a household that would have more than two adults.",
+  "answer_family_link": "Answers a family request. Only the person asked can. **Confirm** puts the two in one household and joins the ones they had; **Not me** only removes the request. Whoever asked is told either way. Refuses a request that is gone, and a household that would have more than two adults. **Not me** may come with a reason (`p_reason`, 0465), which is added to what whoever asked is told.",
   "cancel_family_link": "Takes back a family request you sent. It does nothing to a request that is not yours.",
   "dbs_consent_wording": "The one sentence people agree to when they give their DBS details. It is the copy that goes on record.",
   "dbs_of": "Gives one person's DBS: their name and date of birth, the details, and the history with names. For yourself, or for a holder of `people.compliance` (Owner, Admin and Pastor out of the box); anybody else is refused.",

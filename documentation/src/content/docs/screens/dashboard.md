@@ -145,7 +145,7 @@ Each request shows who, when they say they arrived, when they asked, why the pho
 
 #### Family requests
 
-These stand under **Waiting on you** too. "Somebody has added you to their family. Nothing is shared until you confirm." Under that is a line such as "(name) says you are their spouse", with **Confirm** and **Not me**. The app then says **Linked** and that your family is updated, or **Request declined**. If it fails it says **Could not answer that.**
+These stand under **Waiting on you** too. "Somebody has added you to their family. Nothing is shared until you confirm." Under that is a line such as "(name) says you are their spouse", with **Confirm** and **Not me**. **Not me** opens a line, **Why not?**, for a reason that can be left empty, and the button again sends the no. The app then says **Linked** and that your family is updated, or **Request declined**. If it fails it says **Could not answer that.**
 
 ### The tiles
 

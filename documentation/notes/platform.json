@@ -255,15 +255,17 @@
   "church_waking_moment": "Moves a time that falls in the night to a time people are awake: back to 20:00 that evening, or on to 08:00 in the morning, whichever is asked for. A time between 08:00 and 20:59 at church stays as it is.",
   "clear_sent_alerts_if_due": "The job at midnight UTC: on the chosen day of the week it deletes the record of sent alerts. On other days it does nothing.",
   "comes_round_today": "Answers whether a birthday or an anniversary is today. In a year without 29 February, that day counts on the 28th.",
+  "decline_reason": "A reason for a no as it is kept: on one line, trimmed, 300 characters at most, or nothing where there is none. The seven answers that may carry a reason all pass it through this.",
   "delete_old_health_records": "The nightly job at 03:40 UTC: deletes errors and failures older than 30 days.",
   "delete_old_request_keys": "The hourly job at 47 minutes past: deletes keys older than an hour.",
   "description_tidied": "A helper: tidies the spaces and empty lines in a session's description, and cuts it at 2,000 characters.",
   "dob_problem": "Says in words what is wrong with a date of birth: it is in the future, it would make them under 5, or it is more than 110 years ago. Answers with nothing when it is fine.",
   "empty_recycle_bin": "The nightly job at 03:50 UTC: deletes what has been in Recently deleted for longer than the number of days in the settings.",
   "event_links_ok": "Checks the links on a church event: at most ten, each a web address of up to 2,000 characters, with a name of up to 80.",
+  "export_email_begin": "Checks that somebody may email an export, and writes the record of it: the right `app.email_exports`, 10 addresses at most, 10 MB at most, and 30 in a day. Also deletes records older than 180 days. Answers with what the email says of the sender.",
+  "export_email_end": "Writes on the record that the email went, or why it did not. Only the server function `export-email` may call it.",
   "health": "Answers whether the database is working, and at which numbered change it is. Anybody may ask, because the check from outside the app uses it.",
   "health_collect": "The hourly job at 17 minutes past: copies failed jobs and failed calls from the platform's short-lived logs to `health_events`, each once.",
-  "put_away_health_events": "Takes failures off the App Health list by marking them, so the hourly copy does not write them again. Answers how many. Needs `settings.health`.",
   "health_daily_note": "The job at 07:05 UTC: collects the latest failures first, as `health_collect` does. When something new has failed since the last note, puts one line in the bell of everybody with `settings.health`. An error of a kind already known is not new. Says nothing when all is well.",
   "health_overview": "Gives [App Health](/settings/app-health) its figures: the timed jobs, notifications sent in the last six hours, the size of the database, connections in use, how many errors were reported in the last day and are kept in all, and the newest change. Needs `settings.health`.",
   "health_watchers": "Used by the daily notes: lists everybody who has `settings.health`.",
@@ -285,6 +287,7 @@
   "prompt_location": "Asks people in their bell to allow location on their phone, and notes who asked and when. With no names given it asks everybody who has not allowed it. Only for people the caller may help set up: anybody else is refused. An older unread request is marked read first. The form with a key does it once.",
   "prompt_setup": "Asks people in their bell to finish setting up the app, and notes who asked and when. Only those with something still to do are asked, and only people the caller may help set up. An older unread request is marked read first. The form with a key does it once.",
   "prune_platform_logs": "The nightly job at 03:30 UTC: clears the platform's own long logs. Timed jobs' runs go after a day, and calls to the sender after seven days.",
+  "put_away_health_events": "Takes failures off the App Health list by marking them, so the hourly copy does not write them again. Answers how many. Needs `settings.health`.",
   "recycle_bin_days": "A helper: says how many days deleted things can be put back for. 30 when nothing is set.",
   "recycle_bin_delete": "Deletes one thing in Recently deleted for good. For whoever may put it back, but a claim that was paid or closed is the Owner's alone. A guest pastor's visits that were deleted on their own go with them. Answers with how many rows went.",
   "recycle_bin_list": "Lists what is in Recently deleted for one kind of thing, newest first, up to 100. Shows only what the person may see.",
@@ -304,8 +307,6 @@
   "storage_watch": "The job at 07:35 UTC: when the file store is 80% full or more, tells everybody with `settings.health` in the bell, at most once in seven days.",
   "submit_feedback": "Sends feedback, and tells the Owner and whoever has `feedback.manage`. Needs `feedback.send`. The form with a key sends it once.",
   "touch_app_settings": "Runs by itself when a setting is saved: writes the time and who did it, and keeps the table to its one row.",
-  "touch_updated_at": "Runs by itself on many tables: writes the time of the change in `updated_at`.",
-  "export_email_begin": "Checks that somebody may email an export, and writes the record of it: the right `app.email_exports`, 10 addresses at most, 10 MB at most, and 30 in a day. Also deletes records older than 180 days. Answers with what the email says of the sender.",
-  "export_email_end": "Writes on the record that the email went, or why it did not. Only the server function `export-email` may call it."
+  "touch_updated_at": "Runs by itself on many tables: writes the time of the change in `updated_at`."
  }
 }

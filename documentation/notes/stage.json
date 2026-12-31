@@ -123,7 +123,8 @@
     "requested_at": "When they asked.",
     "status": "`pending` (waiting), `approved` or `declined`.",
     "decided_by": "Who answered. Empty while it waits.",
-    "decided_at": "When it was answered. Empty while it waits."
+    "decided_at": "When it was answered. Empty while it waits.",
+    "decision_note": "Why it was declined, if the Admin said."
    }
   },
   "stage_templates": {
@@ -157,7 +158,8 @@
     "requested_at": "When they asked.",
     "status": "`pending` (waiting), `approved` or `declined`.",
     "decided_by": "Who answered. Empty while it waits.",
-    "decided_at": "When it was answered. Empty while it waits."
+    "decided_at": "When it was answered. Empty while it waits.",
+    "decision_note": "Why it was declined, if whoever answered said."
    }
   }
  },
@@ -166,8 +168,8 @@
   "checklist_stage_rank": "Nothing to do with the stage: it turns how far a [checklist](/database/checklists) tick has got into a number, so that two can be compared. Waiting is 0, done by a Team Member 1, checked by a Head 2, checked by a Coordinator 3. The function that writes the activity list uses it. It reads nothing.",
   "clear_stage_layout": "Takes every block off a service's layout, keeps the layout and its history, and writes one line, `cleared`, with how many went. It needs `stage.delete`. It refuses once the service has finished, or while any block is locked (it names which). If there is no layout it does nothing.",
   "clear_stage_layouts_if_due": "Run by the timed job `clear-stage-layouts` at ten past every hour. When it is the church's chosen day and hour, in the church's own time, it deletes the layouts of services dated before today. If the church has chosen never, it does nothing.",
-  "decide_stage_move": "Answers a request to move a locked block. Yes moves and resizes the block, which stays locked. Either answer goes in the history, a yes together with the usual line for the move itself, and is told to whoever asked, unless they answered it themselves. Only an Admin or the Owner may call it. It refuses if the request is already answered or the block is gone.",
-  "decide_stage_template_request": "Answers a request to keep a layout. Yes adds it to the templates in the asker's name; if the name is taken, the day is added to it, such as \"Full band (03 Sep)\". If that name is taken too, its drawing is replaced. Whoever asked is told either way, unless they answered it themselves. It is for Admins, the Owner and whoever holds `settings.stage`. It refuses a request that is already answered.",
+  "decide_stage_move": "Answers a request to move a locked block. Yes moves and resizes the block, which stays locked. Either answer goes in the history, a yes together with the usual line for the move itself, and is told to whoever asked, unless they answered it themselves. Only an Admin or the Owner may call it. It refuses if the request is already answered or the block is gone. A no may come with a reason (`p_reason`, 0465): it is kept on the request and in the history, and the notification says it.",
+  "decide_stage_template_request": "Answers a request to keep a layout. Yes adds it to the templates in the asker's name; if the name is taken, the day is added to it, such as \"Full band (03 Sep)\". If that name is taken too, its drawing is replaced. Whoever asked is told either way, unless they answered it themselves. It is for Admins, the Owner and whoever holds `settings.stage`. It refuses a request that is already answered. A no may come with a reason (`p_reason`, 0465): it is kept on the request and the notification says it.",
   "delete_stage_template": "Deletes a template for everybody. Layouts already drawn from it are not touched. It needs `stage.templates`.",
   "lock_stage_block": "Locks or unlocks one block, and writes it in the history. Only an Admin or the Owner may call it. It refuses if the block is gone or the service has finished, and does nothing if the block is already that way.",
   "rename_stage_template": "Gives a template another name. It needs `stage.templates`. The database refuses an empty name, one over 60 letters, and one another template has.",

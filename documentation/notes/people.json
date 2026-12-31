@@ -117,7 +117,8 @@
     "to_user": "The person offered it.",
     "status": "`pending`, `accepted`, `declined` or `cancelled` (withdrawn).",
     "created_at": "When it was offered.",
-    "responded_at": "When it was answered or withdrawn. Empty while it waits."
+    "responded_at": "When it was answered or withdrawn. Empty while it waits.",
+    "decline_reason": "Why the offer was declined, if they said."
    }
   },
   "user_roles": {
@@ -198,7 +199,7 @@
   "prompt_setup": "Asks people to finish setting up: a notification, and a card the next time they open the app. Needs `people.onboard` for each person. Given nobody, it asks everybody the caller may onboard who has something left. An older unread request is marked read rather than stacked. Answers how many were asked. A second form carries a request key, so that a repeated press is carried out once.",
   "reject_removed_user": "Runs before every request made through the app's data service. Turns away an account that has been removed, one that is blocked, one that has not given its second step, and anybody not let in while the app is closed. Also refuses direct calls to the database's own helper functions. Only `my_standing()` is still answered for somebody blocked, waiting for their second step or shut out by a closure.",
   "request_ownership_transfer": "Offers ownership of the app to somebody with an account and sends them a notification. Only the Owner can. Refuses offering it to yourself, or making a second offer while one is waiting.",
-  "respond_ownership_transfer": "Answers an offer of ownership. Only the person offered can, and only while it waits. Accepting makes them the Owner and leaves both people as Admins. The person who offered is told either way.",
+  "respond_ownership_transfer": "Answers an offer of ownership. Only the person offered can, and only while it waits. Accepting makes them the Owner and leaves both people as Admins. The person who offered is told either way. A no may come with a reason (`p_reason`, 0465): it is kept on the offer and the notification says it.",
   "second_step_clear": "Takes the authenticator app off somebody's account, so their password alone signs them in: for a lost phone. The Owner only. Answers how many were removed. The second step is not offered on any screen at present.",
   "session_person_note_set": "Writes, changes or removes what one person should do in a session, 2,000 characters at most. For holders of `svc.sessions` (Owner and Admin out of the box), and for holders of `planner.substitute` or `planner.translator` when that person is the substitute or the translator. Refuses a guest with no account and a service that is over. Tells the person there is something new to read, at most once in 30 minutes for each session.",
   "setup_outstanding": "Says whether somebody has anything left to set up: a blank detail, the joining form, the tour, location, the app on their phone, or notifications. For other functions only.",

@@ -37,6 +37,7 @@ import { FamilyTreeIcon } from './icons'
 import { showToast } from '../lib/toast'
 import { REMINDERS_KEY } from '../lib/reminders'
 import { Named } from './Named'
+import { DeclineWithReason } from './DeclineWithReason'
 
 const labelClasses = 'flex flex-col gap-2 text-body-sm text-on-surface-variant'
 
@@ -680,7 +681,7 @@ export function FamilyRequests({ otherwise = null }: { otherwise?: ReactNode }) 
     enabled: !!myId,
   })
   const answer = useMutation({
-    mutationFn: ({ id, accept }: { id: string; accept: boolean }) => answerLink(id, accept),
+    mutationFn: ({ id, accept, reason }: { id: string; accept: boolean; reason?: string }) => answerLink(id, accept, reason),
     onSuccess: (_data, { accept }) => {
       setError(null)
       showToast(accept ? 'Linked — your family is updated' : 'Request declined')
@@ -713,9 +714,7 @@ export function FamilyRequests({ otherwise = null }: { otherwise?: ReactNode }) 
                 <ActionButton size="sm" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.id, accept: true })}>
                   Confirm
                 </ActionButton>
-                <ActionButton size="sm" tone="ghost" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.id, accept: false })}>
-                  Not me
-                </ActionButton>
+                <DeclineWithReason label="Not me" tone="ghost" busy={answer.isPending} onDecline={(reason) => answer.mutate({ id: r.id, accept: false, reason })} />
               </span>
             </li>
           )

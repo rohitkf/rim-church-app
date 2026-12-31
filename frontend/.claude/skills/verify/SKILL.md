@@ -79,6 +79,8 @@ backend is fixtures.
    so a page is measured as it is while something is being looked for.
    `CLICK="Add,type:Name=Grace,Save"` types part way through the presses,
    so a whole job can be done as a person does it.
+   `CLICK="@~don’t have it"` presses the open sheet's button whose name
+   has those words: a name with a comma in it cannot be written whole.
    `CLICK="in:May we contact you?=No"` presses the button of that name
    inside the question of that name, where a form has several Yes and No
    rows.

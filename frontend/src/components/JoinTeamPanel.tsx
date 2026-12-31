@@ -156,7 +156,7 @@ function JoinTeamRow({
   onAsk: () => void
   onWithdraw: () => void
 }) {
-  const { department, state, askAgainAt } = option
+  const { department, state, askAgainAt, declineReason } = option
   // Within a day, so its weekday and time say it all.
   const againWhen = askAgainAt
     ? `${new Date(askAgainAt).toLocaleDateString(READER_LOCALE, { weekday: 'long' })} after ${formatTime(askAgainAt)}`
@@ -177,7 +177,12 @@ function JoinTeamRow({
         )}
         {state === 'declined' && (
           <span className="text-label-sm text-on-surface-variant">
-            {againWhen ? `Not this time. You can ask again on ${againWhen}` : 'Not this time — you can ask again'}
+            {/* The head's own words, where they gave any (0465). */}
+            {declineReason
+              ? `Not this time: “${declineReason}” ${againWhen ? `You can ask again on ${againWhen}` : 'You can ask again.'}`
+              : againWhen
+                ? `Not this time. You can ask again on ${againWhen}`
+                : 'Not this time — you can ask again'}
           </span>
         )}
         {state === 'open' && againWhen && (

@@ -93,7 +93,7 @@ stateDiagram-v2
 1. On [Teams](/screens/teams), under **Join a team**, the person presses **Request to join** beside a team.
 2. The button gives way to "Waiting on the head", with **Withdraw** beside it.
 3. The team's Heads and Assisting Heads, and every Admin, get a notification.
-4. One of them opens [Teams](/screens/teams). Under **Requests to join** they press **Add as core member**, **Add as guest** or **Decline**. The first answer counts.
+4. One of them opens [Teams](/screens/teams). Under **Requests to join** they press **Add as core member**, **Add as guest** or **Decline**. **Decline** asks why first, and the reason can be left empty. The first answer counts.
 5. The person is told either way.
 
 **Rules**

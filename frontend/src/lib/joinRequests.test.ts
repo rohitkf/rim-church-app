@@ -69,6 +69,19 @@ describe('joinOptions', () => {
     expect(option.requestId).toBeNull()
   })
 
+  it('carries the reason of the latest no, and none once they have asked again', () => {
+    const no = (id: string, when: string, why: string | null): JoinRequest => ({ ...request('d1', 'declined', id), responded_at: when, decline_reason: why })
+    const reason = (...requests: JoinRequest[]) => joinOptions([media], [], requests)[0].declineReason
+    expect(reason(no('a', '2026-03-01T10:00:00Z', 'Full until Easter'))).toBe('Full until Easter')
+    expect(reason(no('a', '2026-03-01T10:00:00Z', 'An older reason'), no('b', '2026-04-01T10:00:00Z', 'The latest one'))).toBe('The latest one')
+    expect(reason(no('b', '2026-04-01T10:00:00Z', 'The latest one'), no('a', '2026-03-01T10:00:00Z', 'An older reason'))).toBe('The latest one')
+    // The latest no gave none: an older reason is not shown as if it were this one's.
+    expect(reason(no('a', '2026-03-01T10:00:00Z', 'An older reason'), no('b', '2026-04-01T10:00:00Z', null))).toBeNull()
+    expect(reason(no('a', '2026-03-01T10:00:00Z', '   '))).toBeNull()
+    expect(reason(no('a', '2026-03-01T10:00:00Z', 'Full'), request('d1', 'pending', 'new'))).toBeNull()
+    expect(reason(request('d1', 'declined'))).toBeNull()
+  })
+
   it('prefers the open ask when an older one was declined', () => {
     const [option] = joinOptions(
       [media],

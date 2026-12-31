@@ -34,6 +34,7 @@ import {
   type PurchaseRequest,
 } from '../lib/purchaseRequest'
 import { Named } from './Named'
+import { DeclineWithReason } from './DeclineWithReason'
 
 
 const money = (value: number | string | null | undefined) =>
@@ -161,10 +162,11 @@ export function PurchaseRequests({
   })
 
   const decline = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      // The reason is whoever declines's to give (0465): it is kept on the wish, where whoever asked reads it.
       const { error: updateError } = await supabase
         .from('purchase_requests')
-        .update({ status: 'declined' })
+        .update({ status: 'declined', ...(reason ? { decision_note: reason } : {}) })
         .eq('id', id)
       if (updateError) throw updateError
     },
@@ -243,7 +245,7 @@ export function PurchaseRequests({
     // not repeat it.
     showTeam: false,
     onSend: maySend(row) ? () => setSending(row) : undefined,
-    onDecline: !row.step && row.status === 'requested' && mayDecide(row) ? () => decline.mutate(row.id) : undefined,
+    onDecline: !row.step && row.status === 'requested' && mayDecide(row) ? (reason: string) => decline.mutate({ id: row.id, reason }) : undefined,
     onEdit: mayEdit(row) ? () => setEditing(row) : undefined,
     onRemove: mayRemove(row) ? () => remove.mutate(row.id) : undefined,
     busy: decline.isPending || remove.isPending,
@@ -693,7 +695,7 @@ function RequestRow({
   /** Given only to somebody who may turn this one into a purchase request. */
   onSend?: () => void
   /** Given only to somebody who may say no to it. */
-  onDecline?: () => void
+  onDecline?: (reason: string) => void
   /** Given only to somebody allowed to correct this one. */
   onEdit?: () => void
   /** Given only to somebody allowed to take this off the list. */
@@ -748,7 +750,10 @@ function RequestRow({
         {row.decider && (
           <>
             <span aria-hidden="true">·</span>
-            <span>{row.step === 'declined' ? 'Sent back' : row.status === 'declined' ? 'Declined' : row.step === 'buying' || row.step === 'bought' ? 'Approved' : 'Decided'} by <Named text={`${row.decider.first_name} ${row.decider.last_name}`} /></span>
+            <span>{row.step === 'declined' ? 'Sent back' : row.status === 'declined' ? 'Declined' : row.step === 'buying' || row.step === 'bought' ? 'Approved' : 'Decided'} by <Named text={`${row.decider.first_name} ${row.decider.last_name}`} />
+              {/* A wish turned down with a reason says it here (0465); a request sent back has its note in its own steps. */}
+              {!row.step && row.status === 'declined' && row.decision_note?.trim() ? `: “${row.decision_note.trim()}”` : ''}
+            </span>
           </>
         )}
       </div>
@@ -784,9 +789,7 @@ function RequestRow({
             </ActionButton>
           )}
           {onDecline && (
-            <ActionButton tone="danger-quiet" size="sm" disabled={busy} onClick={onDecline} aria-label={`Decline ${row.item_name}`}>
-              Decline
-            </ActionButton>
+            <DeclineWithReason tone="danger-quiet" who="Whoever asked" busy={busy} onDecline={onDecline} aria-label={`Decline ${row.item_name}`} />
           )}
         </div>
       )}

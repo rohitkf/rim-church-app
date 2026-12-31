@@ -547,6 +547,8 @@ export const joinRequestSchema = z.object({
   created_at: z.string(),
   responded_at: z.string().nullable(),
   granted_type: memberTypeSchema.nullable(),
+  /** Why it was declined, where whoever answered said (0465). */
+  decline_reason: z.string().nullable().optional(),
   requester: personSummarySchema.extend({ avatar_url: z.string().nullable() }).nullable(),
   department: z.object({ id: z.string(), name: z.string(), color: z.string().nullable() }).nullable(),
 })
