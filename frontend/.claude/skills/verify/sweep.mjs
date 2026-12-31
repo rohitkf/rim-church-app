@@ -310,9 +310,9 @@ const newcomer = (id, first, last, days, over = {}) => ({ id, registered_on: day
   other_details: null, location: null, other_church: null, photo_consent: true, consent_text: 'I hereby grant Rehoboth permission to take photographs and videos of me during church events and activities.', consent_at: at(days, 0),
   prayer_request: null, source: 'form', taken_by_name: 'Grace Mensah', created_at: at(days, 0), updated_at: null, ...over })
 RPC.newcomers_list = [
-  newcomer('nc1', 'Abigail', 'Okonkwo-Fitzgerald', -2, { email: 'abigail.okonkwo-fitzgerald@example.org', heard_from: 'Friend', referrer: LONG, location: 'Barking and Dagenham', other_church: false,
+  newcomer('nc1', 'Abigail', 'Okonkwo-Fitzgerald', -2, { first_visit: false, attends_service: 'malayalam', contact_ok: true, contact_by: 'whatsapp', age_group: '26-35', with_children: true, email: 'abigail.okonkwo-fitzgerald@example.org', heard_from: 'Friend', referrer: LONG, location: 'Barking and Dagenham', other_church: false,
     prayer_request: 'Please pray for my mother, who is in hospital this week, and for my brother who is looking for work. I have just moved to London and do not know many people yet.' }),
-  newcomer('nc2', 'Tomasz', 'Zielinski', -2, { phone: '+48600123456', phone_2: '+447400123456', heard_from: 'Other', other_details: 'Walked past on Sunday and heard the singing', photo_consent: false, source: 'link', taken_by_name: null }),
+  newcomer('nc2', 'Tomasz', 'Zielinski', -2, { first_visit: true, contact_ok: false, phone: '+48600123456', phone_2: '+447400123456', heard_from: 'Other', other_details: 'Walked past on Sunday and heard the singing', photo_consent: false, source: 'link', taken_by_name: null }),
   newcomer('nc3', 'Blessing', null, -9, { heard_from: 'YouTube', location: 'Ilford', other_church: true, source: 'hand', photo_consent: null, consent_text: null, consent_at: null }),
   newcomer('nc4', 'Samuel', 'Adeyemi', -40, { email: 'samuel@example.org', heard_from: 'Instagram', source: 'import', taken_by_name: 'Rohit Test', photo_consent: null, consent_text: null, consent_at: null }),
   ...Array.from({ length: 56 }, (_, i) => newcomer(`nc-old${i}`, ['Ruth', 'Daniel', 'Esther', 'Joshua', 'Naomi', 'Caleb', 'Lydia'][i % 7], ['Mathew', 'Thomas', 'George', 'Philip', 'Varghese'][i % 5], -60 - i * 6,
@@ -1061,6 +1061,14 @@ for (const route of routes) {
       await box.fill('')
       await box.pressSequentially(words.join('='), { delay: 40 })
       await p.waitForTimeout(700)
+      continue
+    }
+    // "in:May we contact you?=No" is the button of that name in the question of that name: a form with several
+    // Yes and No rows has only one of each inside a question. The row is the last group so named, inside its heading's.
+    if (asked.startsWith('in:')) {
+      const [group, ...button] = asked.slice(3).split('=')
+      await p.getByRole('group', { name: group, exact: true }).last().getByRole('button', { name: button.join('='), exact: true }).click()
+      await p.waitForTimeout(350)
       continue
     }
     // "=Next" is the button called exactly that: the tour's Next, and not a calendar's "Next month" behind it.

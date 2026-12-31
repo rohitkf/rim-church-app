@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import migration from '../../../supabase/migrations/0460_newcomers_register_and_the_church_keeps_the_list.sql?raw'
+import questions from '../../../supabase/migrations/0464_a_newcomer_says_if_it_is_their_first_visit_and_how_to_reach_them.sql?raw'
 import {
+  AGE_GROUPS,
+  CONTACT_WAYS,
+  SERVICES,
+  choiceFromCell,
+  choiceLabel,
+  contactWords,
+  visitWords,
   BLANK_ANSWERS,
   FORM_PATH,
   MOST,
@@ -103,7 +111,7 @@ describe('what is sent', () => {
 
 describe('the list', () => {
   const list = [
-    person({ phone_2: '+353851234567' }),
+    person({ phone_2: '+353851234567', first_visit: false, attends_service: 'malayalam', contact_ok: true, contact_by: 'whatsapp', age_group: '26-35', with_children: true }),
     person({ id: 'n2', first_name: 'Ben', registered_on: '2026-11-02', heard_from: 'Facebook', referrer: null, photo_consent: false, source: 'link', taken_by_name: null }),
     person({ id: 'n3', first_name: 'Cara', registered_on: '2024-06-22', heard_from: null, referrer: null, photo_consent: null, consent_text: null, consent_at: null, source: 'import' }),
     person({ id: 'n4', first_name: 'Dan', registered_on: '2026-12-27', heard_from: 'Facebook', source: 'hand' }),
@@ -130,12 +138,16 @@ describe('the list', () => {
   it('exports with the old site’s columns first, so the file reads back in', () => {
     const sheet = newcomersSheet(list)
     expect(sheet.columns.map((c) => c.label).slice(0, 9)).toEqual(['Date Of Registration', 'First Name', 'Last Name', 'Phone', 'Email', 'Heard From', 'Referrer', 'Other Details', 'Location'])
-    expect(sheet.rows[0]).toEqual(['2026-12-27', 'Grace', 'Mensah', '07123 456789', 'grace@example.org', 'Friend', 'Hana', '', 'Ilford', 'No', 'Yes', '', '+353851234567', 'On a phone handed to them by Ben Test'])
+    expect(sheet.columns.map((c) => c.label).slice(13, 19)).toEqual(['First Visit', 'Service', 'May Contact', 'Contact By', 'Age Group', 'Came With Children'])
+    expect(sheet.rows[0]).toEqual(['2026-12-27', 'Grace', 'Mensah', '07123 456789', 'grace@example.org', 'Friend', 'Hana', '', 'Ilford', 'No', 'Yes', '', '+353851234567', 'No', 'Malayalam service', 'Yes', 'WhatsApp', '26 to 35', 'Yes', 'On a phone handed to them by Ben Test'])
+    // Somebody from before the form asked has none of the six.
+    expect(sheet.rows[2].slice(13, 19)).toEqual(['', '', '', '', '', ''])
     expect(sheet.rows[2].slice(9, 11)).toEqual(['No', 'Not recorded'])
     for (const row of sheet.rows) expect(row).toHaveLength(sheet.columns.length)
     // What it gives, it takes: everybody in the export is found again, and is on the list already.
     const back = planImport([sheet.columns.map((c) => c.label), ...sheet.rows], list)
     expect(back).toMatchObject({ unreadable: 0, repeated: 0, already: 4 })
+    expect(back.rows[0]).toMatchObject({ first_visit: false, attends_service: 'malayalam', contact_ok: true, contact_by: 'whatsapp', age_group: '26-35', with_children: true })
     expect(back.rows[0]).toMatchObject({ first_name: 'Grace', phone: '07123 456789', phone_2: '+353851234567', registered_on: '2026-12-27', heard_from: 'Friend', referrer: 'Hana', other_church: false })
   })
 
@@ -161,6 +173,80 @@ describe('one day’s registrations', () => {
   it('takes a day from an address only when it is one', () => {
     expect(dayOrToday('2026-12-27', '2026-12-30')).toBe('2026-12-27')
     for (const bad of [null, '', 'today', '2026-02-31', '27/12/2026', '2026-12-27T10:00', "2026-12-27'; drop", '2026-12-31', '2099-01-01']) expect(dayOrToday(bad, '2026-12-30'), String(bad)).toBe('2026-12-30')
+  })
+})
+
+describe('the questions with a short list of answers', () => {
+  it('has the same answers as the database, in the same words', () => {
+    const inSql = (of: readonly { value: string }[]) => `array[${of.map((c) => `'${c.value}'`).join(', ')}]`
+    expect(questions).toContain(`public.newcomer_services() returns text[]\nlanguage sql immutable set search_path to 'public'\nas $function$ select ${inSql(SERVICES)} $function$`)
+    expect(questions).toContain(`public.newcomer_contact_ways() returns text[]\nlanguage sql immutable set search_path to 'public'\nas $function$ select ${inSql(CONTACT_WAYS)} $function$`)
+    expect(questions).toContain(`public.newcomer_age_groups() returns text[]\nlanguage sql immutable set search_path to 'public'\nas $function$ select ${inSql(AGE_GROUPS)} $function$`)
+    // And the table itself holds a made-up word out.
+    for (const [column, of] of [['attends_service', SERVICES], ['contact_by', CONTACT_WAYS], ['age_group', AGE_GROUPS]] as const)
+      expect(questions).toContain(`${column} text check (${column} in (${of.map((c) => `'${c.value}'`).join(', ')}))`)
+  })
+
+  it('says an answer in words, and one the list no longer has as it is kept', () => {
+    expect(SERVICES.map((s) => s.label)).toEqual(['English service', 'Malayalam service'])
+    expect(choiceLabel(AGE_GROUPS, '18-25')).toBe('18 to 25')
+    expect(choiceLabel(CONTACT_WAYS, 'whatsapp')).toBe('WhatsApp')
+    expect(choiceLabel(SERVICES, 'tamil')).toBe('tamil')
+    for (const none of ['', null, undefined]) expect(choiceLabel(SERVICES, none)).toBe('')
+  })
+
+  it('says whether it was a first visit, with the service of somebody who has been before', () => {
+    expect(visitWords({ first_visit: true, attends_service: null })).toBe('Yes')
+    expect(visitWords({ first_visit: false, attends_service: 'english' })).toBe('No, they come to the English service')
+    expect(visitWords({ first_visit: false, attends_service: null })).toBe('No')
+    expect(visitWords({ first_visit: null, attends_service: 'english' })).toBe('')
+    expect(visitWords({})).toBe('')
+  })
+
+  it('says whether they may be contacted, and how', () => {
+    expect(contactWords({ contact_ok: true, contact_by: 'whatsapp' })).toBe('Yes, by WhatsApp')
+    expect(contactWords({ contact_ok: true, contact_by: 'call' })).toBe('Yes, by phone call')
+    expect(contactWords({ contact_ok: true, contact_by: 'email' })).toBe('Yes, by email')
+    expect(contactWords({ contact_ok: true, contact_by: null })).toBe('Yes')
+    expect(contactWords({ contact_ok: false, contact_by: 'call' })).toBe('No')
+    expect(contactWords({})).toBe('')
+  })
+
+  it('reads an answer out of a file however it was written', () => {
+    for (const typed of ['Malayalam service', 'malayalam', ' MALAYALAM ', 'Malayalam Service']) expect(choiceFromCell(SERVICES, typed)).toBe('malayalam')
+    for (const typed of ['Phone call', 'call', 'Phone']) expect(choiceFromCell(CONTACT_WAYS, typed), typed).toBe('call')
+    for (const typed of ['18 to 25', '18-25', '18–25', '18 - 25']) expect(choiceFromCell(AGE_GROUPS, typed), typed).toBe('18-25')
+    expect(choiceFromCell(AGE_GROUPS, 'Under 18')).toBe('under18')
+    expect(choiceFromCell(AGE_GROUPS, 'Over 65')).toBe('over65')
+    for (const not of ['', '  ', 'Tamil', '40', 'service']) expect(choiceFromCell(SERVICES, not), not).toBe('')
+  })
+
+  it('sends the second half of a question only while the first half asks for it', () => {
+    const typed = { ...BLANK_ANSWERS, first_name: 'Grace', phone: '+447400123456', attends_service: 'english', contact_by: 'whatsapp', age_group: '36-50', with_children: false }
+    expect(tidyAnswers({ ...typed, first_visit: false, contact_ok: true })).toMatchObject({ first_visit: false, attends_service: 'english', contact_ok: true, contact_by: 'whatsapp', age_group: '36-50', with_children: false })
+    // Changed their mind: a first visit after all, and not to be contacted.
+    expect(tidyAnswers({ ...typed, first_visit: true, contact_ok: false })).toMatchObject({ first_visit: true, attends_service: '', contact_ok: false, contact_by: '' })
+    expect(tidyAnswers(typed)).toMatchObject({ first_visit: null, attends_service: '', contact_ok: null, contact_by: '' })
+  })
+
+  it('asks for an email address from somebody who wants to be emailed', () => {
+    const typed = { ...BLANK_ANSWERS, first_name: 'Grace', phone: '+447400123456', contact_ok: true, contact_by: 'email' }
+    expect(answerFaults(typed)).toEqual([{ spot: 'email', text: 'Give your email address, or choose another way for us to contact you.' }])
+    expect(answerFaults(typed, 'their')).toEqual([{ spot: 'email', text: 'Give their email address, or choose another way to contact them.' }])
+    expect(answerFaults({ ...typed, email: 'grace@example.org' })).toEqual([])
+    expect(answerFaults({ ...typed, contact_by: 'whatsapp' })).toEqual([])
+    // Email was chosen, then they said not to be contacted: nothing is asked.
+    expect(answerFaults({ ...typed, contact_ok: false })).toEqual([])
+  })
+
+  it('takes them from a file under the names the export gives', () => {
+    const plan = planImport([
+      ['First Name', 'Phone', 'First Visit', 'Service', 'May Contact', 'Contact By', 'Age Group', 'Came With Children'],
+      ['Anna', '07000000001', 'No', 'English service', 'Yes', 'Email', 'Over 65', 'no'],
+      ['Ben', '07000000003', 'yes', '', 'N', '', 'forty', ''],
+    ])
+    expect(plan.rows[0]).toMatchObject({ first_visit: false, attends_service: 'english', contact_ok: true, contact_by: 'email', age_group: 'over65', with_children: false })
+    expect(plan.rows[1]).toMatchObject({ first_visit: true, attends_service: '', contact_ok: false, contact_by: '', age_group: '', with_children: null })
   })
 })
 
@@ -221,7 +307,7 @@ describe('a file read into people', () => {
     expect(plan).toMatchObject({ unreadable: 2, repeated: 1, already: 1 })
     expect(plan.rows.map((r) => r.first_name)).toEqual(['Anna', 'Ben', 'Cara'])
     // The 0 is back, the way of hearing is spelled as the list spells it, and a prayer request keeps its own spaces.
-    expect(plan.rows[0]).toEqual({ registered_on: '2024-06-22', first_name: 'Anna', last_name: 'A', phone: '07000000001', phone_2: '', email: 'ANNA@example.org', heard_from: 'YouTube', referrer: '', other_details: '', location: '', other_church: null, prayer_request: 'For my  mum' })
+    expect(plan.rows[0]).toEqual({ registered_on: '2024-06-22', first_name: 'Anna', last_name: 'A', phone: '07000000001', phone_2: '', email: 'ANNA@example.org', heard_from: 'YouTube', referrer: '', other_details: '', location: '', other_church: null, prayer_request: 'For my  mum', first_visit: null, attends_service: '', contact_ok: null, contact_by: '', age_group: '', with_children: null })
     expect(plan.rows[1]).toMatchObject({ heard_from: 'Friend', referrer: 'Anna' })
     expect(plan.rows[2]).toMatchObject({ heard_from: 'A leaflet', registered_on: '2024-06-22' })
   })

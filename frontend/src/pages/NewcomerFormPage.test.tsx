@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -51,6 +51,10 @@ function show(at = `/welcome/${LINK}`) {
 }
 const box = (name: string) => screen.findByRole('textbox', { name })
 const heard = () => screen.getByRole('combobox', { name: /How did you hear about us\?/ })
+/** A question that is a row of buttons. Its heading is a group of the same name around it, so the row is the last. */
+const buttons = (question: string) => screen.getAllByRole('group', { name: question }).at(-1)!
+/** One answer of such a question: Yes and No are on the form four times over. */
+const answer = (question: string, name: string) => within(buttons(question)).getByRole('button', { name })
 
 describe('the newcomers’ form', () => {
   it('asks the database for what it says with the code on its address, and with none on a signed-in window', async () => {
@@ -122,7 +126,7 @@ describe('the newcomers’ form', () => {
     await user.type(await box('Phone number'), '07123 456789')
     await chooseOption(user, heard(), 'A friend')
     await user.type(await box('Who invited you?'), 'Hana')
-    await user.click(screen.getByRole('button', { name: 'No' }))
+    await user.click(answer('Are you a member of another church?', 'No'))
     await user.type(screen.getByRole('textbox', { name: /^Is there anything we can pray for with you\?/ }), 'My mum')
     await user.click(screen.getByRole('checkbox', { name: 'May we take your photograph?' }))
     await user.click(screen.getByRole('button', { name: 'Register' }))
@@ -134,7 +138,7 @@ describe('the newcomers’ form', () => {
     const [first] = submits()
     expect(first.args).toMatchObject({
       p_link: LINK,
-      p_answers: { first_name: 'Grace', last_name: 'Mensah', phone: '+447123456789', phone_2: '', email: '', heard_from: 'Friend', referrer: 'Hana', other_details: '', other_church: false, photo_consent: true, prayer_request: 'My mum' },
+      p_answers: { first_name: 'Grace', last_name: 'Mensah', phone: '+447123456789', phone_2: '', email: '', heard_from: 'Friend', referrer: 'Hana', other_details: '', other_church: false, photo_consent: true, prayer_request: 'My mum', first_visit: null, attends_service: '', contact_ok: null, contact_by: '', age_group: '', with_children: null },
     })
     expect(first.args.p_id).toMatch(/^[0-9a-f-]{36}$/)
 
@@ -217,6 +221,78 @@ describe('the newcomers’ form', () => {
     await user.click(screen.getByRole('button', { name: 'Register' }))
     await screen.findByRole('heading', { name: 'Welcome to Rehoboth' })
     expect(submits()[1].args.p_answers).toMatchObject({ phone: '+447400123457', phone_2: '' })
+  })
+
+  it('asks which service only of somebody who has been before, with a button for each', async () => {
+    const user = show()
+    await user.type(await box('First name'), 'Grace')
+    await user.type(await box('Phone number'), '07400 123456')
+    expect(screen.queryByRole('group', { name: 'Which service do you come to?' })).toBeNull()
+    await user.click(answer('Is this your first visit?', 'Yes'))
+    expect(screen.queryByRole('group', { name: 'Which service do you come to?' })).toBeNull()
+    await user.click(answer('Is this your first visit?', 'No'))
+    const service = buttons('Which service do you come to?')
+    expect(within(service).getAllByRole('button').map((b) => b.textContent)).toEqual(['English service', 'Malayalam service'])
+    await user.click(within(service).getByRole('button', { name: 'Malayalam service' }))
+    expect(within(service).getByRole('button', { name: 'Malayalam service' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(service).getByRole('button', { name: 'English service' })).toHaveAttribute('aria-pressed', 'false')
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    await screen.findByRole('heading', { name: 'Welcome to Rehoboth' })
+    expect(submits()[0].args.p_answers).toMatchObject({ first_visit: false, attends_service: 'malayalam' })
+  })
+
+  it('does not send a service for somebody who then says it is their first visit', async () => {
+    const user = show()
+    await user.type(await box('First name'), 'Grace')
+    await user.type(await box('Phone number'), '07400 123456')
+    await user.click(answer('Is this your first visit?', 'No'))
+    await user.click(answer('Which service do you come to?', 'English service'))
+    await user.click(answer('Is this your first visit?', 'Yes'))
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    await screen.findByRole('heading', { name: 'Welcome to Rehoboth' })
+    expect(submits()[0].args.p_answers).toMatchObject({ first_visit: true, attends_service: '' })
+  })
+
+  it('takes an age group, whether they came with children, and how they would like to be contacted', async () => {
+    const user = show()
+    await user.type(await box('First name'), 'Grace')
+    await user.type(await box('Phone number'), '07400 123456')
+    const age = screen.getByRole('combobox', { name: 'Your age group' })
+    await user.click(age)
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Under 18', '18 to 25', '26 to 35', '36 to 50', '51 to 65', 'Over 65'])
+    await user.click(screen.getByRole('option', { name: '26 to 35' }))
+    await user.click(answer('Did you come with children?', 'Yes'))
+    expect(screen.queryByRole('group', { name: 'How would you like us to contact you?' })).toBeNull()
+    await user.click(answer('May we contact you?', 'Yes'))
+    const by = buttons('How would you like us to contact you?')
+    expect(within(by).getAllByRole('button').map((b) => b.textContent)).toEqual(['Phone call', 'WhatsApp', 'Email'])
+    await user.click(within(by).getByRole('button', { name: 'WhatsApp' }))
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    await screen.findByRole('heading', { name: 'Welcome to Rehoboth' })
+    expect(submits()[0].args.p_answers).toMatchObject({ age_group: '26-35', with_children: true, contact_ok: true, contact_by: 'whatsapp', first_visit: null })
+    // The next person starts with none of it.
+    await user.click(screen.getByRole('button', { name: 'Register another person' }))
+    await box('First name')
+    expect(screen.queryByRole('group', { name: 'How would you like us to contact you?' })).toBeNull()
+    for (const group of ['Is this your first visit?', 'Did you come with children?', 'May we contact you?'])
+      for (const button of within(buttons(group)).getAllByRole('button')) expect(button).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('asks for an email address from somebody who chose to be emailed, and takes no for an answer', async () => {
+    const user = show()
+    await user.type(await box('First name'), 'Grace')
+    await user.type(await box('Phone number'), '07400 123456')
+    await user.click(answer('May we contact you?', 'Yes'))
+    await user.click(answer('How would you like us to contact you?', 'Email'))
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    expect(screen.getByRole('alert', { name: 'What to put right' })).toHaveTextContent('Give your email address, or choose another way for us to contact you.')
+    expect(submits()).toEqual([])
+    // Not to be contacted after all: the way goes, and so does the ask.
+    await user.click(answer('May we contact you?', 'No'))
+    expect(screen.queryByRole('group', { name: 'How would you like us to contact you?' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    await screen.findByRole('heading', { name: 'Welcome to Rehoboth' })
+    expect(submits()[0].args.p_answers).toMatchObject({ contact_ok: false, contact_by: '' })
   })
 
   it('registers somebody who leaves the consent unticked', async () => {

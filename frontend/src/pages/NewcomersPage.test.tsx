@@ -300,6 +300,39 @@ describe('Newcomers: the list', () => {
     expect(state.sent[0]).toMatchObject({ fn: 'newcomer_save', args: { p_id: 'n1', p_answers: { first_name: 'Gracie', last_name: 'Mensah', phone: '07123 456789', heard_from: 'Friend', referrer: 'Hana Head', registered_on: '2026-12-27' } } })
   })
 
+  it('shows the answers somebody gave, and nothing for the ones they did not', async () => {
+    state.rows = [row({ first_visit: false, attends_service: 'malayalam', contact_ok: false, contact_by: null, age_group: '36-50', with_children: true }), ...state.rows.slice(1)]
+    const user = show(NewcomersListPage)
+    await user.click(await person(/^Grace Mensah/))
+    const fact = (label: string) => screen.getByText(label).nextElementSibling
+    expect(fact('First visit')).toHaveTextContent('No, they come to the Malayalam service')
+    expect(fact('Age group')).toHaveTextContent('36 to 50')
+    expect(fact('Came with children')).toHaveTextContent('Yes')
+    expect(fact('May be contacted')).toHaveTextContent('No')
+    // Somebody from before the form asked.
+    await user.click(await person(/^Daniel/))
+    for (const label of ['First visit', 'Age group', 'Came with children', 'May be contacted']) expect(screen.getAllByText(label)).toHaveLength(1)
+  })
+
+  it('lets whoever keeps the list change the answers, in the same words as the form’s', async () => {
+    state.rows = [row({ first_visit: false, attends_service: 'english', contact_ok: true, contact_by: 'call', age_group: '18-25', with_children: false }), ...state.rows.slice(1)]
+    const user = show(NewcomersListPage)
+    await user.click(await person(/^Grace Mensah/))
+    await user.click(screen.getByRole('button', { name: 'Change' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Change Grace Mensah' })
+    const pressed = (group: string, name: string) => within(within(sheet).getAllByRole('group', { name: group }).at(-1)!).getByRole('button', { name })
+    expect(pressed('Their first visit', 'No')).toHaveAttribute('aria-pressed', 'true')
+    expect(pressed('The service they come to', 'English service')).toHaveAttribute('aria-pressed', 'true')
+    expect(pressed('How to contact them', 'Phone call')).toHaveAttribute('aria-pressed', 'true')
+    expect(within(sheet).getByRole('combobox', { name: 'Age group' })).toHaveTextContent('18 to 25')
+    await user.click(pressed('The service they come to', 'Malayalam service'))
+    await user.click(pressed('How to contact them', 'WhatsApp'))
+    await user.click(pressed('Came with children', 'Yes'))
+    await user.click(within(sheet).getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(state.sent).toHaveLength(1))
+    expect(state.sent[0].args.p_answers).toMatchObject({ first_visit: false, attends_service: 'malayalam', contact_ok: true, contact_by: 'whatsapp', age_group: '18-25', with_children: true })
+  })
+
   it('leaves an oddly written number alone in the sheet until it is touched, and then holds it to its country', async () => {
     state.rows = [row({ id: 'odd', first_name: 'Odd', last_name: 'Number', phone: '123456' }), ...state.rows.slice(1)]
     const user = show(NewcomersListPage)

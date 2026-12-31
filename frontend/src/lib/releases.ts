@@ -55,6 +55,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'newcomers-form-asks-more',
+    date: '2026-12-31',
+    title: 'The newcomers form asks a little more',
+    lead: 'A phone number with its country, a second number, and four new questions.',
+    points: [
+      'Phone numbers are checked against their country. Add another number takes a second one.',
+      'New: first visit, age group, came with children, and whether and how to contact them.',
+      'Somebody who has been before chooses the English or the Malayalam service.',
+    ],
+    link: { to: '/newcomers', label: 'Register newcomers' },
+    page: '/newcomers',
+  },
+  {
     key: 'newcomers-by-day',
     date: '2026-12-31',
     title: 'Newcomers by day',

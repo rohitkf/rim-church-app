@@ -98,6 +98,12 @@ At the top: **Welcome**, and **We are glad you are here. Tell us a little about 
 | **How was that?** | Text | No | Only after **Other** |
 | **Where do you come from?** | Text | No | Their town or area |
 | **Are you a member of another church?** | Yes or No | No | Neither is chosen to begin with |
+| **Is this your first visit?** | Yes or No | No | Neither is chosen to begin with |
+| **Which service do you come to?** | Two buttons: **English service**, **Malayalam service** | No | Only there once **No** is chosen for the first visit. It is not kept if they go back to **Yes** |
+| **Your age group** | A list: Under 18, 18 to 25, 26 to 35, 36 to 50, 51 to 65, Over 65 | No | |
+| **Did you come with children?** | Yes or No | No | |
+| **May we contact you?** | Yes or No | No | |
+| **How would you like us to contact you?** | Three buttons: **Phone call**, **WhatsApp**, **Email** | No | Only there once **Yes** is chosen. Choosing **Email** with no email address given is refused: see below |
 | **Is there anything we can pray for with you?** | Longer text | No | Only while the church asks for it. Up to 2,000 characters |
 | **Photographs and videos** | A tick, beside the church's consent wording | No | Unticked to begin with. Under it: **Tick the box if you agree. You can register without it.** |
 
@@ -173,13 +179,16 @@ Each line shows the name, the phone number, how they heard and the day. Press it
 | **Registered** | The day |
 | **How they heard about us** | With who invited them, or how it was |
 | **Where they come from**, **A member of another church** | **Not said** where they left it |
+| **First visit** | **Yes**, or **No, they come to the English service**. Only when they answered |
+| **Age group**, **Came with children** | Only when they answered |
+| **May be contacted** | **Yes, by WhatsApp**, or an orange **No**. Only when they answered |
 | **Photo consent** | **Yes**, **No** or **Not recorded**, with when they answered |
 | **How they registered** | On a phone handed to them, and by whom; on their own phone from the QR code; typed in; or brought in from a file |
 | **Prayer request** | Only when they wrote one |
 | **The consent wording they were shown** | A fold with the exact words, for anybody who answered on the form |
 | **Change** and **Remove** | For `newcomers.manage` |
 
-**Change** opens a sheet with what they gave, with the same two phone boxes as the form. A number that was brought over as it was written is left alone until somebody changes it; once it is touched it has to be a real number of its country. Their photo consent is shown and cannot be changed there: it is theirs to give, on the form. **Add somebody** opens the same sheet empty, with the day set to today.
+**Change** opens a sheet with what they gave, with the same two phone boxes and the same questions as the form. A number that was brought over as it was written is left alone until somebody changes it; once it is touched it has to be a real number of its country. Their photo consent is shown and cannot be changed there: it is theirs to give, on the form. **Add somebody** opens the same sheet empty, with the day set to today.
 
 **Remove** takes them off at once and shows **Undo**. They wait in **Recently deleted** at the foot of the page, where they can be put back or deleted for good.
 
@@ -200,6 +209,12 @@ Each line shows the name, the phone number, how they heard and the day. Press it
 | Other Details | No | Details |
 | Location | No | Where do you come from |
 | Member Of Another Church | No | Yes or No |
+| First Visit | No | Yes or No. Also read as **First Time** |
+| Service | No | **English service** or **Malayalam service**, or just the language. Kept only where First Visit is No |
+| May Contact | No | Yes or No |
+| Contact By | No | **Phone call**, **WhatsApp** or **Email**. Kept only where May Contact is Yes |
+| Age Group | No | As the form's list has it: **18 to 25** or **18-25** |
+| Came With Children | No | Yes or No |
 | Prayer Request | No | Prayer |
 
 Before anything is kept, the sheet says what it found: how many people it will add, how many are already on the list, how many are in the file twice, and how many have no first name or no phone number. It shows the first three as it read them. Then **Import** adds them.
@@ -212,7 +227,7 @@ Before anything is kept, the sheet says what it found: how many people it will a
 
 ### The spreadsheet
 
-**Export to Excel** makes `newcomers-` and the day, with one sheet, **Newcomers**. Its columns are Date Of Registration, First Name, Last Name, Phone, Email, Heard From, Referrer, Other Details, Location, Member Of Another Church, Photo Consent, Prayer Request, Second Phone and How They Registered. The first columns have the same names an import reads, so an export can be brought back in.
+**Export to Excel** makes `newcomers-` and the day, with one sheet, **Newcomers**. Its columns are Date Of Registration, First Name, Last Name, Phone, Email, Heard From, Referrer, Other Details, Location, Member Of Another Church, Photo Consent, Prayer Request, Second Phone, First Visit, Service, May Contact, Contact By, Age Group, Came With Children and How They Registered. The first columns have the same names an import reads, so an export can be brought back in.
 
 It holds the people shown, so narrowing the list first narrows the file. It can be downloaded or emailed like [every export](/data/exports).
 
@@ -288,6 +303,7 @@ The tables are described in [Newcomers](/database/newcomers).
 | The phone number is not one of the country chosen | The red box says **That phone number does not look right for the country chosen.** Under the number it says why: too short, too long, or not a number of that country. Choose the right country, or correct it |
 | The second number is wrong | **The second phone number does not look right. Correct it, or take it off.** |
 | The email does not look like one | The same box says so |
+| They chose to be contacted by email and gave no email address | **Give your email address, or choose another way for us to contact you.** |
 | No signal when **Register** is pressed | **Could not reach the server. Check your connection and try again.** What was typed stays |
 | Too many people register from the QR code at once | **Many people are registering just now. Please try again in a few minutes, or ask one of the team.** |
 | A file has no First Name and Phone columns | **This file has no First Name and Phone columns. Its first row should name its columns.** |
@@ -303,6 +319,7 @@ The tables are described in [Newcomers](/database/newcomers).
 - `frontend/src/components/NewcomerFormCard.tsx`
 - `frontend/src/components/NewcomerSheets.tsx`
 - `frontend/src/components/NewcomerPhones.tsx`
+- `frontend/src/components/NewcomerQuestions.tsx`
 - `frontend/src/components/PhoneField.tsx`
 - `frontend/src/components/RecentlyDeleted.tsx`
 - `frontend/src/components/PublicShell.tsx`
@@ -314,3 +331,4 @@ The tables are described in [Newcomers](/database/newcomers).
 - `supabase/migrations/0461_newcomers_by_the_day.sql`
 - `supabase/migrations/0462_a_pastor_sees_the_newcomers_of_a_day.sql`
 - `supabase/migrations/0463_a_newcomers_number_has_its_country_and_a_second_one.sql`
+- `supabase/migrations/0464_a_newcomer_says_if_it_is_their_first_visit_and_how_to_reach_them.sql`

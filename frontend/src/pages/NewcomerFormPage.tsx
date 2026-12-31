@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Confetti } from '../components/Confetti'
 import { NewcomerPhones } from '../components/NewcomerPhones'
+import { NewcomerQuestions } from '../components/NewcomerQuestions'
 import { PublicNothing, PublicShell } from '../components/PublicShell'
 import { PutRight, Reason, Refused } from '../components/PutRight'
 import { Select } from '../components/Select'
@@ -201,6 +202,8 @@ function TheForm({ link, view }: { link: string | null; view: FormView }) {
           <FieldGroup label="Are you a member of another church?">
             <YesNoSwitch label="Are you a member of another church?" value={a.other_church} onChange={(other_church) => set({ other_church })} />
           </FieldGroup>
+
+          <NewcomerQuestions a={a} whose="your" onChange={set} />
 
           {view.asks_prayer && (
             <Field label="Is there anything we can pray for with you?" hint="Only the people who look after newcomers read this.">
