@@ -421,7 +421,7 @@ These are about people who are new to the church, and the list the church keeps 
 | Right | What it lets somebody do | Admin | Overwatch | Pastor | Team Head | Assisting Head | Team Coordinator | Team Member | Church Member |
 |---|---|---|---|---|---|---|---|---|---|
 | `newcomers.register` | **Register newcomers: open the page and start the form on your phone.** Opens the Register tab, and nothing of the list. | Yes | No | No | No | No | No | No | No |
-| `newcomers.day` | **See the newcomers of a day: who registered on one day, and move between the days.** Opens the By day tab: everything each person gave but a prayer request, with nothing to search, export or change. | Yes | No | No | No | No | No | No | No |
+| `newcomers.day` | **See the newcomers of a day: who registered on one day, and move between the days.** Opens the By day tab: everything each person gave but a prayer request, with nothing to search, export or change. | Yes | No | Yes | No | No | No | No | No |
 | `newcomers.view` | **See the newcomers list, search it and export it.** Opens the Full list tab, and By day. | Yes | No | No | No | No | No | No | No |
 | `newcomers.manage` | **Keep the newcomers list: change, remove and import people, and set what the form says.** Opens all three tabs, reads the list and starts the form. | Yes | No | No | No | No | No | No | No |
 

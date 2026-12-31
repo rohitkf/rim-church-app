@@ -99,7 +99,7 @@ Pages are in the order of the menu. The names are the app's own. The church can 
 | [Church Card Tracker](/screens/church-card) | `/church-card` | Yes | Yes | No | Yes | No | No | No | No | No |
 | [Arrivals](/screens/arrivals) | `/on-my-way` | Yes | Yes | Yes | Yes | No | No | No | No | No |
 | [Newcomers: Register](/screens/newcomers) | `/newcomers` | Yes | Yes | No | No | No | No | No | No | No |
-| [Newcomers by day](/screens/newcomers#by-day) | `/newcomers-day` | Yes | Yes | No | No | No | No | No | No | No |
+| [Newcomers by day](/screens/newcomers#by-day) | `/newcomers-day` | Yes | Yes | No | Yes | No | No | No | No | No |
 | [Newcomers list](/screens/newcomers#newcomers-list) | `/newcomers-list` | Yes | Yes | No | No | No | No | No | No | No |
 | [Clock In](/screens/clock-in) | `/clock-in` | Yes | Yes | Yes | No | No | No | No | No | No |
 | [Volunteers](/screens/volunteers) | `/volunteers` | Yes | Yes | No | No | No | No | No | No | No |

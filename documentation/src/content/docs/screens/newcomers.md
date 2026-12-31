@@ -34,7 +34,7 @@ Somebody who may open only one of the tabs sees no tabs at all, only that page.
 | Owner | Yes, always | Yes, always | Yes, always |
 | Admin | Yes | Yes | Yes |
 | Overwatch | No | No | No |
-| Pastor | No | No | No |
+| Pastor | No | Yes | No |
 | Team Head | No | No | No |
 | Assisting Head | No | No | No |
 | Team Coordinator | No | No | No |
@@ -53,7 +53,7 @@ These are the values out of the box.
 | Action | Owner | Admin | Everybody else | Right |
 |---|---|---|---|---|
 | Start the form on their phone, and see the QR code | Yes | Yes | No | `newcomers.register` |
-| See who registered on one day, and move between the days | Yes | Yes | No | `newcomers.day` |
+| See who registered on one day, and move between the days | Yes | Yes | A Pastor only | `newcomers.day` |
 | Read the whole list, search it and export it | Yes | Yes | No | `newcomers.view` |
 | Add, change and remove people, and import a file | Yes | Yes | No | `newcomers.manage` |
 | Set the welcome words, the consent wording and the choices | Yes | Yes | No | `newcomers.manage` |
@@ -62,7 +62,9 @@ These are the values out of the box.
 
 Whoever holds `newcomers.manage` can also read the list and start the form, without the other rights. Whoever holds `newcomers.view` or `newcomers.manage` has **By day** too.
 
-Somebody who holds only `newcomers.day` is never sent a prayer request. The form tells people that only those who look after newcomers read it, and that is whoever sees the whole list.
+A Pastor has **By day** out of the box and none of the rest: they see who registered, and change or remove nobody.
+
+Somebody who holds only `newcomers.day`, a Pastor included, is never sent a prayer request. The form tells people that only those who look after newcomers read it, and that is whoever sees the whole list.
 
 ## What is on the page
 
@@ -302,3 +304,4 @@ The tables are described in [Newcomers](/database/newcomers).
 - `frontend/src/lib/permissionMatrix.ts`
 - `supabase/migrations/0460_newcomers_register_and_the_church_keeps_the_list.sql`
 - `supabase/migrations/0461_newcomers_by_the_day.sql`
+- `supabase/migrations/0462_a_pastor_sees_the_newcomers_of_a_day.sql`
