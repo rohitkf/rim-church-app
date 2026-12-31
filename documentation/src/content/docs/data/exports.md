@@ -194,7 +194,7 @@ This is the most personal file the app can make. It can hold addresses, children
 
 Press **Export to Excel** on the [Newcomers list](/screens/newcomers#newcomers-list). Everybody who can open the list has it. The file is `newcomers-` and the day, with one sheet and one line for each person shown. If the list is narrowed by a search, by days or by how they heard, only those people are in it.
 
-Its columns are: Date Of Registration, First Name, Last Name, Phone, Email, Heard From, Referrer, Other Details, Location, Member Of Another Church, Photo Consent, Prayer Request and How They Registered.
+Its columns are: Date Of Registration, First Name, Last Name, Phone, Email, Heard From, Referrer, Other Details, Location, Member Of Another Church, Photo Consent, Prayer Request, Second Phone and How They Registered.
 
 The same page takes a file in. See [Importing a file](/screens/newcomers#importing-a-file).
 

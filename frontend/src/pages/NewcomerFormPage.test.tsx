@@ -95,7 +95,9 @@ describe('the newcomers’ form', () => {
     await user.type(await box('Email address'), 'grace@')
     await user.click(screen.getByRole('button', { name: 'Register' }))
     const alert = screen.getByRole('alert', { name: 'What to put right' })
-    expect(alert).toHaveTextContent('That phone number does not look right.')
+    expect(alert).toHaveTextContent('That phone number does not look right for the country chosen.')
+    // The box says what is wrong with it, in its own words.
+    expect(screen.getByText('Use digits only — spaces and dashes are fine.')).toBeInTheDocument()
     expect(alert).toHaveTextContent('That email address does not look right.')
     expect(submits()).toEqual([])
   })
@@ -132,7 +134,7 @@ describe('the newcomers’ form', () => {
     const [first] = submits()
     expect(first.args).toMatchObject({
       p_link: LINK,
-      p_answers: { first_name: 'Grace', last_name: 'Mensah', phone: '07123 456789', email: '', heard_from: 'Friend', referrer: 'Hana', other_details: '', other_church: false, photo_consent: true, prayer_request: 'My mum' },
+      p_answers: { first_name: 'Grace', last_name: 'Mensah', phone: '+447123456789', phone_2: '', email: '', heard_from: 'Friend', referrer: 'Hana', other_details: '', other_church: false, photo_consent: true, prayer_request: 'My mum' },
     })
     expect(first.args.p_id).toMatch(/^[0-9a-f-]{36}$/)
 
@@ -147,7 +149,74 @@ describe('the newcomers’ form', () => {
     await screen.findByRole('heading', { name: 'Welcome to Rehoboth' })
     expect(submits()).toHaveLength(2)
     expect(submits()[1].args.p_id).not.toBe(first.args.p_id)
-    expect(submits()[1].args.p_answers).toMatchObject({ first_name: 'Ben', last_name: '', heard_from: '', referrer: '', other_church: null, photo_consent: false, prayer_request: '' })
+    expect(submits()[1].args.p_answers).toMatchObject({ first_name: 'Ben', phone: '+447000000001', phone_2: '', last_name: '', heard_from: '', referrer: '', other_church: null, photo_consent: false, prayer_request: '' })
+  })
+
+  it('keeps a number with its country, whichever way it was typed', async () => {
+    const user = show()
+    await user.type(await box('First name'), 'Grace')
+    const phone = await box('Phone number')
+    // A number of the country chosen, as it is dialled at home.
+    await user.type(phone, '07400 123456')
+    expect(screen.getByText('We’ll save it as +44 7400 123456')).toBeInTheDocument()
+    // One typed with its code moves the country by itself.
+    await user.clear(phone)
+    await user.type(phone, '+91 98765 43210')
+    expect(screen.getByRole('combobox', { name: 'Country code' })).toHaveTextContent('India (+91)')
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    await screen.findByRole('heading', { name: 'Welcome to Rehoboth' })
+    expect(submits()[0].args.p_answers).toMatchObject({ phone: '+919876543210', phone_2: '' })
+  })
+
+  it('refuses a number that is not one of its country, and says so under the box', async () => {
+    const user = show()
+    await user.type(await box('First name'), 'Grace')
+    await user.type(await box('Phone number'), '12345')
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    expect(screen.getByRole('alert', { name: 'What to put right' })).toHaveTextContent('That phone number does not look right for the country chosen.')
+    expect(screen.getByText('That looks too short.')).toBeInTheDocument()
+    expect(await box('Phone number')).toHaveAttribute('aria-invalid', 'true')
+    expect(submits()).toEqual([])
+    // The same digits are a number somewhere else: choosing the country is enough.
+    await user.clear(await box('Phone number'))
+    await user.type(await box('Phone number'), '9876543210')
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    expect(screen.getByText('That doesn’t look like a United Kingdom number.')).toBeInTheDocument()
+    await chooseOption(user, screen.getByRole('combobox', { name: 'Country code' }), 'India (+91)')
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    await screen.findByRole('heading', { name: 'Welcome to Rehoboth' })
+    expect(submits()).toHaveLength(1)
+    expect(submits()[0].args.p_answers).toMatchObject({ phone: '+919876543210' })
+  })
+
+  it('takes a second number when asked, checks it the same way, and lets it be taken off', async () => {
+    const user = show()
+    await user.type(await box('First name'), 'Grace')
+    await user.type(await box('Phone number'), '07400 123456')
+    expect(screen.queryByRole('textbox', { name: 'Another phone number' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Add another number' }))
+    const second = await box('Another phone number')
+    expect(second).not.toHaveAttribute('aria-required')
+    await user.type(second, '123')
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    expect(screen.getByRole('alert', { name: 'What to put right' })).toHaveTextContent('The second phone number does not look right. Correct it, or take it off.')
+    expect(submits()).toEqual([])
+    await user.clear(second)
+    await user.type(second, '020 7946 0018')
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    await screen.findByRole('heading', { name: 'Welcome to Rehoboth' })
+    expect(submits()[0].args.p_answers).toMatchObject({ phone: '+447400123456', phone_2: '+442079460018' })
+    // The next person starts with one box again.
+    await user.click(screen.getByRole('button', { name: 'Register another person' }))
+    expect(screen.queryByRole('textbox', { name: 'Another phone number' })).toBeNull()
+    await user.type(await box('First name'), 'Ben')
+    await user.type(await box('Phone number'), '07400 123457')
+    await user.click(screen.getByRole('button', { name: 'Add another number' }))
+    await user.type(await box('Another phone number'), '123')
+    await user.click(screen.getByRole('button', { name: 'Take this number off' }))
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    await screen.findByRole('heading', { name: 'Welcome to Rehoboth' })
+    expect(submits()[1].args.p_answers).toMatchObject({ phone: '+447400123457', phone_2: '' })
   })
 
   it('registers somebody who leaves the consent unticked', async () => {

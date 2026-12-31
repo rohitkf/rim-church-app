@@ -26,6 +26,7 @@ export function PhoneField({
   value,
   onChange,
   onStatus,
+  onEdited,
   showError = false,
   normalise = false,
   label = 'Phone',
@@ -38,6 +39,8 @@ export function PhoneField({
   value: string
   onChange: (e164: string) => void
   onStatus?: (status: PhoneStatus) => void
+  /** The number or its country was touched: a form that leaves an old number alone until then needs to know. */
+  onEdited?: () => void
   /** Show a problem even if the box was never visited (a form that was submitted). */
   showError?: boolean
   /** On first showing, rewrite an older-style valid number as international. */
@@ -99,11 +102,13 @@ export function PhoneField({
       }
     }
     setNational(nextNational)
+    onEdited?.()
     emit(nextCountry, nextNational)
   }
 
   function pickCountry(code: string) {
     setCountry(code as CountryCode)
+    onEdited?.()
     emit(code as CountryCode, national)
   }
 

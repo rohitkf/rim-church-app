@@ -36,7 +36,9 @@ import {
   heardLabel,
   heardOnList,
   newcomersSheet,
+  phoneWords,
   removeNewcomer,
+  showPhone,
   sourceWords,
   yesNo,
   type Newcomer,
@@ -294,7 +296,7 @@ export function NewcomersListPage() {
   const filtered = useMemo(() => filterNewcomers(all, filter), [all, filter])
   const search = useListSearch(filtered, (n) => [
     { text: fullName(n), weight: 3 },
-    { text: `${n.phone} ${n.phone.replace(/\D/g, '')} ${n.email ?? ''}`, weight: 2 },
+    { text: `${phoneWords(n.phone)} ${phoneWords(n.phone_2)} ${n.email ?? ''}`, weight: 2 },
     { text: `${n.referrer ?? ''} ${n.location ?? ''} ${n.heard_from ?? ''} ${n.other_details ?? ''}`, weight: 1 },
   ])
   const filtering = filter.from !== '' || filter.to !== '' || filter.heard !== ''
@@ -465,7 +467,7 @@ function PersonRow({ person: n, aside, onEdit, onRemove }: { person: Newcomer; /
         <span className="min-w-0 flex-1">
           <span className="block text-body-md font-medium text-on-surface [overflow-wrap:anywhere]">{fullName(n)}</span>
           <span className="block text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
-            {n.phone}
+            {showPhone(n.phone)}
             {n.heard_from && <> · {heardLabel(n.heard_from)}</>}
           </span>
         </span>
@@ -479,9 +481,16 @@ function PersonRow({ person: n, aside, onEdit, onRemove }: { person: Newcomer; /
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
             <Fact label="Phone">
               <a href={`tel:${n.phone.replace(/[^0-9+]/g, '')}`} className="text-accent-blue-soft underline underline-offset-2">
-                {n.phone}
+                {showPhone(n.phone)}
               </a>
             </Fact>
+            {n.phone_2 && (
+              <Fact label="Second phone">
+                <a href={`tel:${n.phone_2.replace(/[^0-9+]/g, '')}`} className="text-accent-blue-soft underline underline-offset-2">
+                  {showPhone(n.phone_2)}
+                </a>
+              </Fact>
+            )}
             <Fact label="Email">
               {n.email ? (
                 <a href={`mailto:${n.email}`} className="text-accent-blue-soft underline underline-offset-2">
