@@ -120,7 +120,8 @@ export const myCardCode = async (renew = false) => z.string().parse(await call('
 export const offerCard = (cardId: string, to: string, reason: string) => call('church_card_offer', { p_card: cardId, p_to: to, p_reason: reason })
 export const scanToGive = async (cardId: string, code: string, reason: string) => z.string().parse(await call('church_card_scan', { p_card: cardId, p_code: code, p_reason: reason }))
 export const claimCard = async (cardId: string, reason: string) => z.enum(['asked', 'moved']).parse(await call('church_card_claim', { p_card: cardId, p_reason: reason }))
-export const answerOffer = (offerId: string, yes: boolean) => call('church_card_answer', { p_offer: offerId, p_yes: yes })
+/** `reason` is for a no (0465): it goes into the card's record, and to whoever is told of the no. */
+export const answerOffer = (offerId: string, yes: boolean, reason = '') => call('church_card_answer', { p_offer: offerId, p_yes: yes, ...(!yes && reason ? { p_reason: reason } : {}) })
 export const cancelOffer = (offerId: string) => call('church_card_cancel', { p_offer: offerId })
 export const putInSafe = (cardId: string) => call('church_card_safe', { p_card: cardId, p_in: true, p_reason: null })
 export const takeFromSafe = (cardId: string, reason: string) => call('church_card_safe', { p_card: cardId, p_in: false, p_reason: reason })

@@ -293,6 +293,13 @@ T.church_cards = [
 // A request to be clocked in, as Waiting on you answers it (0194).
 T.clock_in_requests = [{ id: 'ci1', user_id: 'u9', on_date: day(0), asked_at: at(0, 0), arrived_at: null, note: 'I was in the hall setting up', latitude: 51.45, longitude: -0.97, accuracy_m: 40, distance_m: 210,
   read_at: at(0, 0), failed_because: 'too_far', address: '1 Hall Road, Reading', address_tries: 1, status: 'pending', person: { first_name: 'Grace', last_name: 'Mensah' } }]
+// Asks to join a team (0465): one waiting on whoever heads Media, with a long note, and two of mine that were declined,
+// one with the head's reason and one with none.
+T.team_join_requests = [
+  { id: 'jr1', user_id: 'u7', department_id: 'd1', status: 'pending', note: 'I ran the slides at my last church for six years and would like to help with the livestream as well', created_at: at(-1, 0), responded_at: null, granted_type: null, decline_reason: null, requester: { id: 'u7', first_name: 'Sam', last_name: 'Varghese-Kunnumpurathu', avatar_url: null }, department: { id: 'd1', name: media.name, color: media.color ?? null } },
+  { id: 'jr2', user_id: 'u1', department_id: worship.id, status: 'declined', note: null, created_at: at(-3, 0), responded_at: at(0, -2), granted_type: null, decline_reason: 'The band is full until Easter. Come to a rehearsal on a Thursday and we will talk then.', requester: null, department: { id: worship.id, name: worship.name, color: worship.color ?? null } },
+  { id: 'jr3', user_id: 'u1', department_id: food.id, status: 'declined', note: null, created_at: at(-9, 0), responded_at: at(-8, 0), granted_type: null, decline_reason: null, requester: null, department: { id: food.id, name: food.name, color: food.color ?? null } },
+]
 T.church_card_offers = [{ id: 'co1', card_id: 'cc1', kind: 'scan', from_id: 'u9', from_name: LONG, to_id: 'u1', to_name: 'Rohit Test', reason: 'Food and paper plates for the lunch after the anniversary service, from the cash and carry', created_at: at(0, 0) }]
 T.church_card_events = [
   cardLine('ce1', 1, -60, 'start', 'Paul Pastor', { person_id: 'u3' }), cardLine('ce2', 2, -40, 'safe_in', 'The office safe', { in_safe: true, from_name: 'Paul Pastor' }),
@@ -1078,6 +1085,13 @@ for (const route of routes) {
       continue
     }
     // "@Export" is the button of that name in the sheet that is open, and not the one behind it that opened it.
+    // "@~don’t have it" is the sheet's button whose name has those words in it: a name with a comma in it cannot be
+    // written whole here, where a comma is what parts one press from the next.
+    if (asked.startsWith('@~')) {
+      await p.getByRole('dialog').last().getByRole('button', { name: asked.slice(2), exact: false }).first().click()
+      await p.waitForTimeout(600)
+      continue
+    }
     if (asked.startsWith('@')) {
       await p.getByRole('dialog').last().getByRole('button', { name: asked.slice(1), exact: true }).first().click()
       await p.waitForTimeout(1200)

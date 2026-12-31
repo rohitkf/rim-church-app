@@ -104,7 +104,7 @@ Areas belong to every service at once. Deleting one takes away every block drawn
 | An orange "2 waiting" beside the heading | How many are waiting. It is not there when there are none |
 | A row for each request | The name asked for, how many blocks, who asked and how long ago |
 | **Approve** | Puts it in the library, and says **Template added** |
-| **Decline** | Does not, and says **Request declined** |
+| **Decline** | Does not, and says **Request declined**. Pressing it opens a line, **Why not?**, to give a reason, and the button again sends the no. The reason can be left empty. Whoever asked reads it in their notification |
 | **Nothing waiting.** | There are none |
 
 Neither button asks you to confirm. Only waiting requests are listed: an answered one leaves the page.

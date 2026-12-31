@@ -66,6 +66,7 @@ import {
   type RotaReleaseRequest,
 } from '../lib/types'
 import { Named } from '../components/Named'
+import { DeclineWithReason } from '../components/DeclineWithReason'
 
 /** " (Shadow)" — the tags someone's existing assignment carries, for a greyed name. */
 function tagNote(tags: { name: string; shown: boolean; sort_order: number }[]): string {
@@ -487,13 +488,15 @@ export function TeamRotaPage() {
   })
 
   const decideRequest = useMutation({
-    mutationFn: async ({ request, approve }: { request: RotaReleaseRequest; approve: boolean }) => {
+    mutationFn: async ({ request, approve, reason }: { request: RotaReleaseRequest; approve: boolean; reason?: string }) => {
       // One step (0133): approving frees the person — the holding
       // assignment goes, which is what lets the asking team book them —
       // and the right to answer is all it needs.
       const { error } = await supabase.rpc('answer_release_request', {
         p_request: request.id,
         p_approve: approve,
+        // Only a no has a reason (0465), and only when one was typed.
+        ...(!approve && reason ? { p_reason: reason } : {}),
       })
       if (error) throw error
     },
@@ -1366,14 +1369,12 @@ export function TeamRotaPage() {
                   >
                     Approve &amp; release
                   </ActionButton>
-                  <ActionButton
-                    tone="quiet"
-                    size="sm"
-                    disabled={decideRequest.isPending}
-                    onClick={() => decideRequest.mutate({ request: r, approve: false })}
-                  >
-                    Deny
-                  </ActionButton>
+                  <DeclineWithReason
+                    label="Deny"
+                    who="The team that asked"
+                    busy={decideRequest.isPending}
+                    onDecline={(reason) => decideRequest.mutate({ request: r, approve: false, reason })}
+                  />
                 </div>
               </li>
             ))}

@@ -139,7 +139,7 @@ Shown only when somebody is waiting for an answer you can give. A badge reads, f
 | Words in quotation marks | A note sent with the request, if there is one. The app's own button does not send a note |
 | **Add as core member** | Puts them on the team as a core member |
 | **Add as guest** | Puts them on the team as a guest |
-| **Decline** | Turns the request down |
+| **Decline** | Turns the request down. Pressing it opens a line, **Why not?**, to give a reason, and the button again sends the no. The reason can be left empty. Whoever asked reads it in their notification and under the team on **Join a team**. **Back** puts the line away with nothing sent |
 
 None of the three asks "are you sure". Your own request is never shown to you here. If it cannot be saved, the panel says why, or "Could not answer that request."
 
@@ -219,6 +219,7 @@ At the foot of the page, for people who may ask (`team.request_join`) and do not
 | **Request to join** | You have not asked | It sends the request, and says **Sending…** |
 | "Waiting on the head" | Your request is not answered yet | **Withdraw**, which says **Withdrawing…** |
 | "Not this time. You can ask again on Monday after 14:05", with the day and time that are true for you | The request was declined within the last day | Nothing until then |
+| "Not this time: “(the Head's reason)” You can ask again on Monday after 14:05" | The same, and whoever declined it gave a reason | Nothing until then. Once the day has passed it ends "You can ask again." and **Ask again** is there |
 | "Not this time — you can ask again" | The request was declined, and a day has passed | **Ask again** |
 
 A request declined or withdrawn within the last day cannot be sent again until that day has passed.

@@ -237,8 +237,9 @@ export async function cancelLink(id: string): Promise<void> {
   if (error) throw error
 }
 
-export async function answerLink(id: string, accept: boolean): Promise<void> {
-  const { error } = await supabase.rpc('answer_family_link', { p_request: id, p_accept: accept })
+/** `reason` is for a no (0465): whoever added them is told it. */
+export async function answerLink(id: string, accept: boolean, reason = ''): Promise<void> {
+  const { error } = await supabase.rpc('answer_family_link', { p_request: id, p_accept: accept, ...(!accept && reason ? { p_reason: reason } : {}) })
   if (error) throw error
 }
 

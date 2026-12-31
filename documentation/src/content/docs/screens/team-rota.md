@@ -168,7 +168,7 @@ Each request reads: "(Asking team) would like (person) as (role). They're curren
 | Button | What it does |
 |---|---|
 | **Approve & release** (green) | Takes the person off your team's role at that service, and tells whoever asked |
-| **Deny** (grey) | Leaves them where they are, and tells whoever asked |
+| **Deny** (grey) | Leaves them where they are, and tells whoever asked. Pressing it opens a line, **Why not?**, to give a reason, and the button again sends the no. The reason can be left empty. With a reason, the notification says "Your rota release request was denied" and the reason after it |
 
 Neither asks "are you sure". Both are off while an answer is being sent.
 

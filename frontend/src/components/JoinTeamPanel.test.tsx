@@ -93,6 +93,18 @@ describe('JoinTeamPanel', () => {
     expect(screen.getAllByRole('button', { name: 'Ask again' })).toHaveLength(1)
   })
 
+  it('says why a head declined, where they gave a reason', () => {
+    renderPanel({
+      departments: [dept('d1', 'Media'), dept('d2', 'Worship')],
+      myRequests: [
+        { ...pendingFor('d1'), status: 'declined', decline_reason: 'The team is full until Easter.', responded_at: new Date(Date.now() - 3_600_000).toISOString() },
+        { ...pendingFor('d2'), id: 'req-2', status: 'declined', decline_reason: 'Come and see a rehearsal first', responded_at: new Date(Date.now() - 2 * 86_400_000).toISOString() },
+      ],
+    })
+    expect(screen.getByText(/^Not this time: “The team is full until Easter\.” You can ask again on \w+day after /)).toBeInTheDocument()
+    expect(screen.getByText('Not this time: “Come and see a rehearsal first” You can ask again.')).toBeInTheDocument()
+  })
+
   it('says nothing at all when there is nothing left to join', () => {
     const { container } = render(
       <QueryClientProvider client={new QueryClient()}>

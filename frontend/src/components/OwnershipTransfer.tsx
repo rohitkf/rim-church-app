@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useErrorText } from '../lib/useErrorText'
 import { Panel } from './Surface'
 import { formatRelativeTime } from '../lib/relativeTime'
+import { DeclineWithReason } from './DeclineWithReason'
 
 const transferSchema = z.object({
   id: z.string(),
@@ -56,10 +57,12 @@ export function OwnershipTransfer() {
   }
 
   const respond = useMutation({
-    mutationFn: async (accept: boolean) => {
+    mutationFn: async ({ accept, reason }: { accept: boolean; reason?: string }) => {
       const { error } = await supabase.rpc('respond_ownership_transfer', {
         transfer_id: transfer!.id,
         accept,
+        // Only a no has a reason (0465), and only when one was typed.
+        ...(!accept && reason ? { p_reason: reason } : {}),
       })
       if (error) throw error
     },
@@ -113,20 +116,13 @@ export function OwnershipTransfer() {
           <>
             <button
               type="button"
-              onClick={() => respond.mutate(true)}
+              onClick={() => respond.mutate({ accept: true })}
               disabled={respond.isPending}
               className="rounded-full bg-primary px-5 py-2.5 text-body-sm font-semibold text-on-primary shadow-[var(--shadow-ambient)] transition-transform duration-300 ease-[var(--ease-glide)] active:scale-[0.97] active:duration-[80ms] disabled:opacity-50"
             >
               {respond.isPending ? 'Working…' : 'Accept ownership'}
             </button>
-            <button
-              type="button"
-              onClick={() => respond.mutate(false)}
-              disabled={respond.isPending}
-              className="rounded-full px-4 py-2.5 text-body-sm font-medium text-on-surface ring-1 ring-black/8 transition-[background-color,color,box-shadow,opacity,transform] duration-200 ease-[var(--ease-glide)] hover:ring-black/20 disabled:opacity-50 dark:ring-white/10"
-            >
-              Decline
-            </button>
+            <DeclineWithReason who="The Owner" busy={respond.isPending} onDecline={(reason) => respond.mutate({ accept: false, reason })} />
           </>
         ) : (
           <button

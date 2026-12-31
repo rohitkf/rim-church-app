@@ -72,7 +72,8 @@
     "status": "Where it has got to: `pending` (waiting), `approved` or `denied`.",
     "decided_by": "Who answered. Empty while it waits, or if their account is deleted.",
     "decided_at": "When it was answered.",
-    "created_at": "When it was asked."
+    "created_at": "When it was asked.",
+    "decision_note": "Why it was denied, if whoever answered said."
    }
   },
   "department_call_times": {
@@ -143,7 +144,7 @@
   }
  },
  "functions": {
-  "answer_release_request": "Answers another team's request for somebody. Approving also takes the person off the role they hold. It does not put them on the new one. For whoever has `rota.release_decide` for the team that has the person. Refused if the request is gone or already answered, or the service has locked.",
+  "answer_release_request": "Answers another team's request for somebody. Approving also takes the person off the role they hold. It does not put them on the new one. For whoever has `rota.release_decide` for the team that has the person. Refused if the request is gone or already answered, or the service has locked. A no may come with a reason (`p_reason`, 0465), kept on the request as its decision note.",
   "assign_to_rota": "Puts one person on one role, with their tags and the checklist parts they carry, all in one step. It works with the caller's own rights, so the row rules decide: `rota.assign` for the role and `rota.tag` for the tags. Refused if the person already holds a role at that service.",
   "call_time_day": "Writes a date the way the call time messages say it, such as \"Sunday 6 September\".",
   "call_time_for": "A team's call time on a day, or 07:00 when nobody has set one. The checklist rules use it to work out when a list opens.",

@@ -106,7 +106,7 @@ On [Team Rota](/screens/team-rota) a Head opens the service, opens their team an
 Things to know:
 
 - **One role each.** A person holds one role at a service, across all teams. The exception is **Team Coordinator**, which can be held beside another role.
-- **Borrowing from another team.** If the person already has a role with another team, the Head presses **Inform department head**. That team's Head can **Approve & release** or **Deny**.
+- **Borrowing from another team.** If the person already has a role with another team, the Head presses **Inform department head**. That team's Head can **Approve & release** or **Deny**, and may say why with a no.
 - **Permanent people** are there already, with a small pin beside their role.
 - **The Team Coordinator** looks after the team on the day. It lasts for this service only.
 

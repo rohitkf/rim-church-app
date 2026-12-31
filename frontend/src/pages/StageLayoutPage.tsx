@@ -67,6 +67,7 @@ import { UNDO_DEPTH, describeChange, inverseOf, isEmptyPatch, resolveId, snapsho
 import { UndoIcon } from '../components/icons'
 import { READER_LOCALE } from '../lib/readerLocale'
 import { Named } from '../components/Named'
+import { DeclineWithReason } from '../components/DeclineWithReason'
 
 /**
  * One service's layout: the canvas — every area as a region of one
@@ -306,7 +307,7 @@ export function StageLayoutPage() {
     onError: fail('Could not send the ask.'),
   })
   const decideMove = useMutation({
-    mutationFn: ({ id, approve }: { id: string; approve: boolean }) => decideStageMove(id, approve),
+    mutationFn: ({ id, approve, reason }: { id: string; approve: boolean; reason?: string }) => decideStageMove(id, approve, reason),
     onSuccess: (_r, { approve }) => {
       showToast(approve ? 'Moved' : 'Declined')
       return invalidate()
@@ -629,7 +630,7 @@ export function StageLayoutPage() {
             areaName={(id) => (id && id !== selected.area_id ? `${areas.find((a) => a.id === id)?.name ?? 'another area'}, ` : '')}
             onLock={(on) => lock.mutate({ id: selected.id, on })}
             onAsk={() => setProposing(selected.id)}
-            onDecide={(id, approve) => decideMove.mutate({ id, approve })}
+            onDecide={(id, approve, reason) => decideMove.mutate({ id, approve, reason })}
             onWithdraw={(id) => withdrawMove.mutate(id)}
             people={peopleQuery.data ?? []}
             notes={notesOn(selected.id)}
@@ -786,7 +787,7 @@ function BlockInspector({
   areaName: (id: string | null) => string
   onLock: (on: boolean) => void
   onAsk: () => void
-  onDecide: (id: string, approve: boolean) => void
+  onDecide: (id: string, approve: boolean, reason?: string) => void
   onWithdraw: (id: string) => void
   people: { id: string; first_name: string; last_name: string }[]
   notes: { id: string; block_id: string | null; body: string; author: string | null; created_at: string; writer?: { first_name: string; last_name: string } | null }[]
@@ -876,9 +877,7 @@ function BlockInspector({
                   <ActionButton size="sm" onClick={() => onDecide(r.id, true)}>
                     Approve
                   </ActionButton>
-                  <ActionButton size="sm" tone="quiet" onClick={() => onDecide(r.id, false)}>
-                    Decline
-                  </ActionButton>
+                  <DeclineWithReason who="Whoever asked" onDecline={(reason) => onDecide(r.id, false, reason)} />
                 </>
               ) : r.requested_by === myId ? (
                 <ActionButton size="sm" tone="quiet" onClick={() => onWithdraw(r.id)}>

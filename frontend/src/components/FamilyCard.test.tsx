@@ -226,6 +226,20 @@ describe('a family request waiting on me', () => {
     expect(state.rpc[0]).toEqual({ fn: 'answer_family_link', args: { p_request: 'r1', p_accept: true } })
   })
 
+  it('says it is not them, with a reason or with none', async () => {
+    const user = userEvent.setup()
+    state.rows.family_link_requests = [
+      { id: 'r1', from_user: 'u9', to_user: 'u1', relation: 'spouse', replaces_member: null, created_at: '2026-10-11T10:00:00Z', from: { first_name: 'Joel', last_name: 'Skaria' }, to: { first_name: 'Rohit', last_name: 'K' } },
+    ]
+    show(<FamilyRequests />)
+    await user.click(await screen.findByRole('button', { name: 'Not me' }))
+    expect(state.rpc).toEqual([])
+    await user.type(screen.getByRole('textbox', { name: 'Why not?' }), 'Wrong person, I think')
+    await user.click(screen.getByRole('button', { name: 'Not me' }))
+    await waitFor(() => expect(state.rpc).toHaveLength(1))
+    expect(state.rpc[0]).toEqual({ fn: 'answer_family_link', args: { p_request: 'r1', p_accept: false, p_reason: 'Wrong person, I think' } })
+  })
+
   it('shows nothing when nobody is waiting', async () => {
     show(<FamilyRequests />)
     await new Promise((r) => setTimeout(r, 50))

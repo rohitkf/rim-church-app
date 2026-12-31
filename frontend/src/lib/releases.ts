@@ -55,6 +55,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'a-no-with-its-reason',
+    date: '2026-12-31',
+    title: 'Say why when you decline',
+    lead: 'Declining a request now has room for a reason, which whoever asked is shown.',
+    points: [
+      'Press Decline, type why if you wish, and press it again to send.',
+      'For team joins, rota releases, stage requests, ownership, family links, the church card and wishes.',
+      'Somebody declined from a team sees the reason on Teams.',
+    ],
+    link: { to: '/departments', label: 'Teams' },
+    page: '/departments',
+  },
+  {
     key: 'newcomers-form-asks-more',
     date: '2026-12-31',
     title: 'The newcomers form asks a little more',

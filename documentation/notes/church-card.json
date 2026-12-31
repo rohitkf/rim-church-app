@@ -85,7 +85,7 @@
   }
  },
  "functions": {
-  "church_card_answer": "Answers a handover, yes or no. Only the person who was asked may. A yes moves the card. A no leaves it where it is, writes that down, and tells the other person. When a holder says no to somebody who said they had the card, the people who keep the tracker are told too.",
+  "church_card_answer": "Answers a handover, yes or no. Only the person who was asked may. A yes moves the card. A no leaves it where it is, writes that down, and tells the other person. When a holder says no to somebody who said they had the card, the people who keep the tracker are told too. A no may come with a reason (`p_reason`, 0465): it is added to what the others are told, and to the card's record after what the handover was for.",
   "church_card_cancel": "Takes back a handover that nobody has answered. For whoever asked, and whoever keeps the tracker.",
   "church_card_claim": "Says \"I have the card now\". The holder is asked whether that is right. If the holder is no longer on the card list the card moves at once, and the people who keep the tracker are told. Answers which of the two happened. A reason is needed.",
   "church_card_correct": "Puts the tracker right when it is wrong: who really has the card, and why. Adds a line and tells both people. Needs `card.manage`.",
