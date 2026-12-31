@@ -17,9 +17,10 @@ import {
   heardChoices,
   heardLabel,
   heardOnList,
-  looksLikePhone,
   newcomersSheet,
   phoneFromCell,
+  phoneWords,
+  showPhone,
   planImport,
   sourceWords,
   tidyAnswers,
@@ -69,12 +70,16 @@ describe('what is wrong with what was typed', () => {
     expect(answerFaults({ ...BLANK_ANSWERS, first_name: 'Grace', phone: '07123 456789' })).toEqual([])
   })
 
-  it('refuses what is not a phone number, and an email that is not one', () => {
-    for (const phone of ['07123 456789', '+44 (0)7123-456789', '020.7946.0018', '1234567']) expect(looksLikePhone(phone), phone).toBe(true)
-    for (const phone of ['12345', 'call me', '07123 45678x', '']) expect(looksLikePhone(phone), phone).toBe(false)
-    expect(answerFaults({ ...BLANK_ANSWERS, first_name: 'Grace', phone: 'call me' })[0].text).toMatch(/does not look right/)
-    expect(answerFaults({ ...BLANK_ANSWERS, first_name: 'Grace', phone: '07123456789', email: 'grace@' }).map((f) => f.spot)).toEqual(['email'])
-    expect(answerFaults({ ...BLANK_ANSWERS, first_name: 'Grace', phone: '07123456789', email: ' grace@example.org ' })).toEqual([])
+  it('goes by what the phone boxes say of their numbers, and refuses an email that is not one', () => {
+    const typed = { ...BLANK_ANSWERS, first_name: 'Grace', phone: '+447700900123' }
+    expect(answerFaults(typed, 'your', { phone: 'valid', phone_2: 'empty' })).toEqual([])
+    expect(answerFaults(typed, 'your', { phone: 'valid', phone_2: 'valid' })).toEqual([])
+    // A number that is not one of its country: the box has kept the last good one, and it is still refused.
+    expect(answerFaults(typed, 'your', { phone: 'invalid', phone_2: 'empty' })).toEqual([{ spot: 'phone', text: 'That phone number does not look right for the country chosen.' }])
+    expect(answerFaults({ ...typed, phone: '' }, 'your', { phone: 'empty', phone_2: 'empty' })).toEqual([{ spot: 'phone', text: 'Please give your phone number.' }])
+    expect(answerFaults(typed, 'your', { phone: 'valid', phone_2: 'invalid' })).toEqual([{ spot: 'phone_2', text: 'The second phone number does not look right. Correct it, or take it off.' }])
+    expect(answerFaults({ ...typed, email: 'grace@' }, 'your', { phone: 'valid', phone_2: 'empty' }).map((f) => f.spot)).toEqual(['email'])
+    expect(answerFaults({ ...typed, email: ' grace@example.org ' })).toEqual([])
   })
 
   it('asks whoever keeps the list for somebody else’s, and takes the number as they have it', () => {
@@ -85,8 +90,10 @@ describe('what is wrong with what was typed', () => {
 
 describe('what is sent', () => {
   it('is trimmed, with only the box that goes with how they heard', () => {
-    const typed = { ...BLANK_ANSWERS, first_name: ' Grace ', phone: ' 07123 456789 ', referrer: 'Hana', other_details: 'Walked past', photo_consent: true, other_church: false }
-    expect(tidyAnswers({ ...typed, heard_from: 'Friend' })).toMatchObject({ first_name: 'Grace', phone: '07123 456789', heard_from: 'Friend', referrer: 'Hana', other_details: '', photo_consent: true, other_church: false })
+    const typed = { ...BLANK_ANSWERS, first_name: ' Grace ', phone: ' 07123 456789 ', phone_2: ' +919876543210 ', referrer: 'Hana', other_details: 'Walked past', photo_consent: true, other_church: false }
+    // The same number given twice is one number, however each was written.
+    expect(tidyAnswers({ ...typed, phone: '+447700900123', phone_2: '+44 7700 900123' })).toMatchObject({ phone: '+447700900123', phone_2: '' })
+    expect(tidyAnswers({ ...typed, heard_from: 'Friend' })).toMatchObject({ first_name: 'Grace', phone: '07123 456789', phone_2: '+919876543210', heard_from: 'Friend', referrer: 'Hana', other_details: '', photo_consent: true, other_church: false })
     expect(tidyAnswers({ ...typed, heard_from: 'Other' })).toMatchObject({ referrer: '', other_details: 'Walked past' })
     expect(tidyAnswers({ ...typed, heard_from: 'Facebook' })).toMatchObject({ referrer: '', other_details: '' })
     expect(tidyAnswers(typed)).not.toHaveProperty('registered_on')
@@ -96,7 +103,7 @@ describe('what is sent', () => {
 
 describe('the list', () => {
   const list = [
-    person(),
+    person({ phone_2: '+353851234567' }),
     person({ id: 'n2', first_name: 'Ben', registered_on: '2026-11-02', heard_from: 'Facebook', referrer: null, photo_consent: false, source: 'link', taken_by_name: null }),
     person({ id: 'n3', first_name: 'Cara', registered_on: '2024-06-22', heard_from: null, referrer: null, photo_consent: null, consent_text: null, consent_at: null, source: 'import' }),
     person({ id: 'n4', first_name: 'Dan', registered_on: '2026-12-27', heard_from: 'Facebook', source: 'hand' }),
@@ -123,13 +130,13 @@ describe('the list', () => {
   it('exports with the old site’s columns first, so the file reads back in', () => {
     const sheet = newcomersSheet(list)
     expect(sheet.columns.map((c) => c.label).slice(0, 9)).toEqual(['Date Of Registration', 'First Name', 'Last Name', 'Phone', 'Email', 'Heard From', 'Referrer', 'Other Details', 'Location'])
-    expect(sheet.rows[0]).toEqual(['2026-12-27', 'Grace', 'Mensah', '07123 456789', 'grace@example.org', 'Friend', 'Hana', '', 'Ilford', 'No', 'Yes', '', 'On a phone handed to them by Ben Test'])
+    expect(sheet.rows[0]).toEqual(['2026-12-27', 'Grace', 'Mensah', '07123 456789', 'grace@example.org', 'Friend', 'Hana', '', 'Ilford', 'No', 'Yes', '', '+353851234567', 'On a phone handed to them by Ben Test'])
     expect(sheet.rows[2].slice(9, 11)).toEqual(['No', 'Not recorded'])
     for (const row of sheet.rows) expect(row).toHaveLength(sheet.columns.length)
     // What it gives, it takes: everybody in the export is found again, and is on the list already.
     const back = planImport([sheet.columns.map((c) => c.label), ...sheet.rows], list)
     expect(back).toMatchObject({ unreadable: 0, repeated: 0, already: 4 })
-    expect(back.rows[0]).toMatchObject({ first_name: 'Grace', phone: '07123 456789', registered_on: '2026-12-27', heard_from: 'Friend', referrer: 'Hana', other_church: false })
+    expect(back.rows[0]).toMatchObject({ first_name: 'Grace', phone: '07123 456789', phone_2: '+353851234567', registered_on: '2026-12-27', heard_from: 'Friend', referrer: 'Hana', other_church: false })
   })
 
   it('knows the same ways of being registered as the database, and cuts an answer where it does', () => {
@@ -154,6 +161,23 @@ describe('one day’s registrations', () => {
   it('takes a day from an address only when it is one', () => {
     expect(dayOrToday('2026-12-27', '2026-12-30')).toBe('2026-12-27')
     for (const bad of [null, '', 'today', '2026-02-31', '27/12/2026', '2026-12-27T10:00', "2026-12-27'; drop", '2026-12-31', '2099-01-01']) expect(dayOrToday(bad, '2026-12-30'), String(bad)).toBe('2026-12-30')
+  })
+})
+
+describe('a phone number, shown and searched', () => {
+  it('is shown with its country where it is a whole number, and as it was written where it is not', () => {
+    expect(showPhone('+447400123456')).toBe('+44 7400 123456')
+    expect(showPhone('07400 123456')).toBe('+44 7400 123456')
+    expect(showPhone('+919876543210')).toBe('+91 98765 43210')
+    for (const odd of ['123456', 'ask her mum', '']) expect(showPhone(odd)).toBe(odd)
+    expect(showPhone(null)).toBe('')
+  })
+
+  it('is found however it is typed: with its country, as its digits, or as it is dialled at home', () => {
+    const words = phoneWords('+447400123456').split(' ')
+    expect(words).toEqual(['+447400123456', '447400123456', '07400123456'])
+    expect(phoneWords('07400 123456')).toContain('07400123456')
+    expect(phoneWords(null)).toBe('')
   })
 })
 
@@ -197,9 +221,19 @@ describe('a file read into people', () => {
     expect(plan).toMatchObject({ unreadable: 2, repeated: 1, already: 1 })
     expect(plan.rows.map((r) => r.first_name)).toEqual(['Anna', 'Ben', 'Cara'])
     // The 0 is back, the way of hearing is spelled as the list spells it, and a prayer request keeps its own spaces.
-    expect(plan.rows[0]).toEqual({ registered_on: '2024-06-22', first_name: 'Anna', last_name: 'A', phone: '07000000001', email: 'ANNA@example.org', heard_from: 'YouTube', referrer: '', other_details: '', location: '', other_church: null, prayer_request: 'For my  mum' })
+    expect(plan.rows[0]).toEqual({ registered_on: '2024-06-22', first_name: 'Anna', last_name: 'A', phone: '07000000001', phone_2: '', email: 'ANNA@example.org', heard_from: 'YouTube', referrer: '', other_details: '', location: '', other_church: null, prayer_request: 'For my  mum' })
     expect(plan.rows[1]).toMatchObject({ heard_from: 'Friend', referrer: 'Anna' })
     expect(plan.rows[2]).toMatchObject({ heard_from: 'A leaflet', registered_on: '2024-06-22' })
+  })
+
+  it('takes a second number from a column of its own', () => {
+    const plan = planImport([
+      ['First Name', 'Phone', 'Second Phone'],
+      ['Anna', '07000000001', '7000000002'],
+      ['Ben', '07000000003', ''],
+    ])
+    expect(plan.found).toContain('phone_2')
+    expect(plan.rows.map((r) => [r.first_name, r.phone, r.phone_2])).toEqual([['Anna', '07000000001', '07000000002'], ['Ben', '07000000003', '']])
   })
 
   it('knows a column by any of the names the church has used, in any order and any case', () => {

@@ -1358,7 +1358,7 @@ export const PERMISSIONS: PermissionArea[] = [
         key: 'newcomers.day',
         short: 'See the newcomers of a day',
         can: granted('newcomers.day'),
-        note: 'The Owner always, and an Admin out of the box (0461). It opens the By day tab: everything each person gave but a prayer request, one day at a time, with nothing to search, export or change. Whoever sees or keeps the whole list has this tab too.',
+        note: 'The Owner always, and an Admin and a Pastor out of the box (0461, 0462). It opens the By day tab: everything each person gave but a prayer request, one day at a time, with nothing to search, export or change. Whoever sees or keeps the whole list has this tab too.',
       },
       {
         action: 'See the newcomers list, search it and export it',

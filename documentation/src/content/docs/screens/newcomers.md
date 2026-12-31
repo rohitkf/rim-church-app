@@ -34,7 +34,7 @@ Somebody who may open only one of the tabs sees no tabs at all, only that page.
 | Owner | Yes, always | Yes, always | Yes, always |
 | Admin | Yes | Yes | Yes |
 | Overwatch | No | No | No |
-| Pastor | No | No | No |
+| Pastor | No | Yes | No |
 | Team Head | No | No | No |
 | Assisting Head | No | No | No |
 | Team Coordinator | No | No | No |
@@ -53,7 +53,7 @@ These are the values out of the box.
 | Action | Owner | Admin | Everybody else | Right |
 |---|---|---|---|---|
 | Start the form on their phone, and see the QR code | Yes | Yes | No | `newcomers.register` |
-| See who registered on one day, and move between the days | Yes | Yes | No | `newcomers.day` |
+| See who registered on one day, and move between the days | Yes | Yes | A Pastor only | `newcomers.day` |
 | Read the whole list, search it and export it | Yes | Yes | No | `newcomers.view` |
 | Add, change and remove people, and import a file | Yes | Yes | No | `newcomers.manage` |
 | Set the welcome words, the consent wording and the choices | Yes | Yes | No | `newcomers.manage` |
@@ -62,7 +62,9 @@ These are the values out of the box.
 
 Whoever holds `newcomers.manage` can also read the list and start the form, without the other rights. Whoever holds `newcomers.view` or `newcomers.manage` has **By day** too.
 
-Somebody who holds only `newcomers.day` is never sent a prayer request. The form tells people that only those who look after newcomers read it, and that is whoever sees the whole list.
+A Pastor has **By day** out of the box and none of the rest: they see who registered, and change or remove nobody.
+
+Somebody who holds only `newcomers.day`, a Pastor included, is never sent a prayer request. The form tells people that only those who look after newcomers read it, and that is whoever sees the whole list.
 
 ## What is on the page
 
@@ -88,7 +90,8 @@ At the top: **Welcome**, and **We are glad you are here. Tell us a little about 
 |---|---|---|---|
 | **First name** | Text | Yes | Up to 80 characters |
 | **Last name** | Text | No | Up to 80 characters |
-| **Phone number** | Text | Yes | At least seven digits, and only what a phone number is written with |
+| **Phone number** | A country, and the number | Yes | The country starts as United Kingdom. The number is checked against that country's numbers as it is typed, and kept in its international form, with the country code in front. Typing a number that starts with + and its country code changes the country by itself |
+| **Another phone number** | A country, and the number | No | Not there until **Add another number** is pressed. Checked the same way. **Take this number off** removes it |
 | **Email address** | Text | No | Checked for its shape when it is given |
 | **How did you hear about us?** | A list | No | The church's own choices, then **A friend** and **Other** |
 | **Who invited you?** | Text | No | Only after **A friend** |
@@ -165,7 +168,8 @@ Each line shows the name, the phone number, how they heard and the day. Press it
 
 | What you see | Notes |
 |---|---|
-| **Phone** and **Email** | Each is a link that starts a call or an email |
+| **Phone** and **Email** | Each is a link that starts a call or an email. A number is shown with its country where it is a whole one |
+| **Second phone** | Only when they gave one |
 | **Registered** | The day |
 | **How they heard about us** | With who invited them, or how it was |
 | **Where they come from**, **A member of another church** | **Not said** where they left it |
@@ -175,7 +179,7 @@ Each line shows the name, the phone number, how they heard and the day. Press it
 | **The consent wording they were shown** | A fold with the exact words, for anybody who answered on the form |
 | **Change** and **Remove** | For `newcomers.manage` |
 
-**Change** opens a sheet with what they gave. Their photo consent is shown and cannot be changed there: it is theirs to give, on the form. **Add somebody** opens the same sheet empty, with the day set to today.
+**Change** opens a sheet with what they gave, with the same two phone boxes as the form. A number that was brought over as it was written is left alone until somebody changes it; once it is touched it has to be a real number of its country. Their photo consent is shown and cannot be changed there: it is theirs to give, on the form. **Add somebody** opens the same sheet empty, with the day set to today.
 
 **Remove** takes them off at once and shows **Undo**. They wait in **Recently deleted** at the foot of the page, where they can be put back or deleted for good.
 
@@ -187,6 +191,7 @@ Each line shows the name, the phone number, how they heard and the day. Press it
 |---|---|---|
 | First Name | Yes | Name, Full Name |
 | Phone | Yes | Phone Number, Mobile |
+| Second Phone | No | Second Number, Secondary Phone, Other Phone, Alternate Phone |
 | Date Of Registration | No | Registered On, Date |
 | Last Name | No | Surname |
 | Email | No | Email Address |
@@ -201,12 +206,13 @@ Before anything is kept, the sheet says what it found: how many people it will a
 
 - Somebody is **already on the list** when their first name and the last ten digits of their phone number match. They are left as they are, so the same file twice adds nobody.
 - A phone number of ten digits that begins with 7 gets its 0 back. A spreadsheet drops it.
+- A number from a file is kept as it is written. It is not held to a country, because old lists were not written that way.
 - A day is read as year-month-day, or as day/month/year. One that cannot be read becomes today.
 - Everybody brought in from a file shows **Photo consent** as **Not recorded**.
 
 ### The spreadsheet
 
-**Export to Excel** makes `newcomers-` and the day, with one sheet, **Newcomers**. Its columns are Date Of Registration, First Name, Last Name, Phone, Email, Heard From, Referrer, Other Details, Location, Member Of Another Church, Photo Consent, Prayer Request and How They Registered. The first columns have the same names an import reads, so an export can be brought back in.
+**Export to Excel** makes `newcomers-` and the day, with one sheet, **Newcomers**. Its columns are Date Of Registration, First Name, Last Name, Phone, Email, Heard From, Referrer, Other Details, Location, Member Of Another Church, Photo Consent, Prayer Request, Second Phone and How They Registered. The first columns have the same names an import reads, so an export can be brought back in.
 
 It holds the people shown, so narrowing the list first narrows the file. It can be downloaded or emailed like [every export](/data/exports).
 
@@ -279,7 +285,9 @@ The tables are described in [Newcomers](/database/newcomers).
 | The form's link is off, replaced, or its pass has run out | **This form is not open**, and to ask one of the team or hand the phone back |
 | The form cannot be reached | **The form could not be opened**, and to check the connection |
 | **Register** is pressed with no first name or phone number | A red box by the button naming each, and each box is marked |
-| The phone number or the email does not look like one | The same box says which |
+| The phone number is not one of the country chosen | The red box says **That phone number does not look right for the country chosen.** Under the number it says why: too short, too long, or not a number of that country. Choose the right country, or correct it |
+| The second number is wrong | **The second phone number does not look right. Correct it, or take it off.** |
+| The email does not look like one | The same box says so |
 | No signal when **Register** is pressed | **Could not reach the server. Check your connection and try again.** What was typed stays |
 | Too many people register from the QR code at once | **Many people are registering just now. Please try again in a few minutes, or ask one of the team.** |
 | A file has no First Name and Phone columns | **This file has no First Name and Phone columns. Its first row should name its columns.** |
@@ -294,6 +302,8 @@ The tables are described in [Newcomers](/database/newcomers).
 - `frontend/src/pages/NewcomerFormPage.tsx`
 - `frontend/src/components/NewcomerFormCard.tsx`
 - `frontend/src/components/NewcomerSheets.tsx`
+- `frontend/src/components/NewcomerPhones.tsx`
+- `frontend/src/components/PhoneField.tsx`
 - `frontend/src/components/RecentlyDeleted.tsx`
 - `frontend/src/components/PublicShell.tsx`
 - `frontend/src/lib/newcomers.ts`
@@ -302,3 +312,5 @@ The tables are described in [Newcomers](/database/newcomers).
 - `frontend/src/lib/permissionMatrix.ts`
 - `supabase/migrations/0460_newcomers_register_and_the_church_keeps_the_list.sql`
 - `supabase/migrations/0461_newcomers_by_the_day.sql`
+- `supabase/migrations/0462_a_pastor_sees_the_newcomers_of_a_day.sql`
+- `supabase/migrations/0463_a_newcomers_number_has_its_country_and_a_second_one.sql`

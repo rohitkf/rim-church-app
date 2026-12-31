@@ -312,7 +312,7 @@ const newcomer = (id, first, last, days, over = {}) => ({ id, registered_on: day
 RPC.newcomers_list = [
   newcomer('nc1', 'Abigail', 'Okonkwo-Fitzgerald', -2, { email: 'abigail.okonkwo-fitzgerald@example.org', heard_from: 'Friend', referrer: LONG, location: 'Barking and Dagenham', other_church: false,
     prayer_request: 'Please pray for my mother, who is in hospital this week, and for my brother who is looking for work. I have just moved to London and do not know many people yet.' }),
-  newcomer('nc2', 'Tomasz', 'Zielinski', -2, { phone: '+48 600 123 456', heard_from: 'Other', other_details: 'Walked past on Sunday and heard the singing', photo_consent: false, source: 'link', taken_by_name: null }),
+  newcomer('nc2', 'Tomasz', 'Zielinski', -2, { phone: '+48600123456', phone_2: '+447400123456', heard_from: 'Other', other_details: 'Walked past on Sunday and heard the singing', photo_consent: false, source: 'link', taken_by_name: null }),
   newcomer('nc3', 'Blessing', null, -9, { heard_from: 'YouTube', location: 'Ilford', other_church: true, source: 'hand', photo_consent: null, consent_text: null, consent_at: null }),
   newcomer('nc4', 'Samuel', 'Adeyemi', -40, { email: 'samuel@example.org', heard_from: 'Instagram', source: 'import', taken_by_name: 'Rohit Test', photo_consent: null, consent_text: null, consent_at: null }),
   ...Array.from({ length: 56 }, (_, i) => newcomer(`nc-old${i}`, ['Ruth', 'Daniel', 'Esther', 'Joshua', 'Naomi', 'Caleb', 'Lydia'][i % 7], ['Mathew', 'Thomas', 'George', 'Philip', 'Varghese'][i % 5], -60 - i * 6,

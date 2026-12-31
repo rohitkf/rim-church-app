@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { DateField } from './DateTimeFields'
 import { FileButton } from './FileButton'
+import { NewcomerPhones } from './NewcomerPhones'
 import { PutRight, Reason, Refused } from './PutRight'
 import { Select } from './Select'
 import { ActionButton, Field, FieldGroup, Overlay, inputClasses } from './Surface'
@@ -21,9 +22,11 @@ import {
   planImport,
   readImportFile,
   saveNewcomer,
+  type AnswerSpot,
   type ImportPlan,
   type Newcomer,
   type NewcomerAnswers,
+  type PhoneStates,
 } from '../lib/newcomers'
 import { READER_LOCALE } from '../lib/readerLocale'
 import { showToast } from '../lib/toast'
@@ -54,7 +57,8 @@ export function NewcomerSheet({ person, choices, onClose, onSaved }: { person: N
   const [busy, setBusy] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
   const set = (patch: Partial<NewcomerAnswers>) => setA((was) => ({ ...was, ...patch }))
-  const faults: Fault<'first_name' | 'phone' | 'email' | 'registered_on'>[] = answerFaults(a, 'their')
+  const [phones, setPhones] = useState<PhoneStates>({ phone: 'empty', phone_2: 'empty' })
+  const faults: Fault<AnswerSpot>[] = answerFaults(a, 'their', phones)
   if (!a.registered_on) faults.push({ spot: 'registered_on', text: 'Give the day they registered.' })
   const form = usePutRight(faults)
   // Whatever they have, even where the form no longer offers it.
@@ -91,18 +95,23 @@ export function NewcomerSheet({ person, choices, onClose, onSaved }: { person: N
             <Field label="Last name">
               <input value={a.last_name} maxLength={MOST.last_name} onChange={(e) => set({ last_name: e.target.value })} className={inputClasses} />
             </Field>
-            <div ref={form.at('phone')} className="flex flex-col gap-2">
-              <Field required label="Phone number">
-                <input type="tel" value={a.phone} maxLength={MOST.phone} onChange={(e) => set({ phone: e.target.value })} className={`${inputClasses} ${form.of('phone') ? 'field-error' : ''}`} {...form.marked('phone')} />
-              </Field>
-              <Reason id={form.reasonId('phone')} text={form.of('phone')} />
-            </div>
-            <div ref={form.at('email')} className="flex flex-col gap-2">
-              <Field label="Email address">
-                <input type="email" value={a.email} maxLength={MOST.email} onChange={(e) => set({ email: e.target.value })} className={`${inputClasses} ${form.of('email') ? 'field-error' : ''}`} {...form.marked('email')} />
-              </Field>
-              <Reason id={form.reasonId('email')} text={form.of('email')} />
-            </div>
+          </div>
+          <NewcomerPhones
+            first={person?.phone ?? ''}
+            second={person?.phone_2 ?? ''}
+            whose="their"
+            showErrors={form.tried}
+            missing={form.of('phone')}
+            missingId={form.reasonId('phone')}
+            at={{ phone: form.at('phone'), phone_2: form.at('phone_2') }}
+            onChange={set}
+            onStates={setPhones}
+          />
+          <div ref={form.at('email')} className="flex flex-col gap-2">
+            <Field label="Email address">
+              <input type="email" value={a.email} maxLength={MOST.email} onChange={(e) => set({ email: e.target.value })} className={`${inputClasses} ${form.of('email') ? 'field-error' : ''}`} {...form.marked('email')} />
+            </Field>
+            <Reason id={form.reasonId('email')} text={form.of('email')} />
           </div>
           <div ref={form.at('registered_on')} className="flex flex-col gap-2">
             <FieldGroup required label="Day they registered">

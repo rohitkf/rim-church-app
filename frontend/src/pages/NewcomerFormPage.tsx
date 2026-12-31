@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Confetti } from '../components/Confetti'
+import { NewcomerPhones } from '../components/NewcomerPhones'
 import { PublicNothing, PublicShell } from '../components/PublicShell'
 import { PutRight, Reason, Refused } from '../components/PutRight'
 import { Select } from '../components/Select'
@@ -21,6 +22,7 @@ import {
   submitForm,
   type FormView,
   type NewcomerAnswers,
+  type PhoneStates,
 } from '../lib/newcomers'
 import { usePutRight } from '../lib/usePutRight'
 
@@ -80,7 +82,8 @@ function TheForm({ link, view }: { link: string | null; view: FormView }) {
   /** Whoever has just registered, while the welcome is up. */
   const [welcomed, setWelcomed] = useState<string | null>(null)
   const top = useRef<HTMLDivElement>(null)
-  const form = usePutRight(answerFaults(a))
+  const [phones, setPhones] = useState<PhoneStates>({ phone: 'empty', phone_2: 'empty' })
+  const form = usePutRight(answerFaults(a, 'your', phones))
   const set = (patch: Partial<NewcomerAnswers>) => setA((was) => ({ ...was, ...patch }))
   const choices = heardChoices(view.heard_from)
 
@@ -142,37 +145,37 @@ function TheForm({ link, view }: { link: string | null; view: FormView }) {
             <Field label="Last name">
               <input {...box('last')} value={a.last_name} maxLength={MOST.last_name} autoCapitalize="words" onChange={(e) => set({ last_name: e.target.value })} className={inputClasses} />
             </Field>
-            <div ref={form.at('phone')} className="flex flex-col gap-2">
-              <Field required label="Phone number">
-                <input
-                  {...box('phone')}
-                  type="tel"
-                  inputMode="tel"
-                  value={a.phone}
-                  maxLength={MOST.phone}
-                  onChange={(e) => set({ phone: e.target.value })}
-                  className={`${inputClasses} ${form.of('phone') ? 'field-error' : ''}`}
-                  {...form.marked('phone')}
-                />
-              </Field>
-              <Reason id={form.reasonId('phone')} text={form.of('phone')} />
-            </div>
-            <div ref={form.at('email')} className="flex flex-col gap-2">
-              <Field label="Email address">
-                <input
-                  {...box('email')}
-                  type="email"
-                  inputMode="email"
-                  autoCapitalize="none"
-                  value={a.email}
-                  maxLength={MOST.email}
-                  onChange={(e) => set({ email: e.target.value })}
-                  className={`${inputClasses} ${form.of('email') ? 'field-error' : ''}`}
-                  {...form.marked('email')}
-                />
-              </Field>
-              <Reason id={form.reasonId('email')} text={form.of('email')} />
-            </div>
+          </div>
+
+          {/* The whole width: a country and a number do not fit side by side in half of it. */}
+          <NewcomerPhones
+            key={id}
+            first=""
+            second=""
+            whose="your"
+            showErrors={form.tried}
+            missing={form.of('phone')}
+            missingId={form.reasonId('phone')}
+            at={{ phone: form.at('phone'), phone_2: form.at('phone_2') }}
+            onChange={set}
+            onStates={setPhones}
+          />
+
+          <div ref={form.at('email')} className="flex flex-col gap-2">
+            <Field label="Email address">
+              <input
+                {...box('email')}
+                type="email"
+                inputMode="email"
+                autoCapitalize="none"
+                value={a.email}
+                maxLength={MOST.email}
+                onChange={(e) => set({ email: e.target.value })}
+                className={`${inputClasses} ${form.of('email') ? 'field-error' : ''}`}
+                {...form.marked('email')}
+              />
+            </Field>
+            <Reason id={form.reasonId('email')} text={form.of('email')} />
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">

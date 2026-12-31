@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { formatPhoneInternational, splitPhone, type PhoneStatus } from './phone'
 import { supabase } from './supabaseClient'
 import type { Fault } from './usePutRight'
 import type { ExportSheet } from './volunteerExport'
@@ -40,6 +41,8 @@ const newcomerSchema = z.object({
   first_name: z.string(),
   last_name: z.string().nullable(),
   phone: z.string(),
+  /** A second number, where they gave one (0463). */
+  phone_2: z.string().nullable().optional(),
   email: z.string().nullable(),
   heard_from: z.string().nullable(),
   referrer: z.string().nullable(),
@@ -92,6 +95,14 @@ export function daysEitherSide(days: readonly NewcomerDay[], day: string): { ear
 }
 
 export const fullName = (n: Pick<Newcomer, 'first_name' | 'last_name'>) => [n.first_name, n.last_name].filter(Boolean).join(' ')
+/** A number for people to read: with its country where it is a whole one ("+44 7700 900123"), else as it was written. */
+export const showPhone = (phone: string | null | undefined) => formatPhoneInternational(phone)
+const digits = (text: string) => text.replace(/\D/g, '')
+/** A number every way somebody might type it into the search: as kept, its digits alone, and as it is dialled at home (07…). */
+export function phoneWords(phone: string | null | undefined): string {
+  if (!phone) return ''
+  return [...new Set([phone, digits(phone), digits(splitPhone(phone).national)])].join(' ')
+}
 export const consentWord = (consent: boolean | null) => (consent === null ? 'Not recorded' : consent ? 'Yes' : 'No')
 export const yesNo = (value: boolean | null) => (value === null ? '' : value ? 'Yes' : 'No')
 
@@ -146,6 +157,7 @@ export function newcomersSheet(list: readonly Newcomer[]): ExportSheet {
       { label: 'Member Of Another Church', width: 14 },
       { label: 'Photo Consent', width: 14 },
       { label: 'Prayer Request', width: 40 },
+      { label: 'Second Phone', width: 18 },
       { label: 'How They Registered', width: 34 },
     ],
     rows: list.map((n) => [
@@ -161,6 +173,7 @@ export function newcomersSheet(list: readonly Newcomer[]): ExportSheet {
       yesNo(n.other_church),
       consentWord(n.photo_consent),
       n.prayer_request ?? '',
+      n.phone_2 ?? '',
       sourceWords(n),
     ]),
   }
@@ -173,6 +186,8 @@ export interface NewcomerAnswers {
   first_name: string
   last_name: string
   phone: string
+  /** A second number: empty for none. */
+  phone_2: string
   email: string
   heard_from: string
   referrer: string
@@ -188,6 +203,7 @@ export const BLANK_ANSWERS: NewcomerAnswers = {
   first_name: '',
   last_name: '',
   phone: '',
+  phone_2: '',
   email: '',
   heard_from: '',
   referrer: '',
@@ -201,22 +217,29 @@ export const BLANK_ANSWERS: NewcomerAnswers = {
 /** How long each answer may be, as the database keeps it. */
 export const MOST = { first_name: 80, last_name: 80, phone: 30, email: 160, referrer: 120, other_details: 300, location: 120, prayer_request: 2000 } as const
 
-export type AnswerSpot = 'first_name' | 'phone' | 'email' | 'registered_on'
+export type AnswerSpot = 'first_name' | 'phone' | 'phone_2' | 'email' | 'registered_on'
+
+/** What the form's two phone boxes say of what is in them (components/PhoneField): checked there against the country chosen. */
+export interface PhoneStates {
+  phone: PhoneStatus
+  phone_2: PhoneStatus
+}
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
-/** Seven digits at least, and nothing a phone number is not written with. */
-export const looksLikePhone = (phone: string) => /^[0-9+() .-]+$/.test(phone.trim()) && phone.replace(/\D/g, '').length >= 7
 
 /**
  * What is wrong with what was typed, in the words of whoever is being asked: a newcomer is asked for "your" name,
- * whoever keeps the list for "their" name.
+ * whoever keeps the list for "their" name. `phones` is what the two phone boxes say of themselves; left out, a number
+ * is taken as it is written.
  */
-export function answerFaults(a: NewcomerAnswers, whose: 'your' | 'their' = 'your'): Fault<AnswerSpot>[] {
+export function answerFaults(a: NewcomerAnswers, whose: 'your' | 'their' = 'your', phones?: PhoneStates): Fault<AnswerSpot>[] {
   const faults: Fault<AnswerSpot>[] = []
   const ask = whose === 'your' ? 'Please give your' : 'Give their'
+  const first = phones?.phone ?? (a.phone.trim() ? 'valid' : 'empty')
   if (!a.first_name.trim()) faults.push({ spot: 'first_name', text: `${ask} first name.` })
-  if (!a.phone.trim()) faults.push({ spot: 'phone', text: `${ask} phone number.` })
-  else if (whose === 'your' && !looksLikePhone(a.phone)) faults.push({ spot: 'phone', text: 'That phone number does not look right. Use numbers only, like 07123 456789.' })
+  if (first === 'invalid') faults.push({ spot: 'phone', text: 'That phone number does not look right for the country chosen.' })
+  else if (first === 'empty' || !a.phone.trim()) faults.push({ spot: 'phone', text: `${ask} phone number.` })
+  if (phones?.phone_2 === 'invalid') faults.push({ spot: 'phone_2', text: 'The second phone number does not look right. Correct it, or take it off.' })
   if (a.email.trim() && !EMAIL.test(a.email.trim())) faults.push({ spot: 'email', text: 'That email address does not look right. Check it, or leave it empty.' })
   return faults
 }
@@ -228,6 +251,8 @@ export function tidyAnswers(a: NewcomerAnswers): Record<string, string | boolean
     first_name: a.first_name.trim(),
     last_name: a.last_name.trim(),
     phone: a.phone.trim(),
+    // The same number twice is one number.
+    phone_2: digits(a.phone_2) === digits(a.phone) ? '' : a.phone_2.trim(),
     email: a.email.trim(),
     heard_from: heard,
     referrer: heard === FRIEND ? a.referrer.trim() : '',
@@ -244,6 +269,7 @@ export const answersOf = (n: Newcomer): NewcomerAnswers => ({
   first_name: n.first_name,
   last_name: n.last_name ?? '',
   phone: n.phone,
+  phone_2: n.phone_2 ?? '',
   email: n.email ?? '',
   heard_from: n.heard_from ?? '',
   referrer: n.referrer ?? '',
@@ -348,6 +374,7 @@ export interface ImportRow {
   first_name: string
   last_name: string
   phone: string
+  phone_2: string
   email: string
   heard_from: string
   referrer: string
@@ -376,6 +403,14 @@ const HEADINGS: Record<string, Column> = {
   phonenumber: 'phone',
   mobile: 'phone',
   mobilenumber: 'phone',
+  secondphone: 'phone_2',
+  secondnumber: 'phone_2',
+  secondaryphone: 'phone_2',
+  secondarynumber: 'phone_2',
+  otherphone: 'phone_2',
+  othernumber: 'phone_2',
+  alternatephone: 'phone_2',
+  phonetwo: 'phone_2',
   email: 'email',
   emailaddress: 'email',
   heardfrom: 'heard_from',
@@ -458,13 +493,13 @@ export function planImport(cells: readonly (readonly Cell[])[], onList: readonly
   const fullNames = !found.includes('last_name')
   for (const line of body) {
     if (!line.some((c) => String(c ?? '').trim())) continue
-    const row: ImportRow = { first_name: '', last_name: '', phone: '', email: '', heard_from: '', referrer: '', other_details: '', location: '', other_church: null, prayer_request: '', registered_on: '' }
+    const row: ImportRow = { first_name: '', last_name: '', phone: '', phone_2: '', email: '', heard_from: '', referrer: '', other_details: '', location: '', other_church: null, prayer_request: '', registered_on: '' }
     columns.forEach((column, i) => {
       const cell = line[i]
       if (!column || cell === null || cell === undefined) return
       const text = cell instanceof Date ? '' : String(cell).trim()
       if (column === 'registered_on') row.registered_on = dayFromCell(cell)
-      else if (column === 'phone') row.phone = phoneFromCell(cell)
+      else if (column === 'phone' || column === 'phone_2') row[column] = phoneFromCell(cell)
       else if (column === 'other_church') row.other_church = YES.has(text.toLowerCase()) ? true : NO.has(text.toLowerCase()) ? false : null
       else if (column === 'heard_from') row.heard_from = spelled.get(text.toLowerCase()) ?? text
       else if (column === 'prayer_request') row.prayer_request = text

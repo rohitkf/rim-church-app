@@ -196,7 +196,7 @@ describe('Newcomers: the list', () => {
   it('opens one to everything they gave, with the words they were shown', async () => {
     const user = show(NewcomersListPage)
     await user.click(await person(/^Grace Mensah/))
-    expect(screen.getByRole('link', { name: '07123 456789' })).toHaveAttribute('href', 'tel:07123456789')
+    expect(screen.getByRole('link', { name: '+44 7123 456789' })).toHaveAttribute('href', 'tel:07123456789')
     expect(screen.getByRole('link', { name: 'grace@example.org' })).toHaveAttribute('href', 'mailto:grace@example.org')
     expect(screen.getByText('A friend: Hana Head')).toBeInTheDocument()
     expect(screen.getByText('For my mum')).toBeInTheDocument()
@@ -206,6 +206,23 @@ describe('Newcomers: the list', () => {
     await user.click(await person(/^Miriam/))
     expect(screen.getByText('Not recorded')).toBeInTheDocument()
     expect(screen.getByText(/Brought in from a file/)).toBeInTheDocument()
+  })
+
+  it('shows a second number where there is one, and finds somebody by it', async () => {
+    state.rows = [row({ phone: '+447400123456', phone_2: '+919876543210' }), ...state.rows.slice(1)]
+    const user = show(NewcomersListPage)
+    await user.click(await person(/^Grace Mensah/))
+    expect(screen.getByRole('link', { name: '+44 7400 123456' })).toHaveAttribute('href', 'tel:+447400123456')
+    expect(screen.getByText('Second phone')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '+91 98765 43210' })).toHaveAttribute('href', 'tel:+919876543210')
+    // As it is dialled at home, with its country, or the second number.
+    const find = screen.getByRole('searchbox', { name: 'Find a newcomer' })
+    for (const typed of ['07400123456', '+447400123456', '9876543210']) {
+      await user.clear(find)
+      await user.type(find, typed)
+      expect(screen.getAllByRole('button', { name: /^(Grace|Daniel|Miriam)/ }), typed).toHaveLength(1)
+      expect(screen.getByRole('button', { name: /^Grace Mensah/ })).toBeInTheDocument()
+    }
   })
 
   it('finds somebody by name, by number however it was typed, or by who invited them', async () => {
@@ -281,6 +298,41 @@ describe('Newcomers: the list', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(state.sent).toHaveLength(1))
     expect(state.sent[0]).toMatchObject({ fn: 'newcomer_save', args: { p_id: 'n1', p_answers: { first_name: 'Gracie', last_name: 'Mensah', phone: '07123 456789', heard_from: 'Friend', referrer: 'Hana Head', registered_on: '2026-12-27' } } })
+  })
+
+  it('leaves an oddly written number alone in the sheet until it is touched, and then holds it to its country', async () => {
+    state.rows = [row({ id: 'odd', first_name: 'Odd', last_name: 'Number', phone: '123456' }), ...state.rows.slice(1)]
+    const user = show(NewcomersListPage)
+    await user.click(await person(/^Odd Number/))
+    await user.click(screen.getByRole('button', { name: 'Change' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Change Odd Number' })
+    // Changing something else saves, with the number as it was written.
+    const place = within(sheet).getByRole('textbox', { name: 'Where they come from' })
+    await user.clear(place)
+    await user.type(place, 'Barking')
+    await user.click(within(sheet).getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(state.sent).toHaveLength(1))
+    expect(state.sent[0].args.p_answers).toMatchObject({ phone: '123456', phone_2: '', location: 'Barking' })
+  })
+
+  it('refuses a wrong number typed into the sheet, and takes a second one', async () => {
+    const user = show(NewcomersListPage)
+    await user.click(await person(/^Grace Mensah/))
+    await user.click(screen.getByRole('button', { name: 'Change' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Change Grace Mensah' })
+    const phone = within(sheet).getByRole('textbox', { name: 'Phone number' })
+    await user.clear(phone)
+    await user.type(phone, '12345')
+    await user.click(within(sheet).getByRole('button', { name: 'Save changes' }))
+    expect(within(sheet).getByRole('alert', { name: 'What to put right' })).toHaveTextContent('That phone number does not look right for the country chosen.')
+    expect(state.sent).toEqual([])
+    await user.clear(phone)
+    await user.type(phone, '07400 123456')
+    await user.click(within(sheet).getByRole('button', { name: 'Add another number' }))
+    await user.type(within(sheet).getByRole('textbox', { name: 'A second phone number' }), '+353 85 123 4567')
+    await user.click(within(sheet).getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(state.sent).toHaveLength(1))
+    expect(state.sent[0].args.p_answers).toMatchObject({ phone: '+447400123456', phone_2: '+353851234567' })
   })
 
   it('brings in a file after saying what it found, leaving out whoever is on the list already', async () => {
@@ -405,7 +457,7 @@ describe('Newcomers: by day', () => {
     state.can = DAY
     const user = show(NewcomersDayPage, '/?day=2026-12-27')
     await user.click(await person(/^Grace Mensah/))
-    expect(screen.getByRole('link', { name: '07123 456789' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '+44 7123 456789' })).toBeInTheDocument()
     expect(screen.getByText('A friend: Hana Head')).toBeInTheDocument()
     expect(screen.queryByText('For my mum')).toBeNull()
     expect(screen.queryByText('Prayer request')).toBeNull()

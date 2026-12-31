@@ -186,9 +186,9 @@ Who has the church's bank card, and everybody who has had it and when, are in `c
 
 ### Newcomers
 
-Somebody new to the church gives their name, phone number and, if they choose, their email, where they come from, how they heard of the church, whether they belong to another church and a prayer request. It is kept in `newcomers`. They have no account and cannot read it back.
+Somebody new to the church gives their name, phone number and, if they choose, a second number, their email, where they come from, how they heard of the church, whether they belong to another church and a prayer request. It is kept in `newcomers`. They have no account and cannot read it back.
 
-- **Who reads it.** The Owner, and whoever holds `newcomers.view` or `newcomers.manage`: an Admin out of the box. A prayer request is read by the same people and nobody else. Somebody given only one day at a time (`newcomers.day`) reads what each person gave on that day, without the prayer request. Somebody who only registers newcomers (`newcomers.register`) reads none of it.
+- **Who reads it.** The Owner, and whoever holds `newcomers.view` or `newcomers.manage`: an Admin out of the box. A prayer request is read by the same people and nobody else. Somebody given only one day at a time (`newcomers.day`: a Pastor out of the box) reads what each person gave on that day, without the prayer request. Somebody who only registers newcomers (`newcomers.register`) reads none of it.
 - **Photographs and videos.** The form asks whether the church may take and use pictures of them. The tick is optional. The answer is kept with the exact wording they were shown and when, and nobody else can change it. Somebody typed in or brought in from a file shows **Not recorded**.
 - **The form reads nothing.** It is sent its own wording and no more, whoever opens it. A phone that is passed round is not offered what the last person typed.
 - **How long.** Until whoever keeps the list removes them. Nothing clears it by itself. To take somebody off, press **Remove** on the [Newcomers list](/screens/newcomers#newcomers-list), then delete them for good from Recently deleted.
