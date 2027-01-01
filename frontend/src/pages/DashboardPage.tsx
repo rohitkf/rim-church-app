@@ -66,7 +66,7 @@ import { useDisplay } from '../lib/appSettings'
 import { usePageAccess } from '../lib/usePageAccess'
 import { DateField } from '../components/DateTimeFields'
 import { turnoutRing } from '../lib/teamTurnout'
-import { useServiceDay } from '../lib/useServiceDay'
+import { useEndedToday, useServiceDay } from '../lib/useServiceDay'
 import { formatTime } from '../lib/time'
 import { greeting } from '../lib/greeting'
 import { memberStanding, memberStandingLabel } from '../lib/memberStanding'
@@ -206,6 +206,8 @@ export function DashboardPage() {
   // a service that has already happened gets looked at again.
   // The service's day: a service running past midnight is still today's until it is over (lib/useServiceDay).
   const today = useServiceDay()
+  // A service dated yesterday that ended today: one of today's finished services (lib/useServiceDay).
+  const endedToday = useEndedToday()
   const [adminDate, setAdminDate] = useState<string | null>(null)
   const focusDate = adminDate ?? today
 
@@ -243,18 +245,22 @@ export function DashboardPage() {
     () => {
       if (adminDate) return dayServices
       const all = servicesQuery.data ?? []
+      // What ended today though it is dated yesterday goes with them, to be filed under Finished services below.
+      const withEnded = (listed: typeof all) => [...listed, ...all.filter((s) => endedToday.includes(s.id) && !listed.some((l) => l.id === s.id))]
       // More than one service day, when the church asked for it: each one
       // listed with its own countdown.
-      if (serviceDaysAhead > 1) return servicesOnNextDays(all, today, serviceDaysAhead)
+      if (serviceDaysAhead > 1) return withEnded(servicesOnNextDays(all, today, serviceDaysAhead))
       const upcoming = upcomingServices(all, today)
       // Next service day too, when the nearest is today — shown only once
       // today is over (withNextDayOnceOver, below), but fetched now so its
       // countdown is ready the moment it is.
-      return upcoming.some((s) => s.date === today)
-        ? [...upcoming, ...nextServiceDayAfter(all, today)]
-        : upcoming
+      return withEnded(
+        upcoming.some((s) => s.date === today)
+          ? [...upcoming, ...nextServiceDayAfter(all, today)]
+          : upcoming,
+      )
     },
-    [adminDate, dayServices, servicesQuery.data, today, serviceDaysAhead],
+    [adminDate, dayServices, servicesQuery.data, today, serviceDaysAhead, endedToday],
   )
   const listedIds = useMemo(() => listedServices.map((s) => s.id), [listedServices])
 

@@ -667,6 +667,13 @@ T.service_sessions.push({ ...session('x5', 'n1', 7, -6.4, 20), session_name: 'Wo
   assignees: [fromRota('sa3', 'w2', 'Rose', 'Kurian', 0)] },
   { ...session('x6', 'n1', 7, -6, 40), session_name: 'Message', order_index: 2 })
 T.service_template_follows = []
+// LATE=1: a service dated yesterday that began at nine in the evening and was ended at seven past one this morning,
+// as a watchnight service is. It is one of today's finished services (lib/useServiceDay). Run it after two in the morning.
+if (process.env.LATE) {
+  const sinceMidnight = (Date.now() - new Date().setHours(0, 0, 0, 0)) / 3600e3
+  T.services.push({ ...svc('late', -1, 'New Year Celebration Service'), ended_at: at(0, -(sinceMidnight - 1.12)), end_held_at: null })
+  T.service_sessions.push({ ...session('xl', 'late', 0, -(sinceMidnight + 3), 240), session_name: 'Watchnight' })
+}
 // A template with enough sessions to move about, one of them named at length: CLICK="Edit" opens it.
 T.service_templates = [{ id: 'tp1', name: 'English Service', start_time: '10:00:00', created_at: now }]
 T.service_template_sessions = [['Welcome', 5], ['Worship 1', 25], ['Welcome | Introduction | Short Message from the visiting team', 10], ['Message', 40], ['Conclusion | Live Ens', 2]]
