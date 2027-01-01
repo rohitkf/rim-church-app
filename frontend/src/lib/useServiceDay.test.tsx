@@ -37,7 +37,7 @@ vi.mock('./supabaseClient', () => ({
   },
 }))
 
-import { STILL_ON_LOOKS_BACK_DAYS, daysBefore, serviceDayFrom, useServiceDay } from './useServiceDay'
+import { STILL_ON_LOOKS_BACK_DAYS, daysBefore, endedOn, serviceDayFrom, useEndedToday, useServiceDay } from './useServiceDay'
 
 const at = (y: number, m: number, d: number, h: number, min = 0) => new Date(y, m - 1, d, h, min).toISOString()
 /** The watchnight service of 31 December 2026: 20:32 until 02:03 on New Year's Day. */
@@ -48,16 +48,18 @@ const watchnight = () => {
     { id: 's2', service_id: 'ny', start_time: at(2026, 12, 31, 23, 30), duration_minutes: 153 },
   ]
 }
-const day = async (when: Date) => {
+const asked = async <T,>(when: Date, ask: () => T): Promise<T> => {
   vi.setSystemTime(when)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  const hook = renderHook(() => useServiceDay(), { wrapper })
+  const hook = renderHook(ask, { wrapper })
   // The first read has come back, and then whatever it led to: the sessions and ends of any service dated before the day.
   await waitFor(() => expect(state.asked.length).toBeGreaterThanOrEqual(1))
   await new Promise((r) => setTimeout(r, 80))
   return hook.result.current
 }
+const day = (when: Date) => asked(when, () => useServiceDay())
+const ended = (when: Date) => asked(when, () => useEndedToday())
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
@@ -117,5 +119,41 @@ describe('the day a service that is still on holds open', () => {
     expect(await day(new Date(2027, 0, 1, 5, 0))).toBe('2027-01-01')
     state.asked = []
     expect(await day(new Date(2027, 0, 1, 1, 0))).toBe('2026-12-31')
+  })
+})
+
+describe('what ended today though it is dated yesterday', () => {
+  it('is picked by where its end fell, the latest date first', () => {
+    const rows = [{ id: 'a', date: '2026-12-30' }, { id: 'b', date: '2026-12-31' }, { id: 'c', date: '2026-12-31' }]
+    const ends: Record<string, number | null> = { a: new Date(2027, 0, 1, 0, 30).getTime(), b: new Date(2027, 0, 1, 2, 7).getTime(), c: new Date(2026, 11, 31, 12, 0).getTime() }
+    const pick = (finished: (id: string) => boolean) => endedOn('2027-01-01', '2027-01-01', rows, finished, (id) => ends[id])
+    expect(pick(() => true)).toEqual(['b', 'a'])
+    // One still going is not finished, whenever its plan says it ends.
+    expect(pick((id) => id !== 'b')).toEqual(['a'])
+    expect(pick(() => false)).toEqual([])
+    // One with no end to speak of is not picked.
+    expect(endedOn('2027-01-01', '2027-01-01', rows, () => true, () => null)).toEqual([])
+  })
+
+  it('is the watchnight service on New Year’s afternoon, once End service was pressed at seven past two', async () => {
+    watchnight()
+    state.services[0].ended_at = at(2027, 1, 1, 2, 7)
+    expect(await ended(new Date(2027, 0, 1, 15, 19))).toEqual(['ny'])
+    // And the day itself has moved on: it is not still on.
+    state.asked = []
+    expect(await day(new Date(2027, 0, 1, 15, 19))).toBe('2027-01-01')
+  })
+
+  it('is not there the day after, nor while it is still going, nor for a service that ended before midnight', async () => {
+    watchnight()
+    state.services[0].ended_at = at(2027, 1, 1, 2, 7)
+    expect(await ended(new Date(2027, 0, 2, 10, 0))).toEqual([])
+    state.asked = []
+    state.services[0].ended_at = null
+    expect(await ended(new Date(2027, 0, 1, 1, 0))).toEqual([])
+    state.asked = []
+    state.services = [{ id: 'morning', date: '2026-12-31', ended_at: at(2026, 12, 31, 11, 45) }]
+    state.sessions = [{ id: 'm1', service_id: 'morning', start_time: at(2026, 12, 31, 10, 0), duration_minutes: 90 }]
+    expect(await ended(new Date(2027, 0, 1, 9, 0))).toEqual([])
   })
 })

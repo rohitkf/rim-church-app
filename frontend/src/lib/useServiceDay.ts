@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from './supabaseClient'
-import { serviceDayIso } from './monthGrid'
+import { serviceDayIso, todayIso } from './monthGrid'
 import { useFinishedServices } from './useFinishedServices'
 
 /**
@@ -41,8 +41,32 @@ export function serviceDayFrom(day: string, earlier: readonly { id: string; date
 const rowsSchema = z.array(z.object({ id: z.string(), date: z.string() }))
 const NONE: { id: string; date: string }[] = []
 
-/** `enabled` false asks the database nothing, for a card that is switched off or has nobody signed in: the day is then the plain service day. */
-export function useServiceDay(enabled = true): string {
+/** The calendar day a moment falls on, on this device. */
+function dayOf(ms: number): string {
+  const d = new Date(ms)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** Of the services dated before `day`, the ones that are over and whose end fell on `today`, the latest date first. */
+export function endedOn(
+  today: string,
+  day: string,
+  earlier: readonly { id: string; date: string }[],
+  isFinished: (id: string) => boolean,
+  endsAt: (id: string) => number | null,
+): string[] {
+  return earlier
+    .filter((s) => {
+      const end = endsAt(s.id)
+      return s.date < day && isFinished(s.id) && end !== null && dayOf(end) === today
+    })
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((s) => s.id)
+}
+
+/** The services dated before the service day, and what is known of their ends: one read for both questions below. */
+function useEarlierServices(enabled: boolean) {
   const day = serviceDayIso()
   const from = daysBefore(day, STILL_ON_LOOKS_BACK_DAYS)
   const earlier = useQuery({
@@ -59,6 +83,27 @@ export function useServiceDay(enabled = true): string {
   })
   const rows = earlier.data ?? NONE
   const ids = useMemo(() => rows.map((r) => r.id), [rows])
-  const { hasStarted, isFinished } = useFinishedServices(ids)
+  const { hasStarted, isFinished, endsAt } = useFinishedServices(ids)
+  return { day, rows, hasStarted, isFinished, endsAt }
+}
+
+/** `enabled` false asks the database nothing, for a card that is switched off or has nobody signed in: the day is then the plain service day. */
+export function useServiceDay(enabled = true): string {
+  const { day, rows, hasStarted, isFinished } = useEarlierServices(enabled)
   return useMemo(() => serviceDayFrom(day, rows, (id) => hasStarted(id) && !isFinished(id)), [day, rows, hasStarted, isFinished])
+}
+
+/**
+ * The services dated before today that ended today: a watchnight service, dated 31 December and over at two on New
+ * Year's morning, is one of New Year's Day's finished services, as a service that finished at noon is one of that
+ * afternoon's.
+ *
+ * The Owner, the afternoon of 1 January 2027: "Why can't i see finished services in dashboard?" The Dashboard lists
+ * what has finished of the days it shows, and the day it showed was the next Sunday: the service that had ended
+ * that morning belonged, by its date, to the day before.
+ */
+export function useEndedToday(enabled = true): string[] {
+  const { day, rows, isFinished, endsAt } = useEarlierServices(enabled)
+  const today = todayIso()
+  return useMemo(() => endedOn(today, day, rows, isFinished, endsAt), [today, day, rows, isFinished, endsAt])
 }
