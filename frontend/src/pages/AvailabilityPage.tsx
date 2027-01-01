@@ -14,7 +14,7 @@ import { QueryState } from '../components/QueryState'
 import { PageHeader, segmentClasses, segmentTrackClasses, type SegmentTone } from '../components/Surface'
 import { fetchDepartments, fetchServices } from '../lib/queries'
 import { useOwnMemberships } from '../lib/useOwnMemberships'
-import { serviceDayIso } from '../lib/monthGrid'
+import { useServiceDay } from '../lib/useServiceDay'
 import { formatServiceDay, shortServiceDay } from '../lib/sunday'
 import { callTimeRowSchema, serviceDays, type CallTimeRow } from '../lib/callTimes'
 import { ServiceCountdown } from '../components/ServiceCountdown'
@@ -259,8 +259,8 @@ export function AvailabilityPage() {
   const errorText = useErrorText()
   const myId = session?.user.id
   const queryClient = useQueryClient()
-  // The service's day, which lasts into the small hours: a service running past midnight is still today's.
-  const today = serviceDayIso()
+  // The service's day: a service running past midnight is still today's until it is over (lib/useServiceDay).
+  const today = useServiceDay()
   const settings = useAppSettings()
   const display = useDisplay()
 

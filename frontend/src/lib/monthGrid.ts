@@ -29,8 +29,9 @@ export const SERVICE_DAY_TURNS_AT = 4
  * service, dated 31 December and running until two, was dated yesterday: gone from the Dashboard, the planner, the
  * rota and the checklists while it was on, and its checklists locked as "another day's".
  *
- * Anything that is about a service's day asks this. Anything about the calendar (a date of birth, a form's day, a
- * birthday) asks todayIso().
+ * The pages ask lib/useServiceDay, which holds the day open for as long as a service dated before it is still on, and
+ * falls back to this for a service with no running order. Anything about the calendar (a date of birth, a form's
+ * day, a birthday) asks todayIso().
  */
 export function serviceDayIso(now: Date = new Date()): string {
   return toIso(new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() - SERVICE_DAY_TURNS_AT))

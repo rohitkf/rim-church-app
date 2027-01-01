@@ -6,7 +6,7 @@ import { useErrorText } from '../lib/useErrorText'
 import { ActionButton, SegmentedControl, inputClasses } from './Surface'
 import { fetchDepartments, fetchServices } from '../lib/queries'
 import { formatServiceDay } from '../lib/sunday'
-import { serviceDayIso } from '../lib/monthGrid'
+import { useServiceDay } from '../lib/useServiceDay'
 import { Select } from './Select'
 
 const MAX = 500
@@ -37,8 +37,8 @@ export function TeamAlertPanel({ departmentId = null }: { departmentId?: string 
   const departments = (departmentsQuery.data ?? []).filter((d) =>
     can('msg.alert_team', { departmentId: d.id }),
   )
-  // The service's day, which lasts into the small hours: a service running past midnight is still today's.
-  const today = serviceDayIso()
+  // The service's day: a service running past midnight is still today's until it is over (lib/useServiceDay).
+  const today = useServiceDay()
   const upcoming = (servicesQuery.data ?? [])
     .filter((s) => s.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date))
