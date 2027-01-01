@@ -44,7 +44,7 @@ vi.mock('../lib/usePermissions', () => ({
 }))
 vi.mock('../lib/useMyTeams', () => ({ useMyTeams: () => ({ teamIds: ['d1'], onATeam: true, settled: true }) }))
 vi.mock('../lib/useTeamStyle', () => ({ useTeamStyle: () => ({ teamStyle: 'dot' }) }))
-vi.mock('../lib/monthGrid', async (original) => ({ ...(await original<typeof import('../lib/monthGrid')>()), todayIso: () => SUNDAY }))
+vi.mock('../lib/monthGrid', async (original) => ({ ...(await original<typeof import('../lib/monthGrid')>()), todayIso: () => SUNDAY , serviceDayIso: () => SUNDAY}))
 vi.mock('../components/CallTimesPanel', () => ({ CallTimesPanel: () => null }))
 vi.mock('../lib/appSettings', async () => {
   const { DISPLAY_DEFAULTS } = await import('../lib/display')

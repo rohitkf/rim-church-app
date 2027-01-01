@@ -16,6 +16,26 @@ export function todayIso(): string {
   return toIso(new Date())
 }
 
+/** How far past midnight a day still counts as the day before, for a service: four in the morning. */
+export const SERVICE_DAY_TURNS_AT = 4
+
+/**
+ * The day a service list counts as today. It is the calendar day, except in the small hours, which belong to the
+ * day before: a service that began in the evening and runs past midnight is still today's.
+ *
+ * The Owner, 1 January 2027, four minutes into the New Year service's last two hours: "Seems like someone deleted the
+ * new year service ... it shouldn't be doing that because it's midnight. Because the service itself isn't over".
+ * Nobody had deleted it. Every list of services kept the ones dated today or later, and at midnight the watchnight
+ * service, dated 31 December and running until two, was dated yesterday: gone from the Dashboard, the planner, the
+ * rota and the checklists while it was on, and its checklists locked as "another day's".
+ *
+ * Anything that is about a service's day asks this. Anything about the calendar (a date of birth, a form's day, a
+ * birthday) asks todayIso().
+ */
+export function serviceDayIso(now: Date = new Date()): string {
+  return toIso(new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() - SERVICE_DAY_TURNS_AT))
+}
+
 /** Monday-first calendar grid for a month (month is 0-based), padded with
  * the surrounding days so every week is a full row of 7. */
 export function monthGrid(year: number, month: number): MonthCell[][] {

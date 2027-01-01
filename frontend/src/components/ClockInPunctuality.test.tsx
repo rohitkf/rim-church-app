@@ -19,7 +19,7 @@ vi.mock('../lib/appSettings', () => ({ useAppSettings: () => state.settings }))
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }))
 vi.mock('../lib/monthGrid', async (original) => ({
   ...(await original<typeof import('../lib/monthGrid')>()),
-  todayIso: () => '2026-11-11',
+  todayIso: () => '2026-11-11', serviceDayIso: () => '2026-11-11',
 }))
 vi.mock('../lib/clockIn', async (original) => ({
   ...(await original<typeof import('../lib/clockIn')>()),

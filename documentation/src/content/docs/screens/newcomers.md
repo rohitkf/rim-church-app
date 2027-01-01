@@ -34,7 +34,7 @@ Somebody who may open only one of the tabs sees no tabs at all, only that page.
 | Owner | Yes, always | Yes, always | Yes, always |
 | Admin | Yes | Yes | Yes |
 | Overwatch | No | No | No |
-| Pastor | No | Yes | No |
+| Pastor | No | Yes | Yes |
 | Team Head | No | No | No |
 | Assisting Head | No | No | No |
 | Team Coordinator | No | No | No |
@@ -50,11 +50,13 @@ Somebody who may open only one of the tabs sees no tabs at all, only that page.
 
 These are the values out of the box.
 
+One team has something more, given by name and not by standing: **everybody on the Volunteer team has Register**, its Heads with them, and nothing of By day or the Full list. Somebody who joins that team has it from then; somebody who leaves loses it. It is a grant, so it is not in the table above: it shows, and is taken away or given to another team, in the access card at the foot of **Register newcomers**.
+
 | Action | Owner | Admin | Everybody else | Right |
 |---|---|---|---|---|
-| Start the form on their phone, and see the QR code | Yes | Yes | No | `newcomers.register` |
+| Start the form on their phone, and see the QR code | Yes | Yes | The Volunteer team only | `newcomers.register` |
 | See who registered on one day, and move between the days | Yes | Yes | A Pastor only | `newcomers.day` |
-| Read the whole list, search it and export it | Yes | Yes | No | `newcomers.view` |
+| Read the whole list, search it and export it | Yes | Yes | A Pastor only | `newcomers.view` |
 | Add, change and remove people, and import a file | Yes | Yes | No | `newcomers.manage` |
 | Set the welcome words, the consent wording and the choices | Yes | Yes | No | `newcomers.manage` |
 | Turn the QR code on or off, or make a new one | Yes | Yes | No | `newcomers.manage` |
@@ -62,9 +64,9 @@ These are the values out of the box.
 
 Whoever holds `newcomers.manage` can also read the list and start the form, without the other rights. Whoever holds `newcomers.view` or `newcomers.manage` has **By day** too.
 
-A Pastor has **By day** out of the box and none of the rest: they see who registered, and change or remove nobody.
+A Pastor has **By day** and the **Full list** out of the box, and not **Register**: they see who registered, search and export the list, and change or remove nobody.
 
-Somebody who holds only `newcomers.day`, a Pastor included, is never sent a prayer request. The form tells people that only those who look after newcomers read it, and that is whoever sees the whole list.
+Somebody who holds only `newcomers.day` is never sent a prayer request. A Pastor reads them, as whoever sees the whole list does. The form tells people that only those who look after newcomers read it, and that is whoever sees the whole list.
 
 ## What is on the page
 
@@ -332,3 +334,4 @@ The tables are described in [Newcomers](/database/newcomers).
 - `supabase/migrations/0462_a_pastor_sees_the_newcomers_of_a_day.sql`
 - `supabase/migrations/0463_a_newcomers_number_has_its_country_and_a_second_one.sql`
 - `supabase/migrations/0464_a_newcomer_says_if_it_is_their_first_visit_and_how_to_reach_them.sql`
+- `supabase/migrations/0466_a_pastor_reads_the_newcomers_list_and_the_volunteer_team_registers.sql`

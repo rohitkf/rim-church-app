@@ -19,7 +19,7 @@ vi.mock('../lib/appSettings', () => ({
   useDisplay: () => ({ sessions: { colour: state.colour, show: state.show } }),
 }))
 vi.mock('../lib/usePageAccess', () => ({ usePageAccess: () => ({ canOpen: (path: string) => path === '/service-planner' && state.planner, settled: true }) }))
-vi.mock('../lib/monthGrid', async (original) => ({ ...(await original<typeof import('../lib/monthGrid')>()), todayIso: () => '2026-11-28' }))
+vi.mock('../lib/monthGrid', async (original) => ({ ...(await original<typeof import('../lib/monthGrid')>()), todayIso: () => '2026-11-28' , serviceDayIso: () => '2026-11-28'}))
 vi.mock('../lib/mySessions', async (original) => ({
   ...(await original<typeof import('../lib/mySessions')>()),
   fetchMySessions: () => Promise.resolve(state.sessions),

@@ -71,7 +71,7 @@ vi.mock('./ServicePlannerIndexPage', () => ({
 
 vi.mock('../lib/monthGrid', async () => {
   const actual = await vi.importActual<typeof import('../lib/monthGrid')>('../lib/monthGrid')
-  return { ...actual, todayIso: () => TODAY }
+  return { ...actual, todayIso: () => TODAY , serviceDayIso: () => TODAY}
 })
 
 vi.mock('../lib/queries', () => ({

@@ -10,7 +10,7 @@ import { useAuth } from '../auth/AuthContext'
 import { usePermissions } from '../lib/usePermissions'
 import { usePageAccess } from '../lib/usePageAccess'
 import { fetchServices, fetchServiceTemplates } from '../lib/queries'
-import { agendaDate, monthGrid, monthTitle, todayIso } from '../lib/monthGrid'
+import { agendaDate, monthGrid, monthTitle, serviceDayIso } from '../lib/monthGrid'
 import { serviceBounds, type SessionTiming } from '../lib/serviceProgress'
 import { serviceStanding } from '../lib/serviceState'
 import { lastWeeklyClear, lastWeeklyClearDate } from '../lib/plannerWeek'
@@ -229,7 +229,8 @@ export function ServicesView({
   const [ownCursor, setOwnCursor] = useState<MonthCursor>({ year: now.getFullYear(), month: now.getMonth() })
   const cursor = cursorFromPage ?? ownCursor
   const setCursor = onCursorChange ?? setOwnCursor
-  const today = todayIso()
+  // The service's day, which lasts into the small hours: a service running past midnight is still today's.
+  const today = serviceDayIso()
   const settings = useAppSettings()
 
   // Team members only plan ahead: past services are Admin-only history.

@@ -55,6 +55,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'newcomers-who-opens-what',
+    date: '2026-12-31',
+    title: 'Newcomers: who opens what',
+    lead: 'The Volunteer team can register newcomers, and Pastors can read the full list.',
+    points: [
+      'Everybody on the Volunteer team has Register newcomers, and neither list.',
+      'Pastors have By day and the Full list, and not Register.',
+      'The Owner changes either at the foot of each page.',
+    ],
+    link: { to: '/newcomers', label: 'Register newcomers' },
+    page: '/newcomers',
+  },
+  {
     key: 'a-no-with-its-reason',
     date: '2026-12-31',
     title: 'Say why when you decline',

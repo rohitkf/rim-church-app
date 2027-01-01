@@ -36,7 +36,7 @@ vi.mock('../lib/usePageAccess', () => ({
 }))
 vi.mock('../lib/monthGrid', async () => {
   const actual = await vi.importActual<typeof import('../lib/monthGrid')>('../lib/monthGrid')
-  return { ...actual, todayIso: () => '2026-09-26' }
+  return { ...actual, todayIso: () => '2026-09-26' , serviceDayIso: () => '2026-09-26'}
 })
 vi.mock('../lib/queries', () => ({
   fetchServices: () => Promise.resolve(planner.services),

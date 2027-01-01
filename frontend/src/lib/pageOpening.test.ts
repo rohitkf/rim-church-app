@@ -59,6 +59,7 @@ describe('claims, purchases and the staff rota (0416 to 0418)', () => {
 
   it('keep Newcomers to the Owner and an Admin, each tab by its own right (0460)', () => {
     expect(who('/newcomers', {})).toEqual(['owner', 'admin'])
+    // The list's own roles, and a Pastor, who is no part of who(): see below.
     expect(who('/newcomers-list', {})).toEqual(['owner', 'admin'])
     // Somebody given only the form opens the page that starts it, and not the list.
     expect(who('/newcomers', { 'newcomers.register': { member: 'all' } })).toEqual(['owner', 'admin', 'head', 'member'])
@@ -67,12 +68,19 @@ describe('claims, purchases and the staff rota (0416 to 0418)', () => {
     expect(opens('pastor', '/newcomers', { 'newcomers.view': { pastor: 'all' } })).toBe(false)
     // One day's registrations (0461): by its own right, or by either that reads the whole list. It opens nothing else.
     expect(who('/newcomers-day', {})).toEqual(['owner', 'admin'])
-    // A Pastor has the day out of the box (0462), and nothing else of Newcomers; the Owner can take it away.
+    // A Pastor has the day out of the box (0462) and the whole list (0466), and not the form; the Owner can take either away.
     expect(opens('pastor', '/newcomers-day', {})).toBe(true)
     expect(opens('pastor', '/newcomers', {})).toBe(false)
-    expect(opens('pastor', '/newcomers-list', {})).toBe(false)
+    expect(opens('pastor', '/newcomers-list', {})).toBe(true)
+    expect(opens('pastor', '/newcomers-list', { 'newcomers.view': { pastor: 'none' } })).toBe(false)
+    // With the list taken away the day is still theirs by its own right.
+    expect(opens('pastor', '/newcomers-day', { 'newcomers.view': { pastor: 'none' } })).toBe(true)
+    // A team given the form (0466, the Volunteer team) is a grant and no rule of the grid: nobody's standing opens it.
+    expect(opens('member', '/newcomers', {})).toBe(false)
     expect(opens('overwatch', '/newcomers-day', {})).toBe(false)
-    expect(opens('pastor', '/newcomers-day', { 'newcomers.day': { pastor: 'none' } })).toBe(false)
+    // The day alone taken away leaves it open by the list (0466); both taken away shuts it.
+    expect(opens('pastor', '/newcomers-day', { 'newcomers.day': { pastor: 'none' } })).toBe(true)
+    expect(opens('pastor', '/newcomers-day', { 'newcomers.day': { pastor: 'none' }, 'newcomers.view': { pastor: 'none' } })).toBe(false)
     expect(who('/newcomers-day', { 'newcomers.day': { member: 'all' } })).toEqual(['owner', 'admin', 'head', 'member'])
     expect(who('/newcomers-list', { 'newcomers.day': { member: 'all' } })).toEqual(['owner', 'admin'])
     expect(who('/newcomers', { 'newcomers.day': { member: 'all' } })).toEqual(['owner', 'admin'])

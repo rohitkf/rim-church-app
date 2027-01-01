@@ -142,7 +142,7 @@ They can also ask for a call, ask for a time in the Pastor's diary and send [Chu
 | People | Right to be here, DBS checks, and families | `people.compliance`, `people.family` |
 | Staff | Keep the church staff rota | `staff.manage` |
 | Church card | Be given the church card, keep its tracker, and add people to it | `card.hold`, `card.manage` |
-| Newcomers | See who registered as new to the church on one day. Not the whole list, and no changing it | `newcomers.day` |
+| Newcomers | See who registered as new to the church, on one day or the whole list, and search and export it. No starting the form, and no changing the list | `newcomers.day`, `newcomers.view` |
 | Events | See registrations, check payments, watch the door | `reg.view`, `reg.verify`, `reg.door_view` |
 | Services | Comment on a service, and open Arrivals | `svc.comment`, `page.on_my_way` |
 

@@ -207,7 +207,8 @@ export const CATALOG = {
   'voice.manage': given('none'),
   // Newcomers (0460): starting their form, reading the list, and keeping it. The Owner's and an Admin's to begin with.
   'newcomers.register': given('none'),
-  'newcomers.view': given('none'),
+  // The whole list is a Pastor's to read too (0466): not to start the form, and not to keep.
+  'newcomers.view': { ...given('none'), pastor: offer('none all', 'all') },
   // One day's registrations and no more (0461): a Pastor's too, out of the box (0462).
   'newcomers.day': { ...given('none'), pastor: offer('none all', 'all') },
   'newcomers.manage': given('none'),
