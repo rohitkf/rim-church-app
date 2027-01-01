@@ -55,6 +55,19 @@ function isFor(r: Release, canOpen: (page: string) => boolean, can: (cap: string
 
 export const RELEASES: Release[] = [
   {
+    key: 'a-late-service-stays',
+    date: '2027-01-01',
+    title: 'A late service stays until it ends',
+    lead: 'A service that runs past midnight no longer drops off the app at midnight.',
+    points: [
+      'It stays on the Dashboard, planner, rota and checklists until it is over.',
+      'Over means End service was pressed, or its running order has run out.',
+      'Running late? Press Not ended in the planner to keep it open.',
+    ],
+    link: { to: '/service-planner', label: 'Service Planner' },
+    page: '/service-planner',
+  },
+  {
     key: 'newcomers-who-opens-what',
     date: '2026-12-31',
     title: 'Newcomers: who opens what',

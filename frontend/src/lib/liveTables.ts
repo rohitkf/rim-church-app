@@ -42,6 +42,8 @@ export const LIVE_TABLES: LiveTable[] = [
     table: 'services',
     keys: [
       'services',
+      // A service dated before today that is still on (lib/useServiceDay): ending it, or moving its day, is seen at once.
+      'services-still-on',
       // The kinds of service somebody can be permanent at (0282).
       'service-kinds',
       'my-requests',

@@ -7,6 +7,7 @@ import { QueryState } from './QueryState'
 import { StatusBadge, SegmentedProgressBar } from './ChecklistStatus'
 import { useHandbookUrl } from '../lib/useHandbookUrl'
 import { serviceDayIso, todayIso } from '../lib/monthGrid'
+import { useServiceDay } from '../lib/useServiceDay'
 import { formatServiceDay } from '../lib/sunday'
 import { useErrorText } from '../lib/useErrorText'
 import { useNow } from '../lib/useNow'
@@ -139,7 +140,8 @@ export function DepartmentChecklistPanel({
       })
     : null
   // A service that runs past midnight is still the day's: its checklist stays open into the small hours.
-  const wrongDay = !isAdmin && !!serviceDate && serviceDate !== todayIso() && serviceDate !== serviceDayIso()
+  const serviceDay = useServiceDay()
+  const wrongDay = !isAdmin && !!serviceDate && serviceDate !== todayIso() && serviceDate !== serviceDayIso() && serviceDate !== serviceDay
   const editingLocked = wrongDay || (!!gate && !gate.open)
 
   const canManageChecklist = roleAllowsHeadWork && !editingLocked

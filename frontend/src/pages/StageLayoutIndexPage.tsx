@@ -7,7 +7,7 @@ import { Lifespan } from '../components/Lifespan'
 import { DayHeading } from '../components/DayHeading'
 import { ServiceSections } from '../components/ServiceSections'
 import { fetchServices } from '../lib/queries'
-import { serviceDayIso } from '../lib/monthGrid'
+import { useServiceDay } from '../lib/useServiceDay'
 import { serviceDays } from '../lib/callTimes'
 import { sectionServices } from '../lib/serviceSections'
 import { inStartOrder } from '../lib/upcomingServices'
@@ -24,8 +24,8 @@ import type { Service } from '../lib/types'
  * drawn yet and when it last moved.
  */
 export function StageLayoutIndexPage() {
-  // The service's day, which lasts into the small hours: a service running past midnight is still today's.
-  const today = serviceDayIso()
+  // The service's day: a service running past midnight is still today's until it is over (lib/useServiceDay).
+  const today = useServiceDay()
   const { may } = useStageAccess()
   const servicesQuery = useQuery({ queryKey: ['services'], queryFn: fetchServices })
   const services = useMemo(() => servicesQuery.data ?? [], [servicesQuery.data])

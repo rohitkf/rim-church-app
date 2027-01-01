@@ -66,7 +66,7 @@ import { useDisplay } from '../lib/appSettings'
 import { usePageAccess } from '../lib/usePageAccess'
 import { DateField } from '../components/DateTimeFields'
 import { turnoutRing } from '../lib/teamTurnout'
-import { serviceDayIso } from '../lib/monthGrid'
+import { useServiceDay } from '../lib/useServiceDay'
 import { formatTime } from '../lib/time'
 import { greeting } from '../lib/greeting'
 import { memberStanding, memberStandingLabel } from '../lib/memberStanding'
@@ -204,8 +204,8 @@ export function DashboardPage() {
   // Today is what the page is anchored to: what is on, and what is still
   // coming. Admins alone can step off it to a particular day, which is how
   // a service that has already happened gets looked at again.
-  // The service's day, which lasts into the small hours: a service running past midnight is still today's.
-  const today = serviceDayIso()
+  // The service's day: a service running past midnight is still today's until it is over (lib/useServiceDay).
+  const today = useServiceDay()
   const [adminDate, setAdminDate] = useState<string | null>(null)
   const focusDate = adminDate ?? today
 

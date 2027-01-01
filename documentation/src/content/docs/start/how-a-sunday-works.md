@@ -209,6 +209,8 @@ The [Countdown](/screens/countdown) shows the time left in large figures, for a 
 
 A service is finished when somebody presses **End service**. If nobody does, it is finished when the last session's planned time is up. If a session is marked as not started, or the service as not ended, it is held open for up to 6 hours past the plan.
 
+**A service that runs past midnight.** A service is listed by its date, and it stays on the Dashboard, the planner, the rota, availability and the checklists for as long as it is still going, whatever the clock says: a service dated 31 December that runs until two in the morning is still there at one. It leaves when it is finished, by the rule above. If it is running late, press **Not ended** in the planner, or it counts as over when its last session's time is up. A service with no running order has no end to wait for: it stays until four in the morning after its date. Its checklists stay open in the same way.
+
 ```mermaid
 flowchart TD
   A["End service, or the planned end"] --> B["The rota and the answers are fixed"]
