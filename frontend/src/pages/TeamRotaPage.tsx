@@ -22,7 +22,7 @@ import {
 } from '../lib/queries'
 import { useOwnMemberships } from '../lib/useOwnMemberships'
 import { Select, selectPillClasses, type SelectItem } from '../components/Select'
-import { todayIso } from '../lib/monthGrid'
+import { serviceDayIso } from '../lib/monthGrid'
 import { LOOKAHEAD_DAYS, servicesAhead, servicesToShow, shiftIsoDays } from '../lib/rotaWindow'
 import { formatServiceDay, shortServiceDay } from '../lib/sunday'
 import { isLiveNow, serviceWindows } from '../lib/serviceWindow'
@@ -107,7 +107,8 @@ export function TeamRotaPage() {
   const errorText = useErrorText()
   const myId = session?.user.id
   const queryClient = useQueryClient()
-  const today = todayIso()
+  // The service's day, which lasts into the small hours: a service running past midnight is still today's.
+  const today = serviceDayIso()
   const settings = useAppSettings()
 
   const [draftRole, setDraftRole] = useState<Record<string, string>>({})

@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useAppSettings, useDisplay } from '../lib/appSettings'
 import { churchClock } from '../lib/clockIn'
 import type { SessionsColour } from '../lib/display'
-import { todayIso } from '../lib/monthGrid'
+import { serviceDayIso } from '../lib/monthGrid'
 import { relativeDay } from '../lib/myCallTimes'
 import { MY_SESSIONS_KEY, fetchMySessions, groupByService, lengthWords, saysOf, withWords, type ShownSession } from '../lib/mySessions'
 import { usePageAccess } from '../lib/usePageAccess'
@@ -79,7 +79,8 @@ export function MySessionsCard({ className = '' }: { className?: string }) {
   const sessions: ShownSession[] = query.data ?? []
   if (sessions.length === 0) return null
 
-  const today = todayIso()
+  // The service's day, which lasts into the small hours: a service running past midnight is still today's.
+  const today = serviceDayIso()
   const planner = show.link && canOpen('/service-planner')
   const services = groupByService(sessions)
   const coloured = look.accent !== ''

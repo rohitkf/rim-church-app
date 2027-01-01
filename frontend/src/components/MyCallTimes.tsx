@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useDisplay } from '../lib/appSettings'
 import { callTimeRowSchema, type CallTimeRow } from '../lib/callTimes'
 import { addDays } from '../lib/dateRange'
-import { todayIso } from '../lib/monthGrid'
+import { serviceDayIso } from '../lib/monthGrid'
 import { myCallTime, relativeDay } from '../lib/myCallTimes'
 import { useFinishedServices } from '../lib/useFinishedServices'
 import { fetchDepartments, fetchServices } from '../lib/queries'
@@ -71,7 +71,8 @@ export function MyCallTimes({ className = '' }: { className?: string }) {
   const byRota = settings.who === 'rota' && !viewAs
   const wanted = settings.show && !!myId && (byRota || mine.length > 0)
 
-  const today = todayIso()
+  // The service's day, which lasts into the small hours: a service running past midnight is still today's.
+  const today = serviceDayIso()
   const servicesQuery = useQuery({ queryKey: ['services'], queryFn: fetchServices, enabled: wanted })
   const departmentsQuery = useQuery({ queryKey: ['departments'], queryFn: fetchDepartments, select: serviceTeams, enabled: wanted })
   const ahead = useMemo(() => {

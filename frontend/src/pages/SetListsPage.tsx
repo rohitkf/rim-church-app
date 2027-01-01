@@ -22,7 +22,7 @@ import {
   fetchServices,
   fetchSetListItems,
 } from '../lib/queries'
-import { todayIso } from '../lib/monthGrid'
+import { serviceDayIso } from '../lib/monthGrid'
 import { formatServiceDay, shortServiceDay } from '../lib/sunday'
 import { useFinishedServices } from '../lib/useFinishedServices'
 import { useDisplay } from '../lib/appSettings'
@@ -64,7 +64,8 @@ export function SetListsPage() {
   const myId = session?.user.id
   const errorText = useErrorText()
   const queryClient = useQueryClient()
-  const today = todayIso()
+  // The service's day, which lasts into the small hours: a service running past midnight is still today's.
+  const today = serviceDayIso()
   // How far ahead (and back) the page looks — the church's choice.
   const lookDays = useDisplay().windows.setListDays
   const [error, setError] = useState<string | null>(null)

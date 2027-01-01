@@ -39,7 +39,7 @@ const state = vi.hoisted(() => ({
 vi.mock('../auth/AuthContext', () => ({
   useAuth: () => ({ session: { user: { id: 'me' } }, isAdmin: state.admin, isSuperAdmin: false }),
 }))
-vi.mock('../lib/monthGrid', () => ({ todayIso: () => '2026-10-25' }))
+vi.mock('../lib/monthGrid', () => ({ todayIso: () => '2026-10-25' , serviceDayIso: () => '2026-10-25'}))
 vi.mock('../lib/queries', () => ({ fetchServices: () => Promise.resolve(state.services) }))
 vi.mock('../lib/usePageAccess', () => ({ usePageAccess: () => ({ canOpen: () => state.eventsOpen }) }))
 vi.mock('../lib/supabaseClient', () => ({

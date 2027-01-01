@@ -59,7 +59,7 @@ vi.mock('../auth/AuthContext', () => ({
 
 vi.mock('../lib/monthGrid', async () => {
   const actual = await vi.importActual<typeof import('../lib/monthGrid')>('../lib/monthGrid')
-  return { ...actual, todayIso: () => TODAY }
+  return { ...actual, todayIso: () => TODAY , serviceDayIso: () => TODAY}
 })
 
 // The pages' display preferences, at the app's own defaults.

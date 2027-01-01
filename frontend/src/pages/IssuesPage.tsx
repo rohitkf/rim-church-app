@@ -15,7 +15,7 @@ import { fetchDepartments, fetchServices } from '../lib/queries'
 import { formatRelativeTime } from '../lib/relativeTime'
 import { formatTime } from '../lib/time'
 import { formatMinutes } from '../lib/lifespan'
-import { todayIso } from '../lib/monthGrid'
+import { serviceDayIso } from '../lib/monthGrid'
 import { shiftIsoDays } from '../lib/rotaWindow'
 import { serviceDays } from '../lib/callTimes'
 import { inStartOrder } from '../lib/upcomingServices'
@@ -86,7 +86,8 @@ export function IssuesPage() {
   const [params] = useSearchParams()
   const openedId = params.get('issue')
   const myId = session?.user.id ?? null
-  const today = todayIso()
+  // The service's day, which lasts into the small hours: a service running past midnight is still today's.
+  const today = serviceDayIso()
   const [error, setError] = useState<string | null>(null)
   const [mineOnly, setMineOnly] = useState(false)
   const { isExpanded, toggle } = useExpanded()

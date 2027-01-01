@@ -36,7 +36,7 @@ vi.mock('../lib/appSettings', async () => {
   }
 })
 
-vi.mock('../lib/monthGrid', () => ({ todayIso: () => '2026-09-01' }))
+vi.mock('../lib/monthGrid', () => ({ todayIso: () => '2026-09-01' , serviceDayIso: () => '2026-09-01'}))
 
 vi.mock('../lib/queries', () => ({
   fetchServices: () => Promise.resolve(servicesList),

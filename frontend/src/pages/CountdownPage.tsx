@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabaseClient'
 import { PageHeader, Tile, Eyebrow } from '../components/Surface'
 import { QueryState } from '../components/QueryState'
 import { notRead } from '../lib/notRead'
-import { todayIso } from '../lib/monthGrid'
+import { serviceDayIso } from '../lib/monthGrid'
 import { useNow } from '../lib/useNow'
 import { formatTime } from '../lib/time'
 import { serviceStanding } from '../lib/serviceState'
@@ -119,7 +119,8 @@ async function fetchSessionsFor(serviceIds: string[]): Promise<SessionRow[]> {
 export function CountdownPage() {
   // A second hand: this page is the clock.
   const now = useNow(1000)
-  const today = todayIso()
+  // The service's day, which lasts into the small hours: a service running past midnight is still today's.
+  const today = serviceDayIso()
 
   // Keys under the planner's own, so every change to a service or its
   // running order reaches this page as it reaches the planner.

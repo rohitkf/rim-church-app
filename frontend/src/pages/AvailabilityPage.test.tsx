@@ -50,7 +50,7 @@ vi.mock('../auth/AuthContext', () => ({
   }),
 }))
 
-vi.mock('../lib/monthGrid', () => ({ todayIso: () => SUNDAY }))
+vi.mock('../lib/monthGrid', () => ({ todayIso: () => SUNDAY , serviceDayIso: () => SUNDAY}))
 vi.mock('../lib/useTeamStyle', () => ({ useTeamStyle: () => ({ teamStyle: 'dot' }) }))
 // The pages' display preferences, at the app's own defaults.
 vi.mock('../lib/appSettings', async () => {

@@ -34,7 +34,7 @@ vi.mock('../auth/AuthContext', () => ({
 }))
 vi.mock('../lib/monthGrid', async (original) => ({
   ...(await original<typeof import('../lib/monthGrid')>()),
-  todayIso: () => SUNDAY,
+  todayIso: () => SUNDAY, serviceDayIso: () => SUNDAY,
 }))
 
 const at = (hhmm: string) => new Date(`${SUNDAY}T${hhmm}:00`)
